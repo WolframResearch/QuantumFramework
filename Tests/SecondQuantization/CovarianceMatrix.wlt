@@ -40,8 +40,9 @@ VerificationTest[
 
 (* Thermal state with nbar=0 recovers vacuum *)
 VerificationTest[
-    Chop[Quiet@CovarianceMatrix[ThermalState[10.^-12, 32]] - {{1/2, 0}, {0, 1/2}}],
+    Chop[CovarianceMatrix[ThermalState[10.^-12, 32]] - {{1/2, 0}, {0, 1/2}}],
     {{0, 0}, {0, 0}},
+    {General::munfl},
     TestID -> "CM-Thermal-nbar0-IsVacuum"
 ]
 
@@ -63,17 +64,17 @@ VerificationTest[
 
 (* At r=0 squeezed = vacuum *)
 VerificationTest[
-    Chop[Quiet@CovarianceMatrix[SqueezeOperator[10.^-12, 32] @ FockState[0, 32]] - {{1/2, 0}, {0, 1/2}}],
+    Chop[CovarianceMatrix[SqueezeOperator[10.^-12, 32] @ FockState[0, 32]] - {{1/2, 0}, {0, 1/2}}],
     {{0, 0}, {0, 0}},
     TestID -> "CM-SqueezedVacuum-r0-IsVacuum"
 ]
 
 (* Uncertainty principle: det(sigma) >= 1/4 for all physical states.
-   Quiet: at r = 1.5 the truncated squeeze operator leaks ~4*10^-4 of the norm
-   past the 64-level cutoff, which CovarianceMatrix::norm reports. *)
+   At r = 1.5 the truncated squeeze operator leaks ~4*10^-4 of the norm past the 64-level cutoff. *)
 VerificationTest[
-    Det[Quiet@CovarianceMatrix[SqueezeOperator[1.5, 64] @ FockState[0, 64]]] >= 1/4,
+    Det[CovarianceMatrix[SqueezeOperator[1.5, 64] @ FockState[0, 64]]] >= 1/4,
     True,
+    {CovarianceMatrix::norm},
     TestID -> "CM-SqueezedVacuum-UncertaintyPrinciple"
 ]
 
@@ -149,26 +150,29 @@ VerificationTest[
 
 VerificationTest[
     With[{ket = QuantumTensorProduct[CoherentState[6][0.4 + 0.1 I], FockState[1, 6], SqueezeOperator[0.2, 6] @ FockState[0, 6]]},
-        Chop[Quiet[CovarianceMatrix[ket, {3, 1}] - CovarianceMatrix[QuantumState[ket["DensityMatrix"], ket["Basis"]], {3, 1}]]]
+        Chop[CovarianceMatrix[ket, {3, 1}] - CovarianceMatrix[QuantumState[ket["DensityMatrix"], ket["Basis"]], {3, 1}]]
     ],
     ConstantArray[0, {4, 4}],
+    {CovarianceMatrix::norm, CovarianceMatrix::norm},
     TestID -> "CM-MultiMode-Subset-VectorVsMatrixStorage"
 ]
 
 (* sigma is a ratio of moments, so it must not depend on the overall scale of the state *)
 VerificationTest[
-    Chop[Quiet@CovarianceMatrix[QuantumState[3 UnitVector[8, 2], {8}]] -
+    Chop[CovarianceMatrix[QuantumState[3 UnitVector[8, 2], {8}]] -
          CovarianceMatrix[FockState[1, 8]]],
     {{0, 0}, {0, 0}},
+    {CovarianceMatrix::norm},
     TestID -> "CM-Unnormalized-Vector-Rescaled"
 ]
 
 VerificationTest[
     With[{rho = DiagonalMatrix[N@{0.5, 0.3, 0.2, 0, 0, 0, 0, 0}]},
-        Chop[Quiet@CovarianceMatrix[QuantumState[4 rho, {8}]] -
+        Chop[CovarianceMatrix[QuantumState[4 rho, {8}]] -
              CovarianceMatrix[QuantumState[rho, {8}]]]
     ],
     {{0, 0}, {0, 0}},
+    {CovarianceMatrix::norm},
     TestID -> "CM-Unnormalized-Matrix-Rescaled"
 ]
 

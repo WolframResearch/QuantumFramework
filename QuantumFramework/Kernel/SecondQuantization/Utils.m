@@ -83,10 +83,10 @@ ResolveLadderVariables[f_, vars : {cs : {__}, as : {__}}] :=
                 Message[f::ladpairs, vars, daggerVariables[vars]]; $Failed,
             MemberQ[as, _SuperDagger], Message[f::laddagger, FirstCase[as, _SuperDagger]]; $Failed,
             cross =!= None, Message[f::ladpair, Sequence @@ cross]; $Failed,
-            True, Replace[Quiet[Check[WeylAlgebra[vars], $Failed]], {
-                $Failed :> (Message[f::ladvars, vars]; $Failed),
-                alg_ :> <|"Creators" -> cs, "Annihilators" -> as, "Generators" -> Join[cs, as], "Algebra" -> alg,
-                    "Modes" -> AssociationThread[Join[cs, as], Join[#, #] & @ Range[Length[cs]]]|>
+            True, Replace[WeylAlgebra[vars], {
+                alg_NonCommutativeAlgebra :> <|"Creators" -> cs, "Annihilators" -> as, "Generators" -> Join[cs, as], "Algebra" -> alg,
+                    "Modes" -> AssociationThread[Join[cs, as], Join[#, #] & @ Range[Length[cs]]]|>,
+                _ :> (Message[f::ladvars, vars]; $Failed)
             }]
         ]
     ]

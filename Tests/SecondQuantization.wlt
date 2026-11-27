@@ -239,7 +239,7 @@ VerificationTest[
 VerificationTest[
     {BosonicVEV[Exp[c \[FormalA]], {r > 0, t > 0}], BosonicExpOrder[Exp[r \[FormalA] ** \[FormalA]], r > 0], BosonicMatrixElement[{0, 0}, 5, {r > 0}]},
     {$Failed, $Failed, $Failed},
-    {BosonicVEV::ladvars, BosonicExpOrder::ladvars, BosonicMatrixElement::ladvars},
+    {NonCommutativeAlgebra::ivar, BosonicVEV::ladvars, BosonicExpOrder::ladvars, NonCommutativeAlgebra::ivar, BosonicMatrixElement::ladvars},
     TestID -> "SQ-assumptions-not-ladder-vars"
 ]
 

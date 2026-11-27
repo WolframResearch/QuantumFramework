@@ -1,7 +1,7 @@
 PacletDirectoryLoad[FileNameJoin[{DirectoryName[$InputFileName, 3], "QuantumFramework"}]];
 Needs["Wolfram`QuantumFramework`"]; Needs["Wolfram`QuantumFramework`SecondQuantization`"];
 SetAttributes[chk, HoldRest];
-chk[id_, e_] := Print[StringPadRight[id, 22],Replace[TimeConstrained[Quiet[e], 120, "TIMEOUT"], {True -> "PASS", False -> "FAIL", x_ :> "OTHER " <> ToString[Short[InputForm[x], 1]]}]];
+chk[id_, e_] := Print[StringPadRight[id, 22],Replace[TimeConstrained[e, 120, "TIMEOUT"], {True -> "PASS", False -> "FAIL", x_ :> "OTHER " <> ToString[Short[InputForm[x], 1]]}]];
 v = {{bd}, {b}}; v2 = {{bd1, bd2}, {b1, b2}}; v3 = {{bd1, bd2, bd3}, {b1, b2, b3}};
 zeroQ[x_, vv_] := Simplify[BosonicNormalOrder[x, vv]] === 0;
 expo[x_] := Replace[x, {Exp[y_] :> y, c_ Exp[y_] :> y + Log[c]}];

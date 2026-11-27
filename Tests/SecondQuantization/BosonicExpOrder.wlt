@@ -894,6 +894,26 @@ VerificationTest[
     TestID -> "TwoModeCreatorsMoveLeft"
 ]
 
+(* An ordered factor is ranked by its content, not by the vars it carries, so it moves across
+   modes like a bare exponential: creators left in normal order, annihilators left in antinormal. *)
+VerificationTest[
+    {
+        BosonicExpOrder[NormalOrdered[Exp[\[Beta] \[FormalA] ** \[FormalA]], $vAB] **
+            NormalOrdered[Exp[\[Alpha] SuperDagger[\[FormalB]] ** SuperDagger[\[FormalB]]], $vAB], $vAB],
+        BosonicExpOrder[NormalOrdered[Exp[\[Beta] \[FormalA] ** \[FormalA]], $vAB] ** Exp[\[Alpha] SuperDagger[\[FormalB]]], $vAB],
+        BosonicExpOrder[AntinormalOrdered[Exp[\[Alpha] SuperDagger[\[FormalA]] ** SuperDagger[\[FormalA]]], $vAB] **
+            AntinormalOrdered[Exp[\[Beta] \[FormalB] ** \[FormalB]], $vAB], $vAB, "Ordering" -> "Antinormal"]
+    },
+    {
+        NormalOrdered[Exp[\[Alpha] GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalB]], 2]], $vAB] **
+            NormalOrdered[Exp[\[Beta] GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]], $vAB],
+        Exp[\[Alpha] SuperDagger[\[FormalB]]] ** NormalOrdered[Exp[\[Beta] GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]], $vAB],
+        AntinormalOrdered[Exp[\[Beta] GeneralizedPower[NonCommutativeMultiply, \[FormalB], 2]], $vAB] **
+            AntinormalOrdered[Exp[\[Alpha] GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalA]], 2]], $vAB]
+    },
+    TestID -> "TwoModeOrderedFactorsMoveAcrossModes"
+]
+
 VerificationTest[
     Module[{s = 10, big = 40, am, idx, in, ord, rank},
         am = Normal[AnnihilationOperator[big]["Matrix"]];

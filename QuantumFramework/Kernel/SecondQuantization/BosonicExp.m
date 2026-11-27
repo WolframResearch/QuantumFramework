@@ -19,11 +19,15 @@ ladderPairs[lv_] := Transpose[ladderVars[lv]]
 shiftPolynomialQ[expr_, lv_] :=
     NonCommutativePolynomialQ[expr, lv["Algebra"]] && FreeQ[expr, Power[E, _?(! FreeQ[#, Alternatives @@ lv["Generators"]] &)]];
 
+ladderRank[lv_][(NormalOrdered | AntinormalOrdered)[f_, _]] := ladderRank[lv][f]
+
 ladderRank[lv_][f_] := Which[
     FreeQ[f, Alternatives @@ lv["Creators"]], 3,
     FreeQ[f /. Thread[lv["Creators"] -> 1], Alternatives @@ lv["Annihilators"]], 1,
     True, 2
 ];
+
+ladderModes[lv_, (NormalOrdered | AntinormalOrdered)[f_, _]] := ladderModes[lv, f]
 
 ladderModes[lv_, f_] := Union @ Lookup[lv["Modes"], Cases[f, Alternatives @@ lv["Generators"], {0, Infinity}]]
 
@@ -106,7 +110,8 @@ splitModes[g_, lv_] :=
     ]
 
 (* Det[D] = Sum c_S e^(tau lambda_S) over n-subsets S of the eigenvalues of x = tau x0 (Cauchy-Binet).  If the largest |c_S|
-   outweighs the rest and the others only rotate, pulling tau lambda_S out of the root keeps its principal branch continuous. *)
+   outweighs the rest and the others only rotate, pulling tau lambda_S out of the root keeps its principal branch continuous.
+   Many of the minors in c_S are exactly singular (passive generators), so Det::luc only flags zeros. *)
 rootPhase[x_] := rootPhase[x, SelectFirst[Flatten[x], ! PossibleZeroQ[#] &]]
 
 rootPhase[x_, tau_] /; MatrixQ[x / tau, NumericQ] :=
@@ -498,13 +503,13 @@ AntinormalOrdered[expr_, vars_]["Series", spec___] :=
 
 NormalOrdered[c_ ? NumericQ, _] := c
 
-NormalOrdered[expr_, vars_] :=
-    With[{lv = Quiet @ ResolveLadderVariables[NormalOrdered, vars]}, {r = If[AssociationQ[lv], orderedPolynomial[NormalOrdered, expr, lv], $Failed]}, r /; r =!= $Failed]
+NormalOrdered[expr_, vars_] /; FreeQ[vars, _Blank | _BlankSequence | _BlankNullSequence | _Pattern] :=
+    With[{lv = ResolveLadderVariables[NormalOrdered, vars]}, {r = If[AssociationQ[lv], orderedPolynomial[NormalOrdered, expr, lv], $Failed]}, r /; r =!= $Failed]
 
 AntinormalOrdered[c_ ? NumericQ, _] := c
 
-AntinormalOrdered[expr_, vars_] :=
-    With[{lv = Quiet @ ResolveLadderVariables[AntinormalOrdered, vars]}, {r = If[AssociationQ[lv], orderedPolynomial[AntinormalOrdered, expr, lv], $Failed]}, r /; r =!= $Failed]
+AntinormalOrdered[expr_, vars_] /; FreeQ[vars, _Blank | _BlankSequence | _BlankNullSequence | _Pattern] :=
+    With[{lv = ResolveLadderVariables[AntinormalOrdered, vars]}, {r = If[AssociationQ[lv], orderedPolynomial[AntinormalOrdered, expr, lv], $Failed]}, r /; r =!= $Failed]
 
 
 
