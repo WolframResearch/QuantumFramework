@@ -191,7 +191,7 @@ BosonicMatrixElement[{m_, n_}, e_, vars : Except[_Rule | _RuleDelayed], opts : O
         r = Which[
             lv === $Failed, $Failed,
             ! FreeQ[expr, _QuantumOperator | _QuantumState], Message[BosonicMatrixElement::matrix, HoldForm[e]]; $Failed,
-            Length[ms] === Length[ns] === Length[lv["Annihilators"]] && vevPolynomialQ[expr, lv["Generators"]],
+            Length[ms] === Length[ns] === Length[lv["Annihilators"]] && vevPolynomialQ[expr, lv["Generators"]] && NonCommutativePolynomialQ[expr, lv["Algebra"]],
                 If[ coherentBasisQ[opts],
                     Times @@ MapThread[coherentOverlap, {ms, ns}] ladderSum[ZeroLimitPower[Conjugate[#1], #3] ZeroLimitPower[#2, #4] &, {ms, ns}, expr, lv],
                     ladderSum[fockLadderElement, {ms, ns}, expr, lv]
@@ -223,7 +223,7 @@ numberDiagonal[expr_, {cr_, an_}, k_] :=
         With[{f = Replace[expr, {
                     NormalOrdered[s_. Exp[e_], _] :> With[{c = Coefficient[Expand[e], nn]}, {e0 = Expand[e - c nn]},
                         s Exp[e0] (1 + c)^k /; FreeQ[{s, e0}, cr | an]],
-                    e_ :> ReplaceAll[e, nn -> k]
+                    e_ :> (e /. nn -> k /. GeneralizedPower[NonCommutativeMultiply, x_, p_] /; FreeQ[x, cr | an] :> x^p)
                 }] /. {
                     Power[b_ /; TrueQ[b == 0], p_ /; TrueQ[Simplify[p >= 0, k >= 0]]] :> (1 + b) KroneckerDelta[p, 0],
                     Power[b_ /; TrueQ[b == 0], p_ /; ! FreeQ[p, k]] :> Piecewise[{{1 + b, p == 0}}, b^p]

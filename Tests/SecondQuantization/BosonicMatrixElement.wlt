@@ -457,6 +457,17 @@ VerificationTest[
     TestID -> "BME-LadderBothSidesOfNumberMiddle"
 ]
 
+(* A conjugated ladder operator is not the polynomial a, though the exponentials cancel once commuted:
+   e^(c N) a e^(-c N) = e^(-c) a and Kerr e^(c N^2) a e^(-c N^2) = e^(-c (2N + 1)) a. *)
+VerificationTest[
+    {
+        BosonicMatrixElement[{0, 1}, Exp[c adv ** av] ** av ** Exp[-c adv ** av], $v],
+        BosonicMatrixElement[{2, 3}, Exp[c GeneralizedPower[NonCommutativeMultiply, adv ** av, 2]] ** av ** Exp[-c GeneralizedPower[NonCommutativeMultiply, adv ** av, 2]], $v]
+    },
+    {E^-c, Sqrt[3] E^(-5 c)},
+    TestID -> "BME-ConjugatedLadderNotPolynomial"
+]
+
 (* An exponential in one mode of several: the other mode contributes its overlap. *)
 VerificationTest[
     {BosonicMatrixElement[{{2, 1}, {0, 0}}, Exp[z bd1], $v2], BosonicMatrixElement[{{2, 0}, {0, 0}}, Exp[z bd1], $v2]},
@@ -473,7 +484,7 @@ VerificationTest[
         {BosonicMatrixElement[{{1, 0, n}, {1, 0, n}}, u, v3],
          BosonicMatrixElement[{{0, 1, n}, {0, 1, n}}, u, v3],
          BosonicMatrixElement[{{1, 0, n}, {0, 1, n}}, u, v3],
-         BosonicMatrixElement[{{2, 3}, {2, 3}}, bd1 ** b1 ** bd2 ** b2 + (bd1 ** b1)^2 Exp[c bd2 ** b2], {{bd1, bd2}, {b1, b2}}]}
+         BosonicMatrixElement[{{2, 3}, {2, 3}}, bd1 ** b1 ** bd2 ** b2 + GeneralizedPower[NonCommutativeMultiply, bd1 ** b1, 2] ** Exp[c bd2 ** b2], {{bd1, bd2}, {b1, b2}}]}
     ],
     {E^(-I chi (1 + n) t), E^(I chi n t), 0, 6 + 4 E^(3 c)},
     TestID -> "BME-Modes-NumberFunctionDiagonal"

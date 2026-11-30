@@ -731,11 +731,15 @@ shiftRules[{cr_, an_}] := With[{u = Except[_NonCommutativeMultiply]}, {
         ncJoin[l, Together[f g], r],
     NonCommutativeMultiply[l___, x : (an | GeneralizedPower[NonCommutativeMultiply, an, _Integer ? Positive]), f : u, r___] /;
             numberFunctionQ[f, {cr, an}] :>
-        ncJoin[l, f /. cr ** an -> cr ** an + getNCPower[x, an], x, r],
+        ncJoin[l, shiftNumber[f, {cr, an}, getNCPower[x, an]], x, r],
     NonCommutativeMultiply[l___, f : u, x : (cr | GeneralizedPower[NonCommutativeMultiply, cr, _Integer ? Positive]), r___] /;
             numberFunctionQ[f, {cr, an}] :>
-        ncJoin[l, x, f /. cr ** an -> cr ** an + getNCPower[x, cr], r]
+        ncJoin[l, x, shiftNumber[f, {cr, an}, getNCPower[x, cr]], r]
 }]
+
+shiftNumber[f_, {cr_, an_}, q_] :=
+    Module[{k}, f /. cr ** an -> k + q /. GeneralizedPower[NonCommutativeMultiply, s_, p_Integer ? Positive] /; FreeQ[s, cr | an] :>
+        ncPolynomial[Expand[s^p], {k}, {cr ** an}] /. k -> cr ** an]
 
 expReduceRules[lv_] := Join[{
     NonCommutativeMultiply[l___, 1, r___] :> ncJoin[l, r],
