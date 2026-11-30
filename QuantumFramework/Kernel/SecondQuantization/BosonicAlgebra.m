@@ -207,7 +207,7 @@ BosonicMatrixElement[{m_, n_}, e_, vars : Except[_Rule | _RuleDelayed], opts : O
                         Replace[normalProductElement[#, pair, m, n, j, coherentBasisQ[opts]], $Failed :> normalSymbolElement[#, pair, m, n, coherentBasisQ[opts]]] &,
                         symbolElement[#, lv, ms, ns, coherentBasisQ[opts]] &]},
                     Replace[sumProductElement[el, expr, lv["Generators"]],
-                        $Failed /; ! FreeQ[expr, E] :>
+                        $Failed :>
                             sumProductElement[el, BosonicExpOrder[expr, {lv["Creators"], lv["Annihilators"]}, Assumptions -> OptionValue[Assumptions]], lv["Generators"]]]
                 ]
         ];

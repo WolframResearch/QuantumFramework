@@ -389,7 +389,9 @@ expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
      Exp[g_Plus] :> With[{d = multimodeQuadraticExp[g, lv, 1]}, d /; d =!= $Failed]},
     {modeSwap[lv, ladderRank[lv]], modeMerge[lv]},
     numberWingRules[lv, NormalOrdered],
-    {numberPowerRules[lv, NormalOrdered]}
+    {numberPowerRules[lv, NormalOrdered],
+     m : NonCommutativeMultiply[___, _Plus, ___] /; MemberQ[m, f_ /; AnyTrue[ladderPairs[lv], numberFunctionQ[f, #] &]] :> LiftNCScalars[Distribute[m], lv["Generators"]]},
+    Catenate[shiftRules /@ ladderPairs[lv]]
 ]
 
 expRules[lv_, "Antinormal"] := expRules[lv, "Antinormal"] = Join[

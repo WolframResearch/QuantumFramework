@@ -446,6 +446,17 @@ VerificationTest[
     TestID -> "BME-LadderPastQuadraticWing"
 ]
 
+(* Ladder operators on both sides of a function of N pass it, a f(N) = f(N + 1) a and f(N) ad = ad f(N + 1):
+   <k|a x^N ad|k> = (k + 1) x^(k + 1), and <0|a S(r) ad|0> = <1|S(r)|1> = Sech[r]^(3/2). *)
+VerificationTest[
+    {
+        Table[BosonicMatrixElement[{k, k}, av ** x^(adv ** av) ** adv, $v] - (k + 1) x^(k + 1), {k, 0, 3}],
+        Simplify[BosonicMatrixElement[{0, 0}, av ** SqueezeOperator[{r, 0}, Infinity, $v] ** adv, $v, Assumptions -> r > 0] - Sech[r]^(3/2), r > 0]
+    },
+    {{0, 0, 0, 0}, 0},
+    TestID -> "BME-LadderBothSidesOfNumberMiddle"
+]
+
 (* An exponential in one mode of several: the other mode contributes its overlap. *)
 VerificationTest[
     {BosonicMatrixElement[{{2, 1}, {0, 0}}, Exp[z bd1], $v2], BosonicMatrixElement[{{2, 0}, {0, 0}}, Exp[z bd1], $v2]},
