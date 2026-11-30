@@ -49,7 +49,7 @@ $QECMemoisedFunctions := {
     codeEncoderMatrix, codeSyndromeProjectors, codeLogicalClassPaulis, demExactReport,
     codeStabilizerGroup, hierarchyPaulis, codeMatchingGraph, demMatchingGraph, codeNonGraphlikeLetter,
     exRecMalignantCounts, blockTables, cssCorrectionTable, correctionResidualWeights, hadamardIsLogicalQ,
-    demRestrictBasis, demMaximumLikelihoodTable,
+    demRestrictBasis, demMaximumLikelihoodTable, frameSensitivities,
     bosonicElement, bosonicNorm
 };
 

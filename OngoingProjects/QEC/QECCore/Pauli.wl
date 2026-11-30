@@ -21,6 +21,7 @@ PackageScope[pauliIdentity]
 PackageScope[weightKVectors]
 PackageScope[weightOneVectors]
 PackageScope[$pauliLetterXZ]
+PackageScope[$xzPauliLetter]
 
 
 (* ============================================================================ *)

@@ -2413,9 +2413,9 @@ What it costs, on a laptop:
 Every step of the transform is a pass over the $2^N$ patterns, so the time doubles with each bit,
 and the memory does too: about 3 GB at 25 bits. `$QECExactDetectorLimit` is $2^{24}$ by default
 and can be raised when the memory is there. Past that the rate is sampled, and the model behind the sampler
-is built with every fault carried through the circuit at once, as the bits of one wide integer.
-That is Stim's bit-parallel frame simulation, and it builds the model of the distance-7 code over
-seven rounds in seconds where one pass per fault took two minutes.
+is built by reading the circuit once, backwards: at every point it records which outputs an X or a
+Z there would flip, so every fault is a lookup. That is how Stim analyses faults, and it builds the
+model of the distance-7 code over seven rounds in seconds where one pass per fault took two minutes.
 
 ## Thresholds of a family
 

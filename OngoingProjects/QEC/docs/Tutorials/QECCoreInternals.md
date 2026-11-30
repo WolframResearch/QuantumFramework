@@ -1851,13 +1851,21 @@ write measures both bases.
 
 ### Every fault at once
 
-`codeDetectorModel` used to call `framePropagate` once per mechanism. `framePropagateBatch`
-(Circuit.wl) gives mechanism $j$ the bit $2^{j-1}$ of every frame entry, so the same XORs carry all
-of them through the circuit as Wolfram integers as wide as the mechanism list. The records,
-heralds and residual frame come back as one row per mechanism, and `faultEffectsBatch` does the
-rest exactly as `faultEffect` did. The effects are identical, compared row by row on the surface,
-Steane and Shor codes, and the time to build the model of the distance-5 code over five rounds goes
-from 15 s to 1.3 s.
+`codeDetectorModel` used to call `framePropagate` once per mechanism, and in November 2026 it
+carried them all forward together as the bits of wide integers. Both are now replaced by reading
+the circuit once, backwards. Every output (each record bit, each herald, each bit of the final
+frame) is a linear function of the Pauli frame, so `frameSensitivities` (Circuit.wl) folds the
+transpose of every gate from the end of the circuit to its start. At every position, and for every
+qubit, it keeps two integers whose bits are the outputs an X or a Z there would flip. A fault is a
+lookup into that table, and a set of faults is the XOR of its lookups, whatever the length of the
+circuit. The table is memoised per circuit, so a loop of single faults over one gadget, as in the
+malignant counts, reads the circuit once. `framePropagate` is `framePropagateBatch` with one fault
+set.
+
+The effects are identical to the forward propagation, compared on random faults in syndrome,
+Steane and herald circuits. The distance-7 model over seven rounds takes the same nine seconds, 2000
+single faults on the distance-3 circuit go from 0.7 s to 0.04 s, and the concatenation threshold of
+the Steane code from 15 s to 11.5 s.
 
 ## The names that were retired
 

@@ -24,12 +24,10 @@ PackageScope[invertGate]
 
 (* The phase of v is dropped: a stabilizer state carries no global phase, and a
    Pauli's overall factor is exactly that. *)
-applyPauliVector[ps_Wolfram`QuantumFramework`PauliStabilizer, v_List] := Module[{n = pauliQubits[v]},
-    Fold[
-        Replace[#2, {{"I", _} -> #1, {letter_, q_} :> #1[letter, q]}] &,
-        ps,
-        Table[{Lookup[<|{0, 0} -> "I", {1, 0} -> "X", {1, 1} -> "Y", {0, 1} -> "Z"|>, Key[{v[[q]], v[[n + q]]}]], q}, {q, n}]
-    ]
+applyPauliVector[ps_Wolfram`QuantumFramework`PauliStabilizer, v_List] := Fold[
+    #1[First[#2], Last[#2]] &,
+    ps,
+    DeleteCases[Transpose[{Lookup[$xzPauliLetter, Transpose[xzParts[v]]], Range[pauliQubits[v]]}], {"I", _}]
 ]
 
 applyPauliVector[ps_Wolfram`QuantumFramework`PauliStabilizer, s_String] := applyPauliVector[ps, pauliVector[s]]
@@ -47,51 +45,52 @@ applyGates[ps_Wolfram`QuantumFramework`PauliStabilizer, gates_List] := ps["Apply
 
 (* ---- reduction ---- *)
 
-codeReductionGates[a_Association] := Module[
-    {n = a["Qubits"], m = codeStabilizerCount[a], g, gates, hh, ss, cnot, cz, swap, coladd, pivot},
+(* A gate on G (the generators as columns, rows 1..n X and n+1..2n Z) is the row
+   operation it stands for; the gate itself is sown, and codeReductionGates reaps them
+   in order. *)
+reduceWith[g_, gate_, n_] := (Sow[gate]; gateRows[gate, g, n])
 
-    g = Transpose[a["CheckMatrix"]];
-    (* Internal`Bag rather than AppendTo: the gate list is built by a greedy sweep and
-       AppendTo copies it on every push, which is the pattern the Stabilizer subsystem
-       moved away from in its 2026 idiom audit. *)
-    gates = Internal`Bag[];
+gateRows["H" -> q_, g_, n_] := g[[swapPermutation[2 n, {{q, n + q}}]]]
+gateRows["S" -> q_, g_, n_] := ReplacePart[g, n + q -> BitXor[g[[n + q]], g[[q]]]]
+gateRows["CNOT" -> {c_, t_}, g_, n_] := ReplacePart[g, {t -> BitXor[g[[t]], g[[c]]], n + c -> BitXor[g[[n + c]], g[[n + t]]]}]
+gateRows["CZ" -> {c_, t_}, g_, n_] := ReplacePart[g, {n + t -> BitXor[g[[n + t]], g[[c]]], n + c -> BitXor[g[[n + c]], g[[t]]]}]
+gateRows["SWAP" -> {u_, v_}, g_, n_] := g[[swapPermutation[2 n, {{u, v}, {n + u, n + v}}]]]
 
-    hh[q_] := (g[[{q, n + q}]] = g[[{n + q, q}]]; Internal`StuffBag[gates, "H" -> q]);
-    ss[q_] := (g[[n + q]] = Mod[g[[n + q]] + g[[q]], 2]; Internal`StuffBag[gates, "S" -> q]);
-    cnot[c_, t_] := (
-        g[[t]] = Mod[g[[t]] + g[[c]], 2];
-        g[[n + c]] = Mod[g[[n + c]] + g[[n + t]], 2];
-        Internal`StuffBag[gates, "CNOT" -> {c, t}]
-    );
-    cz[c_, t_] := (
-        g[[n + t]] = Mod[g[[n + t]] + g[[c]], 2];
-        g[[n + c]] = Mod[g[[n + c]] + g[[t]], 2];
-        Internal`StuffBag[gates, "CZ" -> {c, t}]
-    );
-    swap[u_, v_] := (
-        g[[{u, v}]] = g[[{v, u}]];
-        g[[{n + u, n + v}]] = g[[{n + v, n + u}]];
-        Internal`StuffBag[gates, "SWAP" -> {u, v}]
-    );
-    coladd[src_, dst_] := (g[[All, dst]] = Mod[g[[All, dst]] + g[[All, src]], 2]);
+(* Generator p gets an X on qubit p: the first qubit from p on with an X, or with a Z
+   turned into an X by a Hadamard, swapped into place. *)
+pivotToX[g_, p_, n_] := Replace[SelectFirst[Range[p, n], g[[#, p]] === 1 &], {
+    _Missing :> With[{q = SelectFirst[Range[p, n], g[[n + #, p]] === 1 &]}, swapInto[reduceWith[g, "H" -> q, n], p, q, n]],
+    q_ :> swapInto[g, p, q, n]
+}]
 
-    Do[
-        pivot = SelectFirst[Range[p, n], g[[#, p]] === 1 &];
-        If[ MissingQ[pivot],
-            pivot = SelectFirst[Range[p, n], g[[n + #, p]] === 1 &];
-            hh[pivot]
-        ];
-        If[pivot =!= p, swap[p, pivot]];
-        Do[If[i =!= p && g[[i, p]] === 1, cnot[p, i]], {i, n}];
-        If[g[[n + p, p]] === 1, ss[p]];
-        Do[If[i =!= p && g[[n + i, p]] === 1, cz[p, i]], {i, n}];
-        Do[If[q =!= p && g[[p, q]] === 1, coladd[p, q]], {q, m}],
-        {p, m}
-    ];
+swapInto[g_, p_, p_, _] := g
+swapInto[g_, p_, q_, n_] := reduceWith[g, "SWAP" -> {p, q}, n]
 
-    Do[hh[q], {q, m}];
+(* CNOTs (row = i) or CZs (row = n + i) from qubit p clear generator p's other X or Z entries. *)
+clearOthers[g_, p_, n_, gate_, row_] :=
+    Fold[If[#2 =!= p && #1[[row[#2], p]] === 1, reduceWith[#1, gate -> {p, #2}, n], #1] &, g, Range[n]]
 
-    Internal`BagPart[gates, All]
+(* The other generators lose their X_p by adding generator p to them; all at once,
+   since none of these additions changes generator p. *)
+clearGeneratorRow[g_, p_] := BitXor[g, Outer[Times, g[[All, p]], ReplacePart[g[[p]], p -> 0]]]
+
+reductionPivot[g0_, p_, n_] := With[
+    {g1 = clearOthers[pivotToX[g0, p, n], p, n, "CNOT", Identity]},
+    {g2 = If[g1[[n + p, p]] === 1, reduceWith[g1, "S" -> p, n], g1]},
+    {g3 = clearOthers[g2, p, n, "CZ", n + # &]},
+    clearGeneratorRow[g3, p]
+]
+
+(* Every generator in turn, then a Hadamard on each of the first m qubits.  The matrix
+   is packed so that each gate's new matrix is a cheap copy. *)
+codeReductionGates[a_Association] := With[{n = a["Qubits"], m = codeStabilizerCount[a]},
+    Catenate @ Last @ Reap[
+        Fold[
+            reduceWith[#1, "H" -> #2, n] &,
+            Fold[reductionPivot[#1, #2, n] &, Developer`ToPackedArray[Transpose[a["CheckMatrix"]]], Range[m]],
+            Range[m]
+        ]
+    ]
 ]
 
 (* H, CNOT, CZ and SWAP are their own inverses; S^-1 = S^3. *)
@@ -108,29 +107,27 @@ invertGate["S" -> q_] := {"S" -> q, "S" -> q, "S" -> q}
    prepares a state stabilized by +-each generator; the fixup solves over GF(2)
    for the Pauli whose symplectic products with the completed generators match the
    pattern of wrong signs, and applying it flips exactly those. *)
-codeEncodingGates[a_Association] := qecMemoKey[codeEncodingGates[a]] = Module[
-    {n = a["Qubits"], encoder, prepared, completed, system, wrong, fix},
-
-    encoder = Flatten[invertGate /@ Reverse[codeReductionGates[a]], 1];
-    prepared = applyGates[Wolfram`QuantumFramework`PauliStabilizer[n], encoder];
-
-    completed = codeCompletedGenerators[a];
-    If[FailureQ[completed], Return[completed]];
-
-    wrong = Boole[prepared["Expectation", #] === -1] & /@ (pauliString /@ completed);
-    If[Total[wrong] === 0, Return[encoder]];
-
-    (* Row i of the system is generator i with its halves swapped, so that
-       system . p = the vector of symplectic products of p with the generators. *)
-    system = With[{v = symplecticPart[#]}, Join[v[[n + 1 ;; 2 n]], v[[1 ;; n]]]] & /@ completed;
-    fix = gf2Solve[system, wrong];
-    If[FailureQ[fix], Return[encoder]];
-
-    Join[
-        encoder,
-        Flatten[Table[{If[fix[[q]] === 1, "X" -> q, Nothing], If[fix[[n + q]] === 1, "Z" -> q, Nothing]}, {q, n}]]
-    ]
+codeEncodingGates[a_Association] := qecMemoKey[codeEncodingGates[a]] = With[
+    {n = a["Qubits"], encoder = Catenate[invertGate /@ Reverse[codeReductionGates[a]]]},
+    Replace[codeCompletedGenerators[a], completed_List :> With[
+        {prepared = applyGates[Wolfram`QuantumFramework`PauliStabilizer[n], encoder]},
+        {wrong = Boole[prepared["Expectation", #] === -1] & /@ (pauliString /@ completed)},
+        Join[encoder, encodingFixup[completed, wrong, n]]
+    ]]
 ]
+
+(* The Pauli that flips exactly the wrong signs: its symplectic products with the
+   completed generators (their halves swapped) are the pattern of wrong signs.  Nothing
+   to fix, or no solution, gives no gates. *)
+encodingFixup[_, wrong_, _] /; FreeQ[wrong, 1] := {}
+
+encodingFixup[completed_, wrong_, n_] := Replace[gf2Solve[RotateLeft[symplecticPart /@ completed, {0, n}], wrong], {
+    fix_List :> Catenate @ MapThread[
+        {If[#1 === 1, "X" -> #3, Nothing], If[#2 === 1, "Z" -> #3, Nothing]} &,
+        {Take[fix, n], Drop[fix, n], Range[n]}
+    ],
+    _ -> {}
+}]
 
 codeEncodingValidQ[a_Association] := With[
     {prepared = applyGates[Wolfram`QuantumFramework`PauliStabilizer[a["Qubits"]], codeEncodingGates[a]]},

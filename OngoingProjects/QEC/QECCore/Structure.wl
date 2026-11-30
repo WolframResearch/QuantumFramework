@@ -3,6 +3,7 @@
 Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageScope[codeSpanData]
+PackageScope[swapPermutation]
 PackageScope[codeStabilizerElement]
 PackageScope[codeLogicalVectors]
 PackageScope[codeMinimumLogical]
@@ -22,47 +23,38 @@ PackageScope[codeMinimumLogical]
 
 (* [M | I] reduced over GF(2) gives [R | T] with R = T.M in echelon form.  T is
    what lets us name the actual product of generators behind a membership, and
-   therefore its phase -- the prototype could only answer membership up to sign. *)
-codeSpanData[a_Association] := qecMemoKey[codeSpanData[a]] = Module[{m = codeStabilizerCount[a], n = a["Qubits"], red},
-    red = RowReduce[Join[a["CheckMatrix"], IdentityMatrix[m], 2], Modulus -> 2];
-    <|
-        "Rows" -> red[[All, 1 ;; 2 n]],
-        "Transform" -> red[[All, 2 n + 1 ;; 2 n + m]],
-        "Pivots" -> (First[FirstPosition[#, 1]] & /@ red[[All, 1 ;; 2 n]])
-    |>
+   therefore its phase -- the prototype could only answer membership up to sign.
+   The result is a basis gf2Reduce takes as it is: the augmented rows, with their
+   pivots in the symplectic part only. *)
+codeSpanData[a_Association] := qecMemoKey[codeSpanData[a]] = With[
+    {red = RowReduce[Join[a["CheckMatrix"], IdentityMatrix[codeStabilizerCount[a]], 2], Modulus -> 2]},
+    {red, Flatten[FirstPosition[#, 1] & /@ red[[All, ;; 2 a["Qubits"]]]]}
 ]
 
 (* The stabilizer group element whose symplectic part is v, as a full Pauli row
    with its true phase, or Missing if v is not in the span. *)
-codeStabilizerElement[a_Association, v_List] := Module[{sd, rows, piv, trans, residual, coeff, gens, used},
-    sd = codeSpanData[a];
-    {rows, piv, trans} = Lookup[sd, {"Rows", "Pivots", "Transform"}];
-    residual = symplecticPart[pauliVector[v]];
-    coeff = gf2Zero[codeStabilizerCount[a]];
-    Do[
-        If[ residual[[piv[[i]]]] === 1,
-            residual = Mod[residual + rows[[i]], 2];
-            coeff = Mod[coeff + trans[[i]], 2]
-        ],
-        {i, Length[rows]}
-    ];
-    If[residual =!= gf2Zero[2 a["Qubits"]], Return[Missing["NotInStabilizerGroup"]]];
-    gens = codeVectors[a];
-    used = Pick[gens, coeff, 1];
-    If[used === {}, pauliIdentity[a["Qubits"]], pauliProduct @@ used]
+codeStabilizerElement[a_Association, v_List] := With[{m = codeStabilizerCount[a]},
+    (* reducing [v | 0] against [R | T] gives the residual and the generators used at once *)
+    With[{rc = gf2Reduce[codeSpanData[a], Join[symplecticPart[pauliVector[v]], gf2Zero[m]]]},
+        Which[
+            MemberQ[Drop[rc, -m], 1], Missing["NotInStabilizerGroup"],
+            FreeQ[Take[rc, -m], 1], pauliIdentity[a["Qubits"]],
+            True, pauliProduct @@ Pick[codeVectors[a], Take[rc, -m], 1]
+        ]
+    ]
 ]
 
 (* Membership in the stabilizer group proper: the symplectic part must be in the
    span AND the phase must agree.  -M for a stabilizer M is in N(S) but not in S. *)
-codeStabilizerMemberQ[a_Association, p_] := With[{v = pauliVector[p], el = codeStabilizerElement[a, pauliVector[p]]},
-    ! MissingQ[el] && phasePart[el] === phasePart[v]
+codeStabilizerMemberQ[a_Association, p_] := With[{v = pauliVector[p]},
+    Replace[codeStabilizerElement[a, v], {_Missing -> False, el_ :> phasePart[el] === phasePart[v]}]
 ]
 
 (* In the normaliser but not the stabilizer group: a logical operator.  Sign is
    irrelevant here -- P and -P are logical together -- so this compares spans. *)
 codeLogicalPauliQ[a_Association, p_] := With[{v = pauliVector[p]},
     Length[v] === 2 a["Qubits"] + 1 &&
-    codeSyndromeVector[a, v] === gf2Zero[codeStabilizerCount[a]] &&
+    FreeQ[codeSyndromeVector[a, v], 1] &&
     MissingQ[codeStabilizerElement[a, v]]
 ]
 
@@ -73,24 +65,27 @@ QECCode::incomplete = "Could not complete the generator set to a full stabilizer
 
 (* Extend the m code generators to n commuting independent ones, pinning one
    fiducial encoded state.  Candidates come from the commutant of the code. *)
-codeCompletedGenerators[a_Association] := qecMemoKey[codeCompletedGenerators[a]] = Module[
-    {n = a["Qubits"], mat = a["CheckMatrix"], swapped, commutant, basis, extras},
-    swapped = Join[mat[[All, n + 1 ;; 2 n]], mat[[All, 1 ;; n]], 2];
-    commutant = gf2NullSpace[swapped];
-    basis = gf2Basis[mat];
-    extras = {};
-    Do[
-        If[ Length[extras] + Length[mat] < n &&
-            gf2IndependentQ[gf2Basis[Join[mat, extras]], c] &&
-            AllTrue[extras, symplecticProduct[Append[#, 0], Append[c, 0]] === 0 &],
-            extras = Append[extras, c]
+codeCompletedGenerators[a_Association] := qecMemoKey[codeCompletedGenerators[a]] = With[
+    {n = a["Qubits"], mat = a["CheckMatrix"]},
+    Replace[
+        Fold[
+            Function[{extras, c},
+                If[ Length[mat] + Length[extras] < n &&
+                    gf2IndependentQ[gf2Basis[Join[mat, extras]], c] &&
+                    AllTrue[extras, symplecticProduct[Append[#, 0], Append[c, 0]] === 0 &],
+                    Append[extras, c],
+                    extras
+                ]
+            ],
+            {},
+            (* the commutant of the code: RotateLeft swaps the X and Z halves of every row *)
+            gf2NullSpace[RotateLeft[mat, {0, n}]]
         ],
-        {c, commutant}
-    ];
-    If[ Length[extras] + Length[mat] =!= n,
-        Return[qecMessageFailure[QECCode::incomplete]]
-    ];
-    Join[codeVectors[a], Append[#, 0] & /@ extras]
+        {
+            extras_ /; Length[mat] + Length[extras] === n :> Join[codeVectors[a], Append[#, 0] & /@ extras],
+            _ :> qecMessageFailure[QECCode::incomplete]
+        }
+    ]
 ]
 
 
@@ -102,56 +97,48 @@ codeCompletedGenerators[a_Association] := qecMemoKey[codeCompletedGenerators[a]]
        [ I  A1 A2 | B  C1 C2 ]
        [ 0  0  0  | D  I  E  ]
    and returning the qubit permutation used and r, the rank of the X block. *)
-codeStandardForm[a_Association] := qecMemoKey[codeStandardForm[a]] = Module[
-    {mat = a["CheckMatrix"], n = a["Qubits"], m = codeStabilizerCount[a], perm, r, s, pivot, swapQubits},
-
-    perm = Range[n];
-
-    swapQubits[i_, j_] := (
-        mat[[All, {i, j}]] = mat[[All, {j, i}]];
-        mat[[All, {n + i, n + j}]] = mat[[All, {n + j, n + i}]];
-        perm[[{i, j}]] = perm[[{j, i}]]
-    );
-
-    (* First block: eliminate in the X half, columns 1..n. *)
-    r = 0;
-    While[r < m,
-        pivot = firstPivot[mat, r + 1, m, r + 1, n, 0];
-        If[MissingQ[pivot], Break[]];
-        If[pivot[[2]] =!= r + 1, swapQubits[r + 1, pivot[[2]]]];
-        If[pivot[[1]] =!= r + 1, mat[[{pivot[[1]], r + 1}]] = mat[[{r + 1, pivot[[1]]}]]];
-        Do[
-            If[j =!= r + 1 && mat[[j, r + 1]] === 1, mat[[j]] = Mod[mat[[j]] + mat[[r + 1]], 2]],
-            {j, m}
-        ];
-        r++
-    ];
-
-    (* Second block: eliminate in the Z half, columns n+r+1..2n, rows below r. *)
-    s = 0;
-    While[r + s < m,
-        pivot = firstPivot[mat, r + s + 1, m, r + s + 1, n, n];
-        If[MissingQ[pivot], Break[]];
-        If[pivot[[2]] =!= r + s + 1, swapQubits[r + s + 1, pivot[[2]]]];
-        If[pivot[[1]] =!= r + s + 1, mat[[{pivot[[1]], r + s + 1}]] = mat[[{r + s + 1, pivot[[1]]}]]];
-        Do[
-            If[j =!= r + s + 1 && j > r && mat[[j, n + r + s + 1]] === 1, mat[[j]] = Mod[mat[[j]] + mat[[r + s + 1]], 2]],
-            {j, m}
-        ];
-        s++
-    ];
-
-    <|"Matrix" -> mat, "QubitPermutation" -> perm, "XRank" -> r|>
+codeStandardForm[a_Association] := qecMemoKey[codeStandardForm[a]] = With[
+    {n = a["Qubits"], m = codeStabilizerCount[a]},
+    With[{x = standardFormBlock[{a["CheckMatrix"], Range[n], 0}, m, n, 0, 0]},
+        With[{z = standardFormBlock[x, m, n, n, Last[x]]},
+            <|"Matrix" -> First[z], "QubitPermutation" -> z[[2]], "XRank" -> Last[x]|>
+        ]
+    ]
 ]
 
+(* Pivots in one half until none is left: the X half (offset 0) over all rows, then the
+   Z half (offset n) below the X rank. *)
+standardFormBlock[state_, m_, n_, offset_, top_] :=
+    Most @ NestWhile[standardFormStep[#, m, n, offset, top] &, Append[state, False], ! Last[#] &]
+
+(* One pivot of the elimination.  The state is {matrix, qubit permutation, pivots placed, done}.
+   The next pivot is moved to the diagonal by swapping its row and its qubit (both halves),
+   and its column is cleared from every other row below top. *)
+standardFormStep[{mat_, perm_, t_, _}, m_, n_, offset_, top_] := Replace[firstPivot[mat, t + 1, m, t + 1, n, offset], {
+    _Missing :> {mat, perm, t, True},
+    {p_, c_} :> With[
+        {moved = mat[[swapPermutation[m, {{p, t + 1}}], swapPermutation[2 n, {{t + 1, c}, {n + t + 1, n + c}}]]]},
+        {
+            MapIndexed[
+                If[First[#2] =!= t + 1 && First[#2] > top && #1[[offset + t + 1]] == 1, BitXor[#1, moved[[t + 1]]], #1] &,
+                moved
+            ],
+            perm[[swapPermutation[n, {{t + 1, c}}]]],
+            t + 1,
+            False
+        }
+    ]
+}]
+
+(* The permutation of 1..len that swaps each pair in pairs. *)
+swapPermutation[len_, pairs_] := ReplacePart[Range[len], Catenate[{#1 -> #2, #2 -> #1} & @@@ pairs]]
+
 (* First {row, column} with a 1, scanning columns outermost as the thesis procedure
-   requires; offset selects the X half (0) or the Z half (n). *)
-firstPivot[mat_, rowFrom_, rowTo_, colFrom_, colTo_, offset_] := Catch[
-    Do[
-        If[mat[[i, offset + c]] === 1, Throw[{i, c}]],
-        {c, colFrom, colTo}, {i, rowFrom, rowTo}
-    ];
-    Throw[Missing["NoPivot"]]
+   requires; offset selects the X half (0) or the Z half (n).  Transposing the block
+   makes FirstPosition scan column by column. *)
+firstPivot[mat_, rowFrom_, rowTo_, colFrom_, colTo_, offset_] := Replace[
+    FirstPosition[Transpose[mat[[rowFrom ;; rowTo, offset + colFrom ;; offset + colTo]]], 1, Missing["NoPivot"], {2}],
+    {c_, i_} :> {rowFrom + i - 1, colFrom + c - 1}
 ]
 
 
@@ -159,45 +146,26 @@ firstPivot[mat_, rowFrom_, rowTo_, colFrom_, colTo_, offset_] := Catch[
 
 (* Xbar = (0 E^T I | E^T C1^T + C2^T 0 0),  Zbar = (0 0 0 | A2^T 0 I), then undo
    the qubit permutation the standard form introduced. *)
-codeLogicalVectors[a_Association] := qecMemoKey[codeLogicalVectors[a]] = Module[
-    {n = a["Qubits"], m = codeStabilizerCount[a], k, sf, mat, perm, r, mid, a2, c1, c2, e, unpermute, xRows, zRows},
+codeLogicalVectors[a_Association] /; codeLogicalQubits[a] === 0 := <|"X" -> {}, "Z" -> {}|>
 
-    k = codeLogicalQubits[a];
-    If[k === 0, Return[<|"X" -> {}, "Z" -> {}|>]];
-
-    sf = codeStandardForm[a];
-    {mat, perm, r} = Lookup[sf, {"Matrix", "QubitPermutation", "XRank"}];
-    mid = m - r;
-
-    a2 = mat[[1 ;; r, r + mid + 1 ;; n]];
-    c1 = mat[[1 ;; r, n + r + 1 ;; n + r + mid]];
-    c2 = mat[[1 ;; r, n + r + mid + 1 ;; 2 n]];
-    e = mat[[r + 1 ;; m, n + r + mid + 1 ;; 2 n]];
-
-    unpermute[v_] := Module[{x = v[[1 ;; n]], z = v[[n + 1 ;; 2 n]], xo, zo},
-        xo = zo = gf2Zero[n];
-        Do[xo[[perm[[q]]]] = x[[q]]; zo[[perm[[q]]]] = z[[q]], {q, n}];
-        Join[xo, zo, {0}]
-    ];
-
-    xRows = Table[
-        Join[
-            gf2Zero[r],
-            Table[e[[l, i]], {l, mid}],
-            IdentityMatrix[k][[i]],
-            Table[Mod[Sum[e[[l, i]] c1[[j, l]], {l, mid}] + c2[[j, i]], 2], {j, r}],
-            gf2Zero[mid],
-            gf2Zero[k]
-        ],
-        {i, k}
-    ];
-
-    zRows = Table[
-        Join[gf2Zero[n], Table[a2[[j, i]], {j, r}], gf2Zero[mid], IdentityMatrix[k][[i]]],
-        {i, k}
-    ];
-
-    <|"X" -> (unpermute /@ xRows), "Z" -> (unpermute /@ zRows)|>
+(* Undoing the qubit permutation is indexing by its inverse, Ordering[perm]. *)
+codeLogicalVectors[a_Association] := qecMemoKey[codeLogicalVectors[a]] = With[
+    {n = a["Qubits"], m = codeStabilizerCount[a], k = codeLogicalQubits[a], sf = codeStandardForm[a]},
+    With[{mat = sf["Matrix"], r = sf["XRank"], mid = m - sf["XRank"], inv = Ordering[sf["QubitPermutation"]]},
+        With[{
+            a2 = mat[[1 ;; r, r + mid + 1 ;; n]],
+            c1 = mat[[1 ;; r, n + r + 1 ;; n + r + mid]],
+            c2 = mat[[1 ;; r, n + r + mid + 1 ;; 2 n]],
+            e = mat[[r + 1 ;; m, n + r + mid + 1 ;; 2 n]],
+            unpermute = Append[Catenate[Partition[#, n][[All, inv]]], 0] &
+        },
+            <|
+                "X" -> Table[unpermute @ Join[gf2Zero[r], e[[All, i]], IdentityMatrix[k][[i]],
+                    Table[Mod[c1[[j]] . e[[All, i]] + c2[[j, i]], 2], {j, r}], gf2Zero[mid + k]], {i, k}],
+                "Z" -> Table[unpermute @ Join[gf2Zero[n], a2[[All, i]], gf2Zero[mid], IdentityMatrix[k][[i]]], {i, k}]
+            |>
+        ]
+    ]
 ]
 
 codeLogicalOperators[a_Association] := Map[pauliString, codeLogicalVectors[a], {2}]
@@ -212,41 +180,34 @@ codeLogicalOperators[a_Association] := Map[pauliString, codeLogicalVectors[a], {
    the scan at weight 3 instead of walking to 7.  Second, the syndromes of a whole
    weight class are computed as one matrix product rather than one call per
    candidate, and only the zero-syndrome survivors are tested for membership. *)
-codeMinimumLogical[a_Association] := qecMemoKey[codeMinimumLogical[a]] = Module[
-    {n = a["Qubits"], logicals, weights, bound, witness, swapped, candidates, syndromes, kernel, found},
+codeMinimumLogical[a_Association] /; codeLogicalQubits[a] === 0 := {Infinity, Missing["NoLogicalOperators"]}
 
-    If[codeLogicalQubits[a] === 0, Return[{Infinity, Missing["NoLogicalOperators"]}]];
+codeMinimumLogical[a_Association] := qecMemoKey[codeMinimumLogical[a]] = With[
+    {witness = First[MinimalBy[Catenate[Values[codeLogicalVectors[a]]], pauliWeight]]},
+    With[{bound = pauliWeight[witness]},
+        Replace[
+            NestWhile[{First[#] + 1, lowWeightLogical[a, First[#] + 1]} &, {0, Missing[]}, MissingQ[Last[#]] && First[#] < bound - 1 &],
+            {{_, _Missing} :> {bound, witness}, found_ :> found}
+        ]
+    ]
+]
 
-    logicals = Join @@ Values[codeLogicalVectors[a]];
-    weights = pauliWeight /@ logicals;
-    bound = Min[weights];
-    witness = logicals[[First[FirstPosition[weights, bound]]]];
-
-    swapped = With[{mat = a["CheckMatrix"]}, Join[mat[[All, n + 1 ;; 2 n]], mat[[All, 1 ;; n]], 2]];
-
-    Do[
-        candidates = weightKVectors[n, w];
-        syndromes = Mod[(symplecticPart /@ candidates) . Transpose[swapped], 2];
-        kernel = Pick[candidates, Total /@ syndromes, 0];
-        found = SelectFirst[kernel, MissingQ[codeStabilizerElement[a, #]] &];
-        If[! MissingQ[found], Return[{w, found}, Module]],
-        {w, 1, bound - 1}
-    ];
-
-    {bound, witness}
+(* A logical operator of weight exactly w, or Missing: the zero-syndrome candidates of
+   that weight, as one matrix product, then the first outside the stabilizer group. *)
+lowWeightLogical[a_Association, w_Integer] := With[{candidates = weightKVectors[a["Qubits"], w]},
+    SelectFirst[
+        Pick[candidates, Total /@ Mod[(symplecticPart /@ candidates) . Transpose[codeSwapped[a]], 2], 0],
+        MissingQ[codeStabilizerElement[a, #]] &
+    ]
 ]
 
 codeDistance[a_Association] := First[codeMinimumLogical[a]]
 
-codeMinimumWeightLogical[a_Association] := With[{res = Last[codeMinimumLogical[a]]},
-    If[MissingQ[res], res, pauliString[res]]
-]
+codeMinimumWeightLogical[a_Association] := Replace[Last[codeMinimumLogical[a]], v_List :> pauliString[v]]
 
 
 (* ---- CSS ---- *)
 
 (* A generator is X-type or Z-type when one of its halves vanishes; a Y anywhere
    puts a 1 in both halves of the same column, so this also rules Y out. *)
-codeCSSQ[a_Association] := With[{n = a["Qubits"]},
-    AllTrue[a["CheckMatrix"], Total[#[[1 ;; n]]] === 0 || Total[#[[n + 1 ;; 2 n]]] === 0 &]
-]
+codeCSSQ[a_Association] := AllTrue[a["CheckMatrix"], MemberQ[Total[Partition[#, a["Qubits"]], {2}], 0] &]
