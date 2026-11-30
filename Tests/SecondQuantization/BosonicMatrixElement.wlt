@@ -436,6 +436,16 @@ VerificationTest[
     TestID -> "BME-SymbolicIndexPhotonAdded"
 ]
 
+(* A ladder operator on the far side of a squeeze's quadratic wing moves through it, a e^(x ad^2) = e^(x ad^2) (a + 2 x ad):
+   <1|a S(r)|0> = -Sinh[r] Sech[r]^(3/2) and <1|S(r) ad|0> = Sech[r]^(3/2). *)
+VerificationTest[
+    With[{s = SqueezeOperator[{r, 0}, Infinity, $v]},
+        Simplify[{BosonicMatrixElement[{1, 0}, av ** s, $v, Assumptions -> r > 0] + Sinh[r] Sech[r]^(3/2),
+                  BosonicMatrixElement[{1, 0}, s ** adv, $v, Assumptions -> r > 0] - Sech[r]^(3/2)}, r > 0]],
+    {0, 0},
+    TestID -> "BME-LadderPastQuadraticWing"
+]
+
 (* An exponential in one mode of several: the other mode contributes its overlap. *)
 VerificationTest[
     {BosonicMatrixElement[{{2, 1}, {0, 0}}, Exp[z bd1], $v2], BosonicMatrixElement[{{2, 0}, {0, 0}}, Exp[z bd1], $v2]},

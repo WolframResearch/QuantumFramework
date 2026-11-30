@@ -192,6 +192,10 @@ multimodeQuadraticExp[g_, lv_, s_] :=
         ]
     ]
 
+wingSlope[p_, x_, lv_] :=
+    Module[{z, o}, With[{d = dequantize[p, If[# === x, # -> z, # -> o] & /@ lv["Generators"]]},
+        If[FreeQ[d, o] && ! FreeQ[d, z] && PolynomialQ[d, z], ncPolynomial[D[d, z], {z}, {x}], $Failed]]]
+
 modeRulesNO[{cr_, an_}, vv_, lv_] := {
     Exp[alpha_. cr + beta_. an] :>
         Exp[(alpha beta)/2] Exp[alpha cr] ** Exp[beta an],
@@ -213,11 +217,11 @@ modeRulesNO[{cr_, an_}, vv_, lv_] := {
 
     Exp[g_Plus] :> With[{d = quadraticExp[g, {cr, an}, lv, 1]}, d /; d =!= $Failed],
 
-    Exp[alpha_. an] ** expr_ /; shiftPolynomialQ[expr, lv] :>
-        BosonicNormalOrder[expr /. {cr -> cr + alpha}, vv] ** Exp[alpha an],
+    Exp[p_] ** expr_ /; ! FreeQ[expr, cr] && shiftPolynomialQ[expr, lv] :>
+        With[{s = wingSlope[p, an, lv]}, BosonicNormalOrder[expr /. {cr -> cr + s}, vv] ** Exp[p] /; s =!= $Failed],
 
-    expr_ ** Exp[beta_. cr] /; shiftPolynomialQ[expr, lv] :>
-        Exp[beta cr] ** BosonicNormalOrder[expr /. {cr -> cr, an -> an + beta}, vv],
+    expr_ ** Exp[p_] /; ! FreeQ[expr, an] && shiftPolynomialQ[expr, lv] :>
+        With[{s = wingSlope[p, cr, lv]}, Exp[p] ** BosonicNormalOrder[expr /. {cr -> cr, an -> an + s}, vv] /; s =!= $Failed],
 
     Exp[lambda_. (adagL : (cr | GeneralizedPower[NonCommutativeMultiply, cr, _])) **
             an ** (adagR : (cr | GeneralizedPower[NonCommutativeMultiply, cr, _]))] :>
@@ -280,11 +284,11 @@ modeRulesAN[{cr_, an_}, vv_, lv_] := {
 
     Exp[g_Plus] :> With[{d = quadraticExp[g, {cr, an}, lv, -1]}, d /; d =!= $Failed],
 
-    expr_ ** Exp[alpha_. an] /; shiftPolynomialQ[expr, lv] :>
-        Exp[alpha an] ** BosonicAntinormalOrder[expr /. {cr -> cr - alpha}, vv],
+    expr_ ** Exp[p_] /; ! FreeQ[expr, cr] && shiftPolynomialQ[expr, lv] :>
+        With[{s = wingSlope[p, an, lv]}, Exp[p] ** BosonicAntinormalOrder[expr /. {cr -> cr - s}, vv] /; s =!= $Failed],
 
-    Exp[beta_. cr] ** expr_ /; shiftPolynomialQ[expr, lv] :>
-        BosonicAntinormalOrder[expr /. {cr -> cr, an -> an - beta}, vv] ** Exp[beta cr],
+    Exp[p_] ** expr_ /; ! FreeQ[expr, an] && shiftPolynomialQ[expr, lv] :>
+        With[{s = wingSlope[p, cr, lv]}, BosonicAntinormalOrder[expr /. {cr -> cr, an -> an - s}, vv] ** Exp[p] /; s =!= $Failed],
 
     Exp[lambda_. (aL : (an | GeneralizedPower[NonCommutativeMultiply, an, _])) **
             cr ** (aR : (an | GeneralizedPower[NonCommutativeMultiply, an, _]))] :>
