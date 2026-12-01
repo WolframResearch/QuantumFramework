@@ -1,81 +1,117 @@
 #!/usr/bin/env wolframscript
 (* Build the Wolfram/QuantumFramework documentation notebooks from the literate
-   markdown that sits beside them under
-   QuantumFramework/Documentation/English/. The markdown is the source of
-   truth; each page is written back to a .nb of the same base name.
+   markdown under QuantumFramework/Documentation/English/ using
+   WolframInstitute/PacletPage's BuildPacletDocumentation.
+
+   Notebook-only pages, the main guide and ResourceDefinition.nb are left
+   untouched ("Prune" -> False, "Definition" -> None). Pages whose committed
+   .nb is authoritative are skipped by default unless named explicitly.
 
    Run with:
 
        wolframscript -f build_docs.wls
-
-   Optionally naming pages to rebuild, by base name:
-
-       wolframscript -f build_docs.wls QuantumMachineLearning
+       wolframscript -f build_docs.wls --tutorials
+       wolframscript -f build_docs.wls GettingStarted Tutorial
+       wolframscript -f build_docs.wls --no-cache GettingStarted
 *)
 
-(* Pin the front end appearance to Light: a headless session resolves the
-   Automatic appearance to Dark, which would invert colors in rasterized
-   example output. *)
+$ProgressReporting = False
 
-Quiet @ UsingFrontEnd[CurrentValue[$FrontEnd, LightDark] = "Light"]
+$minPacletPageVersion = "0.3.111"
 
-repoDir = DirectoryName[$InputFileName]
+(* Notebooks whose committed .nb is currently authoritative and must not be
+   overwritten by a default build (pass a base name explicitly to override). *)
+$excludedPages = {
+    "BosonicAlgebra",
+    "SecondQuantization",
+    "QuantumObjectComposition",
+    "QuantumOptimization"
+}
 
-pacletDir = FileNameJoin[{repoDir, "QuantumFramework"}]
+pacletPage = First[PacletFind["WolframInstitute/PacletPage"], Missing["NotInstalled"]]
 
-$mtnSource = "/Users/swish/src/wolfram/AISkills/MarkdownToNotebook.wl"
-
-PacletDirectoryLoad[pacletDir]
-
-Needs["Wolfram`QuantumFramework`"]
-
-(* The example cells of a page are evaluated as it is converted, and pages
-   reach into the dependencies directly, so those contexts have to be on the
-   path exactly as a reader's would be. *)
-
-Needs["Wolfram`TensorNetworks`"]
-
-Needs["Wolfram`Arrays`"]
-
-mtn = If[ FileExistsQ[$mtnSource],
-    Get[$mtnSource];
-    MarkdownToNotebook,
-    Quiet @ Check[If[! TrueQ[$CloudConnected], CloudConnect[]], Null];
-    ResourceFunction["https://www.wolframcloud.com/obj/nikm/DeployedResources/Function/MarkdownToNotebook"]
+If[ ! PacletObjectQ[pacletPage],
+    Print["FATAL: WolframInstitute/PacletPage ", $minPacletPageVersion, "+ is required. Install it first."];
+    Exit[1]
 ]
 
-(* NO DocumentationBuild stage.  The repository builds documentation itself and
-   wants AUTHORING notebooks; a page already built in place does not survive
-   PacletBuild, which drops it from the paclet.  Every other page in this
-   paclet is in authoring form and these have to match. *)
-
-pages = Select[
-    FileNames["*.md", FileNameJoin[{pacletDir, "Documentation"}], Infinity],
-    StringStartsQ[StringTrim @ Import[#, "Text"], "---"] &
-]
-
-If[ Length[$ScriptCommandLine] > 1,
-    With[{wanted = Rest[$ScriptCommandLine]},
-        pages = Select[pages, MemberQ[wanted, FileBaseName[#]] &]
+With[{
+    v1 = PadRight[ToExpression /@ StringSplit[pacletPage["Version"], "."], 4, 0],
+    v2 = PadRight[ToExpression /@ StringSplit[$minPacletPageVersion, "."], 4, 0]
+},
+    If[ Order[v1, v2] > 0,
+        Print["FATAL: WolframInstitute/PacletPage ", $minPacletPageVersion, "+ is required (installed: ", pacletPage["Version"], ")."];
+        Exit[1]
     ]
 ]
 
-Print["building ", Length[pages], " documentation page(s)"]
+Needs["WolframInstitute`PacletPage`"]
 
-(* A tutorial threads its bindings from the first cell to the last. By default
-   the converter clears them at every heading and "---", so a running example
-   defined early would echo its own input in every later section. *)
+repoDir = DirectoryName[ExpandFileName[$InputFileName]]
+pacletDir = FileNameJoin[{repoDir, "QuantumFramework"}]
+srcDir = FileNameJoin[{pacletDir, "Documentation", "English"}]
 
-techNoteQ[src_] := StringContainsQ[Import[src, "Text"], RegularExpression["(?m)^Template:\\s*TechNote\\s*$"]]
+args = Rest[$ScriptCommandLine]
+useCache = ! MemberQ[args, "--no-cache"]
+tutorialsOnly = MemberQ[args, "--tutorials"]
+wanted = Select[args, ! StringStartsQ[#, "--"] &]
 
-Scan[
-    Function[src,
-        With[{out = FileNameJoin[{DirectoryName[src], FileBaseName[src] <> ".nb"}]},
-            If[techNoteQ[src], mtn[src, out, "EvaluateSeparator" -> None], mtn[src, out]]
-        ];
-        Print["  ", FileNameTake[src], " -> ", FileBaseName[src], ".nb"]
-    ],
-    Sort[pages]
+searchRoot = If[tutorialsOnly, FileNameJoin[{srcDir, "Tutorials"}], srcDir]
+allPages = Sort @ Select[
+    FileNames["*.md", searchRoot, Infinity],
+    StringStartsQ[StringTrim @ Import[#, "Text"], "---"] &
+]
+
+pages = If[ wanted =!= {},
+    Select[allPages, MemberQ[wanted, FileBaseName[#]] &],
+    Select[allPages, ! MemberQ[$excludedPages, FileBaseName[#]] &]
+]
+
+If[ pages === {},
+    Print["FATAL: no matching markdown documentation pages found."];
+    Exit[1]
+]
+
+Print["PacletPage ", pacletPage["Version"], ": building ", Length[pages], " page(s)"]
+
+result = Block[{$AllowInternet = True},
+    BuildPacletDocumentation[
+        pacletDir,
+        "Source" -> srcDir,
+        "Files" -> pages,
+        "Prune" -> False,
+        "Definition" -> None,
+        "Parallel" -> False,
+        "UseCache" -> useCache,
+        "Monitor" -> True
+    ]
+]
+
+If[ ! AssociationQ[result],
+    Print["FATAL: BuildPacletDocumentation did not return an Association: ", ToString[result, InputForm]];
+    Exit[1]
+]
+
+Print[
+    "documentation: ", Length[result["Notebooks"]], " page(s), ",
+    Length[result["Converted"]], " converted, ", Length[result["Cached"]], " cached"
+]
+
+If[ result["Unevaluated"] =!= <||>,
+    Print["unevaluated sections: ", ToString[result["Unevaluated"], InputForm]]
+]
+
+If[ result["Flagged"] =!= <||>,
+    Print["flagged pages: ", ToString[result["Flagged"], InputForm]]
+]
+
+If[ result["Failed"] =!= {},
+    Print["FATAL: pages that did not convert: ", ToString[result["Failed"], InputForm]];
+    Exit[1]
+]
+
+If[ result["Unevaluated"] =!= <||>,
+    Exit[1]
 ]
 
 Print["done"]

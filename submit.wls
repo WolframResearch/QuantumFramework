@@ -1,32 +1,45 @@
 #!/usr/bin/env wolframscript
-(* Submit the Wolfram/QuantumFramework paclet to the Wolfram Paclet Repository.
+(* Submit Wolfram/QuantumFramework to the Wolfram Paclet Repository using
+   WolframInstitute/PacletPage's SubmitPacletResource.
 
-   The submission artifact is QuantumFramework/ResourceDefinition.nb.  The
-   documentation pages beside it are generated from their literate markdown by
-   build_docs.wls - rebuild those before submitting, never the notebooks.
+   Rebuild the markdown documentation pages with build_docs.wls first.
 
    Run with:
 
+       wolframscript -f submit.wls --dry-run
        wolframscript -f submit.wls
 *)
 
-repoDir = DirectoryName[$InputFileName]
+$ProgressReporting = False
+$minPacletPageVersion = "0.3.111"
 
-nbFile = FileNameJoin[{repoDir, "QuantumFramework", "ResourceDefinition.nb"}]
+pacletPage = First[PacletFind["WolframInstitute/PacletPage"], Missing["NotInstalled"]]
 
-If[ ! FileExistsQ[nbFile],
-    Print["FATAL: ", nbFile, " does not exist; run build_docs.wls first."];
+If[ ! PacletObjectQ[pacletPage],
+    Print["FATAL: WolframInstitute/PacletPage ", $minPacletPageVersion, "+ is required. Install it first."];
     Exit[1]
 ]
 
-Needs["DefinitionNotebookClient`"]
+With[{
+    v1 = PadRight[ToExpression /@ StringSplit[pacletPage["Version"], "."], 4, 0],
+    v2 = PadRight[ToExpression /@ StringSplit[$minPacletPageVersion, "."], 4, 0]
+},
+    If[ Order[v1, v2] > 0,
+        Print["FATAL: WolframInstitute/PacletPage ", $minPacletPageVersion, "+ is required (installed: ", pacletPage["Version"], ")."];
+        Exit[1]
+    ]
+]
 
-(* The account to submit from is WOLFRAM_CLOUD_USER and WOLFRAM_CLOUD_PASSWORD in
-   the .env beside this script, which git ignores. Without them the kernel's own
-   cloud session is used. *)
+Needs["WolframInstitute`PacletPage`"]
 
+repoDir = DirectoryName[ExpandFileName[$InputFileName]]
+pacletDir = FileNameJoin[{repoDir, "QuantumFramework"}]
+dryRun = MemberQ[Rest[$ScriptCommandLine], "--dry-run"]
+
+(* The account to submit from is WOLFRAM_CLOUD_USER and WOLFRAM_CLOUD_PASSWORD
+   in the .env beside this script, which git ignores. Without them, an already
+   connected cloud session is used (or an offline dry run if --dry-run). *)
 envFile = FileNameJoin[{repoDir, ".env"}]
-
 env = If[ FileExistsQ[envFile],
     Association @ Cases[
         StringSplit[Select[ReadList[envFile, String], ! StringStartsQ[StringTrim[#], "#"] &], "=", 2],
@@ -36,68 +49,42 @@ env = If[ FileExistsQ[envFile],
     <||>
 ]
 
-(* Submitting needs the Internet, which a kernel can be set to refuse: it is
-   allowed for the rest of this script alone, and the preference is left as it
-   is. *)
+cloudAccountFile = FileNameJoin[{$HomeDirectory, ".claude", "skills", "wolfram-cloud-account", "CloudAccount.wl"}]
+If[ FileExistsQ[cloudAccountFile], Get[cloudAccountFile] ]
 
-Block[{$AllowInternet = True},
-
-    If[ StringQ[env["WOLFRAM_CLOUD_USER"]] && StringQ[env["WOLFRAM_CLOUD_PASSWORD"]],
-        If[TrueQ[$CloudConnected] && $WolframID =!= env["WOLFRAM_CLOUD_USER"], CloudDisconnect[]];
-        If[! TrueQ[$CloudConnected], CloudConnect[env["WOLFRAM_CLOUD_USER"], env["WOLFRAM_CLOUD_PASSWORD"]]],
-        If[! TrueQ[$CloudConnected], CloudConnect[]]
-    ];
-
-    If[ ! TrueQ[$CloudConnected],
-        Print["FATAL: not cloud connected."];
-        Exit[1]
-    ];
-
-    Print["submitting as ", $WolframID];
-
-    (* The pre-submission check first: a submission with outstanding errors is
-       rejected by the repository anyway, so failing here is strictly cheaper.
-       Suggestions (such as PacletFilesChanged after a rebuild) do not block. *)
-
-    check = UsingFrontEnd @ Block[{nb, r},
-        nb = NotebookOpen[nbFile, Visible -> False];
-        r = DefinitionNotebookClient`CheckDefinitionNotebook[nb];
-        NotebookClose[nb];
-        r
-    ];
-
-    issues = Normal[check];
-
-    Scan[Print["  [", #Level, "] ", #Tag] &, issues];
-
-    If[ MemberQ[issues[[All, "Level"]], "Error"],
-        Print["FATAL: the definition notebook has errors; fix them before submitting."];
-        Exit[1]
-    ];
-
-    (* Warnings, unlike errors, do not block a submission - the repository asks the
-       submitter to acknowledge them, through a dialog that cannot open in a
-       headless kernel (DialogInput::ninit, and the submission then reports
-       $Failed against an expected True | $Canceled).  The acknowledgement is
-       answered here instead, which is the same answer a submitter clicking through
-       would give: the errors have already been checked for above and are fatal, so
-       what reaches this point is warnings and suggestions only. *)
-
-    result = UsingFrontEnd @ Block[
-        {nb, r, DefinitionNotebookClient`ConfirmIssuesDialog = (True &)},
-        nb = NotebookOpen[nbFile, Visible -> False];
-        r = DefinitionNotebookClient`SubmitRepository[nb];
-        NotebookClose[nb];
-        r
-    ];
-
-    submission = FirstCase[result, _Success, Missing["NotFound"], Infinity];
-
-    If[ MatchQ[submission, _Success],
-        Print["submitted:"];
-        KeyValueMap[Print["  ", #1, ": ", #2] &, KeyDrop[Last[submission], "Message"]],
-        Print["SUBMISSION DID NOT SUCCEED:"];
-        Print[result];
-        Exit[1]
-    ]
+targetAccount = Replace[
+    env["WOLFRAM_CLOUD_USER"],
+    Except[_String?(StringLength[#] > 0 &)] -> Automatic
 ]
+
+result = Block[{$AllowInternet = True},
+    If[ ! dryRun && StringQ[targetAccount],
+        Which[
+            FileExistsQ[cloudAccountFile],
+                If[ ! StringQ[CloudAccount`CloudAccountConnect[targetAccount]],
+                    Print["FATAL: could not connect to Wolfram Cloud as ", targetAccount];
+                    Exit[1]
+                ],
+            StringQ[env["WOLFRAM_CLOUD_PASSWORD"]],
+                If[TrueQ[$CloudConnected] && $WolframID =!= targetAccount, CloudDisconnect[]];
+                If[! TrueQ[$CloudConnected], CloudConnect[targetAccount, env["WOLFRAM_CLOUD_PASSWORD"]]]
+        ]
+    ];
+    Print[
+        "PacletPage ", pacletPage["Version"], ": ",
+        If[dryRun, "dry run", "submission"], ", ",
+        If[TrueQ[$CloudConnected], "connected as " <> ToString[$WolframID], "offline"]
+    ];
+    SubmitPacletResource[pacletDir, "Account" -> targetAccount, "DryRun" -> dryRun, "Parallel" -> False]
+]
+
+If[ ! AssociationQ[result],
+    Print["FATAL: nothing was ", If[dryRun, "built", "submitted"], ": ", ToString[result, InputForm]];
+    Exit[1]
+]
+
+Print[result["Name"], " ", result["Version"], ": ", If[TrueQ[result["Submitted"]], "submitted", "not submitted (dry run)"]]
+Print["archive: ", result["Archive"], ", ", result["Pages"], " documentation pages"]
+If[ KeyExistsQ[result, "Result"], Print["result: ", ToString[result["Result"], InputForm]]]
+
+If[ ! dryRun && ! TrueQ[result["Submitted"]], Exit[1]]
