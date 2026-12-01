@@ -244,7 +244,7 @@ VerificationTest[
         idx = Flatten[Table[s i + j + 1, {i, 0, 2}, {j, 0, 2}]];
         ord = BosonicExpOrder[Exp[0.15 SuperDagger[\[FormalA]]]**Exp[-0.25 \[FormalB]]**
             Exp[0.3 SuperDagger[\[FormalB]]]**Exp[0.2 \[FormalA]], $v2, "Ordering" -> "Antinormal"];
-        Max[Abs[Normal[ToBosonicOperator[ord, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] -
+        Max[Abs[Normal[ToTruncatedOperator[ord, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] -
             KroneckerProduct[
                 (MatrixExp[0.15 ConjugateTranspose[am]] . MatrixExp[0.2 am])[[;; 3, ;; 3]],
                 (MatrixExp[-0.25 am] . MatrixExp[0.3 ConjugateTranspose[am]])[[;; 3, ;; 3]]
@@ -264,7 +264,7 @@ VerificationTest[
         ord = BosonicExpOrder[in, $v2, "Ordering" -> "Antinormal"];
         {
             rank /@ List @@ Replace[ord, c_ m_NonCommutativeMultiply /; FreeQ[c, \[FormalA] | \[FormalB]] :> m],
-            Max[Abs[Normal[ToBosonicOperator[ord, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] -
+            Max[Abs[Normal[ToTruncatedOperator[ord, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] -
                 KroneckerProduct[
                     (MatrixExp[0.15 ConjugateTranspose[am]] . MatrixExp[0.2 am])[[;; 3, ;; 3]],
                     (MatrixExp[0.3 ConjugateTranspose[am]] . MatrixExp[-0.25 am])[[;; 3, ;; 3]]

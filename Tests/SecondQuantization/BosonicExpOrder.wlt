@@ -478,6 +478,28 @@ VerificationTest[
     TestID -> "NumberFunctionNormalSymbol"
 ]
 
+(* A ladder word beside e^(-tau N) folds into one function of N, kept whole until it is normal ordered, from either side:
+   N e^(-tau N) = e^-tau a^dagger :e^((e^-tau - 1) N): a; a sum of functions of N is normal ordered term by term. *)
+VerificationTest[
+    With[{a = \[FormalA], ad = SuperDagger[\[FormalA]]},
+        {
+            BosonicExpOrder[ad ** a ** Exp[-tau ad ** a], $vA],
+            BosonicExpOrder[Exp[-tau ad ** a] ** ad ** a, $vA],
+            BosonicExpOrder[Exp[c ad ** a] + ad ** a, $vA],
+            Table[BosonicMatrixElement[{k, k}, BosonicExpOrder[ad ** a ** Exp[-tau ad ** a], $vA], $vA] - k E^(-tau k), {k, 0, 3}]
+        }
+    ],
+    With[{n = SuperDagger[\[FormalA]] ** \[FormalA]},
+        {
+            NormalOrdered[E^(-tau + (-1 + E^-tau) n) n, $vA],
+            NormalOrdered[E^(-tau + (-1 + E^-tau) n) n, $vA],
+            n + NormalOrdered[E^((-1 + E^c) n), $vA],
+            {0, 0, 0, 0}
+        }
+    ],
+    TestID -> "LadderWordBesideNumberExponential"
+]
+
 (* Any single-mode exponent of degree two, e^{t(q a^2 + p a^dagger^2 + w N + mu a^dagger + nu a)}, disentangles
    in either order: the general one, the parabolic (a + a^dagger)^2 + mu a^dagger + nu a where 4pq = w^2 and
    the coefficients are the l -> 0 limits, and a number term beside linear ones. An ordered product's
@@ -815,7 +837,7 @@ VerificationTest[
             r E^(I \[Theta]) SuperDagger[\[FormalA]]**SuperDagger[\[FormalB]];
         exact = MatrixExp[(r E^(-I \[Theta]) /. pars) am . bm -
             (r E^(I \[Theta]) /. pars) ConjugateTranspose[am] . ConjugateTranspose[bm]][[idx, idx]];
-        Max[Abs[Normal[ToBosonicOperator[#, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] - exact]] < 10^-12 & /@ {
+        Max[Abs[Normal[ToTruncatedOperator[#, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] - exact]] < 10^-12 & /@ {
             BosonicExpOrder[Exp[gen], $vAB, Assumptions -> r > 0] /. pars,
             BosonicExpOrder[Exp[gen], $vAB, Assumptions -> r > 0, "Ordering" -> "Antinormal"] /. pars,
             BosonicExpOrder[Exp[gen /. pars], $vAB],
@@ -859,7 +881,7 @@ VerificationTest[
             With[{n = Length[an], v = {bd[[;; Length[an]]], an}},
                 With[{ops = Table[KroneckerProduct @@ ReplacePart[ConstantArray[IdentityMatrix[sz], n], j -> low], {j, n}],
                         idx = Flatten[Position[Tuples[Range[0, sz - 1], n], t_ /; Total[t] < sz, {1}, Heads -> False]]},
-                    Max[Abs[(Normal[ToBosonicOperator[BosonicExpOrder[Exp[-I h], v, "Ordering" -> "Disentangled"], v, sz]["Matrix"]] -
+                    Max[Abs[(Normal[ToTruncatedOperator[BosonicExpOrder[Exp[-I h], v, "Ordering" -> "Disentangled"], v, sz]["Matrix"]] -
                         MatrixExp[-I Normal[h /. NonCommutativeMultiply -> Dot /. Join[Thread[v[[1]] -> (Transpose /@ ops)], Thread[an -> ops]]]])[[idx, idx]]]]
                 ]
             ]
@@ -890,7 +912,7 @@ VerificationTest[
         idx = Flatten[Table[s i + j + 1, {i, 0, 2}, {j, 0, 2}]];
         ord = BosonicExpOrder[Exp[0.2 \[FormalA]]**Exp[0.3 SuperDagger[\[FormalB]]]**
             Exp[-0.25 \[FormalB]]**Exp[0.15 SuperDagger[\[FormalA]]], $vAB];
-        Max[Abs[Normal[ToBosonicOperator[ord, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] -
+        Max[Abs[Normal[ToTruncatedOperator[ord, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] -
             KroneckerProduct[
                 (MatrixExp[0.2 am] . MatrixExp[0.15 ConjugateTranspose[am]])[[;; 3, ;; 3]],
                 (MatrixExp[0.3 ConjugateTranspose[am]] . MatrixExp[-0.25 am])[[;; 3, ;; 3]]
@@ -938,7 +960,7 @@ VerificationTest[
         ord = BosonicExpOrder[in, $vAB];
         {
             rank /@ List @@ Replace[ord, c_ m_NonCommutativeMultiply /; FreeQ[c, \[FormalA] | \[FormalB]] :> m],
-            Max[Abs[Normal[ToBosonicOperator[ord, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] -
+            Max[Abs[Normal[ToTruncatedOperator[ord, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] -
                 KroneckerProduct[
                     (MatrixExp[0.2 am] . MatrixExp[0.15 ConjugateTranspose[am]])[[;; 3, ;; 3]],
                     (MatrixExp[0.3 ConjugateTranspose[am]] . MatrixExp[-0.25 am])[[;; 3, ;; 3]]
@@ -1015,7 +1037,7 @@ VerificationTest[
         bm = N @ KroneckerProduct[IdentityMatrix[s], Normal[AnnihilationOperator[s]["Matrix"]]];
         idx = Flatten[Table[s i + j + 1, {i, 0, 2}, {j, 0, 2}]];
         gen = 0.3 (ConjugateTranspose[am] . ConjugateTranspose[bm] - am . bm) + (0.2 + 0.1 I) ConjugateTranspose[am] - (0.2 - 0.1 I) am;
-        Max[Abs[Normal[ToBosonicOperator[
+        Max[Abs[Normal[ToTruncatedOperator[
             BosonicExpOrder[Exp[r (SuperDagger[\[FormalA]]**SuperDagger[\[FormalB]] - \[FormalA]**\[FormalB]) + g SuperDagger[\[FormalA]] - Conjugate[g] \[FormalA]],
                 $vAB, Assumptions -> r > 0] /. {r -> 0.3, g -> 0.2 + 0.1 I}, {\[FormalA], \[FormalB]}, s]["Matrix"]][[idx, idx]] - MatrixExp[gen][[idx, idx]]]] < 10^-10
     ],
@@ -1081,7 +1103,7 @@ VerificationTest[
         ord = BosonicExpOrder[in, $vA];
         {
             Length[Replace[ord, c_ m_NonCommutativeMultiply /; FreeQ[c, \[FormalA]] :> m]],
-            Max[Abs[Normal[ToBosonicOperator[ord, {\[FormalA]}, size]["Matrix"]][[;; 12, ;; 12]] -
+            Max[Abs[Normal[ToTruncatedOperator[ord, {\[FormalA]}, size]["Matrix"]][[;; 12, ;; 12]] -
                 (Dot @@ Table[MatrixExp[0.1 j ConjugateTranspose[am] - 0.05 j am], {j, 8}])[[;; 12, ;; 12]]]] < 10^-10
         }
     ],

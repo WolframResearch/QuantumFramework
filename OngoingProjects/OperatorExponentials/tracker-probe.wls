@@ -252,5 +252,9 @@ chk["C-014 TMSV purity", With[{w = wqp2[Sech[r]^2 Exp[-Tanh[r] bd1 ** bd2] ** No
     Simplify[w - 4 Exp[-Cosh[2 r] (q1^2 + q2^2 + p1^2 + p2^2) - 2 Sinh[2 r] (q1 q2 - p1 p2)], r > 0] === 0 &&
     Simplify[Integrate[w^2, {q1, -Infinity, Infinity}, {q2, -Infinity, Infinity}, {p1, -Infinity, Infinity}, {p2, -Infinity, Infinity}, Assumptions -> r > 0]/(2 Pi)^2, r > 0] === 1]];
 chk["BME a f(N) direct", BosonicMatrixElement[{1, 2}, b ** (nn + 1)^(-1/2), v] === Sqrt[2/3]];
+chk["word beside e^(cN)", Module[{tau, ops},
+    ops = BosonicExpOrder[#, v] & /@ {bd ** b ** Exp[-tau nn], Exp[-tau nn] ** bd ** b, b ** Exp[-tau nn] ** bd};
+    FreeQ[ops, Times[___, _NonCommutativeMultiply | _NormalOrdered, ___, _NonCommutativeMultiply | _NormalOrdered, ___]] &&
+        Table[Simplify[BosonicMatrixElement[{k, k}, #, v] & /@ ops - {k, k, k + 1} E^(-tau k) {1, 1, E^-tau}], {k, 0, 3}] === ConstantArray[0, {4, 3}]]];
 Print["--- ideas still open (expect FAIL / unevaluated) ---"];
 chk["mode between",BosonicExpSimplify[(nn + 1)^(-1/2) ** b ** bd2 ** bd ** (nn + 1)^(-1/2), {{bd, bd2}, {b, b2}}] === bd2];

@@ -382,7 +382,8 @@ antinormalToNormal[f_, vv_] :=
 
 expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
     {AntinormalOrdered[f_, vv_] :> With[{w = antinormalToNormal[f, vv]}, w /; w =!= $Failed],
-     n : (_NormalOrdered | _AntinormalOrdered) :> n},
+     n : (_NormalOrdered | _AntinormalOrdered) :> n,
+     f : _Times | _Plus /; ! MatchQ[f, c_. Exp[_] /; FreeQ[c, Alternatives @@ lv["Generators"]]] && AnyTrue[ladderPairs[lv], numberFunctionQ[f, #] &] :> f},
     Flatten @ Transpose[modeRulesNO[#, ladderVars[lv], lv] & /@ ladderPairs[lv]],
     Flatten[pairRulesNO[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
@@ -754,13 +755,16 @@ numberNormalForm[f_, {cr_, an_}, vv_] :=
         ]
     ]
 
+numberNormalForm[f_Plus, {cr_, an_}, vv_] := numberNormalForm[#, {cr, an}, vv] & /@ f
+
 numberNormal[r_, lv_] :=
     Replace[
         Fold[#1 /. {o : _NormalOrdered | _AntinormalOrdered :> o,
                 f_ /; numberFunctionQ[f, #2] && FreeQ[f /. NonCommutativeMultiply @@ #2 -> 0, Alternatives @@ lv["Generators"]] :>
                     numberNormalForm[f, #2, ladderVars[lv]]} &,
             r, ladderPairs[lv]],
-        s_ /; ncPolyQ[{s}, lv] :> BosonicNormalOrder[s, ladderVars[lv]]
+        {s_ /; ncPolyQ[{s}, lv] :> BosonicNormalOrder[s, ladderVars[lv]],
+         s_ :> (s /. {o : _NormalOrdered | _AntinormalOrdered :> o, m_NonCommutativeMultiply /; ncPolyQ[{m}, lv] :> BosonicNormalOrder[m, ladderVars[lv]]})}
     ]
 
 shiftNumber[f_, {cr_, an_}, q_] :=

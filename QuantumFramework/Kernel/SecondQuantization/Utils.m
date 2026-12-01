@@ -16,7 +16,7 @@ PackageExport["FieldVariables"]
 
 PackageScope["ResolveLadderVariables"]
 
-PackageExport["ToBosonicOperator"]
+PackageExport["ToTruncatedOperator"]
 
 PackageScope["LiftNCScalars"]
 
@@ -133,10 +133,10 @@ LiftNCScalars[expr_, vars_List] := expr //. {
 }
 
 
-ToBosonicOperator::usage =
-"\!\(\*RowBox[{\"ToBosonicOperator\", \"[\", RowBox[{StyleBox[\"expr\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"]}], \"]\"}]\) realizes expr in the ladder operators vars as a truncated QuantumOperator.\n\!\(\*RowBox[{\"ToBosonicOperator\", \"[\", RowBox[{StyleBox[\"expr\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"], \",\", StyleBox[\"size\", \"TI\"]}], \"]\"}]\) truncates each mode to dimension size.";
+ToTruncatedOperator::usage =
+"\!\(\*RowBox[{\"ToTruncatedOperator\", \"[\", RowBox[{StyleBox[\"expr\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"]}], \"]\"}]\) realizes expr in the ladder operators vars as a truncated QuantumOperator.\n\!\(\*RowBox[{\"ToTruncatedOperator\", \"[\", RowBox[{StyleBox[\"expr\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"], \",\", StyleBox[\"size\", \"TI\"]}], \"]\"}]\) truncates each mode to dimension size.";
 
-ToBosonicOperator[expr_] := (Message[ToBosonicOperator::argr, ToBosonicOperator, 2]; $Failed)
+ToTruncatedOperator[expr_] := (Message[ToTruncatedOperator::argr, ToTruncatedOperator, 2]; $Failed)
 
 
 orderedPolynomial[(h : NormalOrdered | AntinormalOrdered)[f_, _], lv_, size_] :=
@@ -151,8 +151,8 @@ orderedPolynomial[(h : NormalOrdered | AntinormalOrdered)[f_, _], lv_, size_] :=
             Range[k], size]
     ]
 
-ToBosonicOperator[expr_, vars_, size : _Integer?Positive : $FockSize] :=
-    With[{lv = ResolveLadderVariables[ToBosonicOperator, vars]},
+ToTruncatedOperator[expr_, vars_, size : _Integer?Positive : $FockSize] :=
+    With[{lv = ResolveLadderVariables[ToTruncatedOperator, vars]},
         If[ lv === $Failed,
             $Failed,
             With[{ops = Table[AnnihilationOperator[size, {k}], {k, Length[lv["Annihilators"]]}], g = Alternatives @@ lv["Generators"],
