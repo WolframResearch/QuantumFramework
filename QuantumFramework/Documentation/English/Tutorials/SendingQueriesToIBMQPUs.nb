@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       154,          7]
-NotebookDataLength[     37721,        933]
-NotebookOptionsPosition[     28259,        751]
-NotebookOutlinePosition[     29267,        780]
-CellTagsIndexPosition[     29224,        777]
+NotebookDataLength[     97228,       2318]
+NotebookOptionsPosition[     86998,       2118]
+NotebookOutlinePosition[     88001,       2147]
+CellTagsIndexPosition[     87958,       2144]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -21,7 +21,7 @@ Notebook[{
 
 Cell[CellGroupData[{
 Cell["Sending Queries to IBM QPUs", "Title",
- CellID->509267359,ExpressionUUID->"22a1a762-10e3-861e-525e-3f4ca097ed64"],
+ CellID->509267359,ExpressionUUID->"6d4b35a1-5eba-e261-3545-ed30b96cf6d0"],
 
 Cell[TextData[{
  "In the ",
@@ -42,27 +42,40 @@ IBM Quantum Platform, build and check a circuit, inspect it as ",
   ButtonData->{
     URL["https://openqasm.com/"], None}],
  " (the portable text format QPUs read), submit it to hardware with ",
- Cell[BoxData["IBMJobSubmit"], "InlineFormula",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["IBMJobSubmit"]], 
+    "paclet:Wolfram/QuantumFramework/ref/IBMJobSubmit", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4da796ef-9f57-a4bf-7b5c-0fc91ae30e85"],
+  "35b09861-2830-44c3-2166-ea2cc5ad00e8"],
  ", and hold the hardware counts up against the exact result."
 }], "Text",
- CellID->329621944,ExpressionUUID->"1b39f900-6440-cee7-4ac6-f16a0dfa94cd"],
+ CellID->38413307,ExpressionUUID->"6aa34e1c-8bd0-3ee0-6217-faf3bf036b71"],
 
 Cell["\<\
 Building and checking run locally with no account. The hardware cells need an \
 IBM Quantum account and are marked so you can read the tutorial without \
 running them. For help, write to quantum@wolfram.com.\
 \>", "Text",
- CellID->515379898,ExpressionUUID->"75d93363-5da6-51a4-23e6-ab4d5453238e"],
+ CellID->1798147401,ExpressionUUID->"463c6386-2b69-8d0c-1a8e-0db8954265a0"],
+
+Cell[BoxData[
+ RowBox[{"Needs", "[", "\"\<Wolfram`QuantumFramework`\>\"", "]"}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->844681989,ExpressionUUID->"08d0737f-2a48-82f5-66f1-f72f788347ab"],
 
 Cell[BoxData[
  RowBox[{"<<", " ", "Wolfram`QuantumFramework`"}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[1]:= ",
- CellID->604760901,ExpressionUUID->"25a568a6-87a2-527f-535a-810032572145"],
+ CellID->2073722686,ExpressionUUID->"0ebe674e-8808-3928-54ad-5d276f25552b"],
 
 Cell["Connecting to the IBM Quantum Platform", "Section",
- CellID->1476799103,ExpressionUUID->"00d7f70d-8d0e-ae34-30ec-ef5724b8f51e"],
+ CellID->1370450921,ExpressionUUID->"6bb0ff29-7a4c-f121-6abc-747823fdc722"],
 
 Cell[TextData[{
  "Create an account at ",
@@ -81,17 +94,17 @@ display name) and the ",
  Cell[BoxData[
   RowBox[{"crn", ":", "v1", ":", "\[Ellipsis]"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2f3e8453-9762-68ea-56c5-1e1d22173a30"],
+  "57ac0905-17cb-d594-7b26-21f4df370fa9"],
  " string identifying your instance)."
 }], "Text",
- CellID->448336599,ExpressionUUID->"5902d484-617f-9570-0f31-cdee100bfc5a"],
+ CellID->1728409084,ExpressionUUID->"043c6a49-2c40-6804-2a31-24712ddfa8b2"],
 
 Cell["\<\
 The API key is a secret and is stored in your encrypted system credential \
 store. The CRN is read from a local symbol that the connection consults when \
 it builds the request headers, so set both before connecting:\
 \>", "Text",
- CellID->970785311,ExpressionUUID->"56e0e12c-de7d-6135-7e9f-f889db08301f"],
+ CellID->2129122227,ExpressionUUID->"5cbaa588-6144-da35-66b9-e0fd0c5c367c"],
 
 Cell[BoxData[{
  RowBox[{
@@ -100,7 +113,8 @@ Cell[BoxData[{
   RowBox[{
    RowBox[{"LocalSymbol", "[", "\"\<ibm_crn\>\"", "]"}], " ", "=", 
    " ", "\"\<XXX\>\""}], ";"}]}], "Input",
- CellID->1377816002,ExpressionUUID->"5708d032-2150-04f2-7d37-ca7c50e56ed8"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->1477033945,ExpressionUUID->"042d8526-542b-2564-4f69-b4838dee78e9"],
 
 Cell[TextData[{
  "Loading the Wolfram Quantum Framework registers the IBM Quantum Platform \
@@ -111,14 +125,14 @@ service automatically, so ",
      TextData["ServiceConnect"]], "paclet:ref/ServiceConnect"},
    "RefLink",
    BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
-  "3b7807e8-9504-b25a-6907-9eb21cb600a0"],
+  "47cb90dd-6142-a18e-5e92-ac3b622d625c"],
  " recognizes the ",
  Cell[BoxData["\"\<IBMQuantumPlatform\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "166f8969-5e31-e8e5-3e14-21335bc5bacf"],
+  "37b592a8-6a8e-790b-3396-990789286d60"],
  " name directly:"
 }], "Text",
- CellID->1439899046,ExpressionUUID->"234f1fb7-07c6-bba9-5174-96f1b27009f3"],
+ CellID->164913118,ExpressionUUID->"30cf53e1-f393-d878-6f80-784a7d41cbc1"],
 
 Cell[BoxData[
  RowBox[{"ibm", " ", "=", " ", 
@@ -128,28 +142,41 @@ Cell[BoxData[
      RowBox[{"{", 
       RowBox[{"\"\<apikey\>\"", " ", "->", " ", "api"}], "}"}]}]}], 
    "]"}]}]], "Input",
- CellID->1641200340,ExpressionUUID->"6ee45b93-a0df-d1f6-169c-52dcd16ba3dc"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->1937154924,ExpressionUUID->"56995dc1-470e-9e77-7d85-62f13fbca634"],
 
 Cell[TextData[{
  "A connected service object lists the QPUs your account can reach through ",
  Cell[BoxData["\"\<Backends\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0a3edd72-e0d3-62fb-3bc5-d53f916630c1"],
+  "5c22c29d-aac8-8f8c-56e4-b5748eb3a543"],
  ". Submitting and retrieving jobs is handled for you by ",
- Cell[BoxData["IBMJobSubmit"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "6ec9a758-58be-624c-16f6-3f02594b3096"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["IBMJobSubmit"]], 
+    "paclet:Wolfram/QuantumFramework/ref/IBMJobSubmit", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "20991ed6-8dbb-80cb-25cb-af92b3f67f1d"],
  " and the ",
- Cell[BoxData["IBMJob"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "23253b8d-1c99-a6bf-52da-b2d7952d0c85"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["IBMJob"]], "paclet:Wolfram/QuantumFramework/ref/IBMJob", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "7e17f7fb-ccf4-77a7-4831-e238c364207b"],
  " handle, shown below. List the available backends:"
 }], "Text",
- CellID->1424533854,ExpressionUUID->"6e84829b-9667-6594-16bb-1bc523124ffe"],
+ CellID->945325434,ExpressionUUID->"263e1f2c-fb2c-f982-5d72-d96c97d1322e"],
 
 Cell[BoxData[
  RowBox[{"ibm", "[", "\"\<Backends\>\"", "]"}]], "Input",
- CellID->535457321,ExpressionUUID->"569e173f-6b36-b240-7ea5-8f790ec000aa"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->208522248,ExpressionUUID->"46252257-b0f5-c4ed-644c-249c331dd400"],
 
 Cell[TextData[{
  "Before spending QPU time, you can inspect a backend's live calibration as \
@@ -160,14 +187,14 @@ an error map with ",
     RowBox[{"\"\<Backend\>\"", " ", "->", " ", "\"\<ibm_fez\>\""}]}], "]"}]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "15a3e88e-0b57-fa6e-4350-01e8aee3c8b4"],
+  "60836150-e167-22fe-3618-eb959ed55545"],
  " (and read the numbers through ",
  Cell[BoxData[
   RowBox[{"ibm", "[", 
    RowBox[{"\"\<DeviceModel\>\"", ",", " ", "\[Ellipsis]"}], "]"}]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "779c57de-bb93-d239-1da4-4e983e27a103"],
+  "7c805f55-2ffd-dd4a-5708-fdd11c577972"],
  "); see ",
  Cell[BoxData[
   TemplateBox[{
@@ -176,13 +203,13 @@ an error map with ",
     "paclet:Wolfram/QuantumFramework/tutorial/IBMQuantumErrorMap"},
    "RefLinkPlain",
    BaseStyle->{"InlineFormula"}]], "InlineFormula",ExpressionUUID->
-  "2867ea9b-6e8d-517b-581c-03c50b382041"],
+  "41f7b98d-6461-d82c-0bba-b84963e3b46d"],
  "."
 }], "Text",
- CellID->141959522,ExpressionUUID->"76dfbc62-92ac-7b6e-1ee4-364c275949b4"],
+ CellID->320640136,ExpressionUUID->"11ab515c-f195-1c0f-4426-e281f13e40fe"],
 
 Cell["Building and checking a circuit", "Section",
- CellID->299517738,ExpressionUUID->"0df4b6a5-173c-e15a-3b8b-2f0fa2ceb3a0"],
+ CellID->560324074,ExpressionUUID->"7b4cb57b-ba00-092b-6d68-96013a28a784"],
 
 Cell[TextData[{
  "Build the circuit in the Wolfram Language first, so you have an exact \
@@ -203,13 +230,15 @@ three-qubit GHZ state ",
       TemplateBox[{"111"},
        "Ket"]}], ")"}]}]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4d620fc7-5cf2-d9d8-7b11-a6a15484ab22"],
+  "0864dc68-9a9a-2eb9-47fb-ce670b935f74"],
  ", applies a quantum Fourier transform and measures all three qubits. The \
 transform turns the GHZ entanglement into a definite interference pattern \
 across the eight outcomes, and that structure is exactly what device noise \
 erodes, which makes the circuit a sensitive benchmark:"
 }], "Text",
- CellID->2142391071,ExpressionUUID->"741b091d-feb2-1a39-1c38-a146fb476903"],
+ CellID->1158499561,ExpressionUUID->"1ec206f2-09f1-1d01-204f-7beb3545c53b"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[{
  RowBox[{
@@ -222,41 +251,1305 @@ Cell[BoxData[{
        RowBox[{"1", ",", " ", "2", ",", " ", "3"}], "}"}]}], "}"}], "]"}]}], 
   ";"}], "\n", 
  RowBox[{"qc", "[", "\"\<Diagram\>\"", "]"}]}], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[2]:= ",
- CellID->1002769646,ExpressionUUID->"3bf5a20e-c541-e06e-698a-446becf5b2b4"],
+ CellID->1826330775,ExpressionUUID->"58581d72-c99f-7674-7eed-ce22c2282488"],
+
+Cell[BoxData[
+ GraphicsBox[{{
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -1}, {3.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -2}, {3.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -3}, {3.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{10.375, -1}, {10.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{10.375, -2}, {10.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{10.375, -3}, {10.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -1}, {0.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -2}, {0.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -3}, {0.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{11.375, -1}, {11.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{11.375, -2}, {11.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{11.375, -3}, {11.625, -3}}]}}}, {
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], 
+     LineBox[{{0.375, -0.0234375}, {11.625, -0.0234375}}], 
+     LineBox[{{0.375, 0.0234375}, {11.625, 0.0234375}}]}, InsetBox[
+     StyleBox["\<\"c\"\>",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, 0}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]]}, {
+    TagBox[GeometricTransformationBox[{
+       {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.8], 
+        Dashing[{Tiny, Tiny}]}], FaceForm[{RGBColor[
+        0.898039, 0.898039, 0.898039], Opacity[0.3]}], 
+        RectangleBox[NCache[{0.53125, Rational[-1, 2]}, {0.53125, -0.5}], 
+         NCache[{3.46875, Rational[-7, 2]}, {3.46875, -3.5}],
+         RoundingRadius->0.1]}, {
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{1.375, -1}, {1.625, -1}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{2.375, -2}, {2.625, -2}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None]}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{0.625, -2}, {1.625, -2}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{0.625, -3}, {2.625, -3}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{2.375, -1}, {3.375, -1}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None]}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None]}}, {
+        TagBox[
+         TooltipBox[
+          {EdgeForm[RGBColor[0.368417, 0.506779, 0.709798]], FaceForm[{
+           RGBColor[0.368417, 0.506779, 0.709798], Opacity[0.3]}], 
+           RectangleBox[{0.625, -1.375}, {1.375, -0.625},
+            RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+             StyleBox["\<\"H\"\>",
+              StripOnInput->False,
+              FontFamily->"Roboto",
+              FontSize->11,
+              FontColor->LightDarkSwitched[
+                GrayLevel[0], 
+                GrayLevel[1]],
+              Background->GrayLevel[0, 0]], {1., -1.}], {{{1, 0}, {0, 1}}, 
+             Center}]},
+          "\"H\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "H", "Tooltip"]& ], 
+        TagBox[
+         TooltipBox[{{
+            TagBox[
+             TooltipBox[
+              {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+               Opacity[0.3], CapForm[None], 
+               LineBox[{{1.625, -2.}, {1.85, -2.}}], 
+               LineBox[{{2.15, -2.}, {2.375, -2.}}], 
+               {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+                RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+                DiskBox[{2., -2.}, 0.15000000000000002], 
+                {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+                 LineBox[{{1.85, -2.}, {2.15, -2.}}], 
+                 LineBox[{{2., -2.15}, {2., -1.85}}]}}},
+              "\"NOT\"",
+              TooltipStyle->"TextStyling"],
+             Annotation[#, "NOT", "Tooltip"]& ], 
+            {RGBColor[0.880722, 0.611041, 0.142051], 
+             LineBox[{{2., -1.09375}, {2., -1.85}}]}}, 
+           TagBox[
+            TooltipBox[
+             {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+              Opacity[0.3], CapForm[None], 
+              LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
+              LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
+              {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+               RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+               DiskBox[{2., -1.}, 0.09375]}},
+             "\"1\"",
+             TooltipStyle->"TextStyling"],
+            Annotation[#, "1", "Tooltip"]& ], {}},
+          RowBox[{
+            SubscriptBox["\"C\"", "\"NOT\""], "[", 
+            RowBox[{
+              RowBox[{"{", "1", "}"}], ",", 
+              RowBox[{"{", "}"}]}], "]"}]],
+         Annotation[#, 
+          Subscript["C", "NOT"][{1}, {}], "Tooltip"]& ], 
+        TagBox[
+         TooltipBox[{{
+            TagBox[
+             TooltipBox[
+              {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+               Opacity[0.3], CapForm[None], 
+               LineBox[{{2.625, -3.}, {2.85, -3.}}], 
+               LineBox[{{3.15, -3.}, {3.375, -3.}}], 
+               {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+                RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+                DiskBox[{3., -3.}, 0.15000000000000002], 
+                {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+                 LineBox[{{2.85, -3.}, {3.15, -3.}}], 
+                 LineBox[{{3., -3.15}, {3., -2.85}}]}}},
+              "\"NOT\"",
+              TooltipStyle->"TextStyling"],
+             Annotation[#, "NOT", "Tooltip"]& ], 
+            {RGBColor[0.880722, 0.611041, 0.142051], 
+             LineBox[{{3., -2.09375}, {3., -2.85}}]}}, 
+           TagBox[
+            TooltipBox[
+             {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+              Opacity[0.3], CapForm[None], 
+              LineBox[{{2.625, -2.}, {2.90625, -2.}}], 
+              LineBox[{{3.09375, -2.}, {3.375, -2.}}], 
+              {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+               RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+               DiskBox[{3., -2.}, 0.09375]}},
+             "\"1\"",
+             TooltipStyle->"TextStyling"],
+            Annotation[#, "1", "Tooltip"]& ], {}},
+          RowBox[{
+            SubscriptBox["\"C\"", "\"NOT\""], "[", 
+            RowBox[{
+              RowBox[{"{", "2", "}"}], ",", 
+              RowBox[{"{", "}"}]}], "]"}]],
+         Annotation[#, 
+          Subscript["C", "NOT"][{2}, {}], "Tooltip"]& ]}, {}, InsetBox[
+        StyleBox["\<\"GHZ\"\>",
+         StripOnInput->False,
+         FontFamily->"Times",
+         Background->GrayLevel[0, 0]], 
+        NCache[{2, Rational[-2, 5]}, {2, -0.4}]]}, {0, 0}],
+     EventHandlerTag[{
+      "MouseClicked" :> (
+        Wolfram`QuantumFramework`Draw`PackagePrivate`qc$190858 = 
+        Wolfram`QuantumFramework`Draw`PackagePrivate`qc$190858["ToggleExpand", 
+          Append[{}, 1]]), PassEventsDown -> True, PassEventsUp -> False, 
+       Method -> "Preemptive"}]], 
+    TagBox[GeometricTransformationBox[{
+       {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.8], 
+        Dashing[{Tiny, Tiny}]}], FaceForm[{RGBColor[
+        0.898039, 0.898039, 0.898039], Opacity[0.3]}], 
+        RectangleBox[NCache[{0.53125, Rational[-1, 2]}, {0.53125, -0.5}], 
+         NCache[{7.46875, Rational[-7, 2]}, {7.46875, -3.5}],
+         RoundingRadius->0.1]}, {
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{1.375, -1}, {1.625, -1}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{2.375, -1}, {2.625, -1}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{2.375, -2}, {3.625, -2}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{3.375, -3}, {4.625, -3}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{4.375, -2}, {4.625, -2}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{5.375, -3}, {5.625, -3}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{3.375, -1}, {6.625, -1}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{6.375, -3}, {6.625, -3}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None]}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{0.625, -2}, {1.625, -2}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{0.625, -3}, {2.625, -3}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None]}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None], 
+         {AbsoluteThickness[1], Opacity[0.3], 
+          LineBox[{{5.375, -2}, {7.375, -2}}]}}, 
+        {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+         None]}}, {
+        TagBox[
+         TooltipBox[
+          {EdgeForm[RGBColor[0.368417, 0.506779, 0.709798]], FaceForm[{
+           RGBColor[0.368417, 0.506779, 0.709798], Opacity[0.3]}], 
+           RectangleBox[{0.625, -1.375}, {1.375, -0.625},
+            RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+             StyleBox["\<\"H\"\>",
+              StripOnInput->False,
+              FontFamily->"Roboto",
+              FontSize->11,
+              FontColor->LightDarkSwitched[
+                GrayLevel[0], 
+                GrayLevel[1]],
+              Background->GrayLevel[0, 0]], {1., -1.}], {{{1, 0}, {0, 1}}, 
+             Center}]},
+          "\"H\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "H", "Tooltip"]& ], 
+        TagBox[
+         TooltipBox[{{
+            TagBox[
+             TooltipBox[
+              {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               DiskBox[{2., -1.}, 0.375], 
+               GeometricTransformationBox[InsetBox[
+                 StyleBox[
+                  TemplateBox[{"\"\"", 
+                    InterpretationBox[
+                    StyleBox[
+                    "1/2", ShowStringCharacters -> True, NumberMarks -> True], 
+                    InputForm[
+                    Rational[1, 2]], Editable -> True, AutoDelete -> True]},
+                   "RowDefault"],
+                  StripOnInput->False,
+                  FontFamily->"Roboto",
+                  FontSize->11,
+                  FontColor->LightDarkSwitched[
+                    GrayLevel[0], 
+                    GrayLevel[1]],
+                  Background->GrayLevel[0, 0]], {2., -1.}], {{{1, 0}, {0, 1}},
+                  Center}]},
+              RowBox[{"\"PhaseShift\"", "[", "2", "]"}]],
+             Annotation[#, 
+              "PhaseShift"[2], "Tooltip"]& ], 
+            {RGBColor[0.560181, 0.691569, 0.194885], 
+             LineBox[{{2., -1.375}, {2., -1.90625}}]}}, 
+           TagBox[
+            TooltipBox[
+             {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+              Opacity[0.3], CapForm[None], 
+              LineBox[{{1.625, -2.}, {1.90625, -2.}}], 
+              LineBox[{{2.09375, -2.}, {2.375, -2.}}], 
+              {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               DiskBox[{2., -2.}, 0.09375]}},
+             "\"1\"",
+             TooltipStyle->"TextStyling"],
+            Annotation[#, "1", "Tooltip"]& ], {}},
+          RowBox[{
+            SubscriptBox["\"C\"", 
+             RowBox[{"\"PhaseShift\"", "[", "2", "]"}]], "[", 
+            RowBox[{
+              RowBox[{"{", "2", "}"}], ",", 
+              RowBox[{"{", "}"}]}], "]"}]],
+         Annotation[#, 
+          Subscript["C", 
+           "PhaseShift"[2]][{2}, {}], "Tooltip"]& ], 
+        TagBox[
+         TooltipBox[{{
+            TagBox[
+             TooltipBox[
+              {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               DiskBox[{3., -1.}, 0.375], 
+               GeometricTransformationBox[InsetBox[
+                 StyleBox[
+                  TemplateBox[{"\"\"", 
+                    InterpretationBox[
+                    StyleBox[
+                    "1/4", ShowStringCharacters -> True, NumberMarks -> True], 
+                    InputForm[
+                    Rational[1, 4]], Editable -> True, AutoDelete -> True]},
+                   "RowDefault"],
+                  StripOnInput->False,
+                  FontFamily->"Roboto",
+                  FontSize->11,
+                  FontColor->LightDarkSwitched[
+                    GrayLevel[0], 
+                    GrayLevel[1]],
+                  Background->GrayLevel[0, 0]], {3., -1.}], {{{1, 0}, {0, 1}},
+                  Center}]},
+              RowBox[{"\"PhaseShift\"", "[", "3", "]"}]],
+             Annotation[#, 
+              "PhaseShift"[3], "Tooltip"]& ], 
+            {RGBColor[0.560181, 0.691569, 0.194885], 
+             LineBox[{{3., -1.375}, {3., -2.90625}}]}}, 
+           TagBox[
+            TooltipBox[
+             {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+              Opacity[0.3], CapForm[None], 
+              LineBox[{{2.625, -3.}, {2.90625, -3.}}], 
+              LineBox[{{3.09375, -3.}, {3.375, -3.}}], 
+              {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               DiskBox[{3., -3.}, 0.09375]}},
+             "\"1\"",
+             TooltipStyle->"TextStyling"],
+            Annotation[#, "1", "Tooltip"]& ], {}},
+          RowBox[{
+            SubscriptBox["\"C\"", 
+             RowBox[{"\"PhaseShift\"", "[", "3", "]"}]], "[", 
+            RowBox[{
+              RowBox[{"{", "3", "}"}], ",", 
+              RowBox[{"{", "}"}]}], "]"}]],
+         Annotation[#, 
+          Subscript["C", 
+           "PhaseShift"[3]][{3}, {}], "Tooltip"]& ], 
+        TagBox[
+         TooltipBox[
+          {EdgeForm[RGBColor[0.368417, 0.506779, 0.709798]], FaceForm[{
+           RGBColor[0.368417, 0.506779, 0.709798], Opacity[0.3]}], 
+           RectangleBox[{3.625, -2.375}, {4.375, -1.625},
+            RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+             StyleBox["\<\"H\"\>",
+              StripOnInput->False,
+              FontFamily->"Roboto",
+              FontSize->11,
+              FontColor->LightDarkSwitched[
+                GrayLevel[0], 
+                GrayLevel[1]],
+              Background->GrayLevel[0, 0]], {4., -2.}], {{{1, 0}, {0, 1}}, 
+             Center}]},
+          "\"H\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "H", "Tooltip"]& ], 
+        TagBox[
+         TooltipBox[{{
+            TagBox[
+             TooltipBox[
+              {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               DiskBox[{5., -2.}, 0.375], 
+               GeometricTransformationBox[InsetBox[
+                 StyleBox[
+                  TemplateBox[{"\"\"", 
+                    InterpretationBox[
+                    StyleBox[
+                    "1/2", ShowStringCharacters -> True, NumberMarks -> True], 
+                    InputForm[
+                    Rational[1, 2]], Editable -> True, AutoDelete -> True]},
+                   "RowDefault"],
+                  StripOnInput->False,
+                  FontFamily->"Roboto",
+                  FontSize->11,
+                  FontColor->LightDarkSwitched[
+                    GrayLevel[0], 
+                    GrayLevel[1]],
+                  Background->GrayLevel[0, 0]], {5., -2.}], {{{1, 0}, {0, 1}},
+                  Center}]},
+              RowBox[{"\"PhaseShift\"", "[", "2", "]"}]],
+             Annotation[#, 
+              "PhaseShift"[2], "Tooltip"]& ], 
+            {RGBColor[0.560181, 0.691569, 0.194885], 
+             LineBox[{{5., -2.375}, {5., -2.90625}}]}}, 
+           TagBox[
+            TooltipBox[
+             {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+              Opacity[0.3], CapForm[None], 
+              LineBox[{{4.625, -3.}, {4.90625, -3.}}], 
+              LineBox[{{5.09375, -3.}, {5.375, -3.}}], 
+              {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               DiskBox[{5., -3.}, 0.09375]}},
+             "\"1\"",
+             TooltipStyle->"TextStyling"],
+            Annotation[#, "1", "Tooltip"]& ], {}},
+          RowBox[{
+            SubscriptBox["\"C\"", 
+             RowBox[{"\"PhaseShift\"", "[", "2", "]"}]], "[", 
+            RowBox[{
+              RowBox[{"{", "3", "}"}], ",", 
+              RowBox[{"{", "}"}]}], "]"}]],
+         Annotation[#, 
+          Subscript["C", 
+           "PhaseShift"[2]][{3}, {}], "Tooltip"]& ], 
+        TagBox[
+         TooltipBox[
+          {EdgeForm[RGBColor[0.368417, 0.506779, 0.709798]], FaceForm[{
+           RGBColor[0.368417, 0.506779, 0.709798], Opacity[0.3]}], 
+           RectangleBox[{5.625, -3.375}, {6.375, -2.625},
+            RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+             StyleBox["\<\"H\"\>",
+              StripOnInput->False,
+              FontFamily->"Roboto",
+              FontSize->11,
+              FontColor->LightDarkSwitched[
+                GrayLevel[0], 
+                GrayLevel[1]],
+              Background->GrayLevel[0, 0]], {6., -3.}], {{{1, 0}, {0, 1}}, 
+             Center}]},
+          "\"H\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "H", "Tooltip"]& ], 
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[
+           None], LineBox[{{7., -1}, {7., -3}}], 
+           {RGBColor[0.537254, 0.537254, 0.537254], Thickness[Medium], 
+            Opacity[0.8], 
+            TagBox[
+             TooltipBox[
+              {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+               Opacity[0.3], CapForm[None], 
+               LineBox[{{6.625, -1.}, {7.375, -1.}}], 
+               {RGBColor[0.537254, 0.537254, 0.537254], Thickness[Medium], 
+                Opacity[0.8], 
+                LineBox[{{6.893933982822018, -1.1060660171779821`}, {
+                 7.106066017177982, -0.8939339828220179}}], 
+                LineBox[{{7.106066017177982, -1.1060660171779821`}, {
+                 6.893933982822018, -0.8939339828220179}}]}},
+              "\"*\"",
+              TooltipStyle->"TextStyling"],
+             Annotation[#, "*", "Tooltip"]& ], 
+            TagBox[
+             TooltipBox[
+              {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+               Opacity[0.3], CapForm[None], 
+               LineBox[{{6.625, -3.}, {7.375, -3.}}], 
+               {RGBColor[0.537254, 0.537254, 0.537254], Thickness[Medium], 
+                Opacity[0.8], 
+                LineBox[{{6.893933982822018, -3.106066017177982}, {
+                 7.106066017177982, -2.893933982822018}}], 
+                LineBox[{{7.106066017177982, -3.106066017177982}, {
+                 6.893933982822018, -2.893933982822018}}]}},
+              "\"*\"",
+              TooltipStyle->"TextStyling"],
+             Annotation[#, "*", "Tooltip"]& ]}},
+          "\"SWAP\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "SWAP", "Tooltip"]& ]}, {}, InsetBox[
+        StyleBox["\<\"QFT\"\>",
+         StripOnInput->False,
+         FontFamily->"Times",
+         Background->GrayLevel[0, 0]], 
+        NCache[{4, Rational[-2, 5]}, {4, -0.4}]]}, {3, 0}],
+     EventHandlerTag[{
+      "MouseClicked" :> (
+        Wolfram`QuantumFramework`Draw`PackagePrivate`qc$190858 = 
+        Wolfram`QuantumFramework`Draw`PackagePrivate`qc$190858["ToggleExpand", 
+          Append[{}, 2]]), PassEventsDown -> True, PassEventsUp -> False, 
+       Method -> "Preemptive"}]], {
+     TagBox[
+      TooltipBox[{{
+         TagBox[
+          TooltipBox[{
+            TagBox[
+             TooltipBox[
+              {EdgeForm[RGBColor[0.7367, 0.358, 0.503]], FaceForm[{RGBColor[
+               0.7367, 0.358, 0.503], Opacity[0.3]}], 
+               RectangleBox[{10.625, -1.375}, {11.375, -0.625},
+                RoundingRadius->0.1]},
+              "\"Measurement\"",
+              TooltipStyle->"TextStyling"],
+             Annotation[#, "Measurement", "Tooltip"]& ], {
+             {Thickness[Small], 
+              LineBox[{{11.151690686445303`, -1.0772902651951612`}, {
+               11.212366961023424`, -1.0332063712732258`}}], 
+              LineBox[{{11.116904337848512`, -1.0409065970372444`}, {
+               11.163666072987917`, -0.9822692358521422}}], 
+              LineBox[{{11.073692193435111`, -1.015088542646603}, {
+               11.103169070809155`, -0.9461239597052442}}], 
+              LineBox[{{11.02516873734081, -1.0016969196685124`}, {
+               11.035236232277134`, -0.9273756875359171}}], 
+              LineBox[{{10.97483126265919, -1.0016969196685122`}, {
+               10.964763767722866`, -0.9273756875359171}}], 
+              LineBox[{{10.926307806564889`, -1.015088542646603}, {
+               10.896830929190845`, -0.9461239597052442}}], 
+              LineBox[{{10.883095662151488`, -1.0409065970372444`}, {
+               10.836333927012083`, -0.9822692358521422}}], 
+              LineBox[{{10.848309313554697`, -1.0772902651951612`}, {
+               10.787633038976576`, -1.0332063712732258`}}]}, 
+             {Thickness[Medium], 
+              LineBox[{{11, -1.1875}, {
+                11.17024643740233, -0.853372553429362}}]}}, 
+            {Dashing[{Small, Small}]}},
+           RowBox[{"\"Measurement\"", "[", "None", "]"}]],
+          Annotation[#, 
+           "Measurement"[None], "Tooltip"]& ], 
+         TagBox[
+          TooltipBox[{
+            TagBox[
+             TooltipBox[
+              {EdgeForm[RGBColor[0.7367, 0.358, 0.503]], FaceForm[{RGBColor[
+               0.7367, 0.358, 0.503], Opacity[0.3]}], 
+               RectangleBox[{10.625, -2.375}, {11.375, -1.625},
+                RoundingRadius->0.1]},
+              "\"Measurement\"",
+              TooltipStyle->"TextStyling"],
+             Annotation[#, "Measurement", "Tooltip"]& ], {
+             {Thickness[Small], 
+              LineBox[{{11.151690686445303`, -2.0772902651951615`}, {
+               11.212366961023424`, -2.033206371273226}}], 
+              LineBox[{{11.116904337848512`, -2.040906597037244}, {
+               11.163666072987917`, -1.9822692358521423`}}], 
+              LineBox[{{11.073692193435111`, -2.0150885426466028`}, {
+               11.103169070809155`, -1.9461239597052442`}}], 
+              LineBox[{{11.02516873734081, -2.001696919668512}, {
+               11.035236232277134`, -1.9273756875359171`}}], 
+              LineBox[{{10.97483126265919, -2.001696919668512}, {
+               10.964763767722866`, -1.9273756875359171`}}], 
+              LineBox[{{10.926307806564889`, -2.0150885426466028`}, {
+               10.896830929190845`, -1.9461239597052442`}}], 
+              LineBox[{{10.883095662151488`, -2.040906597037244}, {
+               10.836333927012083`, -1.982269235852142}}], 
+              LineBox[{{10.848309313554697`, -2.0772902651951615`}, {
+               10.787633038976576`, -2.033206371273226}}]}, 
+             {Thickness[Medium], 
+              LineBox[{{11, -2.1875}, {
+                11.17024643740233, -1.8533725534293621`}}]}}, 
+            {Dashing[{Small, Small}]}},
+           RowBox[{"\"Measurement\"", "[", "None", "]"}]],
+          Annotation[#, 
+           "Measurement"[None], "Tooltip"]& ], 
+         TagBox[
+          TooltipBox[{
+            TagBox[
+             TooltipBox[
+              {EdgeForm[RGBColor[0.7367, 0.358, 0.503]], FaceForm[{RGBColor[
+               0.7367, 0.358, 0.503], Opacity[0.3]}], 
+               RectangleBox[{10.625, -3.375}, {11.375, -2.625},
+                RoundingRadius->0.1]},
+              "\"Measurement\"",
+              TooltipStyle->"TextStyling"],
+             Annotation[#, "Measurement", "Tooltip"]& ], {
+             {Thickness[Small], 
+              LineBox[{{11.151690686445303`, -3.0772902651951615`}, {
+               11.212366961023424`, -3.033206371273226}}], 
+              LineBox[{{11.116904337848512`, -3.040906597037244}, {
+               11.163666072987917`, -2.9822692358521423`}}], 
+              LineBox[{{11.073692193435111`, -3.015088542646603}, {
+               11.103169070809155`, -2.946123959705244}}], 
+              LineBox[{{11.02516873734081, -3.0016969196685124`}, {
+               11.035236232277134`, -2.927375687535917}}], 
+              LineBox[{{10.97483126265919, -3.0016969196685124`}, {
+               10.964763767722866`, -2.927375687535917}}], 
+              LineBox[{{10.926307806564889`, -3.015088542646603}, {
+               10.896830929190845`, -2.946123959705244}}], 
+              LineBox[{{10.883095662151488`, -3.040906597037244}, {
+               10.836333927012083`, -2.9822692358521423`}}], 
+              LineBox[{{10.848309313554697`, -3.0772902651951615`}, {
+               10.787633038976576`, -3.033206371273226}}]}, 
+             {Thickness[Medium], 
+              LineBox[{{11, -3.1875}, {
+                11.17024643740233, -2.853372553429362}}]}}, 
+            {Dashing[{Small, Small}]}},
+           RowBox[{"\"Measurement\"", "[", "None", "]"}]],
+          Annotation[#, 
+           "Measurement"[None], "Tooltip"]& ]}, 
+        {Dashing[{Small, Small}], 
+         {RGBColor[0.7367, 0.358, 0.503], 
+          LineBox[{{11., -1.375}, {11., -1.625}}]}, 
+         {RGBColor[0.7367, 0.358, 0.503], 
+          LineBox[{{11., -2.375}, {11., -2.625}}]}}},
+       TemplateBox[{
+         RowBox[{"\"Measurement\"", "[", "None", "]"}], 
+         RowBox[{"\[CircleTimes]", "3"}]}, "Superscript", SyntaxForm -> 
+        SuperscriptBox]],
+      Annotation[#, 
+       Superscript[
+        "Measurement"[None], 
+        CircleTimes[3]], "Tooltip"]& ], 
+     {RGBColor[0.537254, 0.537254, 0.537254], 
+      LineBox[{{11., -0.625}, {11., -0.2109375}}], 
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3]}], 
+       FaceForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.8]}], 
+       PolygonBox[{{10.90625, -0.2109375}, {11.09375, -0.2109375}, {
+        11., -0.0234375}}]}}}}, {InsetBox[
+     StyleBox["1",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -1}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["2",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -2}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["3",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -3}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]]}},
+  ImageSize->Medium]], "Output",
+ CellLabel->"Out[2]= ",
+ CellID->629723022,ExpressionUUID->"11bc2bfc-81bf-a42e-2bcd-22d87248303b"]
+}, Open  ]],
 
 Cell["\<\
 Because the circuit is small, plot its exact output distribution: the \
 noiseless ground truth a QPU run approximates, and the reference we overlay \
 with the hardware counts:\
 \>", "Text",
- CellID->436346740,ExpressionUUID->"07964fa7-8d1e-ff14-2dae-660124a8c27e"],
+ CellID->1730940878,ExpressionUUID->"10cf7f15-0834-2ba0-715f-1ced26ab7dfb"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{
   RowBox[{"qc", "[", "]"}], "[", "\"\<ProbabilityPlot\>\"", "]"}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[3]:= ",
- CellID->2122865143,ExpressionUUID->"3e367b18-9aa8-58f9-67ce-73421f5d2ac3"],
+ CellID->1437318243,ExpressionUUID->"53628cd7-bbb3-b200-2d7b-8e69c7073564"],
+
+Cell[BoxData[
+ GraphicsBox[{
+   {Opacity[0], 
+    PointBox[{{0.4107501820830298, 0.}, {7.451201747997087, 0.}}]}, {{}, 
+    {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.651], Thickness[
+     Small]}], 
+     {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.651], Thickness[Small]}], 
+      TagBox[
+       TooltipBox[
+        TagBox[
+         TagBox[
+          DynamicBox[{
+            FEPrivate`If[
+             CurrentValue["MouseOver"], 
+             EdgeForm[{
+               GrayLevel[0.5], 
+               AbsoluteThickness[1.5], 
+               Opacity[0.66]}], {}, {}], 
+            
+            RectangleBox[{0.5487982520029133, 0.}, {1.4512017479970867`, 
+             0.25}, "RoundingRadius" -> 0]}],
+          "DelayedMouseEffectStyle"],
+         StatusArea[#, Rational[1, 4]/(Rational[1, 2] + 
+          Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+          Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2))]& ,
+         TagBoxNote->
+          "1/(4*(1/2 + (1/2 + (1 - 1/Sqrt[2])^2)/8 + (1/2 + (1 + \
+1/Sqrt[2])^2)/8))"],
+        StyleBox[
+         FractionBox["1", 
+          RowBox[{"4", " ", 
+            RowBox[{"(", 
+              RowBox[{
+                FractionBox["1", "2"], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "-", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "+", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}]}], ")"}]}]], {}, 
+         StripOnInput -> False]],
+       Annotation[#, 
+        Style[
+        Rational[1, 4]/(Rational[1, 2] + 
+         Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+         Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)), {}], 
+        "Tooltip"]& ]}, 
+     {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.651], Thickness[Small]}], 
+      TagBox[
+       TooltipBox[
+        TagBox[
+         TagBox[
+          DynamicBox[{
+            FEPrivate`If[
+             CurrentValue["MouseOver"], 
+             EdgeForm[{
+               GrayLevel[0.5], 
+               AbsoluteThickness[1.5], 
+               Opacity[0.66]}], {}, {}], 
+            
+            RectangleBox[{1.5487982520029133`, 0.}, {2.4512017479970867`, 
+             0.21338834764831843`}, "RoundingRadius" -> 0]}],
+          "DelayedMouseEffectStyle"],
+         StatusArea[#, 
+          Rational[1, 16] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)/(
+          Rational[1, 2] + 
+          Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+          Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2))]& ,
+         TagBoxNote->
+          "(1/2 + (1 + 1/Sqrt[2])^2)/(16*(1/2 + (1/2 + (1 - 1/Sqrt[2])^2)/8 + \
+(1/2 + (1 + 1/Sqrt[2])^2)/8))"],
+        StyleBox[
+         FractionBox[
+          RowBox[{
+            FractionBox["1", "2"], "+", 
+            SuperscriptBox[
+             RowBox[{"(", 
+               RowBox[{"1", "+", 
+                 FractionBox["1", 
+                  SqrtBox["2"]]}], ")"}], "2"]}], 
+          RowBox[{"16", " ", 
+            RowBox[{"(", 
+              RowBox[{
+                FractionBox["1", "2"], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "-", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "+", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}]}], ")"}]}]], {}, 
+         StripOnInput -> False]],
+       Annotation[#, 
+        Style[
+        Rational[1, 16] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)/(
+         Rational[1, 2] + 
+         Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+         Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)), {}], 
+        "Tooltip"]& ]}, 
+     {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.651], Thickness[Small]}], 
+      TagBox[
+       TooltipBox[
+        TagBox[
+         TagBox[
+          DynamicBox[{
+            FEPrivate`If[
+             CurrentValue["MouseOver"], 
+             EdgeForm[{
+               GrayLevel[0.5], 
+               AbsoluteThickness[1.5], 
+               Opacity[0.66]}], {}, {}], 
+            
+            RectangleBox[{2.5487982520029133`, 0.}, {3.4512017479970867`, 
+             0.125}, "RoundingRadius" -> 0]}],
+          "DelayedMouseEffectStyle"],
+         StatusArea[#, Rational[1, 8]/(Rational[1, 2] + 
+          Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+          Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2))]& ,
+         TagBoxNote->
+          "1/(8*(1/2 + (1/2 + (1 - 1/Sqrt[2])^2)/8 + (1/2 + (1 + \
+1/Sqrt[2])^2)/8))"],
+        StyleBox[
+         FractionBox["1", 
+          RowBox[{"8", " ", 
+            RowBox[{"(", 
+              RowBox[{
+                FractionBox["1", "2"], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "-", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "+", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}]}], ")"}]}]], {}, 
+         StripOnInput -> False]],
+       Annotation[#, 
+        Style[
+        Rational[1, 8]/(Rational[1, 2] + 
+         Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+         Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)), {}], 
+        "Tooltip"]& ]}, 
+     {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.651], Thickness[Small]}], 
+      TagBox[
+       TooltipBox[
+        TagBox[
+         TagBox[
+          DynamicBox[{
+            FEPrivate`If[
+             CurrentValue["MouseOver"], 
+             EdgeForm[{
+               GrayLevel[0.5], 
+               AbsoluteThickness[1.5], 
+               Opacity[0.66]}], {}, {}], 
+            
+            RectangleBox[{3.5487982520029133`, 0.}, {4.451201747997087, 
+             0.03661165235168156}, "RoundingRadius" -> 0]}],
+          "DelayedMouseEffectStyle"],
+         StatusArea[#, 
+          Rational[1, 16] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2)/(
+          Rational[1, 2] + 
+          Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+          Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2))]& ,
+         TagBoxNote->
+          "(1/2 + (1 - 1/Sqrt[2])^2)/(16*(1/2 + (1/2 + (1 - 1/Sqrt[2])^2)/8 + \
+(1/2 + (1 + 1/Sqrt[2])^2)/8))"],
+        StyleBox[
+         FractionBox[
+          RowBox[{
+            FractionBox["1", "2"], "+", 
+            SuperscriptBox[
+             RowBox[{"(", 
+               RowBox[{"1", "-", 
+                 FractionBox["1", 
+                  SqrtBox["2"]]}], ")"}], "2"]}], 
+          RowBox[{"16", " ", 
+            RowBox[{"(", 
+              RowBox[{
+                FractionBox["1", "2"], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "-", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "+", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}]}], ")"}]}]], {}, 
+         StripOnInput -> False]],
+       Annotation[#, 
+        Style[
+        Rational[1, 16] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2)/(
+         Rational[1, 2] + 
+         Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+         Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)), {}], 
+        "Tooltip"]& ]}, 
+     {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.651], Thickness[Small]}], 
+      TagBox[
+       TooltipBox[
+        TagBox[
+         TagBox[
+          DynamicBox[{
+            FEPrivate`If[
+             CurrentValue["MouseOver"], 
+             EdgeForm[{
+               GrayLevel[0.5], 
+               AbsoluteThickness[1.5], 
+               Opacity[0.66]}], {}, {}], 
+            
+            RectangleBox[{4.548798252002913, 0.}, {5.451201747997087, 
+             0.03661165235168156}, "RoundingRadius" -> 0]}],
+          "DelayedMouseEffectStyle"],
+         StatusArea[#, 
+          Rational[1, 16] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2)/(
+          Rational[1, 2] + 
+          Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+          Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2))]& ,
+         TagBoxNote->
+          "(1/2 + (1 - 1/Sqrt[2])^2)/(16*(1/2 + (1/2 + (1 - 1/Sqrt[2])^2)/8 + \
+(1/2 + (1 + 1/Sqrt[2])^2)/8))"],
+        StyleBox[
+         FractionBox[
+          RowBox[{
+            FractionBox["1", "2"], "+", 
+            SuperscriptBox[
+             RowBox[{"(", 
+               RowBox[{"1", "-", 
+                 FractionBox["1", 
+                  SqrtBox["2"]]}], ")"}], "2"]}], 
+          RowBox[{"16", " ", 
+            RowBox[{"(", 
+              RowBox[{
+                FractionBox["1", "2"], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "-", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "+", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}]}], ")"}]}]], {}, 
+         StripOnInput -> False]],
+       Annotation[#, 
+        Style[
+        Rational[1, 16] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2)/(
+         Rational[1, 2] + 
+         Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+         Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)), {}], 
+        "Tooltip"]& ]}, 
+     {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.651], Thickness[Small]}], 
+      TagBox[
+       TooltipBox[
+        TagBox[
+         TagBox[
+          DynamicBox[{
+            FEPrivate`If[
+             CurrentValue["MouseOver"], 
+             EdgeForm[{
+               GrayLevel[0.5], 
+               AbsoluteThickness[1.5], 
+               Opacity[0.66]}], {}, {}], 
+            
+            RectangleBox[{5.548798252002913, 0.}, {6.451201747997087, 0.125}, 
+             "RoundingRadius" -> 0]}],
+          "DelayedMouseEffectStyle"],
+         StatusArea[#, Rational[1, 8]/(Rational[1, 2] + 
+          Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+          Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2))]& ,
+         TagBoxNote->
+          "1/(8*(1/2 + (1/2 + (1 - 1/Sqrt[2])^2)/8 + (1/2 + (1 + \
+1/Sqrt[2])^2)/8))"],
+        StyleBox[
+         FractionBox["1", 
+          RowBox[{"8", " ", 
+            RowBox[{"(", 
+              RowBox[{
+                FractionBox["1", "2"], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "-", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "+", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}]}], ")"}]}]], {}, 
+         StripOnInput -> False]],
+       Annotation[#, 
+        Style[
+        Rational[1, 8]/(Rational[1, 2] + 
+         Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+         Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)), {}], 
+        "Tooltip"]& ]}, 
+     {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.651], Thickness[Small]}], 
+      TagBox[
+       TooltipBox[
+        TagBox[
+         TagBox[
+          DynamicBox[{
+            FEPrivate`If[
+             CurrentValue["MouseOver"], 
+             EdgeForm[{
+               GrayLevel[0.5], 
+               AbsoluteThickness[1.5], 
+               Opacity[0.66]}], {}, {}], 
+            
+            RectangleBox[{6.548798252002913, 0.}, {7.451201747997087, 
+             0.21338834764831843`}, "RoundingRadius" -> 0]}],
+          "DelayedMouseEffectStyle"],
+         StatusArea[#, 
+          Rational[1, 16] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)/(
+          Rational[1, 2] + 
+          Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+          Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2))]& ,
+         TagBoxNote->
+          "(1/2 + (1 + 1/Sqrt[2])^2)/(16*(1/2 + (1/2 + (1 - 1/Sqrt[2])^2)/8 + \
+(1/2 + (1 + 1/Sqrt[2])^2)/8))"],
+        StyleBox[
+         FractionBox[
+          RowBox[{
+            FractionBox["1", "2"], "+", 
+            SuperscriptBox[
+             RowBox[{"(", 
+               RowBox[{"1", "+", 
+                 FractionBox["1", 
+                  SqrtBox["2"]]}], ")"}], "2"]}], 
+          RowBox[{"16", " ", 
+            RowBox[{"(", 
+              RowBox[{
+                FractionBox["1", "2"], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "-", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}], "+", 
+                RowBox[{
+                  FractionBox["1", "8"], " ", 
+                  RowBox[{"(", 
+                    RowBox[{
+                    FractionBox["1", "2"], "+", 
+                    SuperscriptBox[
+                    RowBox[{"(", 
+                    RowBox[{"1", "+", 
+                    FractionBox["1", 
+                    SqrtBox["2"]]}], ")"}], "2"]}], ")"}]}]}], ")"}]}]], {}, 
+         StripOnInput -> False]],
+       Annotation[#, 
+        Style[
+        Rational[1, 16] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)/(
+         Rational[1, 2] + 
+         Rational[1, 8] (Rational[1, 2] + (1 - 2^Rational[-1, 2])^2) + 
+         Rational[1, 8] (Rational[1, 2] + (1 + 2^Rational[-1, 2])^2)), {}], 
+        "Tooltip"]& ]}}, {}, {}}, {}, {}, {}, {}, 
+   StyleBox[
+    StyleBox[{
+      {Thickness[Tiny], 
+       LineBox[{{0.4107501820830298, 0.}, {7.592010779315368, 0.}}], 
+       StyleBox[{}, "GraphicsLabel",
+        StripOnInput->False]}, 
+      StyleBox[{
+        {Thickness[Tiny], 
+         LineBox[{{0.5487982520029133, 0.}, 
+           Offset[{-1.102182119232618*^-15, -6.}, {0.5487982520029133, 0.}]}],
+          LineBox[{{7.451201747997087, 0.}, 
+           Offset[{-1.102182119232618*^-15, -6.}, {7.451201747997087, 
+            0.}]}], {{}, {}, {}, {}, {}, {}, {}, {
+           LineBox[{{1.4512017479970867`, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {1.4512017479970867`, 
+              0.}]}], LineBox[{{1.5487982520029133`, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {1.5487982520029133`, 
+              0.}]}], LineBox[{{2.4512017479970867`, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {2.4512017479970867`, 
+              0.}]}], LineBox[{{2.5487982520029133`, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {2.5487982520029133`, 
+              0.}]}], LineBox[{{3.4512017479970867`, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {3.4512017479970867`, 
+              0.}]}], LineBox[{{3.5487982520029133`, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {3.5487982520029133`, 
+              0.}]}], LineBox[{{4.451201747997087, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {4.451201747997087, 
+              0.}]}], LineBox[{{4.548798252002913, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {4.548798252002913, 
+              0.}]}], LineBox[{{5.451201747997087, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {5.451201747997087, 
+              0.}]}], LineBox[{{5.548798252002913, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {5.548798252002913, 
+              0.}]}], LineBox[{{6.451201747997087, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {6.451201747997087, 
+              0.}]}], LineBox[{{6.548798252002913, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {6.548798252002913, 
+              0.}]}]}, {}}}, 
+        StyleBox[
+         {Thickness[Tiny], InsetBox[
+           RotationBox[
+            InterpretationBox[
+             StyleBox[
+              TemplateBox[{
+                RowBox[{
+                  FormBox["0", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["0", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["0", TraditionalForm]}]},
+               "Ket"],
+              FontWeight->"Plain"],
+             Wolfram`QuantumFramework`QuditName[{0, 0, 0}, "Dual" -> False]],
+            BoxRotation->0.], Offset[{0, -2}, {1., 0.}], NCache[
+           ImageScaled[{Rational[1, 2], 1}], ImageScaled[{0.5, 1}]], 
+           Automatic, {1, 0}], InsetBox[
+           RotationBox[
+            InterpretationBox[
+             StyleBox[
+              TemplateBox[{
+                RowBox[{
+                  FormBox["0", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["0", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["1", TraditionalForm]}]},
+               "Ket"],
+              FontWeight->"Plain"],
+             Wolfram`QuantumFramework`QuditName[{0, 0, 1}, "Dual" -> False]],
+            BoxRotation->0.], Offset[{0, -2}, {2., 0.}], NCache[
+           ImageScaled[{Rational[1, 2], 1}], ImageScaled[{0.5, 1}]], 
+           Automatic, {1, 0}], InsetBox[
+           RotationBox[
+            InterpretationBox[
+             StyleBox[
+              TemplateBox[{
+                RowBox[{
+                  FormBox["0", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["1", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["0", TraditionalForm]}]},
+               "Ket"],
+              FontWeight->"Plain"],
+             Wolfram`QuantumFramework`QuditName[{0, 1, 0}, "Dual" -> False]],
+            BoxRotation->0.], Offset[{0, -2}, {3., 0.}], NCache[
+           ImageScaled[{Rational[1, 2], 1}], ImageScaled[{0.5, 1}]], 
+           Automatic, {1, 0}], InsetBox[
+           RotationBox[
+            InterpretationBox[
+             StyleBox[
+              TemplateBox[{
+                RowBox[{
+                  FormBox["0", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["1", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["1", TraditionalForm]}]},
+               "Ket"],
+              FontWeight->"Plain"],
+             Wolfram`QuantumFramework`QuditName[{0, 1, 1}, "Dual" -> False]],
+            BoxRotation->0.], Offset[{0, -2}, {4., 0.}], NCache[
+           ImageScaled[{Rational[1, 2], 1}], ImageScaled[{0.5, 1}]], 
+           Automatic, {1, 0}], InsetBox[
+           RotationBox[
+            InterpretationBox[
+             StyleBox[
+              TemplateBox[{
+                RowBox[{
+                  FormBox["1", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["0", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["1", TraditionalForm]}]},
+               "Ket"],
+              FontWeight->"Plain"],
+             Wolfram`QuantumFramework`QuditName[{1, 0, 1}, "Dual" -> False]],
+            BoxRotation->0.], Offset[{0, -2}, {5., 0.}], NCache[
+           ImageScaled[{Rational[1, 2], 1}], ImageScaled[{0.5, 1}]], 
+           Automatic, {1, 0}], InsetBox[
+           RotationBox[
+            InterpretationBox[
+             StyleBox[
+              TemplateBox[{
+                RowBox[{
+                  FormBox["1", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["1", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["0", TraditionalForm]}]},
+               "Ket"],
+              FontWeight->"Plain"],
+             Wolfram`QuantumFramework`QuditName[{1, 1, 0}, "Dual" -> False]],
+            BoxRotation->0.], Offset[{0, -2}, {6., 0.}], NCache[
+           ImageScaled[{Rational[1, 2], 1}], ImageScaled[{0.5, 1}]], 
+           Automatic, {1, 0}], InsetBox[
+           RotationBox[
+            InterpretationBox[
+             StyleBox[
+              TemplateBox[{
+                RowBox[{
+                  FormBox["1", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["1", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["1", TraditionalForm]}]},
+               "Ket"],
+              FontWeight->"Plain"],
+             Wolfram`QuantumFramework`QuditName[{1, 1, 1}, "Dual" -> False]],
+            BoxRotation->0.], Offset[{0, -2}, {7., 0.}], NCache[
+           ImageScaled[{Rational[1, 2], 1}], ImageScaled[{0.5, 1}]], 
+           Automatic, {1, 0}]}, "GraphicsLabel",
+         StripOnInput->False]}, "GraphicsTicks",
+       StripOnInput->False]},
+     Antialiasing->False], "GraphicsAxes",
+    StripOnInput->False]},
+  AspectRatio->NCache[GoldenRatio^(-1), 0.6180339887498948],
+  Axes->{False, True},
+  AxesLabel->{None, None},
+  AxesOrigin->{0.4107501820830298, 0.},
+  CoordinatesToolOptions:>{"DisplayFunction" -> ({
+      Identity[
+       Part[#, 1]], 
+      Identity[
+       Part[#, 2]]}& ), "CopiedValueFunction" -> ({
+      Identity[
+       Part[#, 1]], 
+      Identity[
+       Part[#, 2]]}& )},
+  DefaultBaseStyle->{"PlotGraphics", "Graphics"},
+  DisplayFunction->Identity,
+  FrameLabel->{{None, None}, {None, None}},
+  FrameTicks->{{Automatic, Automatic}, {Automatic, Automatic}},
+  GridLines->{None, None},
+  GridLinesStyle->Directive[
+    GrayLevel[0.5, 0.4]],
+  PlotInteractivity:>True,
+  PlotRange->{{All, All}, {All, All}},
+  PlotRangePadding->{{
+     Scaled[0.02], 
+     Scaled[0.02]}, {
+     Scaled[0.02], 
+     Scaled[0.05]}},
+  Ticks->{None, Automatic}]], "Output",
+ CellLabel->"Out[3]= ",
+ CellID->1282412626,ExpressionUUID->"598336ec-1f33-0025-7495-d36520478711"]
+}, Open  ]],
 
 Cell[TextData[{
  "Before spending QPU time, you can sample the circuit on a local noiseless \
 simulator. ",
- Cell[BoxData["QuantumCircuitOperator"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "1dbaaaf7-1388-e538-4b59-43b1a622cc02"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QuantumCircuitOperator"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QuantumCircuitOperator", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "7d4daab5-75de-aba9-5649-cf094f07972b"],
  "'s ",
  Cell[BoxData["\"\<Qiskit\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "77d99fdb-a351-2d53-1de6-1684d6e477b9"],
+  "05551317-1ef8-9ce7-0bcc-2ecc68283667"],
  " interface runs through a local Qiskit Aer simulator when no provider is \
 given, returning a ",
- Cell[BoxData["QuantumMeasurement"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "04646437-faee-7dfc-2c1c-7e70fe9b47c6"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QuantumMeasurement"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QuantumMeasurement", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "5d10e1fe-8299-2300-54dd-839647c9731e"],
  " whose statistics converge to the exact distribution as the shot count \
 grows (this needs the Python Qiskit stack):"
 }], "Text",
- CellID->1735808809,ExpressionUUID->"1cbde497-e826-5557-4442-fdd089d33fbd"],
+ CellID->172241097,ExpressionUUID->"166f0566-c1f1-f7e4-092f-82ed71a5f353"],
 
 Cell[BoxData[
  RowBox[{
@@ -264,10 +1557,11 @@ Cell[BoxData[
    RowBox[{"qc", "[", "\"\<Qiskit\>\"", "]"}], "[", 
    RowBox[{"\"\<Shots\>\"", " ", "->", " ", "4096"}], "]"}], 
   "[", "\"\<ProbabilityPlot\>\"", "]"}]], "Input",
- CellID->753514147,ExpressionUUID->"6ecb37d0-fbcc-3e82-16c8-ae9dfe7e84e8"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->1528447020,ExpressionUUID->"1a87c268-a8ce-79bd-25b5-580db22edbfa"],
 
 Cell["Inspecting the circuit as OpenQASM", "Section",
- CellID->1164297175,ExpressionUUID->"4c358d3e-86d3-ec5f-75ca-25783367b6a5"],
+ CellID->419490180,ExpressionUUID->"0620a49f-088c-026a-2941-f2f410851c0c"],
 
 Cell[TextData[{
  "A QPU does not read a Wolfram Language expression: the circuit is sent as \
@@ -281,7 +1575,7 @@ OpenQASM. ",
    "PackageLink",
    BaseStyle->"InlineFormula"]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1f908cf3-3c70-d55a-45af-25bdb50abfa0"],
+  "4c38b132-407a-59aa-59e6-21cdb0afac2e"],
  " is the single hub for it. Called on a circuit with no extra arguments it \
 emits OpenQASM ",
  StyleBox["3.0",
@@ -290,88 +1584,130 @@ emits OpenQASM ",
 serializing the circuit exactly as built. Measurements become classical-bit \
 assignments:"
 }], "Text",
- CellID->632614636,ExpressionUUID->"5dac66ba-272d-3627-0b54-7fe452d99d0d"],
+ CellID->459718093,ExpressionUUID->"5e16f1cd-19cd-b1dd-20e3-8b41202209da"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{"QuantumQASM", "[", "qc", "]"}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[4]:= ",
- CellID->1689610856,ExpressionUUID->"110914de-bbdd-83a1-4736-8d983e69d18b"],
+ CellID->918972530,ExpressionUUID->"3084a9a7-c082-9f50-4d75-b9ad7786be95"],
+
+Cell[BoxData["\<\"OPENQASM 3.0;\\ninclude \\\"stdgates.inc\\\";\\nqubit[3] q;\
+\\nbit[3] c;\\nU(1.5707963267948966, 0., 3.141592653589793) q[0];\\ncx q[0], \
+q[1];\\ncx q[1], q[2];\\nU(1.5707963267948966, 0., 3.141592653589793) \
+q[0];\\ncp(1.5707963267948966) q[1], q[0];\\ncp(0.7853981633974483) q[2], \
+q[0];\\nU(1.5707963267948966, 0., 3.141592653589793) \
+q[1];\\ncp(1.5707963267948966) q[2], q[1];\\nU(1.5707963267948966, 0., \
+3.141592653589793) q[2];\\nswap q[0], q[2];\\nc[0] = measure q[0];\\nc[1] = \
+measure q[1];\\nc[2] = measure q[2];\"\>"], "Output",
+ CellLabel->"Out[4]= ",
+ CellID->1447739629,ExpressionUUID->"7c9c6d77-e524-3b90-2e52-7435927c9581"]
+}, Open  ]],
 
 Cell[TextData[{
  "The hub is also an importer: handing OpenQASM source (or a ",
  Cell[".qasm", "InlineCode",ExpressionUUID->
-  "76d004f9-29e5-6665-1eef-9da34f904d4f"],
+  "075fa20c-87f4-981d-535c-8cc0430d3fc7"],
  " file) back to ",
- Cell[BoxData["QuantumCircuitOperator"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "2c76c797-c249-79ca-540d-ded0f7fc4b10"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QuantumCircuitOperator"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QuantumCircuitOperator", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "01478ae7-1e13-89cb-2f92-758a6b192698"],
  " reconstructs the circuit, again with no external dependency. The round \
 trip recovers a circuit equal to the original:"
 }], "Text",
- CellID->1303163127,ExpressionUUID->"35077f55-9291-6519-633d-771f27244c63"],
+ CellID->866890859,ExpressionUUID->"4416b512-4887-b304-37ee-63a1ef6ae158"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumCircuitOperator", "[", 
    RowBox[{"QuantumQASM", "[", "qc", "]"}], "]"}], " ", "==", " ", 
   "qc"}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[5]:= ",
- CellID->2098230307,ExpressionUUID->"4ebf3687-f906-130d-7644-afe0f8b37e57"],
+ CellID->1434925555,ExpressionUUID->"602bec11-d739-7372-293e-79500ca8092e"],
+
+Cell[BoxData["True"], "Output",
+ CellLabel->"Out[5]= ",
+ CellID->839203935,ExpressionUUID->"2612c84a-0155-f77b-4002-84d84b7fafaa"]
+}, Open  ]],
 
 Cell[TextData[{
  "OpenQASM 3.0 is the native and recommended target. For older toolchains \
 that still require the legacy ",
  Cell["qelib1.inc", "InlineCode",ExpressionUUID->
-  "65de4a87-3471-cd9f-13e6-63e1bd0597e5"],
+  "4a364f71-f913-e67b-3ca8-4db33e4a448d"],
  " gate set, pass ",
  Cell[BoxData[
   RowBox[{"\"\<Version\>\"", " ", "->", " ", "2"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7bedd9bd-1d84-ddaa-2992-d0e79436a7f0"],
+  "592aa7c2-bd88-a161-09e3-6f65f656eb71"],
  " to emit OpenQASM 2.0. This path renders through Qiskit, so it needs the \
 Python Qiskit stack configured:"
 }], "Text",
- CellID->1930159659,ExpressionUUID->"4c37f35a-e1a6-07fe-75cc-eb0790536dc4"],
+ CellID->256178540,ExpressionUUID->"0f193539-a824-d95b-75e6-64eea0a73392"],
 
 Cell[BoxData[
  RowBox[{"QuantumQASM", "[", 
   RowBox[{"qc", ",", " ", 
    RowBox[{"\"\<Version\>\"", " ", "->", " ", "2"}]}], "]"}]], "Input",
- CellID->1113655915,ExpressionUUID->"02f88238-86c8-66df-3287-2462337d4c25"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->909471688,ExpressionUUID->"4f1a0760-88d8-53f0-0ca5-7f933cf971d3"],
 
 Cell["Running on hardware", "Section",
- CellID->1606118752,ExpressionUUID->"034d641c-5834-e412-3173-7e4659c6cf78"],
+ CellID->280498120,ExpressionUUID->"49b4a1fc-b1dc-05a6-677c-fdfebaa8dfe2"],
 
 Cell[TextData[{
  "With an active connection, ",
- Cell[BoxData["IBMJobSubmit"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "52ce4f6a-032d-a48b-02f6-6734b6d90ed1"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["IBMJobSubmit"]], 
+    "paclet:Wolfram/QuantumFramework/ref/IBMJobSubmit", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "616f94af-e2aa-f291-6179-349920126942"],
  " is the one call that runs a circuit on a QPU. It transpiles the circuit \
 against the backend's own error-aware ",
  Cell[BoxData["Target"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5bfe104a-50de-a555-0985-8a1461680fbf"],
+  "51e72314-6dd6-cfe6-18de-96aeab6a43a9"],
  " (per-instruction error and duration), submits it through the ",
  Cell[BoxData["SamplerV2"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "134534fb-1061-d656-417a-ada5a115bcbc"],
+  "502f453a-dc39-6e6f-37d6-08f0987a583f"],
  " primitive, and returns immediately with an asynchronous ",
- Cell[BoxData["IBMJob"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "2cd98fd2-34e7-e188-54e6-269cbc93b3d2"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["IBMJob"]], "paclet:Wolfram/QuantumFramework/ref/IBMJob", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "323cb63d-6ef8-3e89-3933-6861221f87ac"],
  " handle while the job sits in the queue. There is no manual OpenQASM, no \
 raw request and no hex decoding of the classical register: the handle carries \
 the per-bit to qubit map captured at transpile time, so results come back \
 already in the Wolfram Language qubit order."
 }], "Text",
- CellID->2141499446,ExpressionUUID->"6e1c99a5-dcef-9c28-1623-100ed49be772"],
+ CellID->114882444,ExpressionUUID->"440c7fc0-cd6d-ce8c-55a5-35094f574156"],
 
 Cell[BoxData[
  RowBox[{"job", " ", "=", " ", 
   RowBox[{"IBMJobSubmit", "[", 
    RowBox[{"qc", ",", " ", "\"\<ibm_fez\>\""}], "]"}]}]], "Input",
- CellID->339082558,ExpressionUUID->"608e87cc-8fce-afdf-10b5-1e962a78f525"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->664384155,ExpressionUUID->"45af5c39-d746-32a0-6888-bd5d3249d1e1"],
 
 Cell[TextData[{
  "The handle reports the job's status. Poll it while the job is queued, or \
@@ -379,68 +1715,83 @@ pass ",
  Cell[BoxData[
   RowBox[{"\"\<Wait\>\"", " ", "->", " ", "True"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2aa912c6-4938-1bb7-5a56-8ba068cd699d"],
+  "4cd55275-352d-b42b-2807-1513b7b12c47"],
  " to ",
- Cell[BoxData["IBMJobSubmit"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "66b4bee0-d247-b105-0e4b-37cde7f3006f"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["IBMJobSubmit"]], 
+    "paclet:Wolfram/QuantumFramework/ref/IBMJobSubmit", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "67f17767-a12d-36cb-1f52-d2c8b4afd427"],
  " to block until the job reaches a terminal status:"
 }], "Text",
- CellID->432388834,ExpressionUUID->"337c2d89-644e-5b5e-6103-c4d30dfb29a4"],
+ CellID->209778917,ExpressionUUID->"4fbe7708-eab8-ce16-6e2f-ae6d332b3838"],
 
 Cell[BoxData[
  RowBox[{"job", "[", "\"\<Status\>\"", "]"}]], "Input",
- CellID->443736588,ExpressionUUID->"5f7c2741-1c81-ec9b-0503-bf2b9535b6e1"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->1171984781,ExpressionUUID->"71104ab2-abaa-aacc-34c0-edbeec463974"],
 
 Cell[TextData[{
  "Refresh the handle to pull a fresh snapshot from the service. Once the \
 status is ",
  Cell[BoxData["\"\<Completed\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "644cc522-c7c4-9b18-0c73-dc8ff276e662"],
+  "50636079-68fb-9748-30fd-cccbfafa3cc3"],
  ", applying the handle returns the measurement reconstructed from the \
 hardware counts:"
 }], "Text",
- CellID->1593449978,ExpressionUUID->"2de8c8f9-eaf3-8e90-5b97-e1a28e87d4fa"],
+ CellID->754099734,ExpressionUUID->"29403e3c-2495-a7bb-1a79-ec4178705cab"],
 
 Cell[BoxData[
  RowBox[{"qpu", " ", "=", " ", 
   RowBox[{
    RowBox[{"job", "[", "\"\<Refresh\>\"", "]"}], "[", "]"}]}]], "Input",
- CellID->1742646261,ExpressionUUID->"6801f052-da94-0b6f-183e-ea1fdf2159b5"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->1487711836,ExpressionUUID->"7f3576f9-71c3-85f7-516e-436c53bf0d50"],
 
 Cell[TextData[{
  "The same handle keeps every response IBM returns under ",
  Cell[BoxData["\"\<Raw\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0daf8e98-7628-e40b-3b54-27c203c2cf51"],
+  "5ce0c850-4146-4e30-7aa7-5f10cbda20a0"],
  " and exposes curated accessors on top, so the run's metadata is one query \
 away. For example, the billed quantum runtime:"
 }], "Text",
- CellID->29467524,ExpressionUUID->"7b6211f5-475c-1194-2911-88bf72e963fe"],
+ CellID->601149219,ExpressionUUID->"170c367e-0186-4080-053f-8d2a2228f011"],
 
 Cell[BoxData[
  RowBox[{"job", "[", "\"\<QuantumSeconds\>\"", "]"}]], "Input",
- CellID->1939141443,ExpressionUUID->"7c8f7bdf-2493-8d8a-24b5-72994d27d7d0"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->2086900942,ExpressionUUID->"17ba67d1-5fc5-da1c-367a-848b49b3eebc"],
 
 Cell["Choosing the qubit layout", "Section",
- CellID->5047578,ExpressionUUID->"14e8dcaf-74c9-37ba-3c97-d5097d7d9d80"],
+ CellID->1143765953,ExpressionUUID->"421c5cb9-2fe1-10c9-4576-0f1651bbc0b6"],
 
 Cell[TextData[{
  "By default ",
- Cell[BoxData["IBMJobSubmit"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "5d5cbd3a-e88d-ee42-0b63-35678939b4a8"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["IBMJobSubmit"]], 
+    "paclet:Wolfram/QuantumFramework/ref/IBMJobSubmit", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "0ec887f1-8bc1-2035-466f-6cc9ad0d78b5"],
  " lays the circuit out for you: it runs the backend's error-aware preset \
 transpiler, which picks the physical qubits and the routing. Two options hand \
 that choice back to you."
 }], "Text",
- CellID->15008895,ExpressionUUID->"3b7fe4cc-5889-7f4e-6904-fd96593c4594"],
+ CellID->1153119597,ExpressionUUID->"12ac60b9-2693-1844-7902-9458a423ecb6"],
 
 Cell[TextData[{
  Cell[BoxData["\"\<InitialLayout\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6cb5c01f-62f5-68e0-144a-da5916803aca"],
+  "65ed1f94-be77-8198-68ae-b23dc06bc9c7"],
  " pins the physical qubits. Give it the device qubit indices (0-indexed, the \
 same numbering the backend and its error map use) that the circuit's logical \
 qubits map onto in order. The circuit is still transpiled to the backend's \
@@ -448,7 +1799,7 @@ native gates and routed, so it stays hardware-valid, but it runs on the \
 qubits you chose, and the counts still return in the original logical-qubit \
 order:"
 }], "Text",
- CellID->1892712309,ExpressionUUID->"55f417ec-7166-d78d-038b-8eb60010bdd7"],
+ CellID->1407854865,ExpressionUUID->"766382b8-c8c0-c739-4efc-ab62c7207699"],
 
 Cell[BoxData[
  RowBox[{"job", " ", "=", " ", 
@@ -458,31 +1809,38 @@ Cell[BoxData[
      RowBox[{"{", 
       RowBox[{"12", ",", " ", "13", ",", " ", "14"}], "}"}]}]}], 
    "]"}]}]], "Input",
- CellID->787969749,ExpressionUUID->"4b6e5dad-9702-0c1f-7916-54f722b75765"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->1529078487,ExpressionUUID->"2f033ec3-9a32-909c-7083-40bd441fab38"],
 
 Cell[TextData[{
  Cell[BoxData[
   RowBox[{"\"\<Transpile\>\"", " ", "->", " ", "False"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1d359769-845f-cd94-44ca-0f332deb97fe"],
+  "4c2e91a3-1004-1d59-32b8-0e95b9cbf3c2"],
  " submits the circuit exactly as given, skipping layout and routing. Use it \
 for a circuit that is already in the backend's native gate set on physical \
 qubits, for example one you transpiled yourself to control every pass. Here \
 the circuit is compiled with ",
- Cell[BoxData["QiskitCircuit"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "2055bfee-d4b5-7aa2-506a-36cbdd404888"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QiskitCircuit"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QiskitCircuit", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "413685d9-cca4-06f3-4f3d-d07f8d6f13d0"],
  "'s ",
  Cell[BoxData["\"\<Transpile\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "64c30c0d-1857-1b13-0cf0-a65799e26679"],
+  "3c4bc79e-9a49-fd7c-615d-0438c5ff52c7"],
  " property (which itself takes an ",
  Cell[BoxData["\"\<InitialLayout\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "46632a09-cc5f-b0ef-6e10-cc52e5eb0235"],
+  "7172b8f9-1645-2a83-65bb-3e5a2ff869bc"],
  ") and handed straight to submission:"
 }], "Text",
- CellID->525088789,ExpressionUUID->"6ea251ed-865f-e03c-1652-48b733ebb306"],
+ CellID->732087007,ExpressionUUID->"2c04ef03-8d8d-7f96-54d7-8e253b60fb66"],
 
 Cell[BoxData[{
  RowBox[{
@@ -504,81 +1862,89 @@ Cell[BoxData[{
    RowBox[{"isa", ",", " ", "\"\<ibm_fez\>\"", ",", " ", 
     RowBox[{"\"\<Transpile\>\"", " ", "->", " ", "False"}]}], 
    "]"}]}]}], "Input",
- CellID->357930410,ExpressionUUID->"25a0bfbe-b1d4-2428-535f-36fbc0668f72"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->624055607,ExpressionUUID->"62a820d1-5e34-b13b-3a5d-e506777c57f2"],
 
 Cell[TextData[{
  "The ",
  Cell[BoxData["SamplerV2"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "04786d0e-016a-d127-2c07-8568b01ca00d"],
+  "32eb19c8-7f54-8555-1b3c-d2d57a5045e1"],
  " primitive only accepts a hardware-ready (ISA) circuit, so with ",
  Cell[BoxData[
   RowBox[{"\"\<Transpile\>\"", " ", "->", " ", "False"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2d15b43a-cd49-5244-5b2a-2e67e4fc20ae"],
+  "7237ffa2-e5c6-34f2-5768-e88253bbb929"],
  " a circuit that is not already native for the backend is rejected by the \
 QPU rather than silently re-laid-out. When you only need to fix which qubits \
 are used, ",
  Cell[BoxData["\"\<InitialLayout\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2d1ff276-b82a-c3ca-5b24-f43039dc9110"],
+  "68f1c271-bb45-23e6-4bc4-30cadad953d2"],
  " is the safer choice: it hands you that control while still producing a \
 valid circuit."
 }], "Text",
- CellID->1802489801,ExpressionUUID->"14fd1512-f616-8834-3c82-8d5f83a0db1e"],
+ CellID->2021238907,ExpressionUUID->"609a486f-563c-a7d4-0bbb-6ff914b5d74b"],
 
 Cell["Comparing exact and hardware results", "Section",
- CellID->115301326,ExpressionUUID->"66c67103-72a1-9427-0efe-696d0755ff0d"],
+ CellID->671854562,ExpressionUUID->"384bc1c8-7cd3-e104-73ac-be13856d296d"],
 
 Cell[TextData[{
  Cell[BoxData["qpu"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "48c794f4-84f6-2bfc-78fc-0dbe2c8379c6"],
+  "5d09eda0-2225-eefc-0523-4e6e47ecc51e"],
  " is the hardware measurement returned by the handle; the circuit ",
  Cell[BoxData["qc"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "58ee7ecb-1370-1005-0896-7795a605636f"],
+  "6e5f148d-142a-1c87-2fed-83741d372738"],
  " gives the exact, noiseless reference. Take the corresponding Wolfram \
 Language measurement:"
 }], "Text",
- CellID->1651187567,ExpressionUUID->"11d04a92-cbef-a8a5-47e0-63dfed9bfa8f"],
+ CellID->1708904927,ExpressionUUID->"1996ec9a-a45d-c0b1-6f7d-ecf577ffd9ba"],
 
 Cell[BoxData[
  RowBox[{
   RowBox[{"wl", " ", "=", " ", 
    RowBox[{"qc", "[", "]"}]}], ";"}]], "Input",
- CellID->941376513,ExpressionUUID->"7d9821c9-0e61-bc6d-2ba7-b893ab1506b7"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->1956548963,ExpressionUUID->"02d9412e-128c-3f57-4f36-b6ff82a4b653"],
 
 Cell[TextData[{
  "Putting the two distributions side by side shows how much of the \
 interference pattern survives the hardware. Each ",
- Cell[BoxData["QuantumMeasurement"], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "3181a460-bc62-f1ee-67be-3e4a3514c334"],
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QuantumMeasurement"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QuantumMeasurement", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "1d52046e-aa08-2c10-7b01-8207607f295b"],
  " exposes its outcome distribution through ",
  Cell[BoxData["\"\<Probabilities\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3937e1d4-04c3-e55a-68cc-f89ead77cfa0"],
+  "2d3eff4d-962c-39a7-142e-0f1e904a97d4"],
  "; sorting both by outcome and overlaying them, the dominant ",
  Cell[BoxData["000"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6b45e796-37a7-eecc-197a-fed04253b416"],
+  "302e0d1a-396c-30f4-361b-c7db92962f49"],
  ", ",
  Cell[BoxData["001"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5e187950-8ca2-2ab2-0638-711a25577898"],
+  "265b0132-b686-cd53-5801-8270aac48673"],
  " and ",
  Cell[BoxData["111"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "250a2d7c-9b81-05b0-5309-c5261e346f9a"],
+  "1afd75b6-4bbe-cb70-6815-da1f95e05293"],
  " peaks and the all-but-forbidden ",
  Cell[BoxData["100"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "15a9104d-5625-6af3-4356-8a1763d038d9"],
+  "0b09dcd0-48b4-367d-664b-064881127a66"],
  " still come through, while decoherence erodes the contrast and pulls the \
 rest toward a uniform distribution:"
 }], "Text",
- CellID->2120243592,ExpressionUUID->"58c17d8b-1b7e-6f79-08ff-74d59e0b3243"],
+ CellID->1762720937,ExpressionUUID->"6e10a14e-4bb8-dcb2-75f0-a01d1784629a"],
 
 Cell[BoxData[
  RowBox[{"BarChart", "[", 
@@ -602,38 +1968,39 @@ Cell[BoxData[
     RowBox[{"Keys", "[", 
      RowBox[{"wl", "[", "\"\<Probabilities\>\"", "]"}], "]"}]}]}], 
   "]"}]], "Input",
- CellID->1047559317,ExpressionUUID->"43821c38-6720-b4f9-71b1-966212da1ec3"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->388868767,ExpressionUUID->"7a51875e-82a1-1afd-128f-db4ed6748038"],
 
 Cell["\<\
 The differences are not in the queries but in device noise: each shot passes \
 through a deep transpiled circuit on superconducting hardware, and the noise \
 varies from job to job.\
 \>", "Text",
- CellID->1820947576,ExpressionUUID->"341c54d9-3079-6bba-5c24-4d83410c3980"],
+ CellID->883174433,ExpressionUUID->"302f1efe-f38b-6119-34d5-493184a6e994"],
 
 Cell[CellGroupData[{
 
 Cell["Related Guides", "TutorialMoreAboutSection",
  CellChangeTimes->{{3.843042384656711*^9, 3.843042386024461*^9}},
- CellID->23220180,ExpressionUUID->"1dbf9c2b-d84a-d79b-4b44-1674d9fcbde1"],
+ CellID->23220180,ExpressionUUID->"6fd3e988-9251-7ef5-2f3f-3a8a99569e09"],
 
 Cell[TextData[Cell[BoxData[
  TemplateBox[{
    Cell[
-    TextData["WolframQuantumComputationFramework"]], 
+    TextData["Wolfram Quantum Computation Framework"]], 
    "paclet:Wolfram/QuantumFramework/guide/WolframQuantumComputationFramework"},
   "RefLinkPlain",
   BaseStyle->{
    "InlineFormula"}]], \
-"InlineFormula",ExpressionUUID->"0f449897-1a0e-51e7-357b-11d19fbb23cd"]], \
+"InlineFormula",ExpressionUUID->"13c50911-dabf-e503-284f-642dd8d759d9"]], \
 "TutorialMoreAbout",
- CellID->1762861669,ExpressionUUID->"6d5a63ab-93b9-14f3-1b7a-7af5264c7ed9"]
+ CellID->10553460,ExpressionUUID->"49803dd5-17c8-783c-147e-e36c46dd18f7"]
 }, Open  ]],
 
 Cell[CellGroupData[{
 
 Cell["Related Tech Notes", "RelatedTutorialsSection",
- CellID->415694126,ExpressionUUID->"5077c06e-c394-b43c-000c-da4bf6261f06"],
+ CellID->415694126,ExpressionUUID->"01f0bd29-2a33-e33a-4ff3-c6974cca5bee"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -643,7 +2010,7 @@ Cell[TextData[{
     "paclet:Wolfram/QuantumFramework/tutorial/IBMQuantumErrorMap"},
    "RefLinkPlain",
    BaseStyle->{"InlineFormula"}]], "InlineFormula",ExpressionUUID->
-  "07359582-e823-44a1-2eca-0cef89d62e8b"],
+  "4d9ad4df-f045-62e1-1ecd-ade4fa0c2546"],
  " \[FilledVerySmallSquare] ",
  Cell[BoxData[
   TemplateBox[{
@@ -652,7 +2019,7 @@ Cell[TextData[{
     "paclet:Wolfram/QuantumFramework/tutorial/QPUServiceConnect"},
    "RefLinkPlain",
    BaseStyle->{"InlineFormula"}]], "InlineFormula",ExpressionUUID->
-  "7c239bd0-3ff5-3b18-25d0-129ab9818662"],
+  "142b6be3-68eb-8ce5-2f57-4989d160047d"],
  " \[FilledVerySmallSquare] ",
  Cell[BoxData[
   TemplateBox[{
@@ -661,91 +2028,91 @@ Cell[TextData[{
     "paclet:Wolfram/QuantumFramework/tutorial/GettingStarted"},
    "RefLinkPlain",
    BaseStyle->{"InlineFormula"}]], "InlineFormula",ExpressionUUID->
-  "68c76573-72ce-0c1a-18fd-7d3d077b5760"]
+  "35a4e461-5c60-d855-0a5b-709cdddec45e"]
 }], "RelatedTutorials",
- CellID->623243872,ExpressionUUID->"6184d2f2-049e-728e-17bb-cbbcad2b40d4"]
+ CellID->1224371575,ExpressionUUID->"476da040-ccec-38f3-0339-347eb14ea7f0"]
 }, Open  ]]
 }, Open  ]],
 
 Cell[CellGroupData[{
 
 Cell["Metadata", "MetadataSection",
- CellID->311882160,ExpressionUUID->"4fd967ef-5008-0b29-75e7-7ec961bd5673"],
+ CellID->311882160,ExpressionUUID->"23815da9-7b4b-7462-2dab-b8a707c45bcd"],
 
 Cell[TextData[{
  "New in: ",
  Cell["XX", "HistoryData",
-  CellTags->"New",ExpressionUUID->"19bb1c5e-57ab-6e36-4f58-9618625e351c"],
+  CellTags->"New",ExpressionUUID->"1c35610a-bc62-6ef0-7695-79841c27df56"],
  " | Modified in: ",
  Cell[" ", "HistoryData",
-  CellTags->"Modified",ExpressionUUID->"5c8dcc56-7aa9-964a-04b2-e6107f5dfc90"],
+  CellTags->"Modified",ExpressionUUID->"16fc5fc2-664a-bb55-29b0-59cf839b1c51"],
  " | Obsolete in: ",
  Cell[" ", "HistoryData",
   CellTags->"Obsolete",ExpressionUUID->
-  "30baa1c8-66ad-75e0-6059-389213585fca"]
+  "1362d513-07b5-d236-3f26-cfb374b2d250"]
 }], "History",
- CellID->341476719,ExpressionUUID->"52535901-cb26-8b9c-0261-516aeed0d9e6"],
+ CellID->341476719,ExpressionUUID->"67c70cb6-1b45-aa62-544f-1ed746e749a2"],
 
 Cell[CellGroupData[{
 
 Cell["Categorization", "CategorizationSection",
- CellID->1122911449,ExpressionUUID->"323a4b1c-b138-a791-63da-6359c0b20dfb"],
+ CellID->1122911449,ExpressionUUID->"14895ca5-73c6-2626-55c6-571f64c33380"],
 
 Cell["Tutorial", "Categorization",
  CellLabel->"Entity Type",
- CellID->686433507,ExpressionUUID->"7421cf44-a1ac-4319-1dde-e721d0592e63"],
+ CellID->686433507,ExpressionUUID->"04a83674-c538-d948-292c-8e5813da26bb"],
 
 Cell["Wolfram/QuantumFramework", "Categorization",
  CellLabel->"Paclet Name",
- CellID->605800465,ExpressionUUID->"511b3347-8d7d-ab60-0738-ab212409f64a"],
+ CellID->605800465,ExpressionUUID->"44389583-018c-c855-4a66-8cb65abd80d0"],
 
 Cell["Wolfram`QuantumFramework`", "Categorization",
  CellLabel->"Context",
- CellID->468444828,ExpressionUUID->"36c19c85-764d-0b01-5efe-15ef03f8566b"],
+ CellID->468444828,ExpressionUUID->"1052be48-b6ab-5c0f-5c42-c3f271ff7413"],
 
 Cell["Wolfram/QuantumFramework/tutorial/SendingQueriesToIBMQPUs", \
 "Categorization",
  CellLabel->"URI",
- CellID->955925492,ExpressionUUID->"6815cd54-0cd7-196f-182a-e51ea5626bb5"]
+ CellID->810581828,ExpressionUUID->"7e67c588-a37b-b49d-2635-8b9e7a17ce0c"]
 }, Closed]],
 
 Cell[CellGroupData[{
 
 Cell["Keywords", "KeywordsSection",
- CellID->1427428552,ExpressionUUID->"519775d4-d545-25f2-07ad-6c91dcf18fd8"],
+ CellID->1427428552,ExpressionUUID->"1f800fe0-b0ec-3442-3238-1401708852ae"],
 
 Cell["IBM Quantum", "Keywords",
- CellID->1251852827,ExpressionUUID->"5900aac7-5263-773e-0f3f-43a167165a04"],
+ CellID->739481171,ExpressionUUID->"5629b47f-3231-2bdc-24c2-cc0340fe4d53"],
 
 Cell["QPU", "Keywords",
- CellID->1251852827,ExpressionUUID->"06ecfdb3-2197-c9b0-2e93-f4fd50239b9a"],
+ CellID->381270345,ExpressionUUID->"4d8c64f7-b1f9-2f8e-540c-53e535e02115"],
 
 Cell["OpenQASM", "Keywords",
- CellID->1251852827,ExpressionUUID->"12d95fcb-3316-2212-42e7-569546a37178"],
+ CellID->280865291,ExpressionUUID->"4994a442-5c78-28c3-76e9-1593c8132489"],
 
 Cell["Qiskit", "Keywords",
- CellID->1251852827,ExpressionUUID->"733995c2-f5bf-78ee-22c6-0caffc4a4a34"],
+ CellID->275084908,ExpressionUUID->"3faebca9-451b-6822-02eb-51eda09a1c4d"],
 
 Cell["ServiceConnect", "Keywords",
- CellID->1251852827,ExpressionUUID->"4f8ab258-7e7f-0723-7589-34027b0a6a09"],
+ CellID->1146889612,ExpressionUUID->"2f14137f-52ff-5831-0c6f-67e0f67b2a9a"],
 
 Cell["IBMJobSubmit", "Keywords",
- CellID->1251852827,ExpressionUUID->"6b12ee74-9953-131d-1921-003e18e67e67"],
+ CellID->697423106,ExpressionUUID->"657fb2a2-3607-381b-44fe-507c732e18ab"],
 
 Cell["IBMJob", "Keywords",
- CellID->1251852827,ExpressionUUID->"65262d3c-fccc-1dc6-0cdd-c579f579672c"],
+ CellID->1617870867,ExpressionUUID->"42f9a457-30d2-1f71-7175-093d7607898f"],
 
 Cell["sampler", "Keywords",
- CellID->1251852827,ExpressionUUID->"5e157ee2-48da-d240-062b-77cc696ca0aa"],
+ CellID->1426532689,ExpressionUUID->"2bb98c94-79e9-3c5f-6984-4b4711b50907"],
 
 Cell["SamplerV2", "Keywords",
- CellID->1251852827,ExpressionUUID->"78287f93-0f12-7c52-2828-76ddaaa746b8"],
+ CellID->111044987,ExpressionUUID->"3f0db80d-c2f4-7e1c-2e24-57b828f32ed7"],
 
 Cell["transpile", "Keywords",
- CellID->1251852827,ExpressionUUID->"08285353-0e0e-39f8-3828-4b1dabb88bc2"],
+ CellID->814491458,ExpressionUUID->"75d64d34-151b-17b6-022a-57d617d2a7fe"],
 
 Cell["quantum hardware", "Keywords",
- CellID->1251852827,ExpressionUUID->"1daed7d3-93e8-7698-4b55-ce9d259d5ce2"]
+ CellID->624484476,ExpressionUUID->"55628adf-9976-862f-060b-93bddbc4e975"]
 }, Closed]]
 }, Open  ]]
 },
@@ -763,10 +2130,10 @@ TaggingRules->{
     "Wolfram/QuantumFramework/tutorial/SendingQueriesToIBMQPUs", "type" -> 
     "Tutorial", "index" -> True, "language" -> "en"}},
 CellContext->"Global`",
-FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (February 17, 2026)",
+FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (May 19, 2026)",
 StyleDefinitions->FrontEnd`FileName[{"Wolfram"}, "TechNotePageStylesExt.nb", 
   CharacterEncoding -> "UTF-8"],
-ExpressionUUID->"187adc3d-3961-76c2-4819-d667b8145c28"
+ExpressionUUID->"39f2cad1-2d28-be8b-738e-2331e08b221d"
 ]
 (* End of Notebook Content *)
 
@@ -780,159 +2147,177 @@ CellTagsIndex->{}
 (*NotebookFileOutline
 Notebook[{
 Cell[CellGroupData[{
-Cell[576, 22, 119, 1, 70, "Title",ExpressionUUID->"641c78eb-7f03-7846-0c24-71b57ab64aac",
+Cell[576, 22, 119, 1, 70, "Title",ExpressionUUID->"29e15c43-7f2a-65e6-784c-1973ea0e2d66",
  CellID->509267359],
-Cell[698, 25, 1025, 24, 70, "Text",ExpressionUUID->"5bfcc75d-c21d-6fb0-0983-df06f7a8359a",
- CellID->329621944],
-Cell[1726, 51, 306, 5, 70, "Text",ExpressionUUID->"112ae6ec-4b5c-6ad2-4729-ffb66ee93838",
- CellID->515379898],
-Cell[2035, 58, 173, 3, 70, "Input",ExpressionUUID->"6121b9de-dddd-aca8-10de-309bd469f6f2",
- CellID->604760901],
-Cell[2211, 63, 133, 1, 70, "Section",ExpressionUUID->"30209679-023a-ee91-61df-0823b7ccb4fb",
- CellID->1476799103],
-Cell[2347, 66, 725, 20, 70, "Text",ExpressionUUID->"29bc1606-c22d-409d-5f43-8863f7d812e7",
- CellID->448336599],
-Cell[3075, 88, 315, 5, 70, "Text",ExpressionUUID->"7bf1e1bf-5b3e-c64b-298e-f8f95ec8ac91",
- CellID->970785311],
-Cell[3393, 95, 295, 7, 70, "Input",ExpressionUUID->"3119d855-3ffd-7401-6726-d21fb9885f6b",
- CellID->1377816002],
-Cell[3691, 104, 625, 16, 70, "Text",ExpressionUUID->"62a6d1b5-4e36-fa69-125d-c8ff6bc0c8b3",
- CellID->1439899046],
-Cell[4319, 122, 389, 8, 70, "Input",ExpressionUUID->"7c41cdc9-5ab3-1ef5-247e-e4935f4664df",
- CellID->1641200340],
-Cell[4711, 132, 709, 15, 70, "Text",ExpressionUUID->"51fce014-dca1-0630-0783-fa51d5546d1a",
- CellID->1424533854],
-Cell[5423, 149, 146, 2, 70, "Input",ExpressionUUID->"657c1c65-980e-511d-1303-964f19bb2067",
- CellID->535457321],
-Cell[5572, 153, 1017, 28, 70, "Text",ExpressionUUID->"0f15dbd5-5f35-596c-352a-d29f5ac02bb6",
- CellID->141959522],
-Cell[6592, 183, 125, 1, 70, "Section",ExpressionUUID->"7e9b7e66-629a-1114-26b9-7040172f607e",
- CellID->299517738],
-Cell[6720, 186, 957, 25, 70, "Text",ExpressionUUID->"585a51e6-774f-2dd2-087a-48c002fa7738",
- CellID->2142391071],
-Cell[7680, 213, 488, 12, 70, "Input",ExpressionUUID->"1d7c0b5b-c40c-ea6a-4b03-a304edbeb8b0",
- CellID->1002769646],
-Cell[8171, 227, 274, 5, 70, "Text",ExpressionUUID->"370294fd-9e49-2d35-5d31-0da71bfc741f",
- CellID->436346740],
-Cell[8448, 234, 200, 4, 70, "Input",ExpressionUUID->"2845529c-454d-b13b-587b-4bc66cf90001",
- CellID->2122865143],
-Cell[8651, 240, 842, 18, 70, "Text",ExpressionUUID->"7519012f-e657-215b-2326-988893e273a1",
- CellID->1735808809],
-Cell[9496, 260, 275, 6, 70, "Input",ExpressionUUID->"594776df-9e75-d16a-0f7d-6f991b01a3b0",
- CellID->753514147],
-Cell[9774, 268, 129, 1, 70, "Section",ExpressionUUID->"6405505f-4b92-3bd6-0c3b-4a196e24893c",
- CellID->1164297175],
-Cell[9906, 271, 821, 21, 70, "Text",ExpressionUUID->"6878c7f8-419e-9db5-1807-dea27028e79f",
- CellID->632614636],
-Cell[10730, 294, 165, 3, 70, "Input",ExpressionUUID->"48a3d607-c312-9dd3-7850-c860f6a4e739",
- CellID->1689610856],
-Cell[10898, 299, 543, 11, 70, "Text",ExpressionUUID->"539491e8-328f-8d7b-01ab-08b2473bd441",
- CellID->1303163127],
-Cell[11444, 312, 253, 6, 70, "Input",ExpressionUUID->"7fcf59b5-a5ca-2155-25f5-50fecc7f73bf",
- CellID->2098230307],
-Cell[11700, 320, 607, 13, 70, "Text",ExpressionUUID->"023f49e2-a747-9723-33c5-60cfd2f3fa09",
- CellID->1930159659],
-Cell[12310, 335, 218, 4, 70, "Input",ExpressionUUID->"21aa1c49-e16c-f406-57a9-9612901edf6c",
- CellID->1113655915],
-Cell[12531, 341, 114, 1, 70, "Section",ExpressionUUID->"289b85cd-827f-9a9c-58b8-1c97370be8e6",
- CellID->1606118752],
-Cell[12648, 344, 1182, 23, 70, "Text",ExpressionUUID->"12f3dbee-abc4-6375-4280-d2cbce714e5f",
- CellID->2141499446],
-Cell[13833, 369, 219, 4, 70, "Input",ExpressionUUID->"7ed5da6f-a344-b859-26ea-dc48d6f60aa3",
- CellID->339082558],
-Cell[14055, 375, 555, 13, 70, "Text",ExpressionUUID->"2cfa2c34-ef50-7d46-5499-c6718ae547ac",
- CellID->432388834],
-Cell[14613, 390, 144, 2, 70, "Input",ExpressionUUID->"362a4e41-4988-041f-5e2a-602b683d6f65",
- CellID->443736588],
-Cell[14760, 394, 421, 9, 70, "Text",ExpressionUUID->"01ed6b92-5a5f-fa78-3792-82dc5febc942",
- CellID->1593449978],
-Cell[15184, 405, 205, 4, 70, "Input",ExpressionUUID->"107fa29c-d013-1000-4004-3bd9e1a6636a",
- CellID->1742646261],
-Cell[15392, 411, 420, 8, 70, "Text",ExpressionUUID->"6798df62-4cc7-e4e1-0da7-d74c6573cecb",
- CellID->29467524],
-Cell[15815, 421, 153, 2, 70, "Input",ExpressionUUID->"49f5450b-e8d1-97dd-7f8b-5d548965fd27",
- CellID->1939141443],
-Cell[15971, 425, 117, 1, 70, "Section",ExpressionUUID->"2570a8a5-7a6f-59e7-530f-410f7f1a2bcd",
- CellID->5047578],
-Cell[16091, 428, 433, 9, 70, "Text",ExpressionUUID->"0b990c23-b656-01a6-39a6-a58cc3e3538c",
- CellID->15008895],
-Cell[16527, 439, 642, 11, 70, "Text",ExpressionUUID->"52243646-2fbd-210e-03db-a8204a487054",
- CellID->1892712309],
-Cell[17172, 452, 370, 8, 70, "Input",ExpressionUUID->"1acd7f4d-3da3-7753-4af3-7717b4565db9",
- CellID->787969749],
-Cell[17545, 462, 1048, 22, 70, "Text",ExpressionUUID->"062d91f0-6326-41c0-2fd2-08ba16d3132a",
- CellID->525088789],
-Cell[18596, 486, 869, 20, 70, "Input",ExpressionUUID->"1ac7f74a-ce09-be58-4afc-ef17ebbd04a2",
- CellID->357930410],
-Cell[19468, 508, 893, 19, 70, "Text",ExpressionUUID->"6f6ad260-8ee1-565a-1569-d44a2a943ca0",
- CellID->1802489801],
-Cell[20364, 529, 130, 1, 70, "Section",ExpressionUUID->"612fd791-c81e-86f2-10d4-cedae9a8ecd8",
- CellID->115301326],
-Cell[20497, 532, 519, 11, 70, "Text",ExpressionUUID->"26dca2d1-2715-746d-4ee3-3b9b52a05eb7",
- CellID->1651187567],
-Cell[21019, 545, 178, 4, 70, "Input",ExpressionUUID->"296a77cd-8fa3-dd44-5f6a-6e972a57a7ae",
- CellID->941376513],
-Cell[21200, 551, 1288, 29, 70, "Text",ExpressionUUID->"6b853673-18d0-d9fa-19ba-a83d996aabc0",
- CellID->2120243592],
-Cell[22491, 582, 903, 22, 70, "Input",ExpressionUUID->"25b5b884-ef74-61b3-534a-31e18a013399",
- CellID->1047559317],
-Cell[23397, 606, 281, 5, 70, "Text",ExpressionUUID->"574a2197-51ef-7938-7d49-b8d1679a4802",
- CellID->1820947576],
+Cell[698, 25, 1223, 31, 70, "Text",ExpressionUUID->"008a9969-fafa-548f-4950-d7bbcb815086",
+ CellID->38413307],
+Cell[1924, 58, 307, 5, 70, "Text",ExpressionUUID->"2e45858b-f417-109f-5c66-e640756095cd",
+ CellID->1798147401],
+Cell[2234, 65, 222, 3, 70, "Input",ExpressionUUID->"61cf67e9-78a0-794f-441c-132dcfb78a2c",
+ CellID->844681989],
+Cell[2459, 70, 231, 4, 70, "Input",ExpressionUUID->"66091024-4d8c-c18f-237e-cb7454dc813c",
+ CellID->2073722686],
+Cell[2693, 76, 133, 1, 70, "Section",ExpressionUUID->"7ca52c19-d065-a7a6-3922-a9cb95cda10a",
+ CellID->1370450921],
+Cell[2829, 79, 726, 20, 70, "Text",ExpressionUUID->"21baade4-7c78-a882-1381-9bda6a5b3838",
+ CellID->1728409084],
+Cell[3558, 101, 316, 5, 70, "Text",ExpressionUUID->"59d23b1d-9357-84e4-6f3f-56218ae201f7",
+ CellID->2129122227],
+Cell[3877, 108, 352, 8, 70, "Input",ExpressionUUID->"1ff3fc88-ec7d-8662-5c52-03d93b9e019e",
+ CellID->1477033945],
+Cell[4232, 118, 624, 16, 70, "Text",ExpressionUUID->"49a718a6-82e8-5bf7-6e42-7ce8bd5bca7f",
+ CellID->164913118],
+Cell[4859, 136, 446, 9, 70, "Input",ExpressionUUID->"1bae7bf8-264d-d9f8-26ee-0bbcb7d823e5",
+ CellID->1937154924],
+Cell[5308, 147, 1041, 26, 70, "Text",ExpressionUUID->"7684963b-5340-9feb-012b-640977cc8ad3",
+ CellID->945325434],
+Cell[6352, 175, 203, 3, 70, "Input",ExpressionUUID->"33b72da4-c507-7a86-2980-70ecbf7c55b7",
+ CellID->208522248],
+Cell[6558, 180, 1017, 28, 70, "Text",ExpressionUUID->"69b23402-99c5-da95-5dc1-37e48235bcda",
+ CellID->320640136],
+Cell[7578, 210, 125, 1, 70, "Section",ExpressionUUID->"2e0a56f0-3ce5-65a0-07f2-8d84062efd12",
+ CellID->560324074],
+Cell[7706, 213, 957, 25, 70, "Text",ExpressionUUID->"1a954723-5789-a39a-7b2f-de9e2c615325",
+ CellID->1158499561],
 Cell[CellGroupData[{
-Cell[23703, 615, 190, 2, 70, "TutorialMoreAboutSection",ExpressionUUID->"6e85e9ed-427b-8528-16ba-00b7770fec72",
+Cell[8688, 242, 545, 13, 70, "Input",ExpressionUUID->"3b598168-22ce-7f7c-32c3-14becd5ee445",
+ CellID->1826330775],
+Cell[9236, 257, 30042, 640, 70, "Output",ExpressionUUID->"38e161a1-c5ad-4ae6-663b-cc7b00b52f58",
+ CellID->629723022]
+}, Open  ]],
+Cell[39293, 900, 275, 5, 70, "Text",ExpressionUUID->"44f7e541-86a6-f789-34d7-8ff415a67e7c",
+ CellID->1730940878],
+Cell[CellGroupData[{
+Cell[39593, 909, 257, 5, 70, "Input",ExpressionUUID->"3b7fe7d0-8566-2a10-690f-2fdd6ef274fc",
+ CellID->1437318243],
+Cell[39853, 916, 24406, 602, 70, "Output",ExpressionUUID->"70d71981-ee63-897f-19d2-9af1566c8ec9",
+ CellID->1282412626]
+}, Open  ]],
+Cell[64274, 1521, 1201, 30, 70, "Text",ExpressionUUID->"2ad158dc-db46-8d0e-4fce-3be85f8bb3ea",
+ CellID->172241097],
+Cell[65478, 1553, 333, 7, 70, "Input",ExpressionUUID->"15c55c24-a64e-8660-65f6-a656c0807634",
+ CellID->1528447020],
+Cell[65814, 1562, 128, 1, 70, "Section",ExpressionUUID->"7cd805e3-13f3-f806-25bc-179555cf9a36",
+ CellID->419490180],
+Cell[65945, 1565, 821, 21, 70, "Text",ExpressionUUID->"64dc62d1-bcfe-30de-1c69-e48f850b9eff",
+ CellID->459718093],
+Cell[CellGroupData[{
+Cell[66791, 1590, 221, 4, 70, "Input",ExpressionUUID->"5b557d11-8ee5-a080-7484-4d5ac4fbb4bd",
+ CellID->918972530],
+Cell[67015, 1596, 665, 9, 70, "Output",ExpressionUUID->"554879f6-fe09-4335-6c8a-5257c390f718",
+ CellID->1447739629]
+}, Open  ]],
+Cell[67695, 1608, 724, 17, 70, "Text",ExpressionUUID->"4154fbf8-6e15-3e70-1d8e-6613456e3988",
+ CellID->866890859],
+Cell[CellGroupData[{
+Cell[68444, 1629, 310, 7, 70, "Input",ExpressionUUID->"0d5d5e05-a30a-c65a-33d6-54f945523deb",
+ CellID->1434925555],
+Cell[68757, 1638, 130, 2, 70, "Output",ExpressionUUID->"0794453b-b1fb-9ba3-30ac-c625b0b4a180",
+ CellID->839203935]
+}, Open  ]],
+Cell[68902, 1643, 606, 13, 70, "Text",ExpressionUUID->"5edb409d-091c-dccf-06c9-5e0ff7b90352",
+ CellID->256178540],
+Cell[69511, 1658, 274, 5, 70, "Input",ExpressionUUID->"5d81c886-4353-b7e5-7d20-d6c92a69ae2f",
+ CellID->909471688],
+Cell[69788, 1665, 113, 1, 70, "Section",ExpressionUUID->"6da49da4-598d-4d4e-054c-f2afa3f7eab8",
+ CellID->280498120],
+Cell[69904, 1668, 1514, 34, 70, "Text",ExpressionUUID->"7846e2d4-f64f-3163-1d41-b45454f03838",
+ CellID->114882444],
+Cell[71421, 1704, 276, 5, 70, "Input",ExpressionUUID->"5cdb73ba-a715-3779-2df3-a30830466d71",
+ CellID->664384155],
+Cell[71700, 1711, 727, 19, 70, "Text",ExpressionUUID->"253567ba-d8cf-b3b2-3aa6-8832699698c1",
+ CellID->209778917],
+Cell[72430, 1732, 202, 3, 70, "Input",ExpressionUUID->"18aec436-eceb-9b3f-2c9a-7568db74ab83",
+ CellID->1171984781],
+Cell[72635, 1737, 420, 9, 70, "Text",ExpressionUUID->"7b042fb9-7d38-a187-3a73-94a93fdf349d",
+ CellID->754099734],
+Cell[73058, 1748, 262, 5, 70, "Input",ExpressionUUID->"1184f576-568e-add5-7960-afc2b8bcbea4",
+ CellID->1487711836],
+Cell[73323, 1755, 421, 8, 70, "Text",ExpressionUUID->"6b56e2bb-b1cc-c1d6-1293-0f879e0646c4",
+ CellID->601149219],
+Cell[73747, 1765, 210, 3, 70, "Input",ExpressionUUID->"592a630a-2485-663b-2b64-d08771940efe",
+ CellID->2086900942],
+Cell[73960, 1770, 120, 1, 70, "Section",ExpressionUUID->"1681f44d-2c3f-de71-50c1-e89afd18e4a3",
+ CellID->1143765953],
+Cell[74083, 1773, 607, 15, 70, "Text",ExpressionUUID->"162ff05a-6489-545f-60f1-2d9726bda5ed",
+ CellID->1153119597],
+Cell[74693, 1790, 642, 11, 70, "Text",ExpressionUUID->"2f1dc953-04ad-6949-7306-adbd850d2c28",
+ CellID->1407854865],
+Cell[75338, 1803, 428, 9, 70, "Input",ExpressionUUID->"2262515e-f02d-be5e-1eb6-5f400f1cb9bd",
+ CellID->1529078487],
+Cell[75769, 1814, 1221, 28, 70, "Text",ExpressionUUID->"4d93277f-dd22-edbf-0447-d6ada2cb208a",
+ CellID->732087007],
+Cell[76993, 1844, 926, 21, 70, "Input",ExpressionUUID->"6b4c7237-2d15-9d6c-34e0-e46c0a7c669f",
+ CellID->624055607],
+Cell[77922, 1867, 893, 19, 70, "Text",ExpressionUUID->"7daa4556-751a-ba77-1163-3680b38a4a74",
+ CellID->2021238907],
+Cell[78818, 1888, 130, 1, 70, "Section",ExpressionUUID->"057b95be-e81e-1eb3-3148-0f16ca0b667a",
+ CellID->671854562],
+Cell[78951, 1891, 519, 11, 70, "Text",ExpressionUUID->"48058b58-86ff-f9ab-3178-cc1d9d70d799",
+ CellID->1708904927],
+Cell[79473, 1904, 236, 5, 70, "Input",ExpressionUUID->"3dca1517-27e5-ef8c-1a0b-7c6c19cd47df",
+ CellID->1956548963],
+Cell[79712, 1911, 1466, 35, 70, "Text",ExpressionUUID->"25444a9d-2d86-1b53-683b-1ce7d419c6e0",
+ CellID->1762720937],
+Cell[81181, 1948, 959, 23, 70, "Input",ExpressionUUID->"74c84243-311d-793c-13e1-342369e1383f",
+ CellID->388868767],
+Cell[82143, 1973, 280, 5, 70, "Text",ExpressionUUID->"0ff1467d-ce24-4306-229f-202ded5efbf2",
+ CellID->883174433],
+Cell[CellGroupData[{
+Cell[82448, 1982, 190, 2, 70, "TutorialMoreAboutSection",ExpressionUUID->"1180dcd9-4e91-4d56-39c6-3c4f471015fc",
  CellID->23220180],
-Cell[23896, 619, 416, 10, 70, "TutorialMoreAbout",ExpressionUUID->"73b76025-96bb-3fff-214d-798f234f85c5",
- CellID->1762861669]
+Cell[82641, 1986, 417, 10, 70, "TutorialMoreAbout",ExpressionUUID->"7d84189b-da87-835f-0be3-583e064a0b9b",
+ CellID->10553460]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[24349, 634, 128, 1, 70, "RelatedTutorialsSection",ExpressionUUID->"31f4c073-8ff6-126f-678b-da3d298360b5",
+Cell[83095, 2001, 128, 1, 70, "RelatedTutorialsSection",ExpressionUUID->"5b174d95-327e-c344-7587-60e6352769c1",
  CellID->415694126],
-Cell[24480, 637, 999, 28, 70, "RelatedTutorials",ExpressionUUID->"72ff7667-e560-b2c0-2285-68408c1a002a",
- CellID->623243872]
+Cell[83226, 2004, 1000, 28, 70, "RelatedTutorials",ExpressionUUID->"6d0ec827-43cf-f2ef-78b9-3a443cbdfdf8",
+ CellID->1224371575]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[25528, 671, 110, 1, 70, "MetadataSection",ExpressionUUID->"7c9be80e-0554-61c1-24b8-0268ace1332b",
+Cell[84275, 2038, 110, 1, 70, "MetadataSection",ExpressionUUID->"6d8ac7bd-faff-723f-3a78-1d299205173d",
  CellID->311882160],
-Cell[25641, 674, 476, 12, 70, "History",ExpressionUUID->"106b7ad8-6378-599b-4069-7382160d2be1",
+Cell[84388, 2041, 476, 12, 70, "History",ExpressionUUID->"639560ae-eaa0-5e08-0af9-485277356060",
  CellID->341476719],
 Cell[CellGroupData[{
-Cell[26142, 690, 123, 1, 70, "CategorizationSection",ExpressionUUID->"7e6f7c7a-fa8f-2da1-2615-7627ff3a778b",
+Cell[84889, 2057, 123, 1, 70, "CategorizationSection",ExpressionUUID->"53753557-9dad-942d-0663-5866754ee3bd",
  CellID->1122911449],
-Cell[26268, 693, 136, 2, 70, "Categorization",ExpressionUUID->"304452a4-201b-d64c-607c-4b0e51afbc96",
+Cell[85015, 2060, 136, 2, 70, "Categorization",ExpressionUUID->"6bc0a8d7-1583-37f0-01db-f87d0ef821e0",
  CellID->686433507],
-Cell[26407, 697, 152, 2, 70, "Categorization",ExpressionUUID->"6beff1f8-c64a-83a6-1994-e8a5f3fcd18c",
+Cell[85154, 2064, 152, 2, 70, "Categorization",ExpressionUUID->"12655c9a-f9fd-87ea-797f-e1376069dc72",
  CellID->605800465],
-Cell[26562, 701, 149, 2, 70, "Categorization",ExpressionUUID->"4b5b9263-9199-4e16-7978-144d202c157c",
+Cell[85309, 2068, 149, 2, 70, "Categorization",ExpressionUUID->"3c6ed46d-2e5b-345b-4536-9d1766033091",
  CellID->468444828],
-Cell[26714, 705, 179, 3, 70, "Categorization",ExpressionUUID->"475d7054-346c-a3cc-6d63-6a1ebd1ef116",
- CellID->955925492]
+Cell[85461, 2072, 179, 3, 70, "Categorization",ExpressionUUID->"268bef87-edf5-f26f-7a1c-96125e1fa582",
+ CellID->810581828]
 }, Closed]],
 Cell[CellGroupData[{
-Cell[26930, 713, 111, 1, 70, "KeywordsSection",ExpressionUUID->"2ef71510-aa09-eca9-568c-8d5dcfbdb6f3",
+Cell[85677, 2080, 111, 1, 70, "KeywordsSection",ExpressionUUID->"310d3b24-9453-eaf6-5b83-71c4a6abe0b8",
  CellID->1427428552],
-Cell[27044, 716, 107, 1, 70, "Keywords",ExpressionUUID->"3343f580-98d5-e31c-6170-ecea1961ce66",
- CellID->1251852827],
-Cell[27154, 719, 99, 1, 70, "Keywords",ExpressionUUID->"20a7420b-376a-b23f-505d-6455421c0105",
- CellID->1251852827],
-Cell[27256, 722, 104, 1, 70, "Keywords",ExpressionUUID->"6af863a9-1098-c609-1a98-7af3a112ad53",
- CellID->1251852827],
-Cell[27363, 725, 102, 1, 70, "Keywords",ExpressionUUID->"055bc2ad-6b92-a3be-3378-dbf70e24f184",
- CellID->1251852827],
-Cell[27468, 728, 110, 1, 70, "Keywords",ExpressionUUID->"2b0fb60e-2211-365f-5934-286857a59ca5",
- CellID->1251852827],
-Cell[27581, 731, 108, 1, 70, "Keywords",ExpressionUUID->"201a2509-bdd9-2fa1-5039-bd53346c758b",
- CellID->1251852827],
-Cell[27692, 734, 102, 1, 70, "Keywords",ExpressionUUID->"7085d256-6adc-aa08-20ba-d4100f6ef952",
- CellID->1251852827],
-Cell[27797, 737, 103, 1, 70, "Keywords",ExpressionUUID->"5f932952-49a5-d34f-05a0-c11c6851a195",
- CellID->1251852827],
-Cell[27903, 740, 105, 1, 70, "Keywords",ExpressionUUID->"160f17c4-d31a-fe19-3e34-8ea1e6acc563",
- CellID->1251852827],
-Cell[28011, 743, 105, 1, 70, "Keywords",ExpressionUUID->"10beb8bd-bdb6-ee93-4045-31e73440b4f9",
- CellID->1251852827],
-Cell[28119, 746, 112, 1, 70, "Keywords",ExpressionUUID->"3fdc991b-fead-14b0-65e3-1144fb587e9a",
- CellID->1251852827]
+Cell[85791, 2083, 106, 1, 70, "Keywords",ExpressionUUID->"008107b7-740c-9f15-7e10-dca55e5a1cc9",
+ CellID->739481171],
+Cell[85900, 2086, 98, 1, 70, "Keywords",ExpressionUUID->"5618099f-8ad4-f9f7-1e23-40636bd4809d",
+ CellID->381270345],
+Cell[86001, 2089, 103, 1, 70, "Keywords",ExpressionUUID->"2969cfed-bd09-6ddf-6e4a-b1cedefe2951",
+ CellID->280865291],
+Cell[86107, 2092, 101, 1, 70, "Keywords",ExpressionUUID->"04420d68-7afb-202e-654d-5d953c16485a",
+ CellID->275084908],
+Cell[86211, 2095, 110, 1, 70, "Keywords",ExpressionUUID->"176642e1-5d43-5a58-3430-9c01995151be",
+ CellID->1146889612],
+Cell[86324, 2098, 107, 1, 70, "Keywords",ExpressionUUID->"60d8e320-9244-8549-548a-c27c7deea9eb",
+ CellID->697423106],
+Cell[86434, 2101, 102, 1, 70, "Keywords",ExpressionUUID->"252c11bb-1734-31cf-0d3c-09619754f1fe",
+ CellID->1617870867],
+Cell[86539, 2104, 103, 1, 70, "Keywords",ExpressionUUID->"3438e129-4cef-f8ac-2950-033e5045a04f",
+ CellID->1426532689],
+Cell[86645, 2107, 104, 1, 70, "Keywords",ExpressionUUID->"661b01fc-a01c-9112-2ce9-a5813ac2e19e",
+ CellID->111044987],
+Cell[86752, 2110, 104, 1, 70, "Keywords",ExpressionUUID->"243debfd-d49a-f73d-1c50-bdcbd5fea316",
+ CellID->814491458],
+Cell[86859, 2113, 111, 1, 70, "Keywords",ExpressionUUID->"6b1e4129-2654-ff51-281c-ce56b2b44535",
+ CellID->624484476]
 }, Closed]]
 }, Open  ]]
 }

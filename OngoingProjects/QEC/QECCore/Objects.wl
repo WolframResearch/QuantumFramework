@@ -97,3 +97,15 @@ Scan[
     ] &,
     $QECObjectHeads
 ];
+
+
+(* The rules acceptEitherSpelling (Code.wl) adds go before each function's own rules:
+   a list in the public spelling is a List too, and an instr_List rule ordered first
+   would take it for a list of tuples. *)
+spellingRuleQ[rule_] := ! FreeQ[First[rule], Verbatim[_Rule]]
+Scan[
+    With[{dv = DownValues[#]},
+        DownValues[#] = Join[Select[dv, spellingRuleQ], Select[dv, ! spellingRuleQ[#] &]]
+    ] &,
+    $eitherSpellingFunctions
+];

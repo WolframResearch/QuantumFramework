@@ -3,6 +3,7 @@ Template: TechNote
 Name: TensorNetwork
 Title: Tensor Network
 Context: Wolfram`QuantumFramework`
+ContextPath: [Wolfram`TensorNetworks`]
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework
 URI: Wolfram/QuantumFramework/tutorial/TensorNetwork
@@ -13,9 +14,10 @@ RelatedGuides: [WolframQuantumComputationFramework]
 |   |   |
 |---|---|
 | [QuantumCircuitOperator]()[…]["TensorNetwork"] | returns the tensor network of a circuit |
-| [TensorNetworkIndexGraph]()[…] | transforms a tensor network into a new graph with indices as vertices |
-| [TensorNetworkFreeIndices]()[…] | returns free indices in a tensor network index graph |
-| [ContractTensorNetwork]()[…] | contracts indices in a tensor network |
+| [QuantumCircuitOperator]()[…]["TensorNetworkGraph"] | returns the annotated graph form of a circuit's tensor network |
+| [TensorNetworkIndexGraph]()[…] | transforms a tensor network graph into a new graph with indices as vertices |
+| [TensorNetworkFreeIndices]()[…] | returns free indices in a tensor network |
+| [TensorNetworkContract]()[…] | contracts indices in a tensor network |
 
 <!-- #| style: MathCaption -->
 Create a quantum circuit:
@@ -38,27 +40,33 @@ The first measurement result is stored in wire index 0, with subsequent results 
 Returns the tensor network representation corresponding to the given quantum circuit:
 
 ```wl
-net = circuit["TensorNetwork", 
+tn = circuit["TensorNetwork"]
+```
+
+And the annotated graph representation of the same tensor network:
+
+```wl
+net = circuit["TensorNetworkGraph", 
   GraphLayout -> {"LayeredDigraphEmbedding", "Orientation" -> Left}]
 ```
 
-The tensor network is a graph annotated with tensors and contraction indices.
+The tensor network graph is a graph annotated with tensors and contraction indices.
 
 ```wl
-GraphQ[net] && TensorNetworkQ[net]
+TensorNetworkQ[tn] && GraphQ[net] && TensorNetworkGraphQ[net]
 ```
 
-For a graph to be a tensor network, two main conditions must be met, which is what [TensorNetworkQ]() does. First, every vertex in the graph must have properly formatted indices consisting only of Subscript or Superscript expressions, and each vertex cannot contain any duplicate indices - all indices at any single vertex must be unique from each other.
+For a graph to be a tensor network graph, two main conditions must be met, which is what [TensorNetworkGraphQ]() checks. First, every vertex in the graph must have properly formatted indices consisting only of Subscript or Superscript expressions, and each vertex cannot contain any duplicate indices - all indices at any single vertex must be unique from each other.
 
 Second, the tensor rank compatibility condition must be satisfied. This can happen in two ways: either each vertex's tensor rank must exactly match the number of indices assigned to that vertex, and when counting all index occurrences throughout the entire graph, every distinct index must appear exactly twice across all vertices (ensuring proper pairing for tensor contraction), or alternatively, all tensors in the network must have rank zero representing scalar tensors with no indices.
 
-Lists all annotation keys available for the tensor network:
+Lists all annotation keys available for the tensor network graph:
 
 ```wl
 AnnotationKeys[{net, 0}]
 ```
 
-Let’s look at tensor, vertex labels, and corresponding indexes in the tensor network:
+Let’s look at tensor, vertex labels, and corresponding indexes in the tensor network graph:
 
 ```wl
 list = Developer`FromPackedArray@VertexList[net];
@@ -73,18 +81,18 @@ TableForm[
 
 Tensors in the tensor network are mixed type, meaning they consist of so-called “contravariant” (upper) indices and “covariant” (lower) indices. For example, the 2nd measurement (7th vertex), acts on qubit-2 (denoted by contravariant and covariant indices 2) and its result is saved on wire, denoted by the index “-1”.
 
-Vertices correspond to circuit’s operators/gate indices, in addition to “Initial” tensor with index 0 (for the initial state):
+Vertices correspond to circuit’s operators/gate indices, in addition to initial-state tensors with non-positive indices:
 
 ```wl
-VertexList[net]
+verts = VertexList[net]
 ```
 
 ```wl
-Length@circuit["Flatten"]["Operators"]
+nOps = Length@circuit["Flatten"]["Operators"]
 ```
 
 ```wl
-% == Max[%%]
+nOps == Max[verts]
 ```
 
 Note that each edge represents (i.e., is tagged by) a contraction:
@@ -102,7 +110,7 @@ EdgeTags[net]
 Perform the contraction:
 
 ```wl
-finalTensor = ContractTensorNetwork[net]
+finalTensor = TensorNetworkContract[net]
 ```
 
 Confirm that the result is the same as default circuit application:
@@ -126,7 +134,7 @@ HighlightGraph[indexNet,
  Subgraph[indexNet, #] & /@ FindClique[indexNet, Infinity, All]]
 ```
 
-Free indices are the ones that left after contraction:
+Free indices are the ones that are left after contraction:
 
 ```wl
 TensorNetworkFreeIndices[net]
@@ -138,64 +146,63 @@ Highlight free indices:
 HighlightGraph[indexNet, TensorNetworkFreeIndices[net]]
 ```
 
-Free indices can be extracted as vertices with zero in- and out- degree:
+Free indices can be extracted as vertices with zero in- and out-degree:
 
 ```wl
-Pick[VertexList[indexNet], 
+freeVertices = Pick[VertexList[indexNet], 
  VertexInDegree[indexNet] + VertexOutDegree[indexNet], 0]
 ```
 
 ```wl
-ContainsExactly[TensorNetworkFreeIndices[net], 
- TensorNetworkFreeIndices[net]]
+ContainsExactly[TensorNetworkFreeIndices[net], freeVertices]
 ```
 
 ### Contraction and Einstein Summation
 
-Many useful information of a tensor network can be extracted using TensorNetworkData:
+Useful information about a tensor network graph can be extracted using [TensorNetworkGraphData]():
 
 ```wl
-TensorNetworkData[net] // Dataset
+TensorNetworkGraphData[net] // Dataset
 ```
 
-Also, one can get the useful data using graph functionalities, too:
+Also, one can extract the same data directly using graph annotations:
 
 ```wl
 indices = 
- AnnotationValue[{net, list}, "Index"] /. Rule @@@ EdgeTags[net]
-out = TensorNetworkFreeIndices[net]
+ AnnotationValue[{net, list}, "Index"] /. Rule @@@ EdgeTags[net];
+out = TensorNetworkFreeIndices[net];
 tensors = AnnotationValue[{net, list}, "Tensor"];
 ```
 
-Show ContractTensorNetwork is the same as EinsteinSummation:
+Show [TensorNetworkContract]() matches [EinsteinSummation]():
 
 ```wl
-ContractTensorNetwork[net] === 
- ActivateTensor@EinsteinSummation[indices -> out, tensors]
+TensorNetworkContract[net] == 
+ Activate@EinsteinSummation[indices -> out, tensors]
 ```
 
-One can compare the performance, on how the relevant computation is done
+One can compare contraction path strategies for the network:
 
-Perform the contraction in the order of network’s EdgeList:
+Perform the contraction with a greedy contraction path:
 
 ```wl
-ContractTensorNetwork[net, Method -> "Naive"]; // RepeatedTiming
+TensorNetworkContract[net, "Greedy"]; // RepeatedTiming
 ```
 
-Optimize the order for contraction, using EinsteinSummation and symbolic tensors package:
+Optimize the contraction order with an optimal contraction path:
 
 ```wl
-ContractTensorNetwork[net]; // RepeatedTiming
+TensorNetworkContract[net, "Optimal"]; // RepeatedTiming
 ```
 
 ### Initial state different from ground state
 
-Note that the initial tensor in the tensor network we studied here was a registered state. Additionally, one can start from any initial state.
+Note that the initial tensors in the tensor network we studied here were the computational $|0\rangle$ register states. Additionally, one can start from any initial state.
 
 Generate a random state:
 
 ```wl
-\[Psi]0 = QuantumState[{"RandomPure", 3}];
+\[Psi]0 = QuantumState["RandomPure"[3]];
 ```
 
 Initialize the tensor network from above state:
@@ -204,19 +211,17 @@ Initialize the tensor network from above state:
 net2 = QuantumCircuitOperator[{\[Psi]0, circuit}]["TensorNetwork"];
 ```
 
-See supplement info, for package-scoped symbols.
-
 Show the tensor contraction is the same as transformation of state by the circuit:
 
 ```wl
-ContractTensorNetwork[net2] == circuit[\[Psi]0]["Tensor"]
+TensorNetworkContract[net2] == circuit[\[Psi]0]["Tensor"]
 ```
 
 ## Supplement info
 
-### FromTensorNetwork
+### ToTensorNetworkGraph
 
-Any directed graph can be turned into a tensor network, even if the graph is not annotated.
+Any directed graph can be turned into a tensor network graph, even if the graph is not annotated.
 
 ```wl
 SeedRandom[1];
@@ -224,23 +229,23 @@ graph = DirectedGraph[RandomGraph[{10, 10}], "Acyclic",
   VertexLabels -> v_ :> HoldForm[v]]
 ```
 
-Convert the graph into a tensor network such that tensors for each vertex is randomly generated in the dimension $\{2,2,\ldots \}$ where the overall length of dimensions is determined by the tensor rank (overall legs/edges):
+Convert the graph into a tensor network graph with symbolic tensors whose rank matches each vertex's degree:
 
 ```wl
-qcTN = GraphTensorNetwork@graph
+qcTN = ToTensorNetworkGraph[graph]
 ```
 
-Get the tensor network data:
+Get the tensor network graph data:
 
 ```wl
-TensorNetworkData@qcTN
+TensorNetworkGraphData@qcTN
 ```
 
-One can assign symbolic tensor into vertices too:
+One can also generate a numeric random tensor network with fixed bond dimension 2 from the same graph:
 
 ```wl
-qcTNSymbolic = GraphTensorNetwork[graph, Method -> "Symbolic"];
-TensorNetworkData@qcTNSymbolic
+qcTNNumeric = RandomTensorNetwork[graph, {2}];
+TensorNetworkData@qcTNNumeric
 ```
 
 ### Package-scoped symbols

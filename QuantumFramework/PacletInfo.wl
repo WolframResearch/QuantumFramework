@@ -7,7 +7,7 @@ PacletObject[
     "Creator" -> "Wolfram Research, Quantum Computation Framework team",
     "License" -> "MIT",
     "PublisherID" -> "Wolfram",
-    "Version" -> "2.1.3",
+    "Version" -> "2.1.4",
     "WolframVersion" -> "14.3+",
     "PrimaryContext" -> "Wolfram`QuantumFramework`",
     "Extensions" -> {

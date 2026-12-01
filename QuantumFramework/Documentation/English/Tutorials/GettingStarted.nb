@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       154,          7]
-NotebookDataLength[     11836,        301]
-NotebookOptionsPosition[      7297,        208]
-NotebookOutlinePosition[      8114,        232]
-CellTagsIndexPosition[      8071,        229]
+NotebookDataLength[     71993,       1717]
+NotebookOptionsPosition[     65802,       1582]
+NotebookOutlinePosition[     66614,       1606]
+CellTagsIndexPosition[     66571,       1603]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -21,54 +21,257 @@ Notebook[{
 
 Cell[CellGroupData[{
 Cell["Getting Started", "Title",
- CellID->509267359,ExpressionUUID->"22a1a762-10e3-861e-525e-3f4ca097ed64"],
+ CellID->509267359,ExpressionUUID->"6d4b35a1-5eba-e261-3545-ed30b96cf6d0"],
 
 Cell["How to install and load the paclet", "Text",
- CellID->329621944,ExpressionUUID->"4da796ef-9f57-a4bf-7b5c-0fc91ae30e85"],
+ CellID->38413307,ExpressionUUID->"35b09861-2830-44c3-2166-ea2cc5ad00e8"],
 
 Cell["Install the paclet and load it:", "Text",
- CellID->515379898,ExpressionUUID->"1b39f900-6440-cee7-4ac6-f16a0dfa94cd"],
+ CellID->1798147401,ExpressionUUID->"6aa34e1c-8bd0-3ee0-6217-faf3bf036b71"],
+
+Cell[BoxData[
+ RowBox[{"Needs", "[", "\"\<Wolfram`QuantumFramework`\>\"", "]"}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->844681989,ExpressionUUID->"463c6386-2b69-8d0c-1a8e-0db8954265a0"],
 
 Cell[BoxData[{
  RowBox[{"PacletInstall", "[", "\"\<Wolfram/QuantumFramework\>\"", "]"}], "\n", 
  RowBox[{"Needs", "[", "\"\<Wolfram`QuantumFramework`\>\"", "]"}]}], "Input",
- CellID->604760901,ExpressionUUID->"75d93363-5da6-51a4-23e6-ab4d5453238e"],
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
+ CellID->2073722686,ExpressionUUID->"08d0737f-2a48-82f5-66f1-f72f788347ab"],
 
 Cell["Check whether definitions are now available:", "Text",
- CellID->1476799103,ExpressionUUID->"25a568a6-87a2-527f-535a-810032572145"],
+ CellID->1370450921,ExpressionUUID->"0ebe674e-8808-3928-54ad-5d276f25552b"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{"Names", "[", "\"\<Quantum*\>\"", "]"}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[1]:= ",
- CellID->448336599,ExpressionUUID->"00d7f70d-8d0e-ae34-30ec-ef5724b8f51e"],
+ CellID->36088132,ExpressionUUID->"6bb0ff29-7a4c-f121-6abc-747823fdc722"],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"\<\"QuantumAdiabaticEvolution\"\>", 
+   ",", "\<\"QuantumAdiabaticEvolve\"\>", ",", "\<\"QuantumBasis\"\>", 
+   ",", "\<\"QuantumBasisQ\"\>", ",", "\<\"QuantumBeamSearch\"\>", 
+   ",", "\<\"QuantumChannel\"\>", ",", "\<\"QuantumChannelQ\"\>", 
+   ",", "\<\"QuantumCircuitHypergraph\"\>", 
+   ",", "\<\"QuantumCircuitMultiwayCausalGraph\"\>", 
+   ",", "\<\"QuantumCircuitMultiwayGraph\"\>", 
+   ",", "\<\"QuantumCircuitOperator\"\>", 
+   ",", "\<\"QuantumCircuitOperatorQ\"\>", 
+   ",", "\<\"QuantumCircuitOperatorToQiskit\"\>", 
+   ",", "\<\"QuantumCircuitPathGraph\"\>", 
+   ",", "\<\"QuantumCircuitTokenEventGraph\"\>", 
+   ",", "\<\"QuantumDiagramGraphics\"\>", 
+   ",", "\<\"QuantumDiagramProcess\"\>", ",", "\<\"QuantumDistance\"\>", 
+   ",", "\<\"QuantumEntangledQ\"\>", 
+   ",", "\<\"QuantumEntanglementMonotone\"\>", ",", "\<\"QuantumEvolve\"\>", 
+   ",", "\<\"QuantumFrameworkOperatorQ\"\>", ",", "\<\"QuantumGateQ\"\>", 
+   ",", "\<\"QuantumLinearSolve\"\>", ",", "\<\"QuantumLockingMechanism\"\>", 
+   ",", "\<\"QuantumMeasurement\"\>", 
+   ",", "\<\"QuantumMeasurementOperator\"\>", 
+   ",", "\<\"QuantumMeasurementOperatorQ\"\>", 
+   ",", "\<\"QuantumMeasurementQ\"\>", 
+   ",", "\<\"QuantumMeasurementSimulation\"\>", ",", "\<\"QuantumMPO\"\>", 
+   ",", "\<\"QuantumMPS\"\>", ",", "\<\"QuantumMPSApply\"\>", 
+   ",", "\<\"QuantumNaturalGradientDescent\"\>", 
+   ",", "\<\"QuantumOperator\"\>", ",", "\<\"QuantumOperatorQ\"\>", 
+   ",", "\<\"QuantumOperatorTableau\"\>", ",", "\<\"QuantumPartialTrace\"\>", 
+   ",", "\<\"QuantumPartialTranspose\"\>", 
+   ",", "\<\"QuantumPhaseSpaceTransform\"\>", 
+   ",", "\<\"QuantumPositiveTransform\"\>", ",", "\<\"QuantumQASM\"\>", 
+   ",", "\<\"QuantumShortcut\"\>", ",", "\<\"QuantumSimilarity\"\>", 
+   ",", "\<\"QuantumState\"\>", ",", "\<\"QuantumStateEstimate\"\>", 
+   ",", "\<\"QuantumStateEstimation\"\>", 
+   ",", "\<\"QuantumStatePauliTree\"\>", ",", "\<\"QuantumStateQ\"\>", 
+   ",", "\<\"QuantumStateSampler\"\>", ",", "\<\"QuantumTensorNetwork\"\>", 
+   ",", "\<\"QuantumTensorNetworkGraph\"\>", 
+   ",", "\<\"QuantumTensorProduct\"\>", 
+   ",", "\<\"QuantumUnlockingMechanism\"\>", 
+   ",", "\<\"QuantumWeylTransform\"\>", ",", "\<\"QuantumWignerMICBasis\"\>", 
+   ",", "\<\"QuantumWignerMICPOVM\"\>", 
+   ",", "\<\"QuantumWignerMICTransform\"\>", 
+   ",", "\<\"QuantumWignerTransform\"\>"}], "}"}]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->365640005,ExpressionUUID->"57ac0905-17cb-d594-7b26-21f4df370fa9"]
+}, Open  ]],
 
 Cell["\<\
 A quantum gate for the magic basis transformation (transforming 2 qubit \
 computational basis to the Bell basis):\
 \>", "Text",
- CellID->970785311,ExpressionUUID->"2f3e8453-9762-68ea-56c5-1e1d22173a30"],
+ CellID->2129122227,ExpressionUUID->"043c6a49-2c40-6804-2a31-24712ddfa8b2"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[{
  RowBox[{
   RowBox[{"qc", " ", "=", " ", 
    RowBox[{"QuantumCircuitOperator", "[", "\"\<Magic\>\"", "]"}]}], ";"}], "\n", 
  RowBox[{"qc", "[", "\"\<Diagram\>\"", "]"}]}], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[2]:= ",
- CellID->1377816002,ExpressionUUID->"5902d484-617f-9570-0f31-cdee100bfc5a"],
+ CellID->804143892,ExpressionUUID->"5cbaa588-6144-da35-66b9-e0fd0c5c367c"],
+
+Cell[BoxData[
+ GraphicsBox[{{
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -2}, {1.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{2.375, -2}, {2.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -1}, {2.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -1}, {0.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -2}, {0.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -1}, {3.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -2}, {3.625, -2}}]}}}, {
+    TagBox[
+     TooltipBox[
+      {EdgeForm[RGBColor[0.922526, 0.385626, 0.209179]], FaceForm[{RGBColor[
+       0.922526, 0.385626, 0.209179], Opacity[0.3]}], 
+       RectangleBox[{0.625, -1.375}, {1.375, -0.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox["\<\"S\"\>",
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -1.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      "\"S\"",
+      TooltipStyle->"TextStyling"],
+     Annotation[#, "S", "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[RGBColor[0.922526, 0.385626, 0.209179]], FaceForm[{RGBColor[
+       0.922526, 0.385626, 0.209179], Opacity[0.3]}], 
+       RectangleBox[{0.625, -2.375}, {1.375, -1.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox["\<\"S\"\>",
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -2.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      "\"S\"",
+      TooltipStyle->"TextStyling"],
+     Annotation[#, "S", "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[RGBColor[0.368417, 0.506779, 0.709798]], FaceForm[{RGBColor[
+       0.368417, 0.506779, 0.709798], Opacity[0.3]}], 
+       RectangleBox[{1.625, -2.375}, {2.375, -1.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox["\<\"H\"\>",
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {2., -2.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      "\"H\"",
+      TooltipStyle->"TextStyling"],
+     Annotation[#, "H", "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{2.625, -1.}, {2.85, -1.}}], 
+           LineBox[{{3.15, -1.}, {3.375, -1.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{3., -1.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{2.85, -1.}, {3.15, -1.}}], 
+             LineBox[{{3., -1.15}, {3., -0.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{3., -1.15}, {3., -1.90625}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{2.625, -2.}, {2.90625, -2.}}], 
+          LineBox[{{3.09375, -2.}, {3.375, -2.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           DiskBox[{3., -2.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "2", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{2}, {}], "Tooltip"]& ]}, {InsetBox[
+     StyleBox["1",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -1}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["2",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -2}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]]}},
+  ImageSize->Medium]], "Output",
+ CellLabel->"Out[2]= ",
+ CellID->418011234,ExpressionUUID->"042d8526-542b-2564-4f69-b4838dee78e9"]
+}, Open  ]],
 
 Cell["\<\
 Test how above circuit transforms computational basis of 2-qubit into Bell \
 states:\
 \>", "Text",
- CellID->1439899046,ExpressionUUID->"56e0e12c-de7d-6135-7e9f-f889db08301f"],
+ CellID->164913118,ExpressionUUID->"47cb90dd-6142-a18e-5e92-ac3b622d625c"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{
   RowBox[{"qc", "[", 
    RowBox[{"QuantumState", "[", "\"\<00\>\"", "]"}], "]"}], " ", "==", " ", 
   RowBox[{"QuantumState", "[", "\"\<PhiPlus\>\"", "]"}]}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[3]:= ",
- CellID->1641200340,ExpressionUUID->"5708d032-2150-04f2-7d37-ca7c50e56ed8"],
+ CellID->1967699273,ExpressionUUID->"37b592a8-6a8e-790b-3396-990789286d60"],
+
+Cell[BoxData["True"], "Output",
+ CellLabel->"Out[3]= ",
+ CellID->985806955,ExpressionUUID->"30cf53e1-f393-d878-6f80-784a7d41cbc1"]
+}, Open  ]],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{
@@ -76,8 +279,16 @@ Cell[BoxData[
    RowBox[{"QuantumState", "[", "\"\<10\>\"", "]"}], "]"}], " ", "==", " ", 
   RowBox[{"I", " ", 
    RowBox[{"QuantumState", "[", "\"\<PsiPlus\>\"", "]"}]}]}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[4]:= ",
- CellID->1424533854,ExpressionUUID->"3b7807e8-9504-b25a-6907-9eb21cb600a0"],
+ CellID->697649173,ExpressionUUID->"56995dc1-470e-9e77-7d85-62f13fbca634"],
+
+Cell[BoxData["True"], "Output",
+ CellLabel->"Out[4]= ",
+ CellID->515117069,ExpressionUUID->"5c22c29d-aac8-8f8c-56e4-b5748eb3a543"]
+}, Open  ]],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{
@@ -85,29 +296,526 @@ Cell[BoxData[
    RowBox[{"QuantumState", "[", "\"\<01\>\"", "]"}], "]"}], " ", "==", " ", 
   RowBox[{"I", " ", 
    RowBox[{"QuantumState", "[", "\"\<PhiMinus\>\"", "]"}]}]}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[5]:= ",
- CellID->535457321,ExpressionUUID->"166f8969-5e31-e8e5-3e14-21335bc5bacf"],
+ CellID->1685564237,ExpressionUUID->"20991ed6-8dbb-80cb-25cb-af92b3f67f1d"],
+
+Cell[BoxData["True"], "Output",
+ CellLabel->"Out[5]= ",
+ CellID->1657837202,ExpressionUUID->"7e17f7fb-ccf4-77a7-4831-e238c364207b"]
+}, Open  ]],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{
   RowBox[{"qc", "[", 
    RowBox[{"QuantumState", "[", "\"\<11\>\"", "]"}], "]"}], " ", "==", " ", 
   RowBox[{"QuantumState", "[", "\"\<PsiMinus\>\"", "]"}]}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[6]:= ",
- CellID->141959522,ExpressionUUID->"234f1fb7-07c6-bba9-5174-96f1b27009f3"],
+ CellID->1949927748,ExpressionUUID->"263e1f2c-fb2c-f982-5d72-d96c97d1322e"],
+
+Cell[BoxData["True"], "Output",
+ CellLabel->"Out[6]= ",
+ CellID->478537376,ExpressionUUID->"46252257-b0f5-c4ed-644c-249c331dd400"]
+}, Open  ]],
 
 Cell["Generate corresponding tensor network of the circuit", "Text",
- CellID->299517738,ExpressionUUID->"6ee45b93-a0df-d1f6-169c-52dcd16ba3dc"],
+ CellID->560324074,ExpressionUUID->"60836150-e167-22fe-3618-eb959ed55545"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
- RowBox[{"qc", "[", 
-  RowBox[{"\"\<TensorNetwork\>\"", ",", " ", 
-   RowBox[{"EdgeLabels", " ", "->", " ", "Automatic"}]}], "]"}]], "Input",
+ RowBox[{"qc", "[", "\"\<TensorNetwork\>\"", "]"}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[7]:= ",
- CellID->2142391071,ExpressionUUID->"0a3edd72-e0d3-62fb-3bc5-d53f916630c1"],
+ CellID->132675133,ExpressionUUID->"7c805f55-2ffd-dd4a-5708-fdd11c577972"],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+   TagBox["Wolfram`TensorNetworks`TensorNetwork",
+    "SummaryHead"], "[", 
+   DynamicModuleBox[{Typeset`open$$ = False, Typeset`embedState$$ = "Ready"}, 
+    
+    TemplateBox[{
+      PaneSelectorBox[{False -> GridBox[{{
+            PaneBox[
+             ButtonBox[
+              DynamicBox[
+               FEPrivate`FrontEndResource["FEBitmaps", "SummaryBoxOpener"]], 
+              ButtonFunction :> (Typeset`open$$ = True), Appearance -> None, 
+              BaseStyle -> {}, Evaluator -> Automatic, Method -> 
+              "Preemptive"], Alignment -> {Center, Center}, ImageSize -> 
+             Dynamic[{
+               Automatic, 
+                3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                 Magnification])}]], 
+            GraphicsBox[{
+              Opacity[0.5], 
+              Arrowheads[{{Medium, 0.5}}], 
+              AbsoluteThickness[Medium], {{
+                LightDarkSwitched[
+                 Opacity[0.1, 
+                  Hue[0.63, 0.66, 0.81]], 
+                 GrayLevel[1]], {
+                 DiskBox[{4.421354537320807, 4.421354537320807}, 
+                  Offset[11.999999999999998`]], 
+                 Opacity[1], {}}}, {
+                LightDarkSwitched[
+                 Opacity[0.1, 
+                  Hue[0.63, 0.66, 0.81]], 
+                 GrayLevel[1]], {
+                 DiskBox[{0., 2.717794123441918}, 
+                  Offset[11.999999999999998`]], 
+                 Opacity[1], {}}}, {
+                Opacity[1], 
+                Arrowheads[{{Small, 0.5}}], {
+                 Directive[
+                  Arrowheads[{{0.03, 0.5}}], 
+                  LightDarkSwitched[
+                   Opacity[0.7, 
+                    Hue[0.63, 0.7, 0.5]], 
+                   GrayLevel[1]]], {
+                  
+                  LineBox[{{3.5958720914461884`, 2.710525484117361}, {
+                   4.421354537320807, 4.421354537320807}}], 
+                  Opacity[1], {}}}}, {
+                Opacity[1], 
+                Arrowheads[{{Small, 0.5}}], {
+                 Directive[
+                  Arrowheads[{{0.03, 0.5}}], 
+                  LightDarkSwitched[
+                   Opacity[0.7, 
+                    Hue[0.63, 0.7, 0.5]], 
+                   GrayLevel[1]]], {
+                  
+                  LineBox[{{1.0513852760521918`, 2.3653141546495933`}, {0., 
+                   2.717794123441918}}], 
+                  Opacity[1], {}}}}, {
+                Opacity[1], 
+                Arrowheads[{{Small, 0.5}}], {
+                 Directive[
+                  Arrowheads[{{0.03, 0.5}}], 
+                  LightDarkSwitched[
+                   Opacity[0.7, 
+                    Hue[0.63, 0.7, 0.5]], 
+                   GrayLevel[1]]], {
+                  
+                  LineBox[{{2.38723479533549, 1.8883300470888482`}, {
+                   1.0513852760521918`, 2.3653141546495933`}}], 
+                  Opacity[1], {}}}}, {
+                LightDarkSwitched[
+                 Opacity[0.1, 
+                  Hue[0.63, 0.66, 0.81]], 
+                 GrayLevel[1]], {
+                 FilledCurveBox[{
+                   
+                   BSplineCurve[{{2.943364267751964, 0.}, {
+                    3.2743887246011703`, 0.8389180038216525}, {
+                    3.8104119817693176`, 0.6355394041793785}}], 
+                   
+                   BSplineCurve[{{3.8104119817693176`, 0.6355394041793785}, {
+                    3.4375156805247262`, 1.5165493748509928`}, {
+                    3.5958720914461884`, 2.710525484117361}}], 
+                   
+                   BSplineCurve[{{3.5958720914461884`, 2.710525484117361}, {
+                    3.0817213839162694`, 1.82974703557836}, {2.38723479533549,
+                     1.8883300470888482`}}], 
+                   
+                   BSplineCurve[{{2.38723479533549, 1.8883300470888482`}, {
+                    2.9185944279927134`, 1.15211566454902}, {
+                    2.943364267751964, 0.}}]}], 
+                 Opacity[1], {}}}}, 
+              Opacity[1], {{
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{4.421354537320807, 4.421354537320807}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{0., 2.717794123441918}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{3.5958720914461884`, 2.710525484117361}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{1.0513852760521918`, 2.3653141546495933`}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{2.38723479533549, 1.8883300470888482`}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{2.943364267751964, 0.}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{3.8104119817693176`, 0.6355394041793785}, 
+                 Offset[{2., 2.}]]}}, {}}, {
+             AspectRatio -> 1, Background -> LightDarkSwitched[
+                GrayLevel[1], None], FormatType -> TraditionalForm, 
+              FrameTicks -> None, ImageSize -> 32, 
+              PlotRange -> {{0., 4.421354537320807}, {0., 4.421354537320807}},
+               PlotRangePadding -> Scaled[0.2]}], 
+            GridBox[{{
+               RowBox[{
+                 TagBox["\"Tensors: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["6", "SummaryItem"]}], 
+               RowBox[{
+                 TagBox["\"Binary: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["\"Yes\"", "SummaryItem"]}]}, {
+               RowBox[{
+                 TagBox["\"Free indices: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["2", "SummaryItem"]}], 
+               RowBox[{
+                 TagBox["\"Sparse: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["\"Yes\"", "SummaryItem"]}]}, {
+               RowBox[{
+                 TagBox["\"Output dimension: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["4", "SummaryItem"]}], ""}}, 
+             GridBoxAlignment -> {
+              "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+             False, 
+             GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             GridBoxSpacings -> {"Columns" -> {{2}}, "Rows" -> {{Automatic}}},
+              BaseStyle -> {
+              ShowStringCharacters -> False, NumberMarks -> False, 
+               PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+          GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+          AutoDelete -> False, 
+          GridBoxItemSize -> {
+           "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+          BaselinePosition -> {1, 1}], True -> GridBox[{{
+            PaneBox[
+             ButtonBox[
+              DynamicBox[
+               FEPrivate`FrontEndResource["FEBitmaps", "SummaryBoxCloser"]], 
+              ButtonFunction :> (Typeset`open$$ = False), Appearance -> None, 
+              BaseStyle -> {}, Evaluator -> Automatic, Method -> 
+              "Preemptive"], Alignment -> {Center, Center}, ImageSize -> 
+             Dynamic[{
+               Automatic, 
+                3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                 Magnification])}]], 
+            GraphicsBox[{
+              Opacity[0.5], 
+              Arrowheads[{{Medium, 0.5}}], 
+              AbsoluteThickness[Medium], {{
+                LightDarkSwitched[
+                 Opacity[0.1, 
+                  Hue[0.63, 0.66, 0.81]], 
+                 GrayLevel[1]], {
+                 DiskBox[{4.421354537320807, 4.421354537320807}, 
+                  Offset[11.999999999999998`]], 
+                 Opacity[1], {}}}, {
+                LightDarkSwitched[
+                 Opacity[0.1, 
+                  Hue[0.63, 0.66, 0.81]], 
+                 GrayLevel[1]], {
+                 DiskBox[{0., 2.717794123441918}, 
+                  Offset[11.999999999999998`]], 
+                 Opacity[1], {}}}, {
+                Opacity[1], 
+                Arrowheads[{{Small, 0.5}}], {
+                 Directive[
+                  Arrowheads[{{0.03, 0.5}}], 
+                  LightDarkSwitched[
+                   Opacity[0.7, 
+                    Hue[0.63, 0.7, 0.5]], 
+                   GrayLevel[1]]], {
+                  
+                  LineBox[{{3.5958720914461884`, 2.710525484117361}, {
+                   4.421354537320807, 4.421354537320807}}], 
+                  Opacity[1], {}}}}, {
+                Opacity[1], 
+                Arrowheads[{{Small, 0.5}}], {
+                 Directive[
+                  Arrowheads[{{0.03, 0.5}}], 
+                  LightDarkSwitched[
+                   Opacity[0.7, 
+                    Hue[0.63, 0.7, 0.5]], 
+                   GrayLevel[1]]], {
+                  
+                  LineBox[{{1.0513852760521918`, 2.3653141546495933`}, {0., 
+                   2.717794123441918}}], 
+                  Opacity[1], {}}}}, {
+                Opacity[1], 
+                Arrowheads[{{Small, 0.5}}], {
+                 Directive[
+                  Arrowheads[{{0.03, 0.5}}], 
+                  LightDarkSwitched[
+                   Opacity[0.7, 
+                    Hue[0.63, 0.7, 0.5]], 
+                   GrayLevel[1]]], {
+                  
+                  LineBox[{{2.38723479533549, 1.8883300470888482`}, {
+                   1.0513852760521918`, 2.3653141546495933`}}], 
+                  Opacity[1], {}}}}, {
+                LightDarkSwitched[
+                 Opacity[0.1, 
+                  Hue[0.63, 0.66, 0.81]], 
+                 GrayLevel[1]], {
+                 FilledCurveBox[{
+                   
+                   BSplineCurve[{{2.943364267751964, 0.}, {
+                    3.2743887246011703`, 0.8389180038216525}, {
+                    3.8104119817693176`, 0.6355394041793785}}], 
+                   
+                   BSplineCurve[{{3.8104119817693176`, 0.6355394041793785}, {
+                    3.4375156805247262`, 1.5165493748509928`}, {
+                    3.5958720914461884`, 2.710525484117361}}], 
+                   
+                   BSplineCurve[{{3.5958720914461884`, 2.710525484117361}, {
+                    3.0817213839162694`, 1.82974703557836}, {2.38723479533549,
+                     1.8883300470888482`}}], 
+                   
+                   BSplineCurve[{{2.38723479533549, 1.8883300470888482`}, {
+                    2.9185944279927134`, 1.15211566454902}, {
+                    2.943364267751964, 0.}}]}], 
+                 Opacity[1], {}}}}, 
+              Opacity[1], {{
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{4.421354537320807, 4.421354537320807}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{0., 2.717794123441918}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{3.5958720914461884`, 2.710525484117361}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{1.0513852760521918`, 2.3653141546495933`}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{2.38723479533549, 1.8883300470888482`}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{2.943364267751964, 0.}, 
+                 Offset[{2., 2.}]]}, {
+                Directive[
+                 LightDarkSwitched[
+                  Hue[0.63, 0.26, 0.89], 
+                  GrayLevel[1]], 
+                 EdgeForm[
+                  LightDarkSwitched[
+                   Opacity[0.95, 
+                    Hue[0.63, 0.7, 0.33]], 
+                   GrayLevel[1]]]], 
+                DiskBox[{3.8104119817693176`, 0.6355394041793785}, 
+                 Offset[{2., 2.}]]}}, {}}, {
+             AspectRatio -> 1, Background -> LightDarkSwitched[
+                GrayLevel[1], None], FormatType -> TraditionalForm, 
+              FrameTicks -> None, ImageSize -> 32, 
+              PlotRange -> {{0., 4.421354537320807}, {0., 4.421354537320807}},
+               PlotRangePadding -> Scaled[0.2]}], 
+            GridBox[{{
+               RowBox[{
+                 TagBox["\"Tensors: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["6", "SummaryItem"]}], 
+               RowBox[{
+                 TagBox["\"Binary: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["\"Yes\"", "SummaryItem"]}]}, {
+               RowBox[{
+                 TagBox["\"Free indices: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["2", "SummaryItem"]}], 
+               RowBox[{
+                 TagBox["\"Sparse: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["\"Yes\"", "SummaryItem"]}]}, {
+               RowBox[{
+                 TagBox["\"Output dimension: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["4", "SummaryItem"]}], ""}, {
+               RowBox[{
+                 TagBox["\"Output dimensions: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox[
+                  RowBox[{"{", 
+                    RowBox[{"2", ",", "2"}], "}"}], "SummaryItem"]}], ""}, {
+               RowBox[{
+                 TagBox["\"Tensor dimensions: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox[
+                  PaneBox[
+                   RowBox[{"{", 
+                    RowBox[{
+                    RowBox[{"{", "2", "}"}], ",", 
+                    RowBox[{"{", "2", "}"}], ",", 
+                    RowBox[{"{", 
+                    RowBox[{"2", ",", "2"}], "}"}], ",", 
+                    RowBox[{"{", 
+                    RowBox[{"2", ",", "2"}], "}"}], ",", 
+                    RowBox[{"{", 
+                    RowBox[{"2", ",", "2"}], "}"}], ",", 
+                    RowBox[{"{", 
+                    RowBox[{"2", ",", "2", ",", "2", ",", "2"}], "}"}]}], 
+                    "}"}], ImageSize -> 256], "SummaryItem"]}], ""}}, 
+             GridBoxAlignment -> {
+              "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+             False, GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             GridBoxSpacings -> {"Columns" -> {{2}}, "Rows" -> {{Automatic}}},
+              BaseStyle -> {
+              ShowStringCharacters -> False, NumberMarks -> False, 
+               PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+          GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+          AutoDelete -> False, 
+          GridBoxItemSize -> {
+           "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+          BaselinePosition -> {1, 1}]}, 
+       Dynamic[Typeset`open$$], ImageSize -> Automatic]},
+     "SummaryPanel"],
+    DynamicModuleValues:>{}], "]"}],
+  Wolfram`TensorNetworks`TensorNetwork[{
+   SparseArray[Automatic, {2}, 0, {1, {{0, 1}, {{1}}}, {1}}], SparseArray[
+    Automatic, {2}, 0, {1, {{0, 1}, {{1}}}, {1}}], SparseArray[
+    Automatic, {2, 2}, 0, {1, {{0, 1, 2}, {{1}, {2}}}, {1, Complex[0, 1]}}], 
+    SparseArray[
+    Automatic, {2, 2}, 0, {1, {{0, 1, 2}, {{1}, {2}}}, {1, Complex[0, 1]}}], 
+    SparseArray[
+    Automatic, {2, 2}, 0, {
+     1, {{0, 2, 4}, {{1}, {2}, {1}, {2}}}, {
+      2^Rational[-1, 2], 2^Rational[-1, 2], 2^
+       Rational[-1, 2], -2^Rational[-1, 2]}}], SparseArray[
+    Automatic, {2, 2, 2, 2}, 0, {
+     1, {{0, 2, 4}, {{1, 1, 1}, {2, 2, 2}, {1, 2, 1}, {2, 1, 2}}}, {1, 1, 1, 
+      1}}]}, {{
+     Subscript[1, 1]}, {
+     Subscript[2, 2]}, {
+     Subscript[4, 1], 
+     Subscript[1, 1]}, {
+     Subscript[3, 2], 
+     Subscript[2, 2]}, {
+     Subscript[4, 2], 
+     Subscript[3, 2]}, {
+     Superscript[4, 1], 
+     Superscript[4, 2], 
+     Subscript[4, 1], 
+     Subscript[4, 2]}}, {
+    Superscript[4, 1], 
+    Superscript[4, 2]}],
+  Editable->False,
+  SelectWithContents->True,
+  Selectable->False]], "Output",
+ CellLabel->"Out[7]= ",
+ CellID->856084079,ExpressionUUID->"41f7b98d-6461-d82c-0bba-b84963e3b46d"]
+}, Open  ]],
 
 Cell["Add measurements into above circuit", "Text",
- CellID->1002769646,ExpressionUUID->"6ec9a758-58be-624c-16f6-3f02594b3096"],
+ CellID->1791376566,ExpressionUUID->"11ab515c-f195-1c0f-4426-e281f13e40fe"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[{
  RowBox[{
@@ -118,92 +826,758 @@ Cell[BoxData[{
       RowBox[{"{", "1", "}"}], ",", " ", 
       RowBox[{"{", "2", "}"}]}], "}"}], "@*", "qc"}]}], ";"}], "\n", 
  RowBox[{"qc2", "[", "\"\<Diagram\>\"", "]"}]}], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[8]:= ",
- CellID->436346740,ExpressionUUID->"23253b8d-1c99-a6bf-52da-b2d7952d0c85"],
+ CellID->1403757640,ExpressionUUID->"7b4cb57b-ba00-092b-6d68-96013a28a784"],
+
+Cell[BoxData[
+ GraphicsBox[{{
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -2}, {1.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -1}, {2.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{2.375, -2}, {2.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -1}, {3.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -2}, {4.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -1}, {0.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -2}, {0.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{4.375, -1}, {5.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{5.375, -2}, {5.625, -2}}]}}}, {
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], 
+     LineBox[{{0.375, -0.0234375}, {5.625, -0.0234375}}], 
+     LineBox[{{0.375, 0.0234375}, {5.625, 0.0234375}}]}, InsetBox[
+     StyleBox["\<\"c\"\>",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, 0}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]]}, {
+    TagBox[
+     TooltipBox[
+      {EdgeForm[RGBColor[0.922526, 0.385626, 0.209179]], FaceForm[{RGBColor[
+       0.922526, 0.385626, 0.209179], Opacity[0.3]}], 
+       RectangleBox[{0.625, -1.375}, {1.375, -0.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox["\<\"S\"\>",
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -1.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      "\"S\"",
+      TooltipStyle->"TextStyling"],
+     Annotation[#, "S", "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[RGBColor[0.922526, 0.385626, 0.209179]], FaceForm[{RGBColor[
+       0.922526, 0.385626, 0.209179], Opacity[0.3]}], 
+       RectangleBox[{0.625, -2.375}, {1.375, -1.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox["\<\"S\"\>",
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -2.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      "\"S\"",
+      TooltipStyle->"TextStyling"],
+     Annotation[#, "S", "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[RGBColor[0.368417, 0.506779, 0.709798]], FaceForm[{RGBColor[
+       0.368417, 0.506779, 0.709798], Opacity[0.3]}], 
+       RectangleBox[{1.625, -2.375}, {2.375, -1.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox["\<\"H\"\>",
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {2., -2.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      "\"H\"",
+      TooltipStyle->"TextStyling"],
+     Annotation[#, "H", "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{2.625, -1.}, {2.85, -1.}}], 
+           LineBox[{{3.15, -1.}, {3.375, -1.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{3., -1.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{2.85, -1.}, {3.15, -1.}}], 
+             LineBox[{{3., -1.15}, {3., -0.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{3., -1.15}, {3., -1.90625}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{2.625, -2.}, {2.90625, -2.}}], 
+          LineBox[{{3.09375, -2.}, {3.375, -2.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           DiskBox[{3., -2.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "2", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{2}, {}], "Tooltip"]& ], {
+     TagBox[
+      TooltipBox[{
+        TagBox[
+         TooltipBox[{
+           TagBox[
+            TooltipBox[
+             {EdgeForm[RGBColor[0.7367, 0.358, 0.503]], FaceForm[{RGBColor[
+              0.7367, 0.358, 0.503], Opacity[0.3]}], 
+              RectangleBox[{3.625, -1.375}, {4.375, -0.625},
+               RoundingRadius->0.1]},
+             "\"Measurement\"",
+             TooltipStyle->"TextStyling"],
+            Annotation[#, "Measurement", "Tooltip"]& ], {
+            {Thickness[Small], 
+             LineBox[{{4.151690686445303, -1.0772902651951612`}, {
+              4.212366961023424, -1.0332063712732258`}}], 
+             LineBox[{{4.116904337848513, -1.0409065970372444`}, {
+              4.163666072987917, -0.9822692358521422}}], 
+             LineBox[{{4.073692193435111, -1.015088542646603}, {
+              4.103169070809155, -0.9461239597052442}}], 
+             LineBox[{{4.0251687373408105`, -1.0016969196685124`}, {
+              4.035236232277135, -0.9273756875359171}}], 
+             LineBox[{{3.9748312626591895`, -1.0016969196685122`}, {
+              3.9647637677228653`, -0.9273756875359171}}], 
+             LineBox[{{3.9263078065648895`, -1.015088542646603}, {
+              3.896830929190845, -0.9461239597052442}}], 
+             LineBox[{{3.8830956621514874`, -1.0409065970372444`}, {
+              3.8363339270120824`, -0.9822692358521422}}], 
+             LineBox[{{3.8483093135546973`, -1.0772902651951612`}, {
+              3.787633038976576, -1.0332063712732258`}}]}, 
+            {Thickness[Medium], 
+             LineBox[{{4, -1.1875}, {
+               4.17024643740233, -0.853372553429362}}]}}, 
+           {Dashing[{Small, Small}]}},
+          RowBox[{"\"Measurement\"", "[", "None", "]"}]],
+         Annotation[#, 
+          "Measurement"[None], "Tooltip"]& ], 
+        {Dashing[{Small, Small}]}},
+       TemplateBox[{
+         RowBox[{"\"Measurement\"", "[", "None", "]"}], 
+         RowBox[{"\[CircleTimes]", "1"}]}, "Superscript", SyntaxForm -> 
+        SuperscriptBox]],
+      Annotation[#, 
+       Superscript[
+        "Measurement"[None], 
+        CircleTimes[1]], "Tooltip"]& ], 
+     {RGBColor[0.537254, 0.537254, 0.537254], 
+      LineBox[{{4., -0.625}, {4., -0.2109375}}], 
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3]}], 
+       FaceForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.8]}], 
+       PolygonBox[{{3.90625, -0.2109375}, {4.09375, -0.2109375}, {
+        4., -0.0234375}}]}}}, {
+     TagBox[
+      TooltipBox[{
+        TagBox[
+         TooltipBox[{
+           TagBox[
+            TooltipBox[
+             {EdgeForm[RGBColor[0.7367, 0.358, 0.503]], FaceForm[{RGBColor[
+              0.7367, 0.358, 0.503], Opacity[0.3]}], 
+              RectangleBox[{4.625, -2.375}, {5.375, -1.625},
+               RoundingRadius->0.1]},
+             "\"Measurement\"",
+             TooltipStyle->"TextStyling"],
+            Annotation[#, "Measurement", "Tooltip"]& ], {
+            {Thickness[Small], 
+             LineBox[{{5.151690686445303, -2.0772902651951615`}, {
+              5.212366961023424, -2.033206371273226}}], 
+             LineBox[{{5.116904337848513, -2.040906597037244}, {
+              5.163666072987917, -1.9822692358521423`}}], 
+             LineBox[{{5.073692193435111, -2.0150885426466028`}, {
+              5.103169070809155, -1.9461239597052442`}}], 
+             LineBox[{{5.0251687373408105`, -2.001696919668512}, {
+              5.035236232277135, -1.9273756875359171`}}], 
+             LineBox[{{4.9748312626591895`, -2.001696919668512}, {
+              4.964763767722865, -1.9273756875359171`}}], 
+             LineBox[{{4.926307806564889, -2.0150885426466028`}, {
+              4.896830929190845, -1.9461239597052442`}}], 
+             LineBox[{{4.883095662151487, -2.040906597037244}, {
+              4.836333927012083, -1.982269235852142}}], 
+             LineBox[{{4.848309313554697, -2.0772902651951615`}, {
+              4.787633038976576, -2.033206371273226}}]}, 
+            {Thickness[Medium], 
+             LineBox[{{5, -2.1875}, {
+               5.17024643740233, -1.8533725534293621`}}]}}, 
+           {Dashing[{Small, Small}]}},
+          RowBox[{"\"Measurement\"", "[", "None", "]"}]],
+         Annotation[#, 
+          "Measurement"[None], "Tooltip"]& ], 
+        {Dashing[{Small, Small}]}},
+       TemplateBox[{
+         RowBox[{"\"Measurement\"", "[", "None", "]"}], 
+         RowBox[{"\[CircleTimes]", "1"}]}, "Superscript", SyntaxForm -> 
+        SuperscriptBox]],
+      Annotation[#, 
+       Superscript[
+        "Measurement"[None], 
+        CircleTimes[1]], "Tooltip"]& ], 
+     {RGBColor[0.537254, 0.537254, 0.537254], 
+      LineBox[{{5., -1.625}, {5., -0.2109375}}], 
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3]}], 
+       FaceForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.8]}], 
+       PolygonBox[{{4.90625, -0.2109375}, {5.09375, -0.2109375}, {
+        5., -0.0234375}}]}}}}, {InsetBox[
+     StyleBox["1",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -1}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["2",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -2}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]]}},
+  ImageSize->Medium]], "Output",
+ CellLabel->"Out[8]= ",
+ CellID->1451074414,ExpressionUUID->"0864dc68-9a9a-2eb9-47fb-ce670b935f74"]
+}, Open  ]],
 
 Cell["Calculate the result of circuit on registered state:", "Text",
- CellID->2122865143,ExpressionUUID->"6e84829b-9667-6594-16bb-1bc523124ffe"],
+ CellID->234207732,ExpressionUUID->"1ec206f2-09f1-1d01-204f-7beb3545c53b"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{"mea", " ", "=", " ", 
   RowBox[{"qc2", "[", "]"}]}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[9]:= ",
- CellID->1735808809,ExpressionUUID->"569e173f-6b36-b240-7ea5-8f790ec000aa"],
+ CellID->51412995,ExpressionUUID->"58581d72-c99f-7674-7eed-ce22c2282488"],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+   TagBox["QuantumMeasurement",
+    "SummaryHead"], "[", 
+   DynamicModuleBox[{Typeset`open$$ = False, Typeset`embedState$$ = "Ready"}, 
+    
+    TemplateBox[{
+      PaneSelectorBox[{False -> GridBox[{{
+            PaneBox[
+             ButtonBox[
+              DynamicBox[
+               FEPrivate`FrontEndResource["FEBitmaps", "SummaryBoxOpener"]], 
+              ButtonFunction :> (Typeset`open$$ = True), Appearance -> None, 
+              BaseStyle -> {}, Evaluator -> Automatic, Method -> 
+              "Preemptive"], Alignment -> {Center, Center}, ImageSize -> 
+             Dynamic[{
+               Automatic, 
+                3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                 Magnification])}]], 
+            GraphicsBox[{{
+               Opacity[0], 
+               
+               PointBox[{{-0.030691915513474166`, 0.}, {2.992643845593591, 
+                0.}}]}, {{}, {
+                Directive[
+                 EdgeForm[
+                  Directive[
+                   Thickness[Small], 
+                   Opacity[0.6859999999999999]]], 
+                 RGBColor[1., 0.835, 0.25]], {{
+                  Directive[
+                   EdgeForm[
+                    Directive[
+                    Thickness[Small], 
+                    Opacity[0.6859999999999999]]], 
+                   RGBColor[1., 0.835, 0.25]], 
+                  
+                  RectangleBox[{0.5487982520029133, 0.}, {1.4512017479970867`,
+                    0.5}, "RoundingRadius" -> 0]}, {
+                  Directive[
+                   EdgeForm[
+                    Directive[
+                    Thickness[Small], 
+                    Opacity[0.6859999999999999]]], 
+                   RGBColor[1., 0.835, 0.25]], 
+                  
+                  RectangleBox[{1.5487982520029133`, 0.}, {
+                   2.4512017479970867`, 0.5}, "RoundingRadius" -> 
+                   0]}}}, {}, {}}, {}, {}, {}, {}, {}}, {
+             ImageSize -> 
+              Dynamic[{
+                Automatic, 
+                 3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                  Magnification])}], DisplayFunction -> Identity, 
+              PlotInteractivity :> True, 
+              DefaultBaseStyle -> {"PlotGraphics", "Graphics"}, AspectRatio -> 
+              NCache[GoldenRatio^(-1), 0.6180339887498948], 
+              Axes -> {False, False}, AxesLabel -> {None, None}, 
+              AxesOrigin -> {-0.030691915513474166`, 0.}, 
+              CoordinatesToolOptions -> {"DisplayFunction" -> ({
+                  Identity[
+                   Part[#, 1]], 
+                  Identity[
+                   Part[#, 2]]}& ), "CopiedValueFunction" -> ({
+                  Identity[
+                   Part[#, 1]], 
+                  Identity[
+                   Part[#, 2]]}& )}, Frame -> {{True, False}, {True, False}}, 
+              FrameLabel -> {{None, None}, {None, None}}, 
+              FrameTicks -> {{None, None}, {None, None}}, 
+              GridLines -> {None, None}, GridLinesStyle -> Directive[
+                GrayLevel[0.5, 0.4]], PlotInteractivity -> False, 
+              PlotRange -> {{All, All}, {All, All}}, PlotRangePadding -> {{
+                 Scaled[0.02], 
+                 Scaled[0.02]}, {None, 
+                 Scaled[0.05]}}, Ticks -> {None, Automatic}}], 
+            GridBox[{{
+               RowBox[{
+                 TagBox["\"Target: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox[
+                  RowBox[{"{", 
+                    RowBox[{"1", ",", "2"}], "}"}], "SummaryItem"]}]}, {
+               RowBox[{
+                 TagBox[
+                 "\"Measurement Outcomes: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["4", "SummaryItem"]}]}}, 
+             GridBoxAlignment -> {
+              "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+             False, GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             GridBoxSpacings -> {"Columns" -> {{2}}, "Rows" -> {{Automatic}}},
+              BaseStyle -> {
+              ShowStringCharacters -> False, NumberMarks -> False, 
+               PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+          GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+          AutoDelete -> False, 
+          GridBoxItemSize -> {
+           "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+          BaselinePosition -> {1, 1}], True -> GridBox[{{
+            PaneBox[
+             ButtonBox[
+              DynamicBox[
+               FEPrivate`FrontEndResource["FEBitmaps", "SummaryBoxCloser"]], 
+              ButtonFunction :> (Typeset`open$$ = False), Appearance -> None, 
+              BaseStyle -> {}, Evaluator -> Automatic, Method -> 
+              "Preemptive"], Alignment -> {Center, Center}, ImageSize -> 
+             Dynamic[{
+               Automatic, 
+                3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                 Magnification])}]], 
+            GraphicsBox[{{
+               Opacity[0], 
+               
+               PointBox[{{-0.030691915513474166`, 0.}, {2.992643845593591, 
+                0.}}]}, {{}, {
+                Directive[
+                 EdgeForm[
+                  Directive[
+                   Thickness[Small], 
+                   Opacity[0.6859999999999999]]], 
+                 RGBColor[1., 0.835, 0.25]], {{
+                  Directive[
+                   EdgeForm[
+                    Directive[
+                    Thickness[Small], 
+                    Opacity[0.6859999999999999]]], 
+                   RGBColor[1., 0.835, 0.25]], 
+                  
+                  RectangleBox[{0.5487982520029133, 0.}, {1.4512017479970867`,
+                    0.5}, "RoundingRadius" -> 0]}, {
+                  Directive[
+                   EdgeForm[
+                    Directive[
+                    Thickness[Small], 
+                    Opacity[0.6859999999999999]]], 
+                   RGBColor[1., 0.835, 0.25]], 
+                  
+                  RectangleBox[{1.5487982520029133`, 0.}, {
+                   2.4512017479970867`, 0.5}, "RoundingRadius" -> 
+                   0]}}}, {}, {}}, {}, {}, {}, {}, {}}, {
+             ImageSize -> 
+              Dynamic[{
+                Automatic, 
+                 3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                  Magnification])}], DisplayFunction -> Identity, 
+              PlotInteractivity :> True, 
+              DefaultBaseStyle -> {"PlotGraphics", "Graphics"}, AspectRatio -> 
+              NCache[GoldenRatio^(-1), 0.6180339887498948], 
+              Axes -> {False, False}, AxesLabel -> {None, None}, 
+              AxesOrigin -> {-0.030691915513474166`, 0.}, 
+              CoordinatesToolOptions -> {"DisplayFunction" -> ({
+                  Identity[
+                   Part[#, 1]], 
+                  Identity[
+                   Part[#, 2]]}& ), "CopiedValueFunction" -> ({
+                  Identity[
+                   Part[#, 1]], 
+                  Identity[
+                   Part[#, 2]]}& )}, Frame -> {{True, False}, {True, False}}, 
+              FrameLabel -> {{None, None}, {None, None}}, 
+              FrameTicks -> {{None, None}, {None, None}}, 
+              GridLines -> {None, None}, GridLinesStyle -> Directive[
+                GrayLevel[0.5, 0.4]], PlotInteractivity -> False, 
+              PlotRange -> {{All, All}, {All, All}}, PlotRangePadding -> {{
+                 Scaled[0.02], 
+                 Scaled[0.02]}, {None, 
+                 Scaled[0.05]}}, Ticks -> {None, Automatic}}], 
+            GridBox[{{
+               RowBox[{
+                 TagBox["\"Target: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox[
+                  RowBox[{"{", 
+                    RowBox[{"1", ",", "2"}], "}"}], "SummaryItem"]}]}, {
+               RowBox[{
+                 TagBox[
+                 "\"Measurement Outcomes: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox["4", "SummaryItem"]}]}, {
+               RowBox[{
+                 TagBox["\"Entropy: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox[
+                  
+                  TemplateBox[{"1.`", "\"b\"", "bits", "\"Bits\""}, 
+                   "Quantity", SyntaxForm -> Mod], "SummaryItem"]}]}, {
+               RowBox[{
+                 TagBox["\"Parameters: \"", "SummaryItemAnnotation"], 
+                 "\[InvisibleSpace]", 
+                 TagBox[
+                  RowBox[{"{", "}"}], "SummaryItem"]}]}}, 
+             GridBoxAlignment -> {
+              "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+             False, GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             GridBoxSpacings -> {"Columns" -> {{2}}, "Rows" -> {{Automatic}}},
+              BaseStyle -> {
+              ShowStringCharacters -> False, NumberMarks -> False, 
+               PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+          GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+          AutoDelete -> False, 
+          GridBoxItemSize -> {
+           "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+          BaselinePosition -> {1, 1}]}, 
+       Dynamic[Typeset`open$$], ImageSize -> Automatic]},
+     "SummaryPanel"],
+    DynamicModuleValues:>{}], "]"}],
+  Wolfram`QuantumFramework`QuantumMeasurement[
+   Wolfram`QuantumFramework`QuantumMeasurementOperator[
+    Wolfram`QuantumFramework`QuantumOperator[
+     Wolfram`QuantumFramework`QuantumState[
+     SparseArray[
+      Automatic, {16}, 0, {
+       1, {{0, 2}, {{1}, {16}}}, {2^Rational[-1, 2], 2^Rational[-1, 2]}}], 
+      Wolfram`QuantumFramework`QuantumBasis[<|
+       "Input" -> Wolfram`QuantumFramework`QuditBasis[<|{
+             
+             Wolfram`QuantumFramework`QuditName[\[FormalCapitalI], "Dual" -> 
+              False], 1} -> 1|>], "Output" -> 
+        Wolfram`QuantumFramework`QuditBasis[<|{
+             Wolfram`QuantumFramework`QuditName[
+              Interpretation[
+               Tooltip[
+                Style[
+                 Subscript["\[ScriptCapitalE]", 0], Bold], "Eigenvalue 1"], {
+               0, {1}}], "Dual" -> False], 1} -> 
+           SparseArray[Automatic, {2}, 0, {1, {{0, 1}, {{1}}}, {1}}], {
+             Wolfram`QuantumFramework`QuditName[
+              Interpretation[
+               Tooltip[
+                Style[
+                 Subscript["\[ScriptCapitalE]", 1], Bold], "Eigenvalue 2"], {
+               1, {2}}], "Dual" -> False], 1} -> 
+           SparseArray[Automatic, {2}, 0, {1, {{0, 1}, {{2}}}, {1}}], {
+             Wolfram`QuantumFramework`QuditName[
+              Interpretation[
+               Tooltip[
+                Style[
+                 Subscript["\[ScriptCapitalE]", 0], Bold], "Eigenvalue 1"], {
+               0, {1}}], "Dual" -> False], 2} -> 
+           SparseArray[Automatic, {2}, 0, {1, {{0, 1}, {{1}}}, {1}}], {
+             Wolfram`QuantumFramework`QuditName[
+              Interpretation[
+               Tooltip[
+                Style[
+                 Subscript["\[ScriptCapitalE]", 1], Bold], "Eigenvalue 2"], {
+               1, {2}}], "Dual" -> False], 2} -> 
+           SparseArray[Automatic, {2}, 0, {1, {{0, 1}, {{2}}}, {1}}], {
+             Wolfram`QuantumFramework`QuditName[0, "Dual" -> False], 3} -> 
+           SparseArray[Automatic, {2}, 0, {1, {{0, 1}, {{1}}}, {1}}], {
+             Wolfram`QuantumFramework`QuditName[1, "Dual" -> False], 3} -> 
+           SparseArray[Automatic, {2}, 0, {1, {{0, 1}, {{2}}}, {1}}], {
+             Wolfram`QuantumFramework`QuditName[0, "Dual" -> False], 4} -> 
+           SparseArray[Automatic, {2}, 0, {1, {{0, 1}, {{1}}}, {1}}], {
+             Wolfram`QuantumFramework`QuditName[1, "Dual" -> False], 4} -> 
+           SparseArray[Automatic, {2}, 0, {1, {{0, 1}, {{2}}}, {1}}]|>], 
+        "Picture" -> "Schrodinger", "Label" -> None, 
+        "ParameterSpec" -> {}|>]], {{-1, 0, 1, 2}, {}}], {{1}, {2}}]],
+  Editable->False,
+  SelectWithContents->True,
+  Selectable->False]], "Output",
+ CellLabel->"Out[9]= ",
+ CellID->966804946,ExpressionUUID->"11bc2bfc-81bf-a42e-2bcd-22d87248303b"]
+}, Open  ]],
 
 Cell["Represents the corresponding probabilities:", "Text",
- CellID->753514147,ExpressionUUID->"15a3e88e-0b57-fa6e-4350-01e8aee3c8b4"],
+ CellID->1528447020,ExpressionUUID->"10cf7f15-0834-2ba0-715f-1ced26ab7dfb"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{"mea", "[", "\"\<ProbabilityPlot\>\"", "]"}]], "Input",
+ CellProlog:>Scan[Needs, {"Wolfram`QuantumFramework`"}],
  CellLabel->"In[10]:= ",
- CellID->1164297175,ExpressionUUID->"779c57de-bb93-d239-1da4-4e983e27a103"],
+ CellID->881810253,ExpressionUUID->"53628cd7-bbb3-b200-2d7b-8e69c7073564"],
+
+Cell[BoxData[
+ GraphicsBox[{
+   {Opacity[0], 
+    PointBox[{{-0.030691915513474166`, 0.}, {2.992643845593591, 0.}}]}, {{}, 
+    {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.6859999999999999], 
+     Thickness[Small]}], 
+     {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.6859999999999999], 
+      Thickness[Small]}], 
+      TagBox[
+       TooltipBox[
+        TagBox[
+         TagBox[
+          DynamicBox[{
+            FEPrivate`If[
+             CurrentValue["MouseOver"], 
+             EdgeForm[{
+               GrayLevel[0.5], 
+               AbsoluteThickness[1.5], 
+               Opacity[0.66]}], {}, {}], 
+            
+            RectangleBox[{0.5487982520029133, 0.}, {1.4512017479970867`, 0.5},
+              "RoundingRadius" -> 0]}],
+          "DelayedMouseEffectStyle"],
+         StatusArea[#, 
+          Rational[1, 2]]& ,
+         TagBoxNote->"1/2"],
+        StyleBox[
+         FractionBox["1", "2"], {}, StripOnInput -> False]],
+       Annotation[#, 
+        Style[
+         Rational[1, 2], {}], "Tooltip"]& ]}, 
+     {RGBColor[1., 0.835, 0.25], EdgeForm[{Opacity[0.6859999999999999], 
+      Thickness[Small]}], 
+      TagBox[
+       TooltipBox[
+        TagBox[
+         TagBox[
+          DynamicBox[{
+            FEPrivate`If[
+             CurrentValue["MouseOver"], 
+             EdgeForm[{
+               GrayLevel[0.5], 
+               AbsoluteThickness[1.5], 
+               Opacity[0.66]}], {}, {}], 
+            
+            RectangleBox[{1.5487982520029133`, 0.}, {2.4512017479970867`, 
+             0.5}, "RoundingRadius" -> 0]}],
+          "DelayedMouseEffectStyle"],
+         StatusArea[#, 
+          Rational[1, 2]]& ,
+         TagBoxNote->"1/2"],
+        StyleBox[
+         FractionBox["1", "2"], {}, StripOnInput -> False]],
+       Annotation[#, 
+        Style[
+         Rational[1, 2], {}], "Tooltip"]& ]}}, {}, {}}, {}, {}, {}, {}, 
+   StyleBox[
+    StyleBox[{
+      {Thickness[Tiny], 
+       LineBox[{{-0.030691915513474166`, 0.}, {3.0422817188638023`, 0.}}], 
+       StyleBox[{}, "GraphicsLabel",
+        StripOnInput->False]}, 
+      StyleBox[{
+        {Thickness[Tiny], 
+         LineBox[{{0.5487982520029133, 0.}, 
+           Offset[{-1.102182119232618*^-15, -6.}, {0.5487982520029133, 0.}]}],
+          LineBox[{{2.4512017479970867`, 0.}, 
+           Offset[{-1.102182119232618*^-15, -6.}, {2.4512017479970867`, 
+            0.}]}], {{}, {}, {
+           LineBox[{{1.4512017479970867`, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {1.4512017479970867`, 
+              0.}]}], LineBox[{{1.5487982520029133`, 0.}, 
+             Offset[{-7.347880794884119*^-16, -4.}, {1.5487982520029133`, 
+              0.}]}]}, {}}}, 
+        StyleBox[
+         {Thickness[Tiny], InsetBox[
+           RotationBox[
+            InterpretationBox[
+             StyleBox[
+              TemplateBox[{
+                RowBox[{
+                  FormBox["0", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["0", TraditionalForm]}]},
+               "Ket"],
+              FontWeight->"Plain"],
+             Wolfram`QuantumFramework`QuditName[{0, 0}, "Dual" -> False]],
+            BoxRotation->0.], Offset[{0, -2}, {1., 0.}], NCache[
+           ImageScaled[{Rational[1, 2], 1}], ImageScaled[{0.5, 1}]], 
+           Automatic, {1, 0}], InsetBox[
+           RotationBox[
+            InterpretationBox[
+             StyleBox[
+              TemplateBox[{
+                RowBox[{
+                  FormBox["1", TraditionalForm], "\[InvisibleSpace]", 
+                  FormBox["1", TraditionalForm]}]},
+               "Ket"],
+              FontWeight->"Plain"],
+             Wolfram`QuantumFramework`QuditName[{1, 1}, "Dual" -> False]],
+            BoxRotation->0.], Offset[{0, -2}, {2., 0.}], NCache[
+           ImageScaled[{Rational[1, 2], 1}], ImageScaled[{0.5, 1}]], 
+           Automatic, {1, 0}]}, "GraphicsLabel",
+         StripOnInput->False]}, "GraphicsTicks",
+       StripOnInput->False]},
+     Antialiasing->False], "GraphicsAxes",
+    StripOnInput->False]},
+  AspectRatio->NCache[GoldenRatio^(-1), 0.6180339887498948],
+  Axes->{False, True},
+  AxesLabel->{None, None},
+  AxesOrigin->{-0.030691915513474166`, 0.},
+  CoordinatesToolOptions:>{"DisplayFunction" -> ({
+      Identity[
+       Part[#, 1]], 
+      Identity[
+       Part[#, 2]]}& ), "CopiedValueFunction" -> ({
+      Identity[
+       Part[#, 1]], 
+      Identity[
+       Part[#, 2]]}& )},
+  DefaultBaseStyle->{"PlotGraphics", "Graphics"},
+  DisplayFunction->Identity,
+  FrameLabel->{{None, None}, {None, None}},
+  FrameTicks->{{Automatic, Automatic}, {Automatic, Automatic}},
+  GridLines->{None, None},
+  GridLinesStyle->Directive[
+    GrayLevel[0.5, 0.4]],
+  PlotInteractivity:>True,
+  PlotRange->{{All, All}, {All, All}},
+  PlotRangePadding->{{
+     Scaled[0.02], 
+     Scaled[0.02]}, {
+     Scaled[0.02], 
+     Scaled[0.05]}},
+  Ticks->{None, Automatic}]], "Output",
+ CellLabel->"Out[10]= ",
+ CellID->1864208514,ExpressionUUID->"598336ec-1f33-0025-7495-d36520478711"]
+}, Open  ]],
 
 Cell[CellGroupData[{
 
 Cell["Related Guides", "TutorialMoreAboutSection",
  CellChangeTimes->{{3.843042384656711*^9, 3.843042386024461*^9}},
- CellID->23220180,ExpressionUUID->"2867ea9b-6e8d-517b-581c-03c50b382041"],
+ CellID->23220180,ExpressionUUID->"7d4daab5-75de-aba9-5649-cf094f07972b"],
 
 Cell[TextData[Cell[BoxData[
  TemplateBox[{
    Cell[
-    TextData["WolframQuantumComputationFramework"]], 
+    TextData["Wolfram Quantum Computation Framework"]], 
    "paclet:Wolfram/QuantumFramework/guide/WolframQuantumComputationFramework"},
   "RefLinkPlain",
   BaseStyle->{
    "InlineFormula"}]], \
-"InlineFormula",ExpressionUUID->"76dfbc62-92ac-7b6e-1ee4-364c275949b4"]], \
+"InlineFormula",ExpressionUUID->"05551317-1ef8-9ce7-0bcc-2ecc68283667"]], \
 "TutorialMoreAbout",
- CellID->1742547996,ExpressionUUID->"0df4b6a5-173c-e15a-3b8b-2f0fa2ceb3a0"]
+ CellID->422968197,ExpressionUUID->"5d10e1fe-8299-2300-54dd-839647c9731e"]
 }, Open  ]],
 
 Cell["Related Tech Notes", "RelatedTutorialsSection",
- CellID->415694126,ExpressionUUID->"4d620fc7-5cf2-d9d8-7b11-a6a15484ab22"]
+ CellID->415694126,ExpressionUUID->"166f0566-c1f1-f7e4-092f-82ed71a5f353"]
 }, Open  ]],
 
 Cell[CellGroupData[{
 
 Cell["Metadata", "MetadataSection",
- CellID->311882160,ExpressionUUID->"741b091d-feb2-1a39-1c38-a146fb476903"],
+ CellID->311882160,ExpressionUUID->"1a87c268-a8ce-79bd-25b5-580db22edbfa"],
 
 Cell[TextData[{
  "New in: ",
  Cell["XX", "HistoryData",
-  CellTags->"New",ExpressionUUID->"3bf5a20e-c541-e06e-698a-446becf5b2b4"],
+  CellTags->"New",ExpressionUUID->"0620a49f-088c-026a-2941-f2f410851c0c"],
  " | Modified in: ",
  Cell[" ", "HistoryData",
-  CellTags->"Modified",ExpressionUUID->"07964fa7-8d1e-ff14-2dae-660124a8c27e"],
+  CellTags->"Modified",ExpressionUUID->"4c38b132-407a-59aa-59e6-21cdb0afac2e"],
  " | Obsolete in: ",
  Cell[" ", "HistoryData",
   CellTags->"Obsolete",ExpressionUUID->
-  "3e367b18-9aa8-58f9-67ce-73421f5d2ac3"]
+  "5e16f1cd-19cd-b1dd-20e3-8b41202209da"]
 }], "History",
- CellID->341476719,ExpressionUUID->"1dbaaaf7-1388-e538-4b59-43b1a622cc02"],
+ CellID->341476719,ExpressionUUID->"3084a9a7-c082-9f50-4d75-b9ad7786be95"],
 
 Cell[CellGroupData[{
 
 Cell["Categorization", "CategorizationSection",
- CellID->1122911449,ExpressionUUID->"77d99fdb-a351-2d53-1de6-1684d6e477b9"],
+ CellID->1122911449,ExpressionUUID->"7c9c6d77-e524-3b90-2e52-7435927c9581"],
 
 Cell["Tutorial", "Categorization",
  CellLabel->"Entity Type",
- CellID->686433507,ExpressionUUID->"04646437-faee-7dfc-2c1c-7e70fe9b47c6"],
+ CellID->686433507,ExpressionUUID->"075fa20c-87f4-981d-535c-8cc0430d3fc7"],
 
 Cell["Wolfram/QuantumFramework", "Categorization",
  CellLabel->"Paclet Name",
- CellID->605800465,ExpressionUUID->"1cbde497-e826-5557-4442-fdd089d33fbd"],
+ CellID->605800465,ExpressionUUID->"01478ae7-1e13-89cb-2f92-758a6b192698"],
 
 Cell["Wolfram`QuantumFramework`", "Categorization",
  CellLabel->"Context",
- CellID->468444828,ExpressionUUID->"6ecb37d0-fbcc-3e82-16c8-ae9dfe7e84e8"],
+ CellID->468444828,ExpressionUUID->"4416b512-4887-b304-37ee-63a1ef6ae158"],
 
 Cell["Wolfram/QuantumFramework/tutorial/GettingStarted", "Categorization",
  CellLabel->"URI",
- CellID->955925492,ExpressionUUID->"4c358d3e-86d3-ec5f-75ca-25783367b6a5"]
+ CellID->810581828,ExpressionUUID->"602bec11-d739-7372-293e-79500ca8092e"]
 }, Closed]],
 
 Cell["Keywords", "KeywordsSection",
- CellID->1427428552,ExpressionUUID->"1f908cf3-3c70-d55a-45af-25bdb50abfa0"]
+ CellID->1427428552,ExpressionUUID->"2612c84a-0155-f77b-4002-84d84b7fafaa"]
 }, Open  ]]
 },
 WindowSize->{700, 771},
@@ -215,10 +1589,10 @@ TaggingRules->{
      "uri" -> "Wolfram/QuantumFramework/tutorial/GettingStarted", "type" -> 
     "Tutorial", "index" -> True, "language" -> "en"}},
 CellContext->"Global`",
-FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (February 17, 2026)",
+FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (May 19, 2026)",
 StyleDefinitions->FrontEnd`FileName[{"Wolfram"}, "TechNotePageStylesExt.nb", 
   CharacterEncoding -> "UTF-8"],
-ExpressionUUID->"5dac66ba-272d-3627-0b54-7fe452d99d0d"
+ExpressionUUID->"4a364f71-f913-e67b-3ca8-4db33e4a448d"
 ]
 (* End of Notebook Content *)
 
@@ -232,75 +1606,117 @@ CellTagsIndex->{}
 (*NotebookFileOutline
 Notebook[{
 Cell[CellGroupData[{
-Cell[576, 22, 107, 1, 70, "Title",ExpressionUUID->"110914de-bbdd-83a1-4736-8d983e69d18b",
+Cell[576, 22, 107, 1, 70, "Title",ExpressionUUID->"592aa7c2-bd88-a161-09e3-6f65f656eb71",
  CellID->509267359],
-Cell[686, 25, 125, 1, 70, "Text",ExpressionUUID->"76d004f9-29e5-6665-1eef-9da34f904d4f",
- CellID->329621944],
-Cell[814, 28, 122, 1, 70, "Text",ExpressionUUID->"2c76c797-c249-79ca-540d-ded0f7fc4b10",
- CellID->515379898],
-Cell[939, 31, 248, 3, 70, "Input",ExpressionUUID->"35077f55-9291-6519-633d-771f27244c63",
- CellID->604760901],
-Cell[1190, 36, 136, 1, 70, "Text",ExpressionUUID->"4ebf3687-f906-130d-7644-afe0f8b37e57",
- CellID->1476799103],
-Cell[1329, 39, 172, 3, 70, "Input",ExpressionUUID->"65de4a87-3471-cd9f-13e6-63e1bd0597e5",
- CellID->448336599],
-Cell[1504, 44, 212, 4, 70, "Text",ExpressionUUID->"7bedd9bd-1d84-ddaa-2992-d0e79436a7f0",
- CellID->970785311],
-Cell[1719, 50, 295, 6, 70, "Input",ExpressionUUID->"4c37f35a-e1a6-07fe-75cc-eb0790536dc4",
- CellID->1377816002],
-Cell[2017, 58, 184, 4, 70, "Text",ExpressionUUID->"02f88238-86c8-66df-3287-2462337d4c25",
- CellID->1439899046],
-Cell[2204, 64, 291, 6, 70, "Input",ExpressionUUID->"034d641c-5834-e412-3173-7e4659c6cf78",
- CellID->1641200340],
-Cell[2498, 72, 315, 7, 70, "Input",ExpressionUUID->"52ce4f6a-032d-a48b-02f6-6734b6d90ed1",
- CellID->1424533854],
-Cell[2816, 81, 315, 7, 70, "Input",ExpressionUUID->"5bfe104a-50de-a555-0985-8a1461680fbf",
- CellID->535457321],
-Cell[3134, 90, 291, 6, 70, "Input",ExpressionUUID->"134534fb-1061-d656-417a-ada5a115bcbc",
- CellID->141959522],
-Cell[3428, 98, 143, 1, 70, "Text",ExpressionUUID->"2cd98fd2-34e7-e188-54e6-269cbc93b3d2",
- CellID->299517738],
-Cell[3574, 101, 255, 5, 70, "Input",ExpressionUUID->"6e1c99a5-dcef-9c28-1623-100ed49be772",
- CellID->2142391071],
-Cell[3832, 108, 127, 1, 70, "Text",ExpressionUUID->"608e87cc-8fce-afdf-10b5-1e962a78f525",
- CellID->1002769646],
-Cell[3962, 111, 370, 10, 70, "Input",ExpressionUUID->"2aa912c6-4938-1bb7-5a56-8ba068cd699d",
- CellID->436346740],
-Cell[4335, 123, 144, 1, 70, "Text",ExpressionUUID->"66b4bee0-d247-b105-0e4b-37cde7f3006f",
- CellID->2122865143],
-Cell[4482, 126, 186, 4, 70, "Input",ExpressionUUID->"337c2d89-644e-5b5e-6103-c4d30dfb29a4",
- CellID->1735808809],
-Cell[4671, 132, 134, 1, 70, "Text",ExpressionUUID->"5f7c2741-1c81-ec9b-0503-bf2b9535b6e1",
- CellID->753514147],
-Cell[4808, 135, 179, 3, 70, "Input",ExpressionUUID->"644cc522-c7c4-9b18-0c73-dc8ff276e662",
- CellID->1164297175],
+Cell[686, 25, 124, 1, 70, "Text",ExpressionUUID->"0f193539-a824-d95b-75e6-64eea0a73392",
+ CellID->38413307],
+Cell[813, 28, 123, 1, 70, "Text",ExpressionUUID->"4f1a0760-88d8-53f0-0ca5-7f933cf971d3",
+ CellID->1798147401],
+Cell[939, 31, 222, 3, 70, "Input",ExpressionUUID->"49b4a1fc-b1dc-05a6-677c-fdfebaa8dfe2",
+ CellID->844681989],
+Cell[1164, 36, 306, 4, 70, "Input",ExpressionUUID->"616f94af-e2aa-f291-6179-349920126942",
+ CellID->2073722686],
+Cell[1473, 42, 136, 1, 70, "Text",ExpressionUUID->"51e72314-6dd6-cfe6-18de-96aeab6a43a9",
+ CellID->1370450921],
 Cell[CellGroupData[{
-Cell[5012, 142, 190, 2, 70, "TutorialMoreAboutSection",ExpressionUUID->"2de8c8f9-eaf3-8e90-5b97-e1a28e87d4fa",
- CellID->23220180],
-Cell[5205, 146, 416, 10, 70, "TutorialMoreAbout",ExpressionUUID->"6801f052-da94-0b6f-183e-ea1fdf2159b5",
- CellID->1742547996]
+Cell[1634, 47, 228, 4, 70, "Input",ExpressionUUID->"502f453a-dc39-6e6f-37d6-08f0987a583f",
+ CellID->36088132],
+Cell[1865, 53, 2516, 45, 70, "Output",ExpressionUUID->"323cb63d-6ef8-3e89-3933-6861221f87ac",
+ CellID->365640005]
 }, Open  ]],
-Cell[5636, 159, 128, 1, 70, "RelatedTutorialsSection",ExpressionUUID->"0daf8e98-7628-e40b-3b54-27c203c2cf51",
+Cell[4396, 101, 213, 4, 70, "Text",ExpressionUUID->"440c7fc0-cd6d-ce8c-55a5-35094f574156",
+ CellID->2129122227],
+Cell[CellGroupData[{
+Cell[4634, 109, 351, 7, 70, "Input",ExpressionUUID->"45af5c39-d746-32a0-6888-bd5d3249d1e1",
+ CellID->804143892],
+Cell[4988, 118, 5526, 130, 70, "Output",ExpressionUUID->"4cd55275-352d-b42b-2807-1513b7b12c47",
+ CellID->418011234]
+}, Open  ]],
+Cell[10529, 251, 183, 4, 70, "Text",ExpressionUUID->"67f17767-a12d-36cb-1f52-d2c8b4afd427",
+ CellID->164913118],
+Cell[CellGroupData[{
+Cell[10737, 259, 348, 7, 70, "Input",ExpressionUUID->"4fbe7708-eab8-ce16-6e2f-ae6d332b3838",
+ CellID->1967699273],
+Cell[11088, 268, 130, 2, 70, "Output",ExpressionUUID->"71104ab2-abaa-aacc-34c0-edbeec463974",
+ CellID->985806955]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[11255, 275, 371, 8, 70, "Input",ExpressionUUID->"50636079-68fb-9748-30fd-cccbfafa3cc3",
+ CellID->697649173],
+Cell[11629, 285, 130, 2, 70, "Output",ExpressionUUID->"29403e3c-2495-a7bb-1a79-ec4178705cab",
+ CellID->515117069]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[11796, 292, 373, 8, 70, "Input",ExpressionUUID->"7f3576f9-71c3-85f7-516e-436c53bf0d50",
+ CellID->1685564237],
+Cell[12172, 302, 131, 2, 70, "Output",ExpressionUUID->"5ce0c850-4146-4e30-7aa7-5f10cbda20a0",
+ CellID->1657837202]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[12340, 309, 349, 7, 70, "Input",ExpressionUUID->"170c367e-0186-4080-053f-8d2a2228f011",
+ CellID->1949927748],
+Cell[12692, 318, 130, 2, 70, "Output",ExpressionUUID->"17ba67d1-5fc5-da1c-367a-848b49b3eebc",
+ CellID->478537376]
+}, Open  ]],
+Cell[12837, 323, 143, 1, 70, "Text",ExpressionUUID->"421c5cb9-2fe1-10c9-4576-0f1651bbc0b6",
+ CellID->560324074],
+Cell[CellGroupData[{
+Cell[13005, 328, 231, 4, 70, "Input",ExpressionUUID->"0ec887f1-8bc1-2035-466f-6cc9ad0d78b5",
+ CellID->132675133],
+Cell[13239, 334, 20161, 477, 70, "Output",ExpressionUUID->"12ac60b9-2693-1844-7902-9458a423ecb6",
+ CellID->856084079]
+}, Open  ]],
+Cell[33415, 814, 127, 1, 70, "Text",ExpressionUUID->"65ed1f94-be77-8198-68ae-b23dc06bc9c7",
+ CellID->1791376566],
+Cell[CellGroupData[{
+Cell[33567, 819, 428, 11, 70, "Input",ExpressionUUID->"766382b8-c8c0-c739-4efc-ab62c7207699",
+ CellID->1403757640],
+Cell[33998, 832, 11284, 250, 70, "Output",ExpressionUUID->"2f033ec3-9a32-909c-7083-40bd441fab38",
+ CellID->1451074414]
+}, Open  ]],
+Cell[45297, 1085, 143, 1, 70, "Text",ExpressionUUID->"4c2e91a3-1004-1d59-32b8-0e95b9cbf3c2",
+ CellID->234207732],
+Cell[CellGroupData[{
+Cell[45465, 1090, 241, 5, 70, "Input",ExpressionUUID->"413685d9-cca4-06f3-4f3d-d07f8d6f13d0",
+ CellID->51412995],
+Cell[45709, 1097, 12375, 265, 70, "Output",ExpressionUUID->"3c4bc79e-9a49-fd7c-615d-0438c5ff52c7",
+ CellID->966804946]
+}, Open  ]],
+Cell[58099, 1365, 135, 1, 70, "Text",ExpressionUUID->"7172b8f9-1645-2a83-65bb-3e5a2ff869bc",
+ CellID->1528447020],
+Cell[CellGroupData[{
+Cell[58259, 1370, 235, 4, 70, "Input",ExpressionUUID->"2c04ef03-8d8d-7f96-54d7-8e253b60fb66",
+ CellID->881810253],
+Cell[58497, 1376, 4981, 135, 70, "Output",ExpressionUUID->"62a820d1-5e34-b13b-3a5d-e506777c57f2",
+ CellID->1864208514]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[63515, 1516, 190, 2, 70, "TutorialMoreAboutSection",ExpressionUUID->"32eb19c8-7f54-8555-1b3c-d2d57a5045e1",
+ CellID->23220180],
+Cell[63708, 1520, 418, 10, 70, "TutorialMoreAbout",ExpressionUUID->"7237ffa2-e5c6-34f2-5768-e88253bbb929",
+ CellID->422968197]
+}, Open  ]],
+Cell[64141, 1533, 128, 1, 70, "RelatedTutorialsSection",ExpressionUUID->"68f1c271-bb45-23e6-4bc4-30cadad953d2",
  CellID->415694126]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[5801, 165, 110, 1, 70, "MetadataSection",ExpressionUUID->"7b6211f5-475c-1194-2911-88bf72e963fe",
+Cell[64306, 1539, 110, 1, 70, "MetadataSection",ExpressionUUID->"609a486f-563c-a7d4-0bbb-6ff914b5d74b",
  CellID->311882160],
-Cell[5914, 168, 476, 12, 70, "History",ExpressionUUID->"7c8f7bdf-2493-8d8a-24b5-72994d27d7d0",
+Cell[64419, 1542, 476, 12, 70, "History",ExpressionUUID->"384bc1c8-7cd3-e104-73ac-be13856d296d",
  CellID->341476719],
 Cell[CellGroupData[{
-Cell[6415, 184, 123, 1, 70, "CategorizationSection",ExpressionUUID->"14e8dcaf-74c9-37ba-3c97-d5097d7d9d80",
+Cell[64920, 1558, 123, 1, 70, "CategorizationSection",ExpressionUUID->"5d09eda0-2225-eefc-0523-4e6e47ecc51e",
  CellID->1122911449],
-Cell[6541, 187, 136, 2, 70, "Categorization",ExpressionUUID->"5d5cbd3a-e88d-ee42-0b63-35678939b4a8",
+Cell[65046, 1561, 136, 2, 70, "Categorization",ExpressionUUID->"6e5f148d-142a-1c87-2fed-83741d372738",
  CellID->686433507],
-Cell[6680, 191, 152, 2, 70, "Categorization",ExpressionUUID->"3b7fe4cc-5889-7f4e-6904-fd96593c4594",
+Cell[65185, 1565, 152, 2, 70, "Categorization",ExpressionUUID->"1996ec9a-a45d-c0b1-6f7d-ecf577ffd9ba",
  CellID->605800465],
-Cell[6835, 195, 149, 2, 70, "Categorization",ExpressionUUID->"6cb5c01f-62f5-68e0-144a-da5916803aca",
+Cell[65340, 1569, 149, 2, 70, "Categorization",ExpressionUUID->"02d9412e-128c-3f57-4f36-b6ff82a4b653",
  CellID->468444828],
-Cell[6987, 199, 168, 2, 70, "Categorization",ExpressionUUID->"55f417ec-7166-d78d-038b-8eb60010bdd7",
- CellID->955925492]
+Cell[65492, 1573, 168, 2, 70, "Categorization",ExpressionUUID->"1d52046e-aa08-2c10-7b01-8207607f295b",
+ CellID->810581828]
 }, Closed]],
-Cell[7170, 204, 111, 1, 70, "KeywordsSection",ExpressionUUID->"4b6e5dad-9702-0c1f-7916-54f722b75765",
+Cell[65675, 1578, 111, 1, 70, "KeywordsSection",ExpressionUUID->"2d3eff4d-962c-39a7-142e-0f1e904a97d4",
  CellID->1427428552]
 }, Open  ]]
 }

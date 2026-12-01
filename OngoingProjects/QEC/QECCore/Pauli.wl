@@ -67,8 +67,8 @@ phasePart[v_List] := Last[v]
 
 pauliIdentity[n_Integer] := Append[gf2Zero[2 n], 0]
 
-(* {x, z}: the two halves of a row *)
-xzParts[v_List] := Partition[Most[v], pauliQubits[v]]
+(* {x, z}: the two halves of a row (both empty for a Pauli on no qubits) *)
+xzParts[v_List] := TakeDrop[Most[v], pauliQubits[v]]
 
 
 (* ---- strings in, strings out ---- *)

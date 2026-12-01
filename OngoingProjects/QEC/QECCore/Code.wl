@@ -6,6 +6,8 @@ PackageExport[QECCode]
 
 PackageScope[qecFailure]
 PackageScope[qecMessageFailure]
+PackageScope[acceptEitherSpelling]
+PackageScope[$eitherSpellingFunctions]
 
 PackageScope[codeData]
 PackageScope[codeCheckMatrix]
@@ -131,6 +133,25 @@ qecFailure[tag_String, msg_MessageName, params___] := With[{ps = {params}},
    QECCode[{"XX", "XZ"}] gives Failure["noncomm", ...] and says why. *)
 SetAttributes[qecMessageFailure, HoldAll]
 qecMessageFailure[msg : MessageName[_, tag_String], params___] := qecFailure[tag, msg, params]
+
+
+(* Every internal function that walks an instruction list also accepts the public
+   spelling: a list holding a rule or a measurement operator goes through
+   instructionTuples (Gadget.wl) first.  Each file calls this once for the functions
+   it defines; Objects.wl, loaded last, moves these rules in front of each function's
+   own, which would otherwise take a list in the public spelling for a list of tuples. *)
+$eitherSpellingFunctions = {};
+
+acceptEitherSpelling[fs__Symbol] := (
+    $eitherSpellingFunctions = Join[$eitherSpellingFunctions, {fs}];
+    Scan[
+        Function[f,
+            f[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] :=
+                f[instructionTuples[instr], rest]
+        ],
+        {fs}
+    ]
+)
 
 
 (* ---- accessors on the data association ---- *)
