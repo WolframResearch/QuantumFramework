@@ -273,6 +273,9 @@ circuitMeasurementLabels[a_Association] := Tuples[{Range[a["Rounds"]], Range[a["
    table is memoised per circuit, which is what makes a loop of single faults over the
    same gadget (the malignant counts, the Steane residuals) cheap. *)
 
+acceptEitherSpelling[framePropagate, framePropagateBatch, circuitSchedule, circuitIdleQubits,
+    circuitInstructionLayers, circuitIdleAnchor, circuitIdleSlots, instructionEngineGates]
+
 frameZero[nq_Integer] := {ConstantArray[0, nq], ConstantArray[0, nq]}
 
 (* A gate read backwards.  {cx, cz}: for every qubit, the outputs an X (cx) or a Z (cz)
@@ -323,9 +326,6 @@ frameBitRows[effects_List, s_Association, nq_Integer] := With[
     |>
 ]
 
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-framePropagateBatch[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := framePropagateBatch[instructionTuples[instr], rest]
-
 (* Every fault set at once: one row per set of the record, heralds and frame. *)
 framePropagateBatch[instr_List, nq_Integer, faultSets_List] := With[
     {t = FirstPosition[instr, {"T" | "Tdg", _}, None, {1}]},
@@ -336,9 +336,6 @@ framePropagateBatch[instr_List, nq_Integer, faultSets_List] := With[
         ]
     ]
 ]
-
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-framePropagate[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := framePropagate[instructionTuples[instr], rest]
 
 (* One fault set: the first row of the batch. *)
 framePropagate[instr_List, nq_Integer, faults_List] := Replace[framePropagateBatch[instr, nq, {faults}],
@@ -375,22 +372,13 @@ framePropagate[instr_List, nq_Integer, faults_List] := Replace[framePropagateBat
    Layers are lists of instruction indices in emission order, and the layers
    themselves are in time order. *)
 
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-circuitSchedule[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := circuitSchedule[instructionTuples[instr], rest]
-
 circuitSchedule[instr_List, nq_Integer] := Values[KeySort[PositionIndex[circuitInstructionLayers[instr, nq]]]]
 
 (* The qubits no instruction of a layer touches. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-circuitIdleQubits[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := circuitIdleQubits[instructionTuples[instr], rest]
-
 circuitIdleQubits[instr_List, nq_Integer, layer_List] :=
     Complement[Range[nq], Union @@ (Rest[instr[[#]]] & /@ layer)]
 
 (* Which layer each instruction landed in, as a flat list indexed by instruction. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-circuitInstructionLayers[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := circuitInstructionLayers[instructionTuples[instr], rest]
-
 (* The state is {the first free layer of every qubit, the layer of the last
    instruction}: an instruction goes into the first layer where all its qubits are
    free, and frees them from the next. *)
@@ -420,9 +408,6 @@ circuitInstructionLayers[instr_List, nq_Integer] := Rest[Last /@ FoldList[
    That is correct rather than a collapse -- they are four independent chances to
    decohere during a wait that the propagator sees as a single gap, so they stay four
    separate locations with one shared insertion point. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-circuitIdleAnchor[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := circuitIdleAnchor[instructionTuples[instr], rest]
-
 circuitIdleAnchor[instr_List, layerOf_List, q_Integer, L_Integer] := With[
     {earlier = Select[
         Range[Length[instr]],
@@ -438,9 +423,6 @@ circuitIdleAnchor[instr_List, layerOf_List, q_Integer, L_Integer] := With[
    slot into a DEPOLARIZE1 at the same anchor.  If the two computed their own the
    exported circuit could drift from the model it is supposed to cross-check, which
    would break the one thing the bridge is for. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-circuitIdleSlots[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := circuitIdleSlots[instructionTuples[instr], rest]
-
 circuitIdleSlots[instr_List, nq_Integer] := With[
     {layers = circuitSchedule[instr, nq], layerOf = circuitInstructionLayers[instr, nq]},
     Catenate @ Table[
@@ -456,9 +438,6 @@ circuitIdleSlots[instr_List, nq_Integer] := With[
    the emitted circuit really measures the generators we think it does.  "R" has no
    unitary form and is dropped -- validation runs a single round from ancillas
    already in |0>.  "M" is not a gate either and is handled by the caller. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-instructionEngineGates[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := instructionEngineGates[instructionTuples[instr], rest]
-
 instructionEngineGates[instr_List] := Catenate[
     Replace[instr, {
         {"R", _} -> {},

@@ -70,34 +70,25 @@ QECCode::evensize = "The [[n, n-2, 2]] family needs an even number of qubits, at
 QECCode::hammingsize = "The Hamming CSS construction needs r >= 3 for the classical code to be weakly self-dual.";
 
 (* Neighbouring-pair checks: ZZ for bit flips, XX for phase flips (thesis sec. 2.2). *)
-repetitionRows[n_Integer, letter_ : "Z"] := Table[
-    pauliVector[StringJoin[ReplacePart[ConstantArray["I", n], {i -> letter, i + 1 -> letter}]]],
-    {i, n - 1}
-]
+repetitionRows[n_Integer, letter_ : "Z"] := letterRow[n, letter, {#, # + 1}] & /@ Range[n - 1]
 
-QECCode["Repetition"[n_Integer]] := If[
-    n >= 2, QECCode[repetitionRows[n, "Z"]], qecFailure["InvalidArguments", QECCode::repsize]
-]
+QECCode["Repetition"[n_Integer /; n >= 2]] := QECCode[repetitionRows[n, "Z"]]
+QECCode["Repetition"[_Integer]] := qecFailure["InvalidArguments", QECCode::repsize]
 
-QECCode["PhaseRepetition"[n_Integer]] := If[
-    n >= 2, QECCode[repetitionRows[n, "X"]], qecFailure["InvalidArguments", QECCode::repsize]
-]
+QECCode["PhaseRepetition"[n_Integer /; n >= 2]] := QECCode[repetitionRows[n, "X"]]
+QECCode["PhaseRepetition"[_Integer]] := qecFailure["InvalidArguments", QECCode::repsize]
 
 (* The [[n, n-2, 2]] family of thesis sec. 8.1, saturating the quantum Singleton bound. *)
-QECCode["DistanceTwo"[n_Integer]] := If[
-    EvenQ[n] && n >= 4,
-    QECCode[{StringRepeat["X", n], StringRepeat["Z", n]}],
-    qecFailure["InvalidArguments", QECCode::evensize]
-]
+QECCode["DistanceTwo"[n_Integer /; EvenQ[n] && n >= 4]] := QECCode[{StringRepeat["X", n], StringRepeat["Z", n]}]
+QECCode["DistanceTwo"[_Integer]] := qecFailure["InvalidArguments", QECCode::evensize]
 
 (* Columns are the nonzero binary words of length r: the classical [2^r-1, 2^r-1-r, 3]
    Hamming code. *)
-classicalHammingMatrix[r_Integer ? Positive] := Transpose[Table[IntegerDigits[j, 2, r], {j, 2^r - 1}]]
+classicalHammingMatrix[r_Integer ? Positive] := Transpose[IntegerDigits[Range[2^r - 1], 2, r]]
 
 (* The CSS code built on it, [[2^r-1, 2^r-1-2r, 3]], which is the Steane code at r = 3. *)
-QECCode["Hamming"[r_Integer]] := If[
-    r >= 3, QECCode["CSS"[classicalHammingMatrix[r]]], qecFailure["InvalidArguments", QECCode::hammingsize]
-]
+QECCode["Hamming"[r_Integer /; r >= 3]] := QECCode["CSS"[classicalHammingMatrix[r]]]
+QECCode["Hamming"[_Integer]] := qecFailure["InvalidArguments", QECCode::hammingsize]
 
 
 (* ---- topological families (roadmap item (f), Got26 ch. 17) ---- *)
@@ -120,21 +111,23 @@ letterRow[n_Integer, letter_String, qubits_List] :=
    between the two X-checked sides, logical Z along a row between the two Z-checked
    ones -- and the count works out to (d - 1)^2 bulk plus 2 (d - 1) boundary checks,
    d^2 - 1 in all, so one logical qubit.  X checks are listed first, then Z, each in reading order. *)
-surfaceChecks[d_Integer] := Module[{at, corners, onBoundary, keep, xs, zs},
-    at[a_, b_] := Select[{{a - 1, b - 1}, {a - 1, b}, {a, b - 1}, {a, b}}, 0 <= #[[1]] < d && 0 <= #[[2]] < d &];
-    corners = Tuples[Range[0, d], 2];
-    keep[{a_, b_}] := Which[
-        1 <= a <= d - 1 && 1 <= b <= d - 1, True,
-        (a == 0 || a == d) && 1 <= b <= d - 1, EvenQ[a + b],
-        (b == 0 || b == d) && 1 <= a <= d - 1, OddQ[a + b],
-        True, False
-    ];
-    corners = Select[corners, keep];
-    xs = Select[corners, EvenQ[Total[#]] &];
-    zs = Select[corners, OddQ[Total[#]] &];
+(* The data qubits around corner (a, b) of the d x d grid, as grid positions. *)
+surfaceCheckSupport[d_Integer, {a_, b_}] :=
+    Select[{{a - 1, b - 1}, {a - 1, b}, {a, b - 1}, {a, b}}, 0 <= #[[1]] < d && 0 <= #[[2]] < d &]
+
+(* Every bulk corner carries a check; on the boundary, X checks on the top and bottom
+   edges and Z checks on the left and right ones. *)
+surfaceCornerQ[d_Integer, {a_, b_}] := Which[
+    1 <= a <= d - 1 && 1 <= b <= d - 1, True,
+    (a == 0 || a == d) && 1 <= b <= d - 1, EvenQ[a + b],
+    (b == 0 || b == d) && 1 <= a <= d - 1, OddQ[a + b],
+    True, False
+]
+
+surfaceChecks[d_Integer] := With[{corners = Select[Tuples[Range[0, d], 2], surfaceCornerQ[d, #] &]},
     Join[
-        letterRow[d^2, "X", (#[[1]] d + #[[2]] + 1) & /@ at @@ #] & /@ xs,
-        letterRow[d^2, "Z", (#[[1]] d + #[[2]] + 1) & /@ at @@ #] & /@ zs
+        letterRow[d^2, "X", (#1 d + #2 + 1) & @@@ surfaceCheckSupport[d, #]] & /@ Select[corners, EvenQ[Total[#]] &],
+        letterRow[d^2, "Z", (#1 d + #2 + 1) & @@@ surfaceCheckSupport[d, #]] & /@ Select[corners, OddQ[Total[#]] &]
     ]
 ]
 
@@ -146,20 +139,15 @@ surfaceChecks[d_Integer] := Module[{at, corners, onBoundary, keep, xs, zs},
    (their hook is a horizontal pair) and Z checks column by column (a vertical pair):
    each hook is perpendicular to the logical it could have helped build.  This is the
    "N" and "Z" order of the rotated-surface-code literature. *)
-surfaceCheckOrder[d_Integer] := Module[{n = d^2, rows = surfaceChecks[d]},
-    Function[row, With[{support = Flatten[Position[BitOr[row[[1 ;; n]], row[[n + 1 ;; 2 n]]], 1]]},
-        If[ Total[row[[1 ;; n]]] > 0,
-            support,
-            SortBy[support, {Mod[# - 1, d], Quotient[# - 1, d]} &]
-        ]
-    ]] /@ rows
-]
+surfaceCheckOrder[d_Integer] := Function[row,
+    With[{xz = xzParts[row]}, {support = Flatten[Position[BitOr @@ xz, 1]]},
+        If[MemberQ[First[xz], 1], support, SortBy[support, {Mod[# - 1, d], Quotient[# - 1, d]} &]]
+    ]
+] /@ surfaceChecks[d]
 
-QECCode["Surface"[d_Integer]] := If[
-    d >= 2,
-    Replace[QECCode[surfaceChecks[d]], QECCode[a_Association] :> QECCode[Append[a, "CheckOrder" -> surfaceCheckOrder[d]]]],
-    qecFailure["InvalidArguments", QECCode::surfacesize]
-]
+QECCode["Surface"[d_Integer /; d >= 2]] :=
+    Replace[QECCode[surfaceChecks[d]], QECCode[a_Association] :> QECCode[Append[a, "CheckOrder" -> surfaceCheckOrder[d]]]]
+QECCode["Surface"[_Integer]] := qecFailure["InvalidArguments", QECCode::surfacesize]
 
 (* THE TORIC CODE, [[2 L^2, 2, L]] (Got26 sec. 17.1.1): qubits on the edges of an
    L x L square lattice on a torus, horizontal edges first, h(r, c) -> r L + c + 1,
@@ -168,20 +156,18 @@ QECCode["Surface"[d_Integer]] := If[
    identity and so is the product of all vertices (eq. 17.3), so one of each is
    dependent and is left out: 2 L^2 - 2 generators, two logical qubits, one per
    non-contractible direction. *)
-toricChecks[l_Integer] := Module[{h, v, faces, vertices},
-    h[r_, c_] := Mod[r, l] l + Mod[c, l] + 1;
-    v[r_, c_] := l^2 + Mod[r, l] l + Mod[c, l] + 1;
-    faces = Flatten[Table[{h[r, c], h[r + 1, c], v[r, c], v[r, c + 1]}, {r, 0, l - 1}, {c, 0, l - 1}], 1];
-    vertices = Flatten[Table[{h[r, c], h[r, c - 1], v[r, c], v[r - 1, c]}, {r, 0, l - 1}, {c, 0, l - 1}], 1];
+toricChecks[l_Integer] := With[
+    {h = Function[{r, c}, Mod[r, l] l + Mod[c, l] + 1], v = Function[{r, c}, l^2 + Mod[r, l] l + Mod[c, l] + 1]},
+    (* every site but the last: the last vertex and the last face are products of the others *)
+    {sites = Most[Tuples[Range[0, l - 1], 2]]},
     Join[
-        letterRow[2 l^2, "X", #] & /@ Most[vertices],
-        letterRow[2 l^2, "Z", #] & /@ Most[faces]
+        letterRow[2 l^2, "X", {h[#1, #2], h[#1, #2 - 1], v[#1, #2], v[#1 - 1, #2]}] & @@@ sites,
+        letterRow[2 l^2, "Z", {h[#1, #2], h[#1 + 1, #2], v[#1, #2], v[#1, #2 + 1]}] & @@@ sites
     ]
 ]
 
-QECCode["Toric"[l_Integer]] := If[
-    l >= 2, QECCode[toricChecks[l]], qecFailure["InvalidArguments", QECCode::toricsize]
-]
+QECCode["Toric"[l_Integer /; l >= 2]] := QECCode[toricChecks[l]]
+QECCode["Toric"[_Integer]] := qecFailure["InvalidArguments", QECCode::toricsize]
 
 
 (* ---- the catalog ---- *)
@@ -194,20 +180,13 @@ $QECCatalogExamples = {
 (* The catalog is a question about the head, so it is asked of the head. *)
 QECCode["Catalog"] := codeCatalog[]
 
+catalogRow[label_String, spec_] := label -> AssociationThread[{"n", "k", "d"}, QECCode[spec]["Parameters"]]
+
 codeCatalog[] := Dataset @ Association @ Join[
-    Table[
-        name -> AssociationThread[{"n", "k", "d"}, QECCode[name]["Parameters"]],
-        {name, Keys[$QECNamedCodes]}
-    ],
-    Table[
-        "QECCode[" <> ToString[spec, InputForm] <> "]" ->
-            AssociationThread[{"n", "k", "d"}, QECCode[spec]["Parameters"]],
-        {spec, $QECCatalogExamples}
-    ]
+    catalogRow[#, #] & /@ Keys[$QECNamedCodes],
+    catalogRow["QECCode[" <> ToString[#, InputForm] <> "]", #] & /@ $QECCatalogExamples
 ]
 
-
-(* ---- what is not a code ---- *)
 
 (* Last, so that every rule above is tried first.  The old form, a family name with its
    parameters after it, says where they go now. *)
