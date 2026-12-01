@@ -342,10 +342,10 @@ BeginTestSection["BosonicExpOrder - SU(1,1) disentangling and squeezing"]
 
 (* Quadratic (two-photon) generators close on su(1,1), so products and sums of
    Exp[alpha a a] and Exp[beta a^dagger a^dagger] disentangle into the
-   Exp[a^dagger a^dagger] . (...)^(a^dagger a) . Exp[a a] normal form. *)
+   Exp[a^dagger a^dagger] . (...)^(a^dagger a) . Exp[a a] disentangled form. *)
 VerificationTest[
     BosonicExpOrder[Exp[k*\[FormalC]**\[FormalC]]**
-    Exp[m*SuperDagger[\[FormalC]]**SuperDagger[\[FormalC]]], $vC],
+    Exp[m*SuperDagger[\[FormalC]]**SuperDagger[\[FormalC]]], $vC, "Ordering" -> "Disentangled"],
     E^((m*GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalC]], 2])/
     (1 - 4*k*m))**(1 - 4*k*m)^(-SuperDagger[\[FormalC]]**\[FormalC])**
     E^((k*GeneralizedPower[NonCommutativeMultiply, \[FormalC], 2])/(1 - 4*k*m))/Sqrt[1 - 4*k*m],
@@ -354,7 +354,7 @@ VerificationTest[
 
 VerificationTest[
     BosonicExpOrder[Exp[Conjugate[\[Lambda]]*\[FormalC]**\[FormalC]]**
-    Exp[\[Lambda]*SuperDagger[\[FormalC]]**SuperDagger[\[FormalC]]], $vC],
+    Exp[\[Lambda]*SuperDagger[\[FormalC]]**SuperDagger[\[FormalC]]], $vC, "Ordering" -> "Disentangled"],
     E^((\[Lambda]*GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalC]], 2])/
     (1 - 4*\[Lambda]*Conjugate[\[Lambda]]))**(1 - 4*\[Lambda]*Conjugate[\[Lambda]])^
     (-SuperDagger[\[FormalC]]**\[FormalC])**
@@ -367,10 +367,10 @@ VerificationTest[
    comparison rounds every Real to twelve digits before matching. *)
 VerificationTest[
     Evaluate[BosonicExpOrder[Exp[0.5*SuperDagger[\[FormalA]]**SuperDagger[\[FormalA]] -
-    0.2*\[FormalA]**\[FormalA]], $vA]],
+    0.2*\[FormalA]**\[FormalA]], $vA, "Ordering" -> "Disentangled"]],
     E^(0.4425138959884551*GeneralizedPower[NonCommutativeMultiply,
-    SuperDagger[\[FormalA]], 2])**(0.9103119246332295/
-    E^(0.18793592776541562*SuperDagger[\[FormalA]]**\[FormalA]))**
+    SuperDagger[\[FormalA]], 2])**(0.9103119246332295*
+    0.8286678001294546^(SuperDagger[\[FormalA]]**\[FormalA]))**
     E^(-0.17700555839538204*GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]),
     SameTest -> Function[{a, b},
         (a /. x_Real :> Round[x, 1.*^-12]) === (b /. x_Real :> Round[x, 1.*^-12])],
@@ -381,7 +381,7 @@ VerificationTest[
    keeping the su(1,1) structure the float form collapses. *)
 VerificationTest[
     BosonicExpOrder[Exp[(1/2)*SuperDagger[\[FormalA]]**SuperDagger[\[FormalA]] -
-    (1/5)*\[FormalA]**\[FormalA]], $vA],
+    (1/5)*\[FormalA]**\[FormalA]], $vA, "Ordering" -> "Disentangled"],
     E^((Sqrt[5/2]*GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalA]], 2]*
     Tanh[Sqrt[2/5]])/2)**Sech[Sqrt[2/5]]^(1/2 + SuperDagger[\[FormalA]]**\[FormalA])**
     E^(-((GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]*Tanh[Sqrt[2/5]])/Sqrt[10])),
@@ -391,7 +391,7 @@ VerificationTest[
 VerificationTest[
     BosonicExpOrder[
     Exp[k*GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalA]], 2] -
-    \[Beta]*\[FormalA]**\[FormalA]], $vA],
+    \[Beta]*\[FormalA]**\[FormalA]], $vA, "Ordering" -> "Disentangled"],
     E^((k*GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalA]], 2]*
     Tan[2*Sqrt[(-k)*\[Beta]]])/(2*Sqrt[(-k)*\[Beta]]))**
     Sec[2*Sqrt[(-k)*\[Beta]]]^(1/2 + SuperDagger[\[FormalA]]**\[FormalA])**
@@ -403,7 +403,7 @@ VerificationTest[
 VerificationTest[
     BosonicExpOrder[
     Exp[k*GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalA]], 2] -
-    \[Beta]*GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]], $vA],
+    \[Beta]*GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]], $vA, "Ordering" -> "Disentangled"],
     E^((k*GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalA]], 2]*
     Tan[2*Sqrt[(-k)*\[Beta]]])/(2*Sqrt[(-k)*\[Beta]]))**
     Sec[2*Sqrt[(-k)*\[Beta]]]^(1/2 + SuperDagger[\[FormalA]]**\[FormalA])**
@@ -415,7 +415,7 @@ VerificationTest[
 VerificationTest[
     BosonicExpOrder[Exp[(1/2)*(r/E^(I*\[Theta]))*\[FormalA]**\[FormalA] - 
     (1/2)*(r*E^(I*\[Theta]))*SuperDagger[\[FormalA]]**SuperDagger[\[FormalA]]], $vA,
-    Assumptions -> r > 0],
+    "Ordering" -> "Disentangled", Assumptions -> r > 0],
     E^((-(1/2))*E^(I*\[Theta])*GeneralizedPower[NonCommutativeMultiply, 
     SuperDagger[\[FormalA]], 2]*Tanh[r])**Sech[r]^(SuperDagger[\[FormalA]]**\[FormalA] + 1/2)**
     E^(((1/2)*GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]*Tanh[r])/E^(I*\[Theta])),
@@ -426,7 +426,7 @@ VerificationTest[
     BosonicExpOrder[
     Exp[(1/2)*(r*E^(I*\[Theta]))*GeneralizedPower[NonCommutativeMultiply,
     SuperDagger[\[FormalA]], 2] - (1/2)*(r/E^(I*\[Theta]))*
-    GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]], $vA, Assumptions -> r > 0],
+    GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]], $vA, "Ordering" -> "Disentangled", Assumptions -> r > 0],
     E^((1/2)*E^(I*\[Theta])*GeneralizedPower[NonCommutativeMultiply, 
     SuperDagger[\[FormalA]], 2]*Tanh[r])**Sech[r]^(1/2 + SuperDagger[\[FormalA]]**\[FormalA])**
     E^(((-(1/2))*GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]*Tanh[r])/E^(I*\[Theta])),
@@ -439,7 +439,7 @@ VerificationTest[
     With[{a = \[FormalA], ad = SuperDagger[\[FormalA]]},
         {
             SqueezeOperator[{r, th}, Infinity, {a}, "Ordering" -> "Normal"],
-            Simplify[BosonicExpOrder[SqueezeOperator[{r, th}, Infinity, {a}], $vA, Assumptions -> r > 0 && th \[Element] Reals] -
+            Simplify[BosonicExpOrder[SqueezeOperator[{r, th}, Infinity, {a}], $vA, "Ordering" -> "Disentangled", Assumptions -> r > 0 && th \[Element] Reals] -
                 SqueezeOperator[{r, th}, Infinity, {a}, "Ordering" -> "Normal"], r > 0 && th \[Element] Reals]
         }
     ],
@@ -463,6 +463,21 @@ VerificationTest[
     TestID -> "SqueezeOperatorPolarTruncated"
 ]
 
+(* A function of N left in front of the ladders is normal ordered through its normal symbol e^-z Sum f(n) z^n/n!:
+   closed for Kerr conjugation, e^(c N^2) a e^(-c N^2) = e^-c :e^((e^(-2c) - 1) N): a, and an inactive series for
+   a N^(1/3) whose "Series" to degree 4 is a + (2^(1/3) - 1) a^dagger a^2 + (3^(1/3) - 2 2^(1/3) + 1)/2 a^dagger^2 a^3. *)
+VerificationTest[
+    With[{a = \[FormalA], ad = SuperDagger[\[FormalA]], p = GeneralizedPower[NonCommutativeMultiply, ##] &},
+        {
+            BosonicExpOrder[Exp[c p[ad ** a, 2]] ** a ** Exp[-c p[ad ** a, 2]], $vA],
+            Simplify[BosonicNormalOrder[First[BosonicExpOrder[a ** Surd[ad ** a, 3], $vA]]["Series", 4] ** a -
+                (a + (2^(1/3) - 1) ad ** p[a, 2] + (3^(1/3) - 2 2^(1/3) + 1)/2 p[ad, 2] ** p[a, 3]), $vA]]
+        }
+    ],
+    {NormalOrdered[E^(-c + (-1 + E^(-2 c)) SuperDagger[\[FormalA]] ** \[FormalA]), $vA] ** \[FormalA], 0},
+    TestID -> "NumberFunctionNormalSymbol"
+]
+
 (* Any single-mode exponent of degree two, e^{t(q a^2 + p a^dagger^2 + w N + mu a^dagger + nu a)}, disentangles
    in either order: the general one, the parabolic (a + a^dagger)^2 + mu a^dagger + nu a where 4pq = w^2 and
    the coefficients are the l -> 0 limits, and a number term beside linear ones. An ordered product's
@@ -481,7 +496,7 @@ VerificationTest[
                 Simplify[Normal[Series[BosonicExpOrder[Exp[t h], $vA, "Ordering" -> o[[1]], Assumptions -> assum] /. c_. NonCommutativeMultiply[f__] :> c Times @@ (fac[o[[2]], o[[3]]] /@ {f}), {t, 0, 3}]] -
                     Sum[t^k/k! sym[o[[4]][If[k == 0, 1, NonCommutativeMultiply @@ ConstantArray[h, k]], $vA]], {k, 0, 3}], assum],
                 {h, {q a ** a + p ad ** ad + w ad ** a + mu ad + nu a, (a + ad) ** (a + ad) + mu ad + nu a, w ad ** a + mu ad + nu a}},
-                {o, {{"Normal", ad ** a, E^# - 1 &, BosonicNormalOrder}, {"Antinormal", a ** ad, 1 - E^-# &, BosonicAntinormalOrder}}}
+                {o, {{"Disentangled", ad ** a, E^# - 1 &, BosonicNormalOrder}, {"Antinormal", a ** ad, 1 - E^-# &, BosonicAntinormalOrder}}}
             ]
         ]
     ],

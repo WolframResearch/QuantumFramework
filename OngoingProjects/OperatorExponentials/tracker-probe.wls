@@ -161,7 +161,7 @@ chk["C-032 driven osc", Module[{f, t, u},
     Simplify[TrigToExp[Table[BosonicMatrixElement[{m, n}, u, v] - BosonicMatrixElement[{m, n},
         Exp[-I t/2 + I t f^2/2] Exp[-f/Sqrt[2] bd + f/Sqrt[2] b] ** Exp[-I t nn] ** Exp[f/Sqrt[2] bd - f/Sqrt[2] b], v], {m, 0, 2}, {n, 0, 2}]], t \[Element] Reals] === ConstantArray[0, {3, 3}]]];
 chk["C-050 Riccati", Module[{l, lb, mu, t, u, wing, om, rr, x},
-    u = BosonicExpOrder[Exp[-I t (l bd ** bd/2 + lb b ** b/2 + mu (nn + 1/2)/2)], v];
+    u = BosonicExpOrder[Exp[-I t (l bd ** bd/2 + lb b ** b/2 + mu (nn + 1/2)/2)], v, "Ordering" -> "Disentangled"];
     wing[o_] := Coefficient[Expand[First @ Cases[u, Exp[z_] /; ! FreeQ[z, o] && FreeQ[z, nn] :> z, {0, Infinity}]], GeneralizedPower[NonCommutativeMultiply, o, 2]];
     om = 2 wing[bd]; rr = wing[b];
     x = Exp[2 Coefficient[Expand[First @ Cases[u, g : Power[_, z_] /; ! FreeQ[z, nn] :> Replace[g, {Power[E, y_] :> y, Power[s_, y_] :> y Log[s]}], {0, Infinity}]], nn]] - 2 rr om;

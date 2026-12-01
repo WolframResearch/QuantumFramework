@@ -72,6 +72,20 @@ VerificationTest[
     TestID -> "SOrderedSymbol-TwoModes"
 ]
 
+(* The s = -1/2 symbol of a two-mode squeezed vacuum exists for tanh r < 1/3: with r > 0 it carries that condition,
+   and past ArcTanh[1/3] the smoothing eigenvalue 1 - 3 tanh r is provably negative, so there is no function. *)
+VerificationTest[
+    With[{rho = Sech[r]^2 NormalOrdered[Exp[-Tanh[r] (adv1 ** adv2 + av1 ** av2) - adv1 ** av1 - adv2 ** av2], $v2]},
+        {
+            Last[SOrderedSymbol[rho, $v2, {al1, al2}, -1/2, Assumptions -> r > 0]],
+            Head[SOrderedSymbol[rho, $v2, {al1, al2}, -1/2, Assumptions -> r > ArcTanh[1/3]]]
+        }
+    ],
+    {Tanh[r] < 1/3, SOrderedSymbol},
+    {SOrderedSymbol::sing},
+    TestID -> "SOrderedSymbol-ExistenceCondition"
+]
+
 (* a polynomial symbol is collected by monomial, its coefficients left as given: the normal symbol x^2 y cos th + y sin th
    loses x cos th under e^(-dx dy/2); a a^dagger a = a^dagger a^2 + a gives x y^2 + s y *)
 VerificationTest[

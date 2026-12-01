@@ -466,7 +466,7 @@ orderedSeries[ord_, expr_, lv_, spec___] :=
             Replace[{spec}, {
                 {} :> With[{ts = seriesTerm[#, z, ops] & /@ Replace[Expand[f /. Power[E, e_] :> Power[E, Expand[e]]], {s_Plus :> List @@ s, s_ :> {s}}]},
                     If[MemberQ[ts, $Failed], $Failed, Total[ts]]],
-                {k_Integer} :> ncPolynomial[Expand[Normal[Series[f /. Thread[z -> t z], {t, 0, k}]] /. t -> 1], z, ops],
+                {k_Integer} :> ncPolynomial[Expand[Normal[Series[f /. Inactive[Sum][u_, {j_, j0_, Infinity}] :> Sum[u, {j, j0, k}] /. Thread[z -> t z], {t, 0, k}]] /. t -> 1], z, ops],
                 {lambda_Symbol} :> With[{g = PowerExpand[Refine[SeriesCoefficient[f, {lambda, 0, n}], Element[n, Integers] && n >= 0], z]},
                     {ws = symbolWord[#, z, ops] & /@ Replace[Expand[g], {s_Plus :> List @@ s, s_ :> {s}}]},
                     If[ MemberQ[ws, $Failed],
@@ -542,7 +542,7 @@ gaussMiddle[NormalOrdered[c_. Exp[q_], _], lv_] /; FreeQ[c, Alternatives @@ lv["
         log = ConstantArray[0, {n, n}] + Sum[(-1)^(j + 1) MatrixPower[# - IdentityMatrix[n], j] / j, {j, n - 1}] &;
         c Exp[s] ncJoin[
             Exp[ncPolynomial[Expand[xs . log[g[[1]]] . ys], Join[xs, ys], lv["Generators"]]],
-            Times @@ (g[[2]] ^ MapThread[NonCommutativeMultiply, ladderVars[lv]]),
+            Times @@ MapThread[Replace[#1, {Power[b_, e_] :> b^(e #2), b_ :> b^#2}] &, {g[[2]], MapThread[NonCommutativeMultiply, ladderVars[lv]]}],
             Exp[ncPolynomial[Expand[xs . log[g[[3]]] . ys], Join[xs, ys], lv["Generators"]]]
         ] /; g =!= $Failed
     ]
@@ -597,7 +597,8 @@ BosonicExpOrder[expr_, vars_, opts : OptionsPattern[]] :=
                 ord : "Normal" | "Antinormal" | "Disentangled" :>
                     Replace[expApplyRules[expr, OptionValue[Assumptions], expRules[lv, Replace[ord, "Disentangled" -> "Normal"]], lv, OptionValue[TimeConstraint]], {
                         $Aborted :> (Message[BosonicExpOrder::time, OptionValue[TimeConstraint]]; expr),
-                        r_ /; ord === "Disentangled" :> (r /. m_NormalOrdered :> gaussMiddle[m, lv])
+                        r_ /; ord === "Normal" :> numberNormal[r, lv],
+                        r_ /; ord === "Disentangled" :> (numberNormal[r, lv] /. m_NormalOrdered :> gaussMiddle[m, lv])
                     }],
                 other_ :> (Message[BosonicExpOrder::ordering, other]; $Failed)
             }]
@@ -736,6 +737,31 @@ shiftRules[{cr_, an_}] := With[{u = Except[_NonCommutativeMultiply]}, {
             numberFunctionQ[f, {cr, an}] :>
         ncJoin[l, x, shiftNumber[f, {cr, an}, getNCPower[x, cr]], r]
 }]
+
+numberNormalForm[f_, {cr_, an_}, vv_] :=
+    Module[{z, x, y, h, fs, e, g},
+        h = f /. cr ** an -> \[FormalK] /. GeneralizedPower[NonCommutativeMultiply, s_, p_] /; FreeQ[s, cr | an] :> s^p;
+        fs = Replace[h, {t_Times :> List @@ t, t_ :> {t}}];
+        e = Times @@ Select[fs, ! PolynomialQ[#, \[FormalK]] &];
+        g = If[ AllTrue[fs, PolynomialQ[#, \[FormalK]] || MatchQ[#, Power[s_, d_] /; FreeQ[s, \[FormalK]] && PolynomialQ[d, \[FormalK]] && Exponent[d, \[FormalK]] < 2] &],
+            With[{w = (e /. \[FormalK] -> 1) / (e /. \[FormalK] -> 0)},
+                (e /. \[FormalK] -> 0) Exp[(w - 1) z] CoefficientList[h / e, \[FormalK]] . Table[BellB[j, w z], {j, 0, Exponent[h / e, \[FormalK]]}]],
+            Exp[-z] Inactive[Sum][h z^\[FormalK] / \[FormalK]!, {\[FormalK], 0, Infinity}]
+        ];
+        If[ PolynomialQ[g, z],
+            ncPolynomial[Expand[g /. z -> x y], {x, y}, {cr, an}],
+            NormalOrdered[g /. z^p_ :> GeneralizedPower[NonCommutativeMultiply, cr ** an, p] /. z -> cr ** an, vv]
+        ]
+    ]
+
+numberNormal[r_, lv_] :=
+    Replace[
+        Fold[#1 /. {o : _NormalOrdered | _AntinormalOrdered :> o,
+                f_ /; numberFunctionQ[f, #2] && FreeQ[f /. NonCommutativeMultiply @@ #2 -> 0, Alternatives @@ lv["Generators"]] :>
+                    numberNormalForm[f, #2, ladderVars[lv]]} &,
+            r, ladderPairs[lv]],
+        s_ /; ncPolyQ[{s}, lv] :> BosonicNormalOrder[s, ladderVars[lv]]
+    ]
 
 shiftNumber[f_, {cr_, an_}, q_] :=
     Module[{k}, f /. cr ** an -> k + q /. GeneralizedPower[NonCommutativeMultiply, s_, p_Integer ? Positive] /; FreeQ[s, cr | an] :>

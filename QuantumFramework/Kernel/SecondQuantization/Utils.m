@@ -142,7 +142,7 @@ ToBosonicOperator[expr_] := (Message[ToBosonicOperator::argr, ToBosonicOperator,
 orderedPolynomial[(h : NormalOrdered | AntinormalOrdered)[f_, _], lv_, size_] :=
     Module[{x, t, k = Length[lv["Annihilators"]], xs, p, pow, block},
         xs = Array[x, 2 k];
-        p = Normal @ Series[dequantize[f, Thread[lv["Generators"] -> t xs]], {t, 0, 2 k (size - 1)}] /. t -> 1;
+        p = Normal @ Series[dequantize[f /. Inactive[Sum][u_, {j_, j0_, Infinity}] :> Sum[u, {j, j0, size - 1}], Thread[lv["Generators"] -> t xs]], {t, 0, 2 k (size - 1)}] /. t -> 1;
         If[ ! PolynomialQ[p, xs], Return[$Failed, Module]];
         pow = NestList[SparseArray[Band[{1, 2}] -> Sqrt[Range[size - 1]], {size, size}] . # &, IdentityMatrix[size, SparseArray], size - 1];
         block = If[h === NormalOrdered, Transpose[pow[[#1 + 1]]] . pow[[#2 + 1]], pow[[#2 + 1]] . Transpose[pow[[#1 + 1]]]] &;

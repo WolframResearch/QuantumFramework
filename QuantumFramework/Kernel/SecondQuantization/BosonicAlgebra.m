@@ -221,8 +221,10 @@ BosonicMatrixElement[{m_, n_}, e_, vars : Except[_Rule | _RuleDelayed], opts : O
 numberDiagonal[expr_, {cr_, an_}, k_] :=
     With[{nn = cr ** an},
         With[{f = Replace[expr, {
-                    NormalOrdered[s_. Exp[e_], _] :> With[{c = Coefficient[Expand[e], nn]}, {e0 = Expand[e - c nn]},
-                        s Exp[e0] (1 + c)^k /; FreeQ[{s, e0}, cr | an]],
+                    NormalOrdered[s_. Exp[e_], _] :> Module[{z}, With[{c = Coefficient[Expand[e], nn]},
+                            {e0 = Expand[e - c nn], p = CoefficientList[s /. GeneralizedPower[NonCommutativeMultiply, nn, j_] :> z^j /. nn -> z, z]},
+                        Exp[e0] p . Table[FactorialPower[k, j] (1 + c)^(k - j), {j, 0, Length[p] - 1}] /; FreeQ[{p, e0}, cr | an | z]]],
+                    NormalOrdered[Exp[-nn] Inactive[Sum][t_, {j_, 0, Infinity}], _] :> (j! t /. GeneralizedPower[NonCommutativeMultiply, nn, j] -> 1 /. j -> k),
                     e_ :> (e /. nn -> k /. GeneralizedPower[NonCommutativeMultiply, x_, p_] /; FreeQ[x, cr | an] :> x^p)
                 }] /. {
                     Power[b_ /; TrueQ[b == 0], p_ /; TrueQ[Simplify[p >= 0, k >= 0]]] :> (1 + b) KroneckerDelta[p, 0],
@@ -406,17 +408,22 @@ SOrderedSymbol::nosym = "The normal symbol of `1` is not a polynomial times the 
 Options[SOrderedSymbol] = {Assumptions :> $Assumptions};
 
 orderedSymbolTerm[t_, z_, lam_, assum_] :=
-    Module[{p, q, m, g, l, ev, zero = Thread[z -> 0]},
+    Module[{p, q, m, g, l, ev, sg, proven, zero = Thread[z -> 0]},
         {p, q} = Replace[t, {c_. Power[E, e_] :> {c, Expand[e]}, c_ :> {c, 0}}];
         m = D[q, {z, 2}];
         g = IdentityMatrix[Length[z]] - lam . m;
+        proven = TrueQ[Simplify[#, assum]] || TimeConstrained[Reduce[assum && ! #, Reals], 5] === False &;
         Which[
             ! PolynomialQ[p, z] || ! PolynomialQ[q, z] || ! FreeQ[m, Alternatives @@ z], $Failed,
-            AnyTrue[ev = Eigenvalues[g], PossibleZeroQ[#] || TrueQ[Simplify[Element[#, Reals] && # < 0, assum]] &], Missing["Singular"],
+            sg = Which[PossibleZeroQ[#], -1, ! TrueQ[Simplify[Element[#, Reals], assum]], 1, proven[# <= 0], -1, proven[# > 0], 1, True, 0] & /@ (ev = Eigenvalues[g]);
+                MemberQ[sg, -1], Missing["Singular"],
             True,
                 With[{ls = Array[l, Length[z]], r = Inverse[g]},
-                    Total[#2 D[Exp[(z . m / 2 + ls) . r . z + ls . r . lam . ls / 2], Sequence @@ Transpose[{ls, #1}]] & @@@ CoefficientRules[p, z]] *
-                        Exp[q /. zero] / Times @@ Sqrt[ev] /. Thread[ls -> (D[q, {z}] /. zero)]
+                    ConditionalExpression[
+                        Total[#2 D[Exp[(z . m / 2 + ls) . r . z + ls . r . lam . ls / 2], Sequence @@ Transpose[{ls, #1}]] & @@@ CoefficientRules[p, z]] *
+                            Exp[q /. zero] / Times @@ Sqrt[ev] /. Thread[ls -> (D[q, {z}] /. zero)],
+                        Simplify[And @@ Thread[Pick[ev, sg, 0] > 0], assum]
+                    ]
                 ]
         ]
     ]
