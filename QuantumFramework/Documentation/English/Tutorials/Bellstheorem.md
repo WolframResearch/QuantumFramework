@@ -68,7 +68,7 @@ Define a Pauli vector:
 Calculate $\langle \psi^{-}|\vec{a}_{1}.\vec{\sigma }\otimes \vec{a}_{2}.\vec{\sigma }|\psi^{-}\rangle $:
 
 ```wl
-SuperDagger[\[Psi]m][
+expVal = SuperDagger[\[Psi]m][
  QuantumTensorProduct[\[Sigma][\[Theta]1, \[Phi]1], \
 \[Sigma][\[Theta]2, \[Phi]2]][\[Psi]m]]
 ```
@@ -76,7 +76,7 @@ SuperDagger[\[Psi]m][
 Note that the result is a scalar, but as an object, we treat it as a quantum state object, with 0 number of qudits (look at the summary box of above result). The actual scalar number can be extracted like this:
 
 ```wl
-\[CapitalPhi]12 = FullSimplify[%["Number"]]
+\[CapitalPhi]12 = FullSimplify[expVal["Number"]]
 ```
 
 The expectation value is related to the vector angle as follows:
@@ -117,13 +117,13 @@ prob = meas["Probabilities"]
 Note the first and last results correspond to + eigenvalue (their multiplication) and middle ones -. So for the mean value, we do as follows:
 
 ```wl
-prob[[1]] + prob[[4]] - (prob[[2]] + prob[[3]])
+corr = prob[[1]] + prob[[4]] - (prob[[2]] + prob[[3]])
 ```
 
 Taking $cos^{-1}$ of above result (note $\langle \psi^{-}|\vec{a}_{1}.\vec{\sigma }\otimes \vec{a}_{2}.\vec{\sigma }|\psi^{-}\rangle =-cos(\Phi_{12})$) one can confirm:
 
 ```wl
-ArcCos[-%] == \[Pi]/8
+ArcCos[-corr] == \[Pi]/8
 ```
 
 which is what we expected. Now let’s focus on the circuit version.

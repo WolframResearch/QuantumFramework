@@ -74,11 +74,11 @@ A quantum state is represented by [QuantumState]() object and a quantum operator
 Define a pure 2-dimensional quantum state (qubit) in Pauli-X basis:
 
 ```wl
-QuantumState[{1, -I}, "X"]
+stateX = QuantumState[{1, -I}, "X"]
 ```
 
 ```wl
-%["Amplitudes"]
+stateX["Amplitudes"]
 ```
 
 <!-- #| style: MathCaption -->

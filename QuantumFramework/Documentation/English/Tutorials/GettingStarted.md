@@ -56,7 +56,7 @@ qc[QuantumState["11"]] == QuantumState["PsiMinus"]
 Generate corresponding tensor network of the circuit
 
 ```wl
-qc["TensorNetwork", EdgeLabels -> Automatic]
+qc["TensorNetwork"]
 ```
 
 Add measurements into above circuit

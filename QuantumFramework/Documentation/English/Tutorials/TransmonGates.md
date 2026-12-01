@@ -10,6 +10,7 @@ URI: Wolfram/QuantumFramework/tutorial/TransmonGates
 Keywords: [transmon, superconducting qubit, leakage, DRAG, pi pulse, anharmonicity, transfer error, gate error, pulse length, Lindblad, decoherence, T1, T2, optimization]
 RelatedGuides: [WolframQuantumComputationFramework]
 RelatedTutorials: [TimeEvolution, SecondQuantization]
+Typeset: _SuperDagger -> StandardForm
 ---
 
 A transmon is a superconducting circuit that behaves as a weakly anharmonic oscillator. A qubit is stored in its two lowest levels, and a microwave pulse at the qubit frequency rotates it between them. The anharmonicity is small, a few hundred megahertz against a qubit frequency of several gigahertz, so the transition from $|1\rangle$ to $|2\rangle$ lies close to the qubit transition from $|0\rangle$ to $|1\rangle$. A short pulse has a broad spectrum and drives both transitions, carrying population out of the qubit. It must also be strong to complete the rotation in time. A strong drive couples $|1\rangle$ to $|2\rangle$ and pushes the energy of $|1\rangle$, which moves the qubit transition away from the drive frequency, so the rotation misses its target unless the pulse's amplitude and frequency are calibrated. A long pulse avoids both problems but is exposed for longer to energy decay and dephasing.
@@ -45,7 +46,7 @@ b = AnnihilationOperator[5]
 The drive couples neighboring levels with strengths 1, $\sqrt{2}$, $\sqrt{3}$ and 2, so it drives the transition from $|1\rangle$ to $|2\rangle$ more strongly than the qubit transition:
 
 ```wl
-MatrixForm[(b + b["Dagger"])["Matrix"]]
+MatrixForm[(b + SuperDagger[b])["Matrix"]]
 ```
 
 ---
@@ -61,8 +62,8 @@ envelope = A (Pi/\[Tau]) (1 - Cos[2 Pi t/\[Tau]])
 Write $H(t)$ for any lowering operator `c`, so that the number of kept levels can be changed later:
 
 ```wl
-hamiltonian[c_] := (\[Alpha]/2) (c["Dagger"] @ c["Dagger"] @ c @ c) + \[Delta] (c["Dagger"] @ c) +
-   (envelope/2) (c + c["Dagger"]) - (\[Lambda] D[envelope, t]/(2 \[Alpha])) (I (c["Dagger"] - c));
+hamiltonian[c_] := (\[Alpha]/2) (SuperDagger[c] @ SuperDagger[c] @ c @ c) + \[Delta] (SuperDagger[c] @ c) +
+   (envelope/2) (c + SuperDagger[c]) - (\[Lambda] D[envelope, t]/(2 \[Alpha])) (I (SuperDagger[c] - c));
 ```
 
 ---
@@ -180,7 +181,7 @@ Construct the Lindblad equation once, with the controls and the length as parame
 
 ```wl
 {openEquations, openState} = Most @ QuantumEvolve[model[anharmonicity, A, \[Lambda], \[Delta], \[Tau]],
-   {b, b["Dagger"] @ b} -> {1/T1, 2/dephasingTime}, FockState[0, 5], {t, 0, 1}, "ReturnEquations" -> True];
+   {b, SuperDagger[b] @ b} -> {1/T1, 2/dephasingTime}, FockState[0, 5], {t, 0, 1}, "ReturnEquations" -> True];
 ```
 
 ---
