@@ -1835,13 +1835,19 @@ With[{s = First @ QECDetectorModel[QECCode["Surface"[3]],
 
 ---
 
-`demDistribution` is the same walk with numeric factors multiplied together. That product is
-$\widehat{P}$ itself, and one inverse transform gives the probability of every pattern.
-`demMaximumLikelihoodTable` reshapes it to (syndrome, observables, heralds), keeps the accepted
-slice, and takes the most probable class of each syndrome, the first on ties. It is memoised on the
-model and the reference point. In machine arithmetic the distribution is accurate to about
-$10^{-16}$ absolute, so for syndromes rarer than that the choice is noise. They carry no weight at
-the rate the table is built for.
+`demDistribution` gives the probability of every pattern at numeric rates, but not through an
+inverse transform: that step subtracts large numbers to reach small ones, so its error is about
+$10^{-16}$ of the largest probability and a rare syndrome keeps no correct digit. Instead each
+location mixes the distribution with copies of itself shifted by its effects. On the few bits a
+location touches that is a small matrix with no negative entries, and locations whose bits together
+fit in 8 are merged into one matrix, applied with one `Transpose` and one matrix product. Only
+non-negative numbers are added, so every probability is accurate to about $10^{-13}$ of its own
+size. `demMaximumLikelihoodTable` keeps the accepted slice and takes the most probable class of each
+syndrome. Two classes closer than the proven error bound are compared modulo two primes: equal
+residues are an exact tie and go to the first class. Unequal classes that close are real near-ties
+(their gap is a power of the rate); they go by the machine order, and the detector model's
+`"LogicalErrorRate"` report for `"MaximumLikelihood"` counts them as `"NearTies"`. The table is
+memoised on the model and the reference point.
 
 `demRestrictBasis` (DetectorModel.wl) is the one-basis memory, `"Basis" -> "X" | "Z"`. It keeps the
 checks of one type in every round and the observables of the same letter, projects every row onto

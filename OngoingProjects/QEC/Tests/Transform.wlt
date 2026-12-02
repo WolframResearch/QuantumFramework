@@ -217,3 +217,65 @@ VerificationTest[
     {QECDetectorModel::stimbasis},
     TestID -> "QEC-Transform-one-basis-no-stim"
 ]
+
+(* ---- the maximum-likelihood table: rare syndromes and ties ----
+
+   The table compares class probabilities built with non-negative steps only, so a
+   syndrome far rarer than the most likely one is still decided correctly.  Each
+   model below is a bare detector model whose mechanisms are independent, checked
+   against the exact rational probability of every (syndrome, class). *)
+
+qecMLData = Symbol[qecScope <> "demMaximumLikelihoodData"];
+qecBareModel[det_, obs_, pr_] := <|"DetectorMatrix" -> det, "ObservableMatrix" -> obs,
+    "HeraldMatrix" -> ConstantArray[{}, Length[pr]], "Heralds" -> 0, "Probabilities" -> pr,
+    "Locations" -> Range[Length[pr]], "Detectors" -> Length[First[det]], "Observables" -> Length[First[obs]]|>;
+(* the most probable class of every syndrome, the first on exact ties, by summing
+   every subset of mechanisms exactly *)
+qecExactML[det_, obs_, pr_] := With[
+    {nd = Length[First[det]], no = Length[First[obs]]},
+    With[{tab = GroupBy[
+            Function[sel, {
+                FromDigits[Mod[Total[det[[sel]]] + ConstantArray[0, nd], 2], 2],
+                FromDigits[Mod[Total[obs[[sel]]] + ConstantArray[0, no], 2], 2],
+                Times @@ pr[[sel]] Times @@ (1 - Delete[pr, List /@ sel])
+            }] /@ Subsets[Range[Length[pr]]],
+            First -> Rest, GroupBy[#, First -> Last, Total] &]},
+        Table[With[{v = Lookup[Lookup[tab, s, <||>], Range[0, 2^no - 1], 0]}, First[FirstPosition[v, Max[v]]] - 1], {s, 0, 2^nd - 1}]
+    ]
+]
+
+(* Two mechanisms of probability r flip the same detectors, one of them also the
+   observable: exact ties at syndromes about r^2 rarer than the most likely one. *)
+VerificationTest[
+    With[{det = {{1, 1, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {0, 0, 1, 0, 0, 0}, {0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {0, 0, 0, 0, 0, 1}, {1, 0, 1, 0, 1, 0}},
+          obs = {{1}, {0}, {1}, {0}, {1}, {0}, {0}}},
+        Function[r, With[{pr = {r, r, 1/3, 2/5, 1/4, 1/2, 1/5}},
+            First[qecMLData[qecBareModel[det, obs, pr], Automatic]["Table"]] === qecExactML[det, obs, pr]
+        ]] /@ {10^-8, 10^-12, 10^-18}
+    ],
+    {True, True, True},
+    TestID -> "QEC-Transform-ML-rare-syndromes-exact"
+]
+
+(* One syndrome, two classes at 1/10 each: an exact tie goes to the first class, a
+   relative gap of 10^-11 either way goes to the larger. *)
+VerificationTest[
+    Function[p2, First[qecMLData[qecBareModel[{{1}, {1}}, {{0}, {1}}, {1/10, p2}], Automatic]["Table"]]] /@
+        {1/10, 1/10 (1 + 10^-11), 1/10 (1 - 10^-11)},
+    {{0, 0}, {0, 1}, {0, 0}},
+    TestID -> "QEC-Transform-ML-ties-and-near-ties"
+]
+
+(* A gap of 10^-17 is below what machine arithmetic resolves: the residues show the
+   classes differ, and the syndrome is counted as a near-tie. *)
+VerificationTest[
+    qecMLData[qecBareModel[{{1}, {1}}, {{0}, {1}}, {1/10, 1/10 (1 + 10^-17)}], Automatic]["NearTies"],
+    1,
+    TestID -> "QEC-Transform-ML-near-tie-counted"
+]
+
+VerificationTest[
+    KeyTake[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 1]["LogicalErrorRate", "MaximumLikelihood", All], "NearTies"],
+    <|"NearTies" -> 0|>,
+    TestID -> "QEC-Transform-ML-report-counts-near-ties"
+]

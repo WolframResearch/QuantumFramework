@@ -554,8 +554,19 @@ demSampledReport[a_Association, count_Integer] := If[
     rateReport[demSampledFailure[a, count, demReach[a]], count]
 ]
 
+(* For the maximum-likelihood decoder the report also counts the syndromes whose two
+   best classes differ by less than machine arithmetic can resolve ("NearTies"). *)
 demDecoderReport[a_Association, dec_] := With[{table = demTableFor[a, dec]},
-    If[FailureQ[table], table, rateReport[demExactFailure[a, demReach[a], table], None]]
+    If[ FailureQ[table],
+        table,
+        With[{r = rateReport[demExactFailure[a, demReach[a], table], None]}, If[! AssociationQ[r], r, Join[r,
+            Replace[dec, {
+                "MaximumLikelihood" :> <|"NearTies" -> demMaximumLikelihoodData[a, Automatic]["NearTies"]|>,
+                {"MaximumLikelihood", ref_} :> <|"NearTies" -> demMaximumLikelihoodData[a, ref]["NearTies"]|>,
+                _ -> <||>
+            }]
+        ]]]
+    ]
 ]
 
 demReportPart[r_Association, key_String] := r[key]

@@ -11,6 +11,7 @@ PackageScope[whtLocationTables]
 PackageScope[demTransformFailure]
 PackageScope[demDistribution]
 PackageScope[demMaximumLikelihoodTable]
+PackageScope[demMaximumLikelihoodData]
 PackageScope[demTableVector]
 PackageScope[demSignatures]
 
@@ -59,16 +60,14 @@ PackageScope[demSignatures]
 (* $QECTransformChunk so that no per-k array but the transform itself is ever     *)
 (* held whole.                                                                    *)
 (*                                                                              *)
-(* THE SAME MACHINERY GIVES THE BEST DECODER.  With numeric rates the product of  *)
-(* factors is the transform of the distribution itself, and one inverse transform *)
-(* gives the probability of every (syndrome, observables) outcome.  The decoder   *)
-(* that picks, for each syndrome, the most probable observable class is maximum   *)
-(* likelihood over the whole detector history: no decoder does better on this     *)
-(* model.  Its table is a vector over all 2^(detectors) syndromes, and the exact    *)
-(* route then gives its rate -- as a polynomial, for a table chosen at one rate.  *)
-(* In machine arithmetic the distribution is accurate to about 1e-16 absolute, so *)
-(* the choice for syndromes rarer than that is noise; they carry no weight at the *)
-(* rate the table is built for.                                                  *)
+(* THE BEST DECODER.  The decoder that picks, for each syndrome, the most        *)
+(* probable observable class is maximum likelihood over the whole detector       *)
+(* history: no decoder does better on this model.  Its table is a vector over all *)
+(* 2^(detectors) syndromes, chosen at one rate, and the exact route above then    *)
+(* gives its rate as a polynomial.  The probabilities it compares are NOT taken   *)
+(* from an inverse transform, whose rounding is absolute and would leave rare     *)
+(* syndromes with no correct digit; they are built with non-negative steps only,  *)
+(* so every entry is accurate relative to itself (see the last section).          *)
 (* ============================================================================ *)
 
 $QECTransformChunk = 2^22;
@@ -288,44 +287,186 @@ demTransformFailure[a_Association, table_] := Module[
 
 (* ---- numeric distribution and maximum likelihood ---- *)
 
-(* The probability of every x at numeric rates: the product of factors per k, then
-   the inverse transform. *)
-demDistribution[a_Association, rules_] := Module[{n = demBits[a], tables, batches, dhat},
-    tables = whtLocationTables[demSignatures[a], N[a["Probabilities"] /. rules], demGroups[a]];
-    batches = whtBatches[tables, n, Function[t, Developer`ToPackedArray[N[t[[2]]]]], Times];
-    dhat = ConstantArray[1., 2^n];
-    whtScan[batches, n, 1., Times, Function[{span, vals}, dhat[[span[[1]] ;; span[[2]]]] = vals]];
-    2.^(-n) whtUnnormalised[dhat, n]
+(* The probability of every x at numeric rates, in machine reals, each entry to
+   about 10^-13 of its own size (see below). *)
+demDistribution[a_Association, rules_] :=
+    demMixDistribution[demMixPlan[a, rules], demBits[a], demMixArithmetic["Real"]]
+
+(* ---- the distribution with no cancellation ---- *)
+
+(* The transform above subtracts large numbers to reach small ones, so its error is
+   about 10^-16 of the LARGEST probability, and a syndrome far rarer than that keeps
+   no correct digit.  Here the distribution is built in the probability domain, where
+   every step only adds non-negative numbers: each entry, however small, keeps a
+   relative error of about 10^-13.
+
+   A location mixes the distribution with copies of itself shifted (by XOR) by its
+   effects.  Its effects touch only a few bits of x, so on those bits it is a small
+   matrix with non-negative entries, M[y, y'] = P_location(y XOR y').  Locations whose
+   bits together stay within $demMixBits are merged into one such matrix (the XOR
+   convolution of their local distributions).  The 2^n vector is held as an array
+   with one axis of length 2 per bit; a group's axes are moved last by one
+   Transpose and the group applied by one product with its 2^k x 2^k matrix.
+
+   The same steps run in two arithmetics: machine reals (the decoder's values),
+   integers modulo a prime below 2^22 (exact; a 2^8-term product of such residues
+   stays below 2^53, so the real matrix product is exact before the Mod).  A
+   location whose own effects span more than $demMixBits bits is applied by one
+   whole-vector gather per effect instead. *)
+
+$demMixBits = 8;
+
+(* Bit numbers (0 = least significant) set in v. *)
+demBitPositions[v_Integer] := Flatten[Position[Reverse[IntegerDigits[v, 2]], 1]] - 1
+
+(* Integers vs read on the bits bs, packed into 0 .. 2^Length[bs] - 1. *)
+demLocalKeys[vs_List, bs_List] :=
+    Total[MapIndexed[BitShiftLeft[BitAnd[BitShiftRight[vs, #1], 1], First[#2] - 1] &, bs]]
+
+(* Locations in order of their support, cut into runs whose supports together span
+   at most b bits; a location wider than b on its own is a run by itself. *)
+demMixRuns[supp_List, b_Integer] := Module[{last, runs},
+    {last, runs} = Reap[Fold[
+        Function[{st, i},
+            If[ st[[1]] =!= {} && DigitCount[BitOr[st[[2]], supp[[i]]], 2, 1] > b,
+                Sow[st[[1]]]; {{i}, supp[[i]]},
+                {Append[st[[1]], i], BitOr[st[[2]], supp[[i]]]}
+            ]
+        ],
+        {{}, 0},
+        Ordering[supp]
+    ]];
+    DeleteCases[Append[Flatten[runs, 1], First[last]], {}]
 ]
 
-(* For every syndrome the observable class with the most accepted probability, the
-   first on ties: a later class wins only by more than a relative 10^-9.  The
-   probabilities come from a floating-point transform whose rounding is about 10^-16
-   of the largest one, so for syndromes below about 10^-7 of the largest the choice
-   can be decided by rounding.  Symbolic rates are read at $QECDecoderProbeRate,
-   unless a reference point is given as rules or as one number for every rate
-   parameter. *)
-demMaximumLikelihoodTable[a_Association] := demMaximumLikelihoodTable[a, Automatic]
+(* The plan, in exact arithmetic: {"Block", bits, {{local keys, probabilities} ..}}
+   for a run that fits, {"Gather", {effects, probabilities}} for a wide location. *)
+demMixPlan[a_Association, rules_] := Module[{sigs = demSignatures[a], pr = a["Probabilities"] /. rules, locs, supp},
+    locs = Function[r, KeyDrop[GroupBy[Transpose[{sigs[[r]], pr[[r]]}], First -> Last, Total], 0]] /@ demGroups[a];
+    locs = Select[locs, Length[#] > 0 &];
+    supp = BitOr @@ Prepend[Keys[#], 0] & /@ locs;
+    Function[run,
+        With[{bs = demBitPositions[BitOr @@ supp[[run]]]},
+            If[ Length[bs] <= $demMixBits,
+                {"Block", bs, {demLocalKeys[Keys[#], bs], Values[#]} & /@ locs[[run]]},
+                Sequence @@ ({"Gather", {Keys[#], Values[#]}} & /@ locs[[run]])
+            ]
+        ]
+    ] /@ demMixRuns[supp, $demMixBits]
+]
 
-demMaximumLikelihoodTable[a_Association, ref_] := qecMemoKey[demMaximumLikelihoodTable[a, ref]] = Module[
-    {params, rules, dist, m, best, val, better, no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
+(* One location on a vector indexed by its keys: weight 1 - sum on itself, each
+   probability on the copy shifted by its key.  wt converts exact weights, red
+   reduces (Mod for the modular arithmetic). *)
+demMixVector[vec_, {keys_List, ps_List}, wt_, red_] := With[{r = Range[0, Length[vec] - 1]},
+    red[wt[1 - Total[ps]] vec + Total[MapThread[#2 vec[[BitXor[r, #1] + 1]] &, {keys, wt[ps]}]]]
+]
+
+(* The distribution over the 2^n values of x, in the arithmetic {wt, red, post}: post
+   is applied to every block product (Round and Mod for the modular arithmetic). *)
+demMixDistribution[plan_List, n_Integer, {wt_, red_, post_}] := Module[
+    {canonical = Range[n - 1, 0, -1], toCanonical, t, cur},
+    t = ArrayReshape[UnitVector[2^n, 1] 1, ConstantArray[2, n]] // post;
+    cur = canonical;
+    toCanonical[] := (t = Transpose[t, Lookup[First /@ PositionIndex[canonical], cur]]; cur = canonical);
+    Scan[
+        Function[step, Switch[First[step],
+            "Block", Module[{bs = step[[2]], k, g, new},
+                k = Length[bs];
+                g = Fold[demMixVector[#1, #2, wt, red] &, UnitVector[2^k, 1], step[[3]]];
+                new = Join[Select[cur, ! MemberQ[bs, #] &], Reverse[bs]];
+                t = Transpose[t, Lookup[First /@ PositionIndex[new], cur]];
+                cur = new;
+                t = ArrayReshape[
+                    post[ArrayReshape[t, {2^(n - k), 2^k}] . N[Partition[g[[Flatten[BitXor[ConstantArray[Range[0, 2^k - 1], 2^k], Range[0, 2^k - 1]]] + 1]], 2^k], Precision[t]]],
+                    ConstantArray[2, n]
+                ]
+            ],
+            "Gather", (
+                toCanonical[];
+                t = ArrayReshape[post[demMixVector[Flatten[t], step[[2]], wt, red]], ConstantArray[2, n]]
+            )
+        ]],
+        plan
+    ];
+    toCanonical[];
+    Flatten[t]
+]
+
+demMixArithmetic["Real"] = {N, Identity, N};
+demMixArithmetic[{"Mod", q_Integer}] = {
+    Mod[Numerator[#] PowerMod[Denominator[#], -1, q], q] &,
+    Mod[#, q] &,
+    N[Mod[Round[#], q]] &
+};
+
+(* Two primes below 2^22 that divide no denominator of the weights. *)
+demMixPrimes[plan_List] := With[{dens = DeleteDuplicates[Denominator[Flatten[{
+        Cases[plan, {"Block", _, locs_} :> locs[[All, 2]]],
+        Cases[plan, {"Gather", {_, ps_}} :> ps]}]]]},
+    Take[Select[NestList[NextPrime[#, -1] &, NextPrime[2^22, -1], 40], Function[q, AllTrue[dens, Mod[#, q] != 0 &]]], 2]
+]
+
+
+(* A bound on the relative error of every entry of the machine-real distribution.  All
+   the arithmetic adds non-negative terms, so a sum of m of them carries at most m
+   roundings of its own size: each block product adds 2^k + 1, each location in a
+   block matrix or a gather adds one per effect plus a few. *)
+demMixErrorBound[plan_List] := $MachineEpsilon/2 Total[Replace[plan, {
+    {"Block", bs_, locs_} :> 2^Length[bs] + 1 + Total[Length[First[#]] + 3 & /@ locs],
+    {"Gather", {keys_, _}} :> Length[keys] + 3
+}, {1}]]
+
+(* For every syndrome the observable class with the most accepted probability, and the
+   number of syndromes where that choice is not certain.  The machine-real
+   distribution decides every pair of classes further apart than its error bound
+   allows.  Closer pairs are compared modulo two primes: equal residues make an exact
+   tie, which goes to the first class (an unequal pair agrees modulo both with
+   probability below 10^-13).  Unequal pairs closer than the bound are real near-ties
+   whose gap is a power of the rate and can be arbitrarily small; they are decided by
+   the machine-real order and counted.  Inexact rates are read as the exact rationals
+   they are.  Symbolic rates are read at $QECDecoderProbeRate, unless a reference point
+   is given as rules or as one number for every rate parameter. *)
+demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihoodData[a, ref]] = Module[
+    {params, rules, plan, n = demBits[a], shape, f, res = None, tol, best, val, unsure,
+        no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
     params = DeleteDuplicates[Cases[a["Probabilities"], s_Symbol /; ! NumericQ[s], Infinity]];
     rules = Switch[ref,
         Automatic, Thread[params -> $QECDecoderProbeRate],
         _?NumericQ, Thread[params -> ref],
         _, ref
     ];
-    dist = demDistribution[a, rules];
-    m = ArrayReshape[dist, {2^a["Detectors"], 2^no, 2^nh}][[All, All, 1]];
-    best = ConstantArray[0, Length[m]];
-    val = m[[All, 1]];
+    plan = demMixPlan[a, rules] /. x_Real :> Rationalize[x, 0];
+    tol = 4 demMixErrorBound[plan];
+    (* the accepted entries, one row per class: x = (syndrome, observables, heralds)
+       with no herald fired *)
+    shape = Transpose[ArrayReshape[#, {2^a["Detectors"], 2^no, 2^nh}][[All, All, 1]]] &;
+    f = shape[demMixDistribution[plan, n, demMixArithmetic["Real"]]];
+    best = ConstantArray[1, Length[First[f]]];
+    unsure = ConstantArray[0, Length[best]];
+    val = First[f];
     Do[
-        better = Ramp[Sign[m[[All, j]] - val - 10.^-9 Abs[val]]];
-        best = best + better (j - 1 - best);
-        val = val + better (m[[All, j]] - val),
+        Module[{d, near, same, better},
+            d = f[[j]] - val;
+            near = UnitStep[tol (f[[j]] + val + Abs[d])/2 - Abs[d]];
+            better = Ramp[Sign[d]];
+            If[ Total[near] > 0,
+                If[ res === None,
+                    res = Flatten[shape[Round[demMixDistribution[plan, n, demMixArithmetic[{"Mod", #}]]]]] & /@ demMixPrimes[plan]
+                ];
+                same = Times @@ (1 - Unitize[#[[Length[best] (j - 1) + Range[Length[best]]]] - #[[Length[best] (best - 1) + Range[Length[best]]]]] & /@ res);
+                better = better (1 - near same);
+                unsure = unsure + near (1 - same)
+            ];
+            best = best + better (j - best);
+            val = val + better (f[[j]] - val)
+        ],
         {j, 2, 2^no}
     ];
-    syndromeVector[best]
+    <|"Table" -> syndromeVector[best - 1], "NearTies" -> Total[Unitize[unsure]]|>
 ]
+
+demMaximumLikelihoodTable[a_Association] := demMaximumLikelihoodTable[a, Automatic]
+demMaximumLikelihoodTable[a_Association, ref_] := demMaximumLikelihoodData[a, ref]["Table"]
 
 decoderLookup[syndromeVector[v_List], keys_List] := AssociationThread[keys, v[[keys + 1]]]
