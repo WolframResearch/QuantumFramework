@@ -223,15 +223,66 @@ QuantumOperator[("ZRotation" | "RZ")[angle_ : Pi / 2, dimension : _Integer ? Pos
     opts
 ]
 
-QuantumOperator["R"[angle_, args__], opts___] := Enclose @ Block[{ops = ConfirmBy[QuantumOperator[#], QuantumOperatorQ] & /@ {args}, op, orders},
-    op = QuantumCircuitOperator[ops]["QuantumOperator", Method -> "Schrodinger"]["Sort"];
-    orders = #["FullInputOrder"] & /@ ops;
-    FullSimplify @ QuantumOperator[
-        Exp[- I angle / 2 op],
-        opts,
-        "Label" -> Subscript["R", op["Label"]][angle]
+(* exp(-i angle/2 G) for the product G of the operators args. Building G and the operator
+   exponential takes several milliseconds, so with the property cache on, a rotation whose
+   generator is given by names (none random) keeps G for its names and $Assumptions, and the
+   rotation on its own wires for its angle, names and $Assumptions. Placing that rotation on
+   wires of the same number, with or without a label, gives the same operator as building it
+   there. *)
+rotationGenerator[args_] := Enclose @ With[{ops = ConfirmBy[QuantumOperator[#], QuantumOperatorQ] & /@ args},
+    QuantumCircuitOperator[ops]["QuantumOperator", Method -> "Schrodinger"]["Sort"]
+]
+
+rotationOperator[angle_, op_, opts___] := FullSimplify @ QuantumOperator[
+    Exp[- I angle / 2 op],
+    opts,
+    "Label" -> Subscript["R", op["Label"]][angle]
+]
+
+$rotationGeneratorCache = <||>
+$rotationOperatorCache = <||>
+
+(* names that draw random operators anywhere inside them ("C"["RandomUnitary"], "Switch") are never cached *)
+rotationNamesQ[args_List] := MatchQ[args, {(_String | _String[___]) ..}] &&
+    FreeQ[args, s_String /; StringStartsQ[s, "Random"] || s === "Switch"]
+
+(* each cache is emptied when it reaches this many entries, so a sweep over many angles does
+   not grow it without bound *)
+$rotationCacheLimit = 1024
+
+cacheRotation[cache_Symbol, key_, value_] := (
+    If[Length[cache] >= $rotationCacheLimit, cache = <||>];
+    cache[key] = value
+)
+SetAttributes[cacheRotation, HoldFirst]
+
+cachedRotationGenerator[args_] := With[{key = {args, $Assumptions}},
+    Lookup[$rotationGeneratorCache, Key[key],
+        Enclose[cacheRotation[$rotationGeneratorCache, key, ConfirmBy[rotationGenerator[args], QuantumOperatorQ]]]
     ]
 ]
+
+cachedRotationOperator[angle_, args_] := With[{key = {angle, args, $Assumptions}},
+    Lookup[$rotationOperatorCache, Key[key],
+        Enclose[cacheRotation[$rotationOperatorCache, key, ConfirmBy[rotationOperator[angle, Confirm[cachedRotationGenerator[args]]], QuantumOperatorQ]]]
+    ]
+]
+
+(* wires of the rotation's own number, a label, or both *)
+rotationPlacement[op_, opts_] := Switch[opts,
+    {}, op,
+    {"Label" -> _}, QuantumOperator[op, Sequence @@ opts],
+    {order_ ? orderQ /; Length[order] == op["InputQudits"] == op["OutputQudits"], Repeated["Label" -> _, {0, 1}]}, QuantumOperator[op, Sequence @@ opts],
+    _, Missing[]
+]
+
+QuantumOperator["R"[angle_, args__], opts___] /; TrueQ[$QuantumFrameworkPropCache] && rotationNamesQ[{args}] := Enclose @ With[{
+    op = Confirm[cachedRotationOperator[angle, {args}]]
+},
+    Replace[rotationPlacement[op, {opts}], _Missing :> rotationOperator[angle, Confirm[cachedRotationGenerator[{args}]], opts]]
+]
+
+QuantumOperator["R"[angle_, args__], opts___] := Enclose @ rotationOperator[angle, Confirm[rotationGenerator[{args}]], opts]
 
 QuantumOperator[("U" | "U3")[theta_ : 0, phi_ : Pi, lambda_ : Pi], opts___] := QuantumOperator[
     QuantumOperator[
@@ -1033,14 +1084,32 @@ LindbladMixedOperator[l_QuantumOperator, ldg : _QuantumOperator | None : None] :
     ]
 ]
 
-QuantumOperator["Liouvillian"[H_, Ls : _ : {}, Gammas : _ : {}], opts___] := Enclose @ Block[{ls = ToList[Ls], gammas = ToList[Gammas], h = If[H === None, None, QuantumOperator[H]], basis},
+(* A jump operator is anything QuantumOperator builds a square operator on at least one qudit
+   from: an operator, a name such as "Z" or "J-", or a matrix. A single one may be given
+   without a list, and a matrix on its own is one jump operator, not a list of rows. *)
+jumpOperatorList[ls_ ? MatrixQ] := {ls}
+jumpOperatorList[ls_] := ToList[ls]
+
+jumpOperator[l_] := With[{op = QuantumOperator[l]},
+    If[ QuantumOperatorQ[op] && op["InputDimensions"] =!= {} && op["OutputDimensions"] === op["InputDimensions"],
+        op,
+        Message[QuantumOperator::jump, l];
+        Failure["InvalidJumpOperator", <|"MessageTemplate" :> QuantumOperator::jump, "MessageParameters" -> {l}|>]
+    ]
+]
+
+QuantumOperator["Liouvillian"[H_, Ls : _ : {}, Gammas : _ : {}], opts___] := Enclose @ Block[{ls, gammas = ToList[Gammas], h = If[H === None, None, QuantumOperator[H]], basis},
+    ls = Confirm[jumpOperator[#]] & /@ jumpOperatorList[Ls];
     If[ ! jumpRatesQ[ls, gammas],
         Message[QuantumOperator::rates, gammas, Length[ls]];
         Confirm[Failure["InvalidRates", <|"MessageTemplate" :> QuantumOperator::rates, "MessageParameters" -> {gammas, Length[ls]}|>]]
     ];
     (* a jump operator on some of the qudits acts as the identity on the rest *)
     {h, ls} = padJumpOperators[h, ls];
-	ConfirmAssert[SameQ @@ Join[If[h === None, {}, {h["OutputDimension"], h["InputDimension"]}], Through[ls["OutputDimension"]], Through[ls["InputDimension"]]], "Hamiltonian and Lindblad operators must have the same dimensions"];
+    If[ ! SameQ @@ Join[If[h === None, {}, {h["OutputDimension"], h["InputDimension"]}], Through[ls["OutputDimension"]], Through[ls["InputDimension"]]],
+        Message[QuantumOperator::jumpdims, If[h === None, None, h["Dimensions"]], Through[ls["Dimensions"]]];
+        Confirm[Failure["InvalidJumpDimensions", <|"MessageTemplate" :> QuantumOperator::jumpdims, "MessageParameters" -> {If[h === None, None, h["Dimensions"]], Through[ls["Dimensions"]]}|>]]
+    ];
     (* represent everything in one common basis (the Hamiltonian's output basis, or the computational
        basis when there is no Hamiltonian), so a named operator carrying its own basis (e.g. "J-")
        enters with its operator meaning rather than its raw matrix; QuantumEvolve's direct path

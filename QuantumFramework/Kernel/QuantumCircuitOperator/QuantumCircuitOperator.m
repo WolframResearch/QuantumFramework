@@ -159,10 +159,14 @@ liveWires[live_, el_] := Join[KeyDrop[live, el["InputOrder"]], KeySelect[Associa
 quantumCircuitApply[qco_QuantumCircuitOperator, qs_QuantumState, opts : OptionsPattern[]] /; qco["InputDimensions"][[Ordering[qco["InputOrder"]]]] == qs["OutputDimensions"] := Replace[
     OptionValue[Method],
     {
-        "Schrodinger" :> Block[{n = 1, m = qco["Gates"]},
-            Progress`EvaluateWithProgress[
-                Fold[(n++; FullSimplify @ #2[#1, Method -> {"TensorNetwork", "Computational" -> False}]) &, qs, injectionResets[qco]["NormalOperators"]],
-                <|"Text" -> "Folding gates", "Progress" :> n / m, "Percentage" :> n / m, "ElapsedTime" -> Automatic, "RemainingTime" -> Automatic|>
+        "Schrodinger" :> With[{circuit = injectionResets[qco]},
+            Replace[denseCircuitApply[circuit, qs],
+                _Missing :> Block[{n = 1, m = qco["Gates"]},
+                    Progress`EvaluateWithProgress[
+                        Fold[(n++; FullSimplify @ #2[#1, Method -> {"TensorNetwork", "Computational" -> False}]) &, qs, circuit["NormalOperators", False, False]],
+                        <|"Text" -> "Folding gates", "Progress" :> n / m, "Percentage" :> n / m, "ElapsedTime" -> Automatic, "RemainingTime" -> Automatic|>
+                    ]
+                ]
             ]
         ],
         Automatic | "TensorNetwork" | {"TensorNetwork", subOpts___} :> TensorNetworkApply[injectionResets[qco]["Flatten"], qs, FilterRules[{subOpts}, Options[TensorNetworkApply]]],
@@ -173,6 +177,73 @@ quantumCircuitApply[qco_QuantumCircuitOperator, qs_QuantumState, opts : OptionsP
         _ -> $Failed
     }
 ]
+
+(* The "Schrodinger" route of a circuit of operators and channels that keep their qudits,
+   on positive wires, with numeric entries in the computational basis, on a numeric state in
+   the computational basis: each element acts on the amplitudes or the density matrix
+   directly. An operator A takes a pure state psi to A psi and a density matrix rho to
+   A rho A^dagger; a channel takes rho to Sum_k K_k rho K_k^dagger over its Kraus operators,
+   the first channel turning a pure state into its density matrix. Any other circuit or
+   state gives Missing[] and is folded element by element. *)
+denseCircuitApply[qco_, qs_] := Enclose[
+    Block[{wires, dims, steps, state, pureQ},
+        ConfirmAssert[qs["InputDimension"] == 1 && qs["Picture"] === "Schrodinger" && qs["ParameterArity"] == 0 && qs["Output"]["ComputationalQ"]];
+        wires = Sort[qco["InputOrder"]];
+        dims = qs["OutputDimensions"];
+        ConfirmAssert[Length[wires] == Length[dims] && AllTrue[wires, Positive]];
+        steps = ConfirmBy[denseCircuitStep[#, wires, dims], ListQ] & /@ qco["Flatten"]["Operators"];
+        pureQ = qs["VectorQ"];
+        state = ConfirmBy[Normal[If[pureQ, qs["StateVector"], qs["DensityMatrix"]]], ArrayQ[#, _, NumericQ] &];
+        state = Fold[denseStep, {pureQ, ArrayReshape[state, If[pureQ, dims, Join[dims, dims]]]}, steps];
+        QuantumState[
+            If[First[state], Flatten[Last[state]], ArrayReshape[Last[state], {#, #} &[Times @@ dims]]],
+            QuantumBasis[dims]
+        ]
+    ],
+    Missing[] &
+]
+
+(* an element as {"Operator", matrix, levels} or {"Channel", Kraus matrices, levels}, the matrices
+   on its wires in sorted order and levels the positions of those wires among the state's *)
+denseCircuitStep[op_ ? QuantumOperatorQ, wires_, dims_] /; denseOperatorQ[op, wires, dims] :=
+    {"Operator", Normal[op["Sort"]["Matrix"]], Flatten[Position[wires, #] & /@ Sort[op["InputOrder"]]]}
+
+denseCircuitStep[qc_ ? QuantumChannelQ, wires_, dims_] := Enclose @ With[{kraus = qc["Operator"]["UnstackOutput", 1]},
+    ConfirmAssert[ListQ[kraus] && kraus =!= {} && AllTrue[kraus, denseOperatorQ[#, wires, dims] &] && SameQ @@ Through[kraus["Order"]]];
+    {"Channel", Normal[#["Sort"]["Matrix"]] & /@ kraus, Flatten[Position[wires, #] & /@ Sort[First[kraus]["InputOrder"]]]}
+]
+
+denseCircuitStep[___] := Missing[]
+
+denseOperatorQ[op_, wires_, dims_] := QuantumOperatorQ[op] && ! QuantumMeasurementOperatorQ[op] && op["VectorQ"] &&
+    op["Picture"] === "Schrodinger" && op["ParameterArity"] == 0 &&
+    Sort[op["InputOrder"]] === Sort[op["OutputOrder"]] && SubsetQ[wires, op["InputOrder"]] &&
+    op["Output"]["ComputationalQ"] && op["Input"]["ComputationalQ"] &&
+    With[{s = op["Sort"]}, s["OutputDimensions"] === s["InputDimensions"] === dims[[Flatten[Position[wires, #] & /@ s["InputOrder"]]]]] &&
+    MatrixQ[op["Matrix"], NumericQ]
+
+(* the state as a tensor, one level per qudit, or two for a density matrix *)
+denseStep[{True, psi_}, {"Operator", m_, levels_}] := {True, denseSimplify @ levelApply[psi, m, levels]}
+
+denseStep[{False, rho_}, {"Operator", m_, levels_}] := {False, denseSimplify @ conjugationApply[rho, m, levels]}
+
+denseStep[{True, psi_}, step : {"Channel", __}] := denseStep[{False, Outer[Times, psi, Conjugate[psi]]}, step]
+
+denseStep[{False, rho_}, {"Channel", ks_, levels_}] := {False, denseSimplify @ Total[conjugationApply[rho, #, levels] & /@ ks]}
+
+(* K rho K^dagger: K on the row levels of rho, its complex conjugate on the column levels *)
+conjugationApply[rho_, k_, levels_] := levelApply[levelApply[rho, k, levels], Conjugate[k], levels + ArrayDepth[rho] / 2]
+
+(* the matrix m acting on the given levels of the tensor t, the first of them the most significant *)
+levelApply[t_, m_, levels_] := With[{rest = Complement[Range[ArrayDepth[t]], levels], d = Dimensions[t]},
+    Transpose[
+        ArrayReshape[m . If[rest === {}, Flatten[t], Flatten[t, {levels, rest}]], Join[d[[levels]], d[[rest]]]],
+        Join[levels, rest]
+    ]
+]
+
+(* exact entries other than numbers are simplified after each step, as the element-by-element fold does *)
+denseSimplify[a_] := If[ArrayQ[a, _, NumberQ], a, FullSimplify[a]]
 
 QuantumCircuitOperator::dim = "Circuit expecting dimensions `1`, but the state has dimensions `2`."
 

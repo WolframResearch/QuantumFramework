@@ -38,6 +38,8 @@ QuantumOperator::broadcast = "broadcasting a `1`-qudit operator over an order of
 QuantumOperator::resetwires = "a reset to a `1`-qudit state needs `1` wires, which `2` does not give: list one wire per qudit of the state, or use a one-qudit state to reset each wire to it"
 
 QuantumOperator::rates = "the rates `1` do not fit the jump operators: give as many rates as there are jump operators, `2`, or a `2` by `2` rate matrix"
+QuantumOperator::jump = "`1` is not a jump operator: give a QuantumOperator, an operator name such as \"Z\", or a matrix"
+QuantumOperator::jumpdims = "the Hamiltonian, of dimensions `1`, and the jump operators, of dimensions `2`, do not act on the same space"
 
 
 (* largest implied dimension the order-driven multiplicity broadcast may materialize *)
