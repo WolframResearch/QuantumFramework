@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: TensorNetwork
-Title: Tensor Network
+Title: 06. Tensor Network
 Context: Wolfram`QuantumFramework`
 ContextPath: [Wolfram`TensorNetworks`]
 CellContext: Global`

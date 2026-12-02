@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: BosonicAlgebra
-Title: Bosonic Operator Algebra
+Title: 09. Bosonic Operator Algebra
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 ContextPath: [Wolfram`QuantumFramework`SecondQuantization`]

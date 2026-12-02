@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: SecondQuantization
-Title: Second Quantization Functions
+Title: 08. Second Quantization Functions
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework

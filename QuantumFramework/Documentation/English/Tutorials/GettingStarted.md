@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: GettingStarted
-Title: Getting Started
+Title: 01. Getting Started
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework

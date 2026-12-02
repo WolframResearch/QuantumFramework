@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: QuantumMachineLearning
-Title: Quantum Machine Learning in Phase Space
+Title: 13. Quantum Machine Learning in Phase Space
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 ContextPath: [Wolfram`TensorNetworks`, Wolfram`Arrays`]

@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: SendingQueriesToIBMQPUs
-Title: Sending Queries to IBM QPUs
+Title: 16. Sending Queries to IBM QPUs
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework

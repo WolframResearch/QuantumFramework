@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: TransmonGates
-Title: Fast Gates on a Transmon
+Title: 12. Fast Gates on a Transmon
 Context: Wolfram`QuantumFramework`
 ContextPath: [Wolfram`QuantumFramework`SecondQuantization`]
 CellContext: Global`

@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: QuantumObjectComposition
-Title: Quantum Object Composition
+Title: 05. Quantum Object Composition
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework

@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: IBMQuantumErrorMap
-Title: An IBM Quantum Error Map
+Title: 17. An IBM Quantum Error Map
 Context: Wolfram`QuantumFramework`
 Paclet: Wolfram/QuantumFramework
 URI: Wolfram/QuantumFramework/tutorial/IBMQuantumErrorMap

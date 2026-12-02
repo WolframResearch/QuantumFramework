@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: QPUServiceConnect
-Title: Connecting to QPU Services
+Title: 15. Connecting to QPU Services
 Context: Wolfram`QuantumFramework`
 Paclet: Wolfram/QuantumFramework
 URI: Wolfram/QuantumFramework/tutorial/QPUServiceConnect

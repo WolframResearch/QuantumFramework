@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: Bellstheorem
-Title: Bell's Theorem: CHSH inequality
+Title: 10. Bell's Theorem: CHSH inequality
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework

@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: Quantumobjectabstraction
-Title: Quantum object abstraction
+Title: 04. Quantum Object Abstraction
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework

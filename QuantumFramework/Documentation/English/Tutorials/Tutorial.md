@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: Tutorial
-Title: Quantum Computation
+Title: 02. Quantum Computation
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework

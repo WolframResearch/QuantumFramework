@@ -80,7 +80,7 @@ Cell["function graph", "Keywords",
 
 Cell[CellGroupData[{
 
-Cell["Quantum Object Composition", "Title",
+Cell["05. Quantum Object Composition", "Title",
  CellID->300,ExpressionUUID->"d421a0c5-7370-46ea-b587-f19d8ddc57e4"],
 
 Cell[TextData[{

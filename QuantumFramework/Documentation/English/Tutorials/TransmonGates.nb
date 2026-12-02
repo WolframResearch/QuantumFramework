@@ -20,7 +20,7 @@ WindowFrame->Normal*)
 Notebook[{
 
 Cell[CellGroupData[{
-Cell["Fast Gates on a Transmon", "Title",
+Cell["12. Fast Gates on a Transmon", "Title",
  CellID->509267359,ExpressionUUID->"6d4b35a1-5eba-e261-3545-ed30b96cf6d0"],
 
 Cell[TextData[{

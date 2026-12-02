@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: ExploringFundamentalsOfQuantumTheory
-Title: Exploring Fundamentals of Quantum Theory
+Title: 11. Exploring Fundamentals of Quantum Theory
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework

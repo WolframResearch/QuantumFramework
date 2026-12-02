@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: CircuitDiagram
-Title: Circuit Diagram
+Title: 03. Circuit Diagram
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework

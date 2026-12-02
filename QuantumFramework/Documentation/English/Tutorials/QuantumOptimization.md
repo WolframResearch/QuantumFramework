@@ -1,7 +1,7 @@
 ---
 Template: TechNote
 Name: QuantumOptimization
-Title: Quantum Optimization
+Title: 14. Quantum Optimization
 Context: Wolfram`QuantumFramework`
 CellContext: Global`
 Paclet: Wolfram/QuantumFramework
