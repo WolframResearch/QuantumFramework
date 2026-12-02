@@ -442,3 +442,52 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+
+BeginTestSection["QuantumEvolve - jump operators given by name"]
+
+(* Dephasing at rate k from |+> under H = w/2 Z: the populations stay 1/2 and the coherence is
+   exp(-2 k t -+ i w t)/2. Jump operators given by name failed with QuantumEvolve::jump. *)
+VerificationTest[
+    With[{w = 1.3, k = 0.2, t0 = 1.7},
+        With[{rho = QuantumEvolve[QuantumOperator[w / 2 PauliMatrix[3]], {"Z"} -> {k}, QuantumState["+"], {t, 0, 2}][t0]["DensityMatrix"]},
+            Max[Abs[Normal[rho] - {{1 / 2, Exp[- 2 k t0 - I w t0] / 2}, {Exp[- 2 k t0 + I w t0] / 2, 1 / 2}}]] < 10 ^ -5
+        ]
+    ],
+    True,
+    TestID -> "QuantumEvolve-named-dephasing"
+]
+
+(* named and built jump operators give the same evolution, with rates and without *)
+VerificationTest[
+    With[{h = QuantumOperator[1.1 / 2 PauliMatrix[3]], qs = QuantumState["+"]},
+        {
+            Max[Abs[Normal[QuantumEvolve[h, {"J-", "Z"} -> {0.3, 0.1}, qs, {t, 0, 2}][1.5]["DensityMatrix"]] -
+                Normal[QuantumEvolve[h, {QuantumOperator["J-"], QuantumOperator["Z"]} -> {0.3, 0.1}, qs, {t, 0, 2}][1.5]["DensityMatrix"]]]] < 10 ^ -6,
+            Max[Abs[Normal[QuantumEvolve[h, {"J-", PauliMatrix[3]}, qs, {t, 0, 2}][1.5]["DensityMatrix"]] -
+                Normal[QuantumEvolve[h, {QuantumOperator["J-"], QuantumOperator["Z"]}, qs, {t, 0, 2}][1.5]["DensityMatrix"]]]] < 10 ^ -6
+        }
+    ],
+    {True, True},
+    TestID -> "QuantumEvolve-named-jumps-agree"
+]
+
+(* a jump operator of another dimension than the Hamiltonian's qudits fails with a message *)
+VerificationTest[
+    QuantumEvolve[QuantumOperator[0.7 PauliMatrix[3]], {IdentityMatrix[3]}, QuantumState["+"], {t, 0, 1}],
+    _Failure,
+    {QuantumEvolve::jump},
+    SameTest -> MatchQ,
+    TestID -> "QuantumEvolve-jump-dimension-message"
+]
+
+(* a name that builds no operator still fails with a message *)
+VerificationTest[
+    QuantumEvolve[QuantumOperator["Z"], {"NotAnOperatorName"} -> {0.1}, QuantumState["+"], {t, 0, 1}],
+    _Failure,
+    {QuantumOperator::invalidName, QuantumEvolve::jump},
+    SameTest -> MatchQ,
+    TestID -> "QuantumEvolve-unknown-jump-name-message"
+]
+
+EndTestSection[]

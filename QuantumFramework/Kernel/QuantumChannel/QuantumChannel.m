@@ -67,6 +67,10 @@ QuantumChannel[qm : _ ? QuantumMeasurementOperatorQ | _ ? QuantumMeasurementQ] :
 
 (qc_QuantumChannel ? QuantumChannelQ)[op_ ? QuantumFrameworkOperatorQ] := QuantumCircuitOperator[{op, qc}]["QuantumOperator"]
 
+(* on qudits of a state whose entries and Kraus matrices are numbers: the operator sum on its
+   density matrix, without building a circuit *)
+(qc_QuantumChannel ? QuantumChannelQ)[qs_ ? QuantumStateQ] := With[{r = denseElementApply[qc, qs]}, r /; MatchQ[r, _QuantumState]]
+
 (qc_QuantumChannel ? QuantumChannelQ)[args___] := QuantumCircuitOperator[qc][args]
 
 (* (qc1_QuantumChannel ? QuantumChannelQ)[qc2_ ? QuantumChannelQ] := Enclose @ Module[{

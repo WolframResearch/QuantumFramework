@@ -451,6 +451,10 @@ QuantumOperator[qo_ ? QuantumOperatorQ,
 
 QuantumOperator::incompatiblePictures = "Pictures `` and `` are incompatible with this operation"
 
+(* on qudits of a state whose entries and matrix are numbers: the matrix on the amplitudes, or
+   A rho A^dagger on a density matrix, without building a circuit *)
+(qo_QuantumOperator ? QuantumOperatorQ)[qs_ ? QuantumStateQ] := With[{r = denseElementApply[qo, qs]}, r /; MatchQ[r, _QuantumState]]
+
 (qo_QuantumOperator ? QuantumOperatorQ)[qs_ ? QuantumStateQ, opts___] := QuantumCircuitOperator[qo][qs, opts]
 
 (* The direct contraction rules below glue qo1's input wires to qo2's output wires with an
