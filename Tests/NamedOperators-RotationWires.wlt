@@ -184,6 +184,54 @@ VerificationTest[
     TestID -> "RotationWires-R-placed-equals-built"
 ]
 
+(* Several generators given by bare names act on successive wires, so "R"[t, "X", "Y"] is
+   exp(-i t/2 X(x)Y), the same gate as "R"[t, "XY"], and unitary. All on wire 1 they multiplied
+   to Y.X = -i Z and gave exp(-t/2 Z), which is not unitary. *)
+VerificationTest[
+    With[{u = Normal[QuantumOperator["R"[\[Theta], "X", "Y"]]["Sort"]["Matrix"]]},
+        {
+            Simplify[ExpToTrig[u - MatrixExp[- I \[Theta] / 2 KroneckerProduct[PauliMatrix[1], PauliMatrix[2]]]]] === ConstantArray[0, {4, 4}],
+            Simplify[u . ConjugateTranspose[u] - IdentityMatrix[4], \[Theta] \[Element] Reals] === ConstantArray[0, {4, 4}],
+            Normal[QuantumOperator["R"[\[Theta], "Z", "Z", "Z"]]["Sort"]["Matrix"]] === Normal[QuantumOperator["R"[\[Theta], "ZZ", "Z"]]["Sort"]["Matrix"]] === Normal[QuantumOperator["R"[\[Theta], "ZZZ"]]["Sort"]["Matrix"]],
+            QuantumOperator["R"[\[Theta], "YY" -> {2, 3}, "X"]]["Order"]
+        }
+    ],
+    {True, True, True, {{2, 3, 4}, {2, 3, 4}}},
+    TestID -> "RotationWires-R-bare-names-on-successive-wires"
+]
+
+(* a name or a matrix without wires is a bare generator too: X then Z is X(x)Z, whichever way Z is given *)
+VerificationTest[
+    SameQ @@ (Normal[QuantumOperator["R"[\[Theta], "X", #]]["Sort"]["Matrix"]] & /@ {"Z", "Diagonal"[{1, -1}], PauliMatrix[3]}) &&
+        QuantumOperator["R"[\[Theta], "X", "Diagonal"[{1, -1}]]]["Order"] === {{1, 2}, {1, 2}},
+    True,
+    TestID -> "RotationWires-R-bare-name-or-matrix"
+]
+
+(* a controlled name without wires is bare as well: X then controlled Z covers wires 1 to 3 *)
+VerificationTest[
+    QuantumOperator["R"[\[Theta], "X", "C"["Z"]]]["Order"],
+    {{1, 2, 3}, {1, 2, 3}},
+    TestID -> "RotationWires-R-bare-controlled-name"
+]
+
+(* a name that gives its own wires keeps them: Z controlled by wire 1 on 1 and wire 2 on 0
+   stays on wires 1, 2 and 3 after a Z on wire 1, rather than moving past it *)
+VerificationTest[
+    QuantumOperator["R"[\[Theta], "Z", "C"["Z", {1}, {2}]]]["Order"],
+    {{1, 2, 3}, {1, 2, 3}},
+    TestID -> "RotationWires-R-name-with-wires-keeps-them"
+]
+
+(* Hermitian generators placed on a shared wire whose product is not Hermitian give no rotation *)
+VerificationTest[
+    QuantumOperator["R"[\[Theta], "X" -> 1, "Y" -> 1]],
+    Failure["NonHermitianGenerator", _],
+    {QuantumOperator::rgen},
+    SameTest -> MatchQ,
+    TestID -> "RotationWires-R-non-hermitian-generator-message"
+]
+
 (* a rotation built under assumptions is not reused without them, and a generator that draws a
    random operator is drawn anew on every build *)
 VerificationTest[

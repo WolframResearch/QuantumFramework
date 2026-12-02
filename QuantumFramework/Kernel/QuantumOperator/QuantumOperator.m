@@ -39,6 +39,7 @@ QuantumOperator::resetwires = "a reset to a `1`-qudit state needs `1` wires, whi
 
 QuantumOperator::rates = "the rates `1` do not fit the jump operators: give as many rates as there are jump operators, `2`, or a `2` by `2` rate matrix"
 QuantumOperator::jump = "`1` is not a jump operator: give a QuantumOperator, an operator name such as \"Z\", or a matrix"
+QuantumOperator::rgen = "the generators `1` share wires and their product is not Hermitian, so their rotation is not unitary; give each its own wires"
 QuantumOperator::jumpdims = "the Hamiltonian, of dimensions `1`, and the jump operators, of dimensions `2`, do not act on the same space"
 
 

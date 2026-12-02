@@ -228,9 +228,37 @@ QuantumOperator[("ZRotation" | "RZ")[angle_ : Pi / 2, dimension : _Integer ? Pos
    generator is given by names (none random) keeps G for its names and $Assumptions, and the
    rotation on its own wires for its angle, names and $Assumptions. Placing that rotation on
    wires of the same number, with or without a label, gives the same operator as building it
-   there. *)
-rotationGenerator[args_] := Enclose @ With[{ops = ConfirmBy[QuantumOperator[#], QuantumOperatorQ] & /@ args},
-    QuantumCircuitOperator[ops]["QuantumOperator", Method -> "Schrodinger"]["Sort"]
+   there.
+
+   An operator given by a name or a matrix acts on the wires after those of the operators
+   before it, so "R"[angle, "X", "Y"] is the rotation by X on wire 1 and Y on wire 2, as
+   "R"[angle, "XY"]; one given with its wires ("YY" -> {2, 3}), a controlled one naming its
+   wires ("C"["Z", {1}, {2}]), or one given as an operator keeps its wires. Hermitian operators that share a
+   wire and whose product is not Hermitian give no rotation. *)
+rotationGenerator[args_] := Enclose @ With[{
+    ops = rotationLayout[ConfirmBy[QuantumOperator[#], QuantumOperatorQ] & /@ args, args]
+},
+    With[{op = QuantumCircuitOperator[ops]["QuantumOperator", Method -> "Schrodinger"]["Sort"]},
+        If[ Length[ops] > 1 && AllTrue[ops, TrueQ[#["HermitianQ"]] &] && ! TrueQ[op["HermitianQ"]],
+            Message[QuantumOperator::rgen, args];
+            Confirm[Failure["NonHermitianGenerator", <|"MessageTemplate" :> QuantumOperator::rgen, "MessageParameters" -> {args}|>]]
+        ];
+        op
+    ]
+]
+
+rotationWiresQ[_Rule | _QuantumOperator] := True
+rotationWiresQ[("C" | "Controlled" | "C0" | "Controlled0")[_Rule, ___] | ("C" | "Controlled" | "C0" | "Controlled0")[_, __]] := True
+rotationWiresQ[_] := False
+
+rotationLayout[ops_, args_] := First @ Fold[
+    Function[{acc, next}, With[{
+        op = If[! rotationWiresQ[next[[2]]], QuantumOperator[next[[1]], next[[1]]["InputOrder"] + acc[[2]]], next[[1]]]
+    },
+        {Append[acc[[1]], op], Max[acc[[2]], op["OutputOrder"], op["InputOrder"]]}
+    ]],
+    {{}, 0},
+    Transpose[{ops, args}]
 ]
 
 rotationOperator[angle_, op_, opts___] := FullSimplify @ QuantumOperator[
@@ -276,13 +304,17 @@ rotationPlacement[op_, opts_] := Switch[opts,
     _, Missing[]
 ]
 
-QuantumOperator["R"[angle_, args__], opts___] /; TrueQ[$QuantumFrameworkPropCache] && rotationNamesQ[{args}] := Enclose @ With[{
-    op = Confirm[cachedRotationOperator[angle, {args}]]
-},
-    Replace[rotationPlacement[op, {opts}], _Missing :> rotationOperator[angle, Confirm[cachedRotationGenerator[{args}]], opts]]
+QuantumOperator["R"[angle_, args__], opts___] /; TrueQ[$QuantumFrameworkPropCache] && rotationNamesQ[{args}] := Enclose[
+    With[{op = Confirm[cachedRotationOperator[angle, {args}]]},
+        Replace[rotationPlacement[op, {opts}], _Missing :> rotationOperator[angle, Confirm[cachedRotationGenerator[{args}]], opts]]
+    ],
+    rotationFailure
 ]
 
-QuantumOperator["R"[angle_, args__], opts___] := Enclose @ rotationOperator[angle, Confirm[rotationGenerator[{args}]], opts]
+QuantumOperator["R"[angle_, args__], opts___] := Enclose[rotationOperator[angle, Confirm[rotationGenerator[{args}]], opts], rotationFailure]
+
+(* the generator's own Failure, which a failed Confirm wraps; any other Failure as it comes *)
+rotationFailure[failure_] := FirstCase[{failure}, f : Failure["NonHermitianGenerator", _] :> f, failure, Infinity]
 
 QuantumOperator[("U" | "U3")[theta_ : 0, phi_ : Pi, lambda_ : Pi], opts___] := QuantumOperator[
     QuantumOperator[
