@@ -86,6 +86,25 @@ VerificationTest[
     TestID -> "SOrderedSymbol-ExistenceCondition"
 ]
 
+(* with no assumptions the symbol carries the condition that no smoothing eigenvalue is real and <= 0, so the continuation
+   from the normal symbol at s = 1 never crosses a zero; complex s on that path is fine, GenerateConditions -> False drops
+   the condition, and a provably singular symbol stays ::sing in both modes *)
+VerificationTest[
+    With[{vac = NormalOrdered[Exp[-adv ** av], $v], rot = NormalOrdered[Exp[(E^(-I t) - 1) adv ** av], $v]},
+        {
+            Last[SOrderedSymbol[vac, $v, al, s]],
+            Last[SOrderedSymbol[vac, $v, al, s, Assumptions -> Element[s, Reals]]],
+            SOrderedSymbol[vac, $v, al, s, GenerateConditions -> False],
+            SOrderedSymbol[vac, $v, al, -2 + I],
+            FreeQ[SOrderedSymbol[rot, $v, al, 0, Assumptions -> 0 < t < Pi], ConditionalExpression],
+            Head[SOrderedSymbol[rot /. t -> Pi, $v, al, 0, GenerateConditions -> False]]
+        }
+    ],
+    {1 + s > 0 || NotElement[s, Reals], s > -1, 2 E^(-2 al Conjugate[al]/(1 + s))/(1 + s), (-1 - I) E^((1 + I) al Conjugate[al]), True, SOrderedSymbol},
+    {SOrderedSymbol::sing},
+    TestID -> "SOrderedSymbol-GenerateConditions"
+]
+
 (* a polynomial symbol is collected by monomial, its coefficients left as given: the normal symbol x^2 y cos th + y sin th
    loses x cos th under e^(-dx dy/2); a a^dagger a = a^dagger a^2 + a gives x y^2 + s y *)
 VerificationTest[

@@ -13,8 +13,8 @@ PackageScope[decoderData]
 (* Three decoders already lived inside the layer, each as a private association *)
 (* reached through an option string: the minimum-weight lookup table            *)
 (* (codeDecoderToWeight), maximum likelihood over cosets                        *)
-(* (codeMaximumLikelihoodDecoder), and the detector model's lightest-fault-set  *)
-(* rule (demDecoderTable).  None of them could be held, inspected, compared or  *)
+(* (codeMaximumLikelihoodDecoder), and the detector model's own rule           *)
+(* (demDecoderTable).  None of them could be held, inspected, compared or       *)
 (* replaced.  QECDecoder gives them one head, the three become its built-ins,   *)
 (* and the place an external decoder plugs in is a constructor rather than a    *)
 (* rewrite:                                                                     *)
@@ -24,7 +24,7 @@ PackageScope[decoderData]
 (*                                      (code capacity); at a circuit or        *)
 (*                                      phenomenological level, the detector    *)
 (*                                      model's decoder for that noise          *)
-(*     QECDecoder[dem]                  the detector model's lightest-set rule  *)
+(*     QECDecoder[dem]                  the detector model's own rule           *)
 (*     QECDecoder[code, f]              f[syndrome] -> correction, any function *)
 (*                                                                              *)
 (* THE SEAM.  The last form is how PyMatching, BP-OSD or a neural decoder come  *)
@@ -46,7 +46,7 @@ PackageScope[decoderData]
 (* so a custom decoder is scored by exactly the machinery the built-ins are.    *)
 (* ============================================================================ *)
 
-QECDecoder::usage = "QECDecoder[code] is the minimum-weight lookup decoder of a stabilizer code.\nQECDecoder[code, noise] is the maximum-likelihood decoder for code-capacity noise, and the detector-model decoder for circuit-level or phenomenological noise.\nQECDecoder[dem] is the lightest-fault-set decoder of a detector error model.\nQECDecoder[code, f] wraps a decoding function f, which maps a syndrome (a 0/1 list) to a correction Pauli or Missing[]; this is how an external decoder is plugged in.\ndec[\"Decode\", syndrome] gives the correction. dec[prop] gives a property; dec[\"Properties\"] lists them.";
+QECDecoder::usage = "QECDecoder[code] is the minimum-weight lookup decoder of a stabilizer code.\nQECDecoder[code, noise] is the maximum-likelihood decoder for code-capacity noise, and the detector-model decoder for circuit-level or phenomenological noise.\nQECDecoder[dem] is the decoder of a detector error model: for each detector pattern, the logical flip made most probable by the fewest faults that produce it.\nQECDecoder[code, f] wraps a decoding function f, which maps a syndrome (a 0/1 list) to a correction Pauli or Missing[]; this is how an external decoder is plugged in.\ndec[\"Decode\", syndrome] gives the correction. dec[prop] gives a property; dec[\"Properties\"] lists them.";
 
 QECDecoder::badsyn = "The syndrome must be a 0/1 list of length `1`.";
 QECDecoder::badcorr = "The decoding function returned `1` for syndrome `2`, which is neither a Pauli on `3` qubits nor a Missing.";

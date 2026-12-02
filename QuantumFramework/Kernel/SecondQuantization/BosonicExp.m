@@ -371,7 +371,7 @@ antinormalToNormal[f_, vv_] :=
     Module[{x, y, xs, ys, z, ts},
         {xs, ys} = Array[#, Length[First[vv]]] & /@ {x, y};
         z = Join[xs, ys];
-        ts = orderedSymbolTerm[#, z, KroneckerProduct[{{0, 1}, {1, 0}}, IdentityMatrix[Length[xs]]], $Assumptions] & /@
+        ts = orderedSymbolTerm[#, z, KroneckerProduct[{{0, 1}, {1, 0}}, IdentityMatrix[Length[xs]]], $Assumptions, False] & /@
             Replace[Expand[dequantize[f, Thread[Flatten[vv] -> z]] /. Power[E, e_] :> Power[E, Expand[e]]], {p_Plus :> List @@ p, p_ :> {p}}];
         If[ MemberQ[ts, $Failed | _Missing],
             $Failed,

@@ -405,24 +405,23 @@ SOrderedSymbol::sing = "The `1`-ordered symbol of `2` is not a function.";
 
 SOrderedSymbol::nosym = "The normal symbol of `1` is not a polynomial times the exponential of a quadratic form; its s-ordered symbol is not computed.";
 
-Options[SOrderedSymbol] = {Assumptions :> $Assumptions};
+Options[SOrderedSymbol] = {Assumptions :> $Assumptions, GenerateConditions -> Automatic};
 
-orderedSymbolTerm[t_, z_, lam_, assum_] :=
-    Module[{p, q, m, g, l, ev, sg, proven, zero = Thread[z -> 0]},
+orderedSymbolTerm[t_, z_, lam_, assum_, gc_] :=
+    Module[{p, q, m, g, l, ev, ok, zero = Thread[z -> 0]},
         {p, q} = Replace[t, {c_. Power[E, e_] :> {c, Expand[e]}, c_ :> {c, 0}}];
         m = D[q, {z, 2}];
         g = IdentityMatrix[Length[z]] - lam . m;
-        proven = TrueQ[Simplify[#, assum]] || TimeConstrained[Reduce[assum && ! #, Reals], 5] === False &;
         Which[
             ! PolynomialQ[p, z] || ! PolynomialQ[q, z] || ! FreeQ[m, Alternatives @@ z], $Failed,
-            sg = Which[PossibleZeroQ[#], -1, ! TrueQ[Simplify[Element[#, Reals], assum]], 1, proven[# <= 0], -1, proven[# > 0], 1, True, 0] & /@ (ev = Eigenvalues[g]);
-                MemberQ[sg, -1], Missing["Singular"],
+            ok = Simplify[NotElement[#, Reals] || # > 0, assum] & /@ (ev = Eigenvalues[g]);
+                AnyTrue[ev, PossibleZeroQ] || AnyTrue[ok, ! TrueQ[#] && (# === False || TimeConstrained[Reduce[assum && #], 5] === False) &], Missing["Singular"],
             True,
                 With[{ls = Array[l, Length[z]], r = Inverse[g]},
                     ConditionalExpression[
                         Total[#2 D[Exp[(z . m / 2 + ls) . r . z + ls . r . lam . ls / 2], Sequence @@ Transpose[{ls, #1}]] & @@@ CoefficientRules[p, z]] *
                             Exp[q /. zero] / Times @@ Sqrt[ev] /. Thread[ls -> (D[q, {z}] /. zero)],
-                        Simplify[And @@ Thread[Pick[ev, sg, 0] > 0], assum]
+                        ! gc || TimeConstrained[Reduce[assum && ! And @@ ok], 5] === False || And @@ ok
                     ]
                 ]
         ]
@@ -436,7 +435,7 @@ SOrderedSymbol[expr_, vars_, al_, s_, opts : OptionsPattern[]] :=
             Length[als] =!= Length[lv["Annihilators"]],
                 Message[SOrderedSymbol::modes, al, Length[als], Length[lv["Annihilators"]]]; $Failed,
             MatchQ[f = BosonicMatrixElement[{Conjugate[xs], ys}, expr, vars, "Basis" -> "Coherent", Assumptions -> OptionValue[Assumptions]], _BosonicMatrixElement] ||
-                MemberQ[f = orderedSymbolTerm[#, Join[xs, ys], (s - 1)/2 KroneckerProduct[{{0, 1}, {1, 0}}, IdentityMatrix[Length[als]]], OptionValue[Assumptions]] & /@
+                MemberQ[f = orderedSymbolTerm[#, Join[xs, ys], (s - 1)/2 KroneckerProduct[{{0, 1}, {1, 0}}, IdentityMatrix[Length[als]]], OptionValue[Assumptions], OptionValue[GenerateConditions] =!= False] & /@
                     Replace[Expand[f / Times @@ MapThread[coherentOverlap, {Conjugate[xs], ys}] /. Power[E, e_] :> Power[E, Expand[e]]], {p_Plus :> List @@ p, p_ :> {p}}], $Failed],
                 Message[SOrderedSymbol::nosym, expr]; $Failed,
             MemberQ[f, _Missing], Message[SOrderedSymbol::sing, s, expr]; $Failed,

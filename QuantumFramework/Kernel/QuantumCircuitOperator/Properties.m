@@ -65,7 +65,13 @@ QuantumCircuitOperatorProp[qco_, "FullElements"] := Replace[qco["Elements"], {} 
 
 QuantumCircuitOperatorProp[qco_, "FullOperators"] := Replace[qco["Operators"], {} :> {QuantumOperator["I"]}]
 
-QuantumCircuitOperatorProp[qco_, "NormalOperators", elementsQ : True | False : False] := If[qco["NormalQ"], qco[If[elementsQ, "Elements", "Operators"]],
+(* With keepTraceQ False, the wires a channel's Kraus qudits take are free again after the
+   channel, as they are when each element is applied to the state on its own and its Kraus
+   qudits are traced out at once; the next channel or measurement then takes the wires just
+   below those still in use, leaving no unused wire between them and the circuit's qudits. *)
+QuantumCircuitOperatorProp[qco_, "NormalOperators", elementsQ : True | False : False, keepTraceQ : True | False : True] := If[
+    If[keepTraceQ, qco["NormalQ"], Through[qco["Operators"]["Order"]] === qco["NormalOrders", False, False]],
+    qco[If[elementsQ, "Elements", "Operators"]],
     First[collectCircuitOperator[#, qco, elementsQ]][If[elementsQ, "Elements", "Operators"]] & @ MapThread[
         Which[
             BarrierQ[#],
@@ -89,7 +95,7 @@ QuantumCircuitOperatorProp[qco_, "NormalOperators", elementsQ : True | False : F
         ] &,
         {
             #[If[elementsQ, "Elements", "Operators"]],
-            #["Sort"]["NormalOrders", elementsQ]
+            #["Sort"]["NormalOrders", elementsQ, keepTraceQ]
         } & @ qco["Flatten"]["Sort"]
     ]
 ]
@@ -121,7 +127,7 @@ collectOrders[orders_List] := If[orders === {}, {}, Fold[{Union[#2[[1]], Complem
 
 collectOrders[orders_, ops_, elementsQ_] := Replace[collectOrders[#], {} -> Nothing] & /@ collectOrder[orders, ops, elementsQ]
 
-QuantumCircuitOperatorProp[qco_, "NormalOrders", elementsQ_ : False] := Block[{occupied = {}, getNext, orders},
+QuantumCircuitOperatorProp[qco_, "NormalOrders", elementsQ_ : False, keepTraceQ_ : True] := Block[{occupied = {}, getNext, orders},
     getNext[q_] := With[{next = If[MemberQ[occupied, q], Last[Complement[Range[Min[occupied, 0] - 1, 0], occupied]], q]}, AppendTo[occupied, next]; next];
     orders = Map[
         Which[
@@ -130,7 +136,10 @@ QuantumCircuitOperatorProp[qco_, "NormalOrders", elementsQ_ : False] := Block[{o
             QuantumMeasurementOperatorQ[#],
             {Join[Sort @ Map[getNext, #["Eigenorder"]], Select[#["OutputOrder"], Positive]], #["InputOrder"]},
             QuantumChannelQ[#],
-            {Join[Sort @ Map[getNext, #["TraceOrder"]], Select[#["OutputOrder"], Positive]], #["InputOrder"]},
+            With[{trace = Sort @ Map[getNext, #["TraceOrder"]]},
+                If[! TrueQ[keepTraceQ], occupied = DeleteElements[occupied, trace]];
+                {Join[trace, Select[#["OutputOrder"], Positive]], #["InputOrder"]}
+            ],
             True,
             occupied = Complement[Union[occupied, Select[#["OutputOrder"], NonPositive]], Complement[#["InputOrder"], #["OutputOrder"]]];
             #["Order"]

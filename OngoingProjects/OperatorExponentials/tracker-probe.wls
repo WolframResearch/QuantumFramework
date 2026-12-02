@@ -215,7 +215,7 @@ hCoupled = gp2 @ BosonicNormalOrder[Sum[mCoupled[[i, j]] (xop2[[i]] ** xop2[[j]]
 regimes = {{a2 -> 2, b2 -> 3, g0 -> 1/2, t -> 1/3}, {a2 -> 1, b2 -> 1/2, g0 -> 2, t -> 1/2}, {a2 -> -1, b2 -> 2, g0 -> 0, t -> 2/5}, {a2 -> 3, b2 -> 1, g0 -> -1, t -> 3/4}};
 hGen = gp2[Expand[(a2 q ** q + b2 p ** p + g0 (q ** p + p ** q))/2]];
 fGen = MatrixExp[t {{g0, b2}, {-a2, -g0}}];
-chk["C-053 osc 2 modes", Simplify[SOrderedSymbol[Exp[-I t (bd1 ** b1 + bd2 ** b2 + 1)], v2, {u1, u2}, 0] -
+chk["C-053 osc 2 modes", Simplify[SOrderedSymbol[Exp[-I t (bd1 ** b1 + bd2 ** b2 + 1)], v2, {u1, u2}, 0, GenerateConditions -> False] -
     4 E^(I t)/(1 + E^(I t))^2 Exp[-2 (E^(I t) - 1)/(E^(I t) + 1) (Conjugate[u1] u1 + Conjugate[u2] u2)]] === 0];
 chk["C-030 Cayley 1 mode", AllTrue[regimes, With[{w = wqp[Exp[-I t hGen] /. #], f = fGen /. #},
     With[{w0 = w /. {qx -> 0, px -> 0}},

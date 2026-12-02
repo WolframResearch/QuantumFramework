@@ -152,3 +152,112 @@ VerificationTest[
     True,
     TestID -> "RotationWires-distinct-rotation-cost"
 ]
+
+
+(* A named two-qubit rotation is exp(-i theta/2 P) for its Pauli string P, on any two wires
+   in either order: the first letter acts on the first wire given. On sorted wires {3, 5},
+   "XY" on {5, 3} is Y on wire 3 and X on wire 5. *)
+VerificationTest[
+    Table[
+        Simplify[ExpToTrig[
+            Normal[QuantumOperator["R"[\[Theta], p], w]["Sort"]["Matrix"]] -
+                MatrixExp[- I \[Theta] / 2 KroneckerProduct @@ (PauliMatrix[<|"X" -> 1, "Y" -> 2, "Z" -> 3|>[#]] & /@ If[OrderedQ[w], #, Reverse[#]] &[Characters[p]])]
+        ]] === ConstantArray[0, {4, 4}],
+        {p, {"ZZ", "XY", "ZX"}}, {w, {{1, 2}, {3, 5}, {5, 3}, {2, 1}}}
+    ],
+    ConstantArray[True, {3, 4}],
+    TestID -> "RotationWires-R-Pauli-string-is-matrix-exponential"
+]
+
+(* built on its wires with a label, it is the very object built on {1, 2} and then placed *)
+VerificationTest[
+    With[{g = QuantumOperator["R"[Subscript[\[Gamma], 1], "ZZ"], {1, 2}, "Label" -> "c"]},
+        {
+            QuantumOperator["R"[Subscript[\[Gamma], 1], "ZZ"], {4, 2}, "Label" -> "c"] === QuantumOperator[g, {4, 2}],
+            QuantumOperator["R"[Subscript[\[Gamma], 1], "ZZ"], {4, 2}, "Label" -> "c"] === Block[{Wolfram`QuantumFramework`PackageScope`$QuantumFrameworkPropCache = False}, QuantumOperator["R"[Subscript[\[Gamma], 1], "ZZ"], {4, 2}, "Label" -> "c"]],
+            QuantumOperator["R"[0.4, "XY"], {3, 1}] === Block[{Wolfram`QuantumFramework`PackageScope`$QuantumFrameworkPropCache = False}, QuantumOperator["R"[0.4, "XY"], {3, 1}]],
+            QuantumOperator["R"[\[Theta], "ZZ"], {1, 2, 3}] === Block[{Wolfram`QuantumFramework`PackageScope`$QuantumFrameworkPropCache = False}, QuantumOperator["R"[\[Theta], "ZZ"], {1, 2, 3}]],
+            Block[{$Assumptions = \[Theta] \[Element] Reals}, QuantumOperator["R"[\[Theta], "ZZ"], {2, 3}]] === Block[{$Assumptions = \[Theta] \[Element] Reals, Wolfram`QuantumFramework`PackageScope`$QuantumFrameworkPropCache = False}, QuantumOperator["R"[\[Theta], "ZZ"], {2, 3}]]
+        }
+    ],
+    {True, True, True, True, True},
+    TestID -> "RotationWires-R-placed-equals-built"
+]
+
+(* Several generators given by bare names act on successive wires, so "R"[t, "X", "Y"] is
+   exp(-i t/2 X(x)Y), the same gate as "R"[t, "XY"], and unitary. All on wire 1 they multiplied
+   to Y.X = -i Z and gave exp(-t/2 Z), which is not unitary. *)
+VerificationTest[
+    With[{u = Normal[QuantumOperator["R"[\[Theta], "X", "Y"]]["Sort"]["Matrix"]]},
+        {
+            Simplify[ExpToTrig[u - MatrixExp[- I \[Theta] / 2 KroneckerProduct[PauliMatrix[1], PauliMatrix[2]]]]] === ConstantArray[0, {4, 4}],
+            Simplify[u . ConjugateTranspose[u] - IdentityMatrix[4], \[Theta] \[Element] Reals] === ConstantArray[0, {4, 4}],
+            Normal[QuantumOperator["R"[\[Theta], "Z", "Z", "Z"]]["Sort"]["Matrix"]] === Normal[QuantumOperator["R"[\[Theta], "ZZ", "Z"]]["Sort"]["Matrix"]] === Normal[QuantumOperator["R"[\[Theta], "ZZZ"]]["Sort"]["Matrix"]],
+            QuantumOperator["R"[\[Theta], "YY" -> {2, 3}, "X"]]["Order"]
+        }
+    ],
+    {True, True, True, {{2, 3, 4}, {2, 3, 4}}},
+    TestID -> "RotationWires-R-bare-names-on-successive-wires"
+]
+
+(* a name or a matrix without wires is a bare generator too: X then Z is X(x)Z, whichever way Z is given *)
+VerificationTest[
+    SameQ @@ (Normal[QuantumOperator["R"[\[Theta], "X", #]]["Sort"]["Matrix"]] & /@ {"Z", "Diagonal"[{1, -1}], PauliMatrix[3]}) &&
+        QuantumOperator["R"[\[Theta], "X", "Diagonal"[{1, -1}]]]["Order"] === {{1, 2}, {1, 2}},
+    True,
+    TestID -> "RotationWires-R-bare-name-or-matrix"
+]
+
+(* a controlled name without wires is bare as well: X then controlled Z covers wires 1 to 3 *)
+VerificationTest[
+    QuantumOperator["R"[\[Theta], "X", "C"["Z"]]]["Order"],
+    {{1, 2, 3}, {1, 2, 3}},
+    TestID -> "RotationWires-R-bare-controlled-name"
+]
+
+(* a name that gives its own wires keeps them: Z controlled by wire 1 on 1 and wire 2 on 0
+   stays on wires 1, 2 and 3 after a Z on wire 1, rather than moving past it *)
+VerificationTest[
+    QuantumOperator["R"[\[Theta], "Z", "C"["Z", {1}, {2}]]]["Order"],
+    {{1, 2, 3}, {1, 2, 3}},
+    TestID -> "RotationWires-R-name-with-wires-keeps-them"
+]
+
+(* Hermitian generators placed on a shared wire whose product is not Hermitian give no rotation *)
+VerificationTest[
+    QuantumOperator["R"[\[Theta], "X" -> 1, "Y" -> 1]],
+    Failure["NonHermitianGenerator", _],
+    {QuantumOperator::rgen},
+    SameTest -> MatchQ,
+    TestID -> "RotationWires-R-non-hermitian-generator-message"
+]
+
+(* a rotation built under assumptions is not reused without them, and a generator that draws a
+   random operator is drawn anew on every build *)
+VerificationTest[
+    {
+        Block[{$Assumptions = b > 0}, QuantumOperator["R"[t, "RZ"[Sqrt[b ^ 2]]]]];
+        QuantumOperator["R"[t, "RZ"[Sqrt[b ^ 2]]]] === Block[{Wolfram`QuantumFramework`PackageScope`$QuantumFrameworkPropCache = False}, QuantumOperator["R"[t, "RZ"[Sqrt[b ^ 2]]]]],
+        SeedRandom[1]; QuantumOperator["R"[0.5, "C"["RandomUnitary"]]] =!= QuantumOperator["R"[0.5, "C"["RandomUnitary"]]]
+    },
+    {True, True},
+    TestID -> "RotationWires-R-cache-assumptions-and-random-names"
+]
+
+(* Building the gate for every edge of a graph rebuilt the generator and its exponential each
+   time, about seven times the cost of placing one built gate on the edge's wires with its label. *)
+VerificationTest[
+    With[{edges = Subsets[Range[8], {2}], lab = "cost"},
+        QuantumOperator["R"[Subscript[\[Gamma], 7], "ZZ"], {1, 2}, "Label" -> lab];
+        With[{
+            named = Min @ Table[First @ AbsoluteTiming[QuantumOperator["R"[Subscript[\[Gamma], 7], "ZZ"], #, "Label" -> lab] & /@ edges], 3],
+            placed = With[{g = QuantumOperator["R"[Subscript[\[Gamma], 7], "ZZ"], {1, 2}, "Label" -> lab]},
+                Min @ Table[First @ AbsoluteTiming[QuantumOperator[g, #, "Label" -> lab] & /@ edges], 3]
+            ]
+        },
+            named / placed < 2
+        ]
+    ],
+    True,
+    TestID -> "RotationWires-R-per-edge-cost"
+]

@@ -275,16 +275,14 @@ VerificationTest[
     TestID -> "QEC-Extraction-restores-the-p-squared"
 ]
 
-(* Against the same code with the bare ancilla, whose exponent is one. *)
+(* Against the same code with the bare ancilla, whose exponent is one: the rate
+   starts at order p, exactly.  The coefficient is the weight of the hook faults
+   that share their detector pattern with a heavier single fault of another flip,
+   which no decoder can tell apart; a two-point slope at p = 1/1000 still carries
+   enough of the p^2 term to read above one, so the order is read off the series. *)
 VerificationTest[
-    Module[{exponent},
-        exponent = N @ Log[
-            QECLogicalErrorRate[five, QECNoiseModel["Circuit"[1/1000]], "Rounds" -> 1] /
-            QECLogicalErrorRate[five, QECNoiseModel["Circuit"[1/2000]], "Rounds" -> 1]
-        ] / Log[2];
-        0.9 < exponent < 1.1
-    ],
-    True,
+    Normal @ Series[QECLogicalErrorRate[five, QECNoiseModel["Circuit"[qecP]], "Rounds" -> 1], {qecP, 0, 1}],
+    8 qecP / 3,
     TestID -> "QEC-Extraction-the-bare-ancilla-exponent-is-one"
 ]
 
