@@ -40,7 +40,7 @@ $QECMemoisedFunctions := {
     codeBasis, codeSpanData, codeCompletedGenerators, codeStandardForm,
     codeLogicalVectors, codeMinimumLogical, codeSwapped, codeSyndromeTable,
     codeDecoderToWeight, codeDecoder, codeEncodingGates, codeCircuitInstructions,
-    codeLabelMatrix, codeDetectorModel, demRowKeys, demGroups, demDecoderTable,
+    codeLabelMatrix, codeDetectorModel, demRowKeys, demGroups, demTableUpTo,
     codeErrorTally, codeMaximumLikelihoodDecoder, codeCosetRepresentatives,
     cosetProbabilities, codeMinimumWeightDecoder, codeLogicalWires,
     transversalAction, transversalPairCode, transversalPairLogicals,

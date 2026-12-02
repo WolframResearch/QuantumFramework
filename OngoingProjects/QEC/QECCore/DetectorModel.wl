@@ -108,13 +108,15 @@ PackageScope[$twoQubitPaulis]
 (* read them.                                                                     *)
 (* ============================================================================ *)
 
-QECDetectorModel::usage = "QECDetectorModel[code, noise] gives the detector error model of a code under a phenomenological or circuit-level noise model, over the default number of rounds.\nQECDetectorModel[code, noise, r] uses r rounds of syndrome extraction followed by one noiseless readout.\nEach row is an elementary fault, with the detectors it fires and the logical observables it flips.\ndem[prop] gives a property; dem[\"Properties\"] lists them.";
+QECDetectorModel::usage = "QECDetectorModel[code, noise] gives the detector error model of a code under a phenomenological or circuit-level noise model, over the default number of rounds.\nQECDetectorModel[code, noise, r] uses r rounds of syndrome extraction followed by one noiseless readout.\nEach row is an elementary fault, with the detectors it fires and the logical observables it flips.\ndem[\"LogicalErrorRate\"] gives the exact rate of the model's own decoder; dem[\"LogicalErrorRate\", dec] gives that of dec, a QECDecoder, a decoder name, or a table from detector patterns to observable flips.\ndem[prop] gives a property; dem[\"Properties\"] lists them.";
 
 QECDetectorModel::level = "A detector model needs a phenomenological or circuit-level noise model; this one is `1`. Use QECNoiseModel[name[p], \"MeasurementError\" -> q] or QECNoiseModel[\"Circuit\"[p]].";
 QECDetectorModel::rounds = "The number of rounds must be a positive integer; got `1`.";
 QECDetectorModel::basis = "\"Basis\" -> `1` is not a memory basis; the choices are All, \"X\" and \"Z\".";
 QECDetectorModel::basiscss = "A memory in one basis keeps the checks of one Pauli type, which needs a CSS code; this one is not.";
 QECDetectorModel::stimbasis = "The Stim writer emits the circuit with both bases; this model keeps only the \"`1`\" basis.";
+QECDetectorModel::table = "A decoder table maps detector patterns (0/1 lists of length `1`, or their integers) to observable flips (0/1 lists of length `2`, or their integers).";
+QECDetectorModel::othermodel = "The decoder was built for a different detector model.";
 QECDetectorModel::extraction = "\"Extraction\" -> `1` is not a known syndrome extraction; the choices are `2`. \"BareAncilla\" is the non-fault-tolerant circuit of Got26 sec. 12.1.1; \"Transversal\" measures each check through a verified cat state instead.";
 
 
@@ -538,12 +540,22 @@ QECDetectorModel[a_Association]["HeraldRates"] := heraldFiringRates[a]
    heralds, which are a property of the model.  Exact; a sample count estimates it. *)
 demReach[a_Association] := decoderReachFor[a["Code"], Automatic]
 
-demExactReport[a_Association] := qecMemoKey[demExactReport[a]] = rateReport[demExactFailure[a, demReach[a]], None]
+(* Remembered only when the table reaches the full default weight: a rate computed
+   from a table the subset limit cut short must not outlive the limit. *)
+demExactReport[a_Association] := If[
+    demAffordableWeight[a, demReach[a]] === demReach[a],
+    qecMemoKey[demExactReport[a]] = rateReport[demExactFailure[a, demReach[a]], None],
+    rateReport[demExactFailure[a, demReach[a]], None]
+]
 
 demSampledReport[a_Association, count_Integer] := If[
     noiseSymbolicQ[a["Noise"]],
     qecMessageFailure[QECLogicalErrorRate::symbolicshots],
     rateReport[demSampledFailure[a, count, demReach[a]], count]
+]
+
+demDecoderReport[a_Association, dec_] := With[{table = demTableFor[a, dec]},
+    If[FailureQ[table], table, rateReport[demExactFailure[a, demReach[a], table], None]]
 ]
 
 demReportPart[r_Association, key_String] := r[key]
@@ -554,6 +566,12 @@ QECDetectorModel[a_Association]["LogicalErrorRate", All] := demExactReport[a]
 QECDetectorModel[a_Association]["LogicalErrorRate", count_Integer ? Positive] :=
     demReportPart[demSampledReport[a, count], "Rate"]
 QECDetectorModel[a_Association]["LogicalErrorRate", count_Integer ? Positive, All] := demSampledReport[a, count]
+(* The rate of any decoder on this model: a QECDecoder, a decoder name as the rate's
+   "Decoder" option takes it, or a table from detector patterns to observable flips.
+   A pattern the table leaves out is undecodable and counts as a failure. *)
+QECDetectorModel[a_Association]["LogicalErrorRate", dec : Except[_Integer | All]] :=
+    demReportPart[demDecoderReport[a, dec], "Rate"]
+QECDetectorModel[a_Association]["LogicalErrorRate", dec : Except[_Integer | All], All] := demDecoderReport[a, dec]
 QECDetectorModel[a_Association]["Acceptance"] := demReportPart[demExactReport[a], "Acceptance"]
 QECDetectorModel[a_Association]["Failure"] := demReportPart[demExactReport[a], "Failure"]
 

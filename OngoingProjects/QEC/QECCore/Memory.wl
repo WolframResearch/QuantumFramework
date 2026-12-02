@@ -14,6 +14,9 @@ PackageScope[demExactFailureFold]
 PackageScope[maximumLikelihoodSpecQ]
 PackageScope[demRate]
 PackageScope[demSampledReport]
+PackageScope[demTableFor]
+PackageScope[demTableUpTo]
+PackageScope[demAffordableWeight]
 
 
 (* ============================================================================ *)
@@ -42,9 +45,9 @@ PackageScope[demSampledReport]
 (* bounds it: 2^((r+1) m + 2k) grows fast, so this is for the small codes and few  *)
 (* rounds, and $QECExactDetectorLimit says where it stops.                        *)
 (*                                                                              *)
-(* The decoder is minimum weight over fault mechanisms: the fewest faults whose    *)
-(* detector pattern matches what was seen, precomputed into a lookup table the     *)
-(* same way codeDecoderToWeight builds one over Pauli errors.  A detector pattern  *)
+(* The decoder reads the fewest faults whose detector pattern matches what was     *)
+(* seen and, among those, the logical flip they make most probable together,      *)
+(* precomputed into a lookup table (demDecoderTable below).  A detector pattern    *)
 (* the table does not reach is undecodable and counts as a failure.  This is the   *)
 (* honest built-in; matching decoders (PyMatching) plug in at exactly this point,  *)
 (* reading the detector model and returning the same thing.                       *)
@@ -56,7 +59,8 @@ PackageScope[demSampledReport]
 (* (n-k)-bit syndrome up in a table.  Correctness comes from an existence           *)
 (* argument.  What happens here instead is an optimisation over the whole           *)
 (* spacetime history: nothing is discarded, all rounds are used jointly, and the    *)
-(* answer is the lightest fault configuration consistent with every detector.       *)
+(* answer is the most probable flip among the lightest fault configurations        *)
+(* consistent with every detector.                                                 *)
 (* That is the strategy sec. 12.2.2 raises and then sets aside as hard to analyse   *)
 (* in general, so it inherits none of that section's guarantees -- what is exact     *)
 (* here is the error rate of a stated protocol, not a fault-tolerance proof.        *)
@@ -97,46 +101,109 @@ demGroups[a_Association] := qecMemoKey[demGroups[a]] = Values @ GroupBy[
 
 (* ---- the decoder ---- *)
 
-(* Detector pattern -> the observable flip implied by the lightest fault set that
-   explains it.  Built once per (model, reach).
+(* Detector pattern -> the observable flip the decoder applies.  Built once per
+   (model, reach).
 
-   ROWS THAT A HERALD REJECTS ARE NOT IN THE HYPOTHESIS SPACE, and leaving them in
-   was silently costing a fault-tolerant gadget its distance.  The decoder only ever
-   runs on a shot that was ACCEPTED, and a fault that trips a verification check
-   cannot have happened in an accepted shot.  Offering it as an explanation lets the
-   lightest-set rule claim a detector pattern on behalf of a fault the experiment
-   already threw away -- and since the rule is first-come, that claim displaces the
-   real explanation and the decoder returns the wrong logical class.
+   THE RULE IS THE MOST PROBABLE FLIP AMONG THE LIGHTEST EXPLANATIONS.  For each
+   pattern take the smallest number w of faults that can produce it; among the
+   w-fault sets that do, add the probabilities of the sets that flip the same
+   observables, and answer with the flip that carries the most probability.  At
+   small noise that is maximum likelihood order by order: a pattern one fault
+   explains is answered by single faults alone, since any pair is a factor p
+   rarer, and a pattern only pairs explain is answered by the flip the pairs
+   favour together, not by whichever pair happens to be listed first.
 
-   This is the decoder-side twin of the filter QECPauliMeasurement applies when it
-   reports its residual data weight: both statements are conditional on acceptance,
-   and both are wrong if the condition is dropped on one side only. *)
-demDecoderTable[a_Association, reach_Integer] := qecMemoKey[demDecoderTable[a, reach]] = Module[
-    {d, o, h, rows, nf, table, stop},
+   A fault SET has its faults at distinct locations.  The rows of one location are
+   the mutually exclusive outcomes of one channel (the 15 Paulis after a CNOT), so
+   two of them never happen together and a pair of them is no explanation at all.
+   A set's probability is the product of its rows' probabilities, read at the
+   model's rates when they are numbers and at $QECDecoderProbeRate when they are
+   symbols, the same point the maximum-likelihood decoders choose at; exact
+   rationals throughout, so equal weights compare as equal.  An exact tie goes to
+   the smallest observable key.  Nothing in the rule refers to the order of the
+   rows, so the table is the same however the faults are listed.
 
-    {d, o, h} = demRowKeys[a];
-    rows = If[Lookup[a, "Heralds", 0] === 0, All, Select[Range[Length[d]], h[[#]] === 0 &]];
-    d = d[[rows]]; o = o[[rows]];
-    nf = Length[d];
-    table = <|0 -> 0|>;
-    stop = reach;
+   The table covers exactly the patterns some set of at most `reach` faults
+   produces; any other pattern is undecodable and the rate counts it as a failure.
 
-    Do[
-        If[ Binomial[nf, w] > $QECDecoderSubsetLimit,
-            Message[QECLogicalErrorRate::subsets, w - 1, w, Binomial[nf, w], $QECDecoderSubsetLimit];
-            stop = w - 1;
-            Break[]
+   ROWS THAT A HERALD REJECTS ARE NOT IN THE HYPOTHESIS SPACE.  The decoder only
+   ever runs on a shot that was ACCEPTED, and a fault that trips a verification
+   check cannot have happened in an accepted shot.  Offering it as an explanation
+   lets it claim a detector pattern on behalf of a fault the experiment already
+   threw away, and the decoder returns the wrong logical class; that is what held
+   the verified-cat exponent at 1.73 instead of 1.965.  This is the decoder-side
+   twin of the filter QECPauliMeasurement applies when it reports its residual data
+   weight: both statements are conditional on acceptance. *)
+demDecoderTable[a_Association, reach_Integer] := With[
+    {rows = demDecoderRows[a]},
+    With[{stop = demAffordableWeight[a, reach]},
+        If[ stop < reach,
+            Message[QECLogicalErrorRate::subsets, stop, stop + 1, Binomial[Length[rows], stop + 1], $QECDecoderSubsetLimit]
         ];
-        Do[
-            With[{key = BitXor @@ d[[sub]]},
-                If[! KeyExistsQ[table, key], table[key] = BitXor @@ o[[sub]]]
-            ],
-            {sub, Subsets[Range[nf], {w}]}
-        ],
-        {w, 1, reach}
-    ];
+        demTableUpTo[a, stop]
+    ]
+]
 
-    table
+(* The largest weight up to reach whose fault sets fit under $QECDecoderSubsetLimit. *)
+demAffordableWeight[a_Association, reach_Integer] := With[{nf = Length[demDecoderRows[a]]},
+    LengthWhile[Range[reach], Binomial[nf, #] <= $QECDecoderSubsetLimit &]
+]
+
+(* The rows a decoder may offer as explanations: all of them, or the ones no herald
+   rejects. *)
+demDecoderRows[a_Association] := With[{h = demRowKeys[a][[3]]},
+    If[Lookup[a, "Heralds", 0] === 0, Range[Length[h]], Pick[Range[Length[h]], h, 0]]
+]
+
+(* The table over sets of at most w faults, cached under the weight it really
+   reaches, so a table the subset limit cut short is never handed out later as the
+   deeper one.  Lightest first wins: the weight-w answers are joined after the
+   heavier ones, and the empty association keeps the join well formed at w = 0. *)
+demTableUpTo[a_Association, w_Integer] := qecMemoKey[demTableUpTo[a, w]] = With[
+    {keys = demRowKeys[a], rows = demDecoderRows[a]},
+    KeySort @ Join[
+        Join @@ Prepend[
+            Reverse[
+                demWeightTable[keys[[1, rows]], keys[[2, rows]], a["Locations"][[rows]], demDecoderWeights[a][[rows]], #] & /@ Range[w]
+            ],
+            <||>
+        ],
+        <|0 -> 0|>
+    ]
+]
+
+(* The rows' probabilities as exact numbers to weigh fault sets with. *)
+demDecoderWeights[a_Association] := With[
+    {p = a["Probabilities"]},
+    Rationalize[
+        p /. Thread[Variables[p] -> $QECDecoderProbeRate],
+        0
+    ]
+]
+
+(* Pattern -> most probable flip over the sets of exactly w faults at distinct
+   locations. *)
+demWeightTable[d_List, o_List, locations_List, weights_List, w_Integer] := With[
+    (* one list of row indices per position in the set *)
+    {cols = Transpose[Select[Subsets[Range[Length[d]], {w}], DuplicateFreeQ[locations[[#]]] &]]},
+    If[ cols === {},
+        <||>,
+        GroupBy[
+            Transpose[{
+                BitXor @@ (d[[#]] & /@ cols),
+                BitXor @@ (o[[#]] & /@ cols),
+                Times @@ (weights[[#]] & /@ cols)
+            }],
+            First -> Rest,
+            mostProbableFlip
+        ]
+    ]
+]
+
+(* {{flip, probability}, ...} -> the flip with the most total probability, the
+   smallest on a tie. *)
+mostProbableFlip[sets_List] := With[{mass = GroupBy[sets, First -> Last, Total]},
+    Min[MaximalBy[Keys[mass], mass]]
 ]
 
 
@@ -314,6 +381,34 @@ demExactFailureFold[a_Association, reach_Integer, dec_ : Automatic] := Module[
 ]
 
 
+(* ---- any decoder as a table ---- *)
+
+(* What dem["LogicalErrorRate", dec] scores: a table, a detector-model or matching
+   QECDecoder, or a decoder name as the rate's "Decoder" option takes it. *)
+(* A table is read in either spelling: a detector pattern as its 0/1 list or as the
+   integer of those bits (most significant first), an observable flip likewise. *)
+demTableFor[a_Association, t_Association] := With[
+    {nd = a["Detectors"], no = a["Observables"], rules = DeleteCases[Normal[t], _ -> _Missing]},
+    If[ AllTrue[rules, demPatternQ[First[#], nd] && demPatternQ[Last[#], no] &],
+        Association[(demPatternKey[First[#]] -> demPatternKey[Last[#]]) & /@ rules],
+        qecMessageFailure[QECDetectorModel::table, nd, no]
+    ]
+]
+demTableFor[a_Association, QECDecoder[d_Association]] /; d["Method"] === "DetectorModel" := If[
+    d["Model"] === a,
+    demDecoderTable[a, d["Reach"]],
+    qecMessageFailure[QECDetectorModel::othermodel]
+]
+demTableFor[a_Association, spec_] := Replace[demDecoderFor[a, spec], Automatic :> demDecoderTable[a, decoderReachFor[a["Code"], Automatic]]]
+
+demPatternQ[k_Integer, bits_Integer] := 0 <= k < 2^bits
+demPatternQ[v_List, bits_Integer] := Length[v] === bits && VectorQ[v, MatchQ[0 | 1]]
+demPatternQ[_, _] := False
+
+demPatternKey[k_Integer] := k
+demPatternKey[v_List] := FromDigits[v, 2]
+
+
 (* ---- the entry point for the two noisy levels ---- *)
 
 demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer] :=
@@ -322,7 +417,7 @@ demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer]
 demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
     mode_String] := demRate[a, noise, rounds, count, reach, mode, Automatic]
 
-(* The decoder at the two noisy levels: the detector model's own lightest-fault table
+(* The decoder at the two noisy levels: the detector model's own table
    unless matching is asked for, by name or by a matching QECDecoder. *)
 demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
     mode_String, spec_] := demRate[a, noise, rounds, count, reach, mode, spec, All]
@@ -369,7 +464,9 @@ maximumLikelihoodSpecQ[_] := False
 demDecoderFor[dem_Association, "MaximumLikelihood"] := demMaximumLikelihoodTable[dem, Automatic]
 demDecoderFor[dem_Association, {"MaximumLikelihood", ref_}] := demMaximumLikelihoodTable[dem, ref]
 demDecoderFor[_, Automatic | "MinimumWeight"] := Automatic
-demDecoderFor[_, QECDecoder[d_Association]] /; MemberQ[{"MinimumWeight", "DetectorModel"}, d["Method"]] := Automatic
+(* a detector-model decoder carries its own reach, and the rate honours it *)
+demDecoderFor[dem_Association, dec : QECDecoder[d_Association]] /; d["Method"] === "DetectorModel" := demTableFor[dem, dec]
+demDecoderFor[_, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" := Automatic
 demDecoderFor[_, spec_] := (
     qecMessageFailure[QECLogicalErrorRate::decoder, spec,
         "Automatic, \"MinimumWeight\", \"Matching\", \"MaximumLikelihood\", {\"MaximumLikelihood\", p0}"]
