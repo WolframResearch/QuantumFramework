@@ -1,28 +1,8 @@
 # EU Tour 2026 core deck: slide summaries
 
-### Correlated decay: bright, dim and dark states
+### Thirteen examples: model, compute, verify
 
-1. **Core message.** When two atoms share the same light field, how fast one decays depends on the state of the pair. The symmetric shared excitation radiates faster than a lone atom (superradiance), the antisymmetric one slower (subradiance), and at perfect correlation the antisymmetric state does not radiate at all: it is a dark state.
-
-2. **Physical setup.** Two identical two-level emitters with decay rate γ couple to common field modes. The correlation r between 0 and 1 is how much of their emission goes into shared modes. In free space r depends on separation and dipole orientation and approaches 1 when the emitters are much closer than a wavelength (the Dicke limit). Realizations include trapped-ion pairs at adjustable distance, atoms in a shared cavity or in front of a mirror, and superconducting qubits on one waveguide, where a spacing of a whole number of wavelengths gives r close to 1. The coherent dipole-dipole exchange only shifts the energies of |T⟩ and |S⟩, so it does not change the excitation number and is dropped.
-
-3. **What the computation gives.** QuantumEvolve solves the master equation exactly for symbolic r, and the kernel returns closed forms for all four initial states (t in units of 1/γ): |T⟩ decays as e^{-(1+r)t} and |S⟩ as e^{-(1-r)t}; |eg⟩, half singlet and half triplet, decays as [e^{-(1-r)t} + e^{-(1+r)t}]/2; |ee⟩ per excitation decays as [(1+r)² e^{-(1+r)t} + (1-r)² e^{-(1-r)t} − 4r² e^{-2t}] / (2(1−r²)). At r = 0 all four curves fall on the lone-atom curve e^{-t}, a check that independent atoms behave as single atoms. At r = 1, |eg⟩ levels off at 1/2: the triplet half radiates and the singlet half is trapped forever, and that flat line is the dark state. |ee⟩ per excitation becomes (1+t)e^{-2t}, a two-step cascade |ee⟩ → |T⟩ → |gg⟩ with each step at the doubled rate 2γ. The |ee⟩ curve starts with the lone-atom slope and only pulls ahead later: with both atoms excited there is no shared phase yet, so superradiance from |ee⟩ builds up as the decay creates the correlation. The shading shows which side of the lone-atom curve each state lies on.
-
-4. **Immediate applications.** At r = 1 a qubit stored as α|gg⟩ + β|S⟩ is shielded from shared emission: both states are dark, so the pair forms the simplest decoherence-free subspace, the principle behind atom-array and waveguide quantum memories. Related uses that need further modelling: superradiant states for faster, brighter emission (readout, narrow-line superradiant lasers), and neighbouring qubits that share a bath, whose correlated errors matter for error-correction decoders that assume independent errors.
-
-### When a noisy circuit matches the master equation
-
-1. **Core message.** The usual way device simulators model an idle period, one gate followed by an amplitude-damping and a phase-damping channel, is exact only when the Hamiltonian commutes with the noise. With no drive (or a drive whose effect the readout cannot see) one gate plus two channels reproduces the Lindblad equation for every parameter value. With a drive off resonance the circuit must be cut into short slices, and how short depends on the drive, the detuning and the dephasing together.
-
-2. **Physical setup.** A Ramsey experiment on one qubit: Hadamard, a free wait of length t, Hadamard, read P(e). During the wait the qubit is detuned by δ from the reference frequency, relaxes at rate γ₁ (T₁ decay), dephases at rate γ_φ, and may feel a residual drive Ω (a leftover tone, crosstalk from a neighbouring line, or an imperfectly switched-off pulse). This is the standard T₂* calibration on superconducting qubits, trapped ions and spin qubits.
-
-3. **What the computation gives.** The master equation is solved exactly with QuantumEvolve and compared with the circuit (𝒫_μ ∘ 𝒜_λ ∘ 𝒰_{t/m})^m for m = 1 and m = 8, with λ = 1 − e^{−γ₁t/m} and μ = 1 − e^{−4γ_φ t/m} chosen so each channel matches its Lindblad term exactly over one slice. The circuit diagrams show one slice and eight slices.
-   - Without drive, dots sit on the line in every panel: the rotation about z, the decay and the dephasing all commute, so one gate and two channels are exact. The fringe oscillates about 1/2 at frequency δ and its envelope decays at 1/T₂ = γ₁/2 + 2γ_φ.
-   - With drive Ω and detuning δ ≠ 0 the one-step circuit misses badly (in the shown panel it settles near 1/2 while the master equation settles near 0.6 to 0.7, because the driven steady state is not at the equator); eight slices come close but not all the way.
-   - At δ = 0 the routes still give the same fringe even with the drive on. The reason: the second Hadamard turns the x component of the Bloch vector into the measured population, and a drive about x leaves x untouched, so x decays at the same rate in both routes.
-   - Dephasing shrinks the swing of the fringe and the one-step gap, but turning it on widens the gap left by eight slices.
-
-4. **Immediate applications.** Deciding when a gate-plus-channel noise model of a simulator is trustworthy for idling qubits that still feel a drive (crosstalk, spectator tones, always-on couplings), and how finely to slice the idle time when it is not. It also tells an experimentalist fitting Ramsey data which rates the fringe can reveal: without drive only 1/T₂ and δ, not γ₁ separately.
+This slide opens the Highlights chapter. It states the deck's approach (a physics question needs an answer you can check; in the Wolfram Language the question is written as states, operators, channels and circuits a physicist can read, the same model computes the answer, and each example checks it against an independent result) and lists the thirteen examples that follow, each with its core physics in words, with no formulas and no computation of its own.
 
 ### Fastest relaxation at the Zeno exceptional point
 
@@ -35,8 +15,285 @@
    - At Δ/Ω = 1/4 the zero splits into two real ones: the oscillation stops between them and restarts beyond the second, now at a frequency set by the detuning.
    - At Δ/Ω = 1/(2√2) the two zeros merge, and the relaxation peak is at its sharpest and highest of the four panels.
    - At Δ/Ω = 1 the zeros leave the real axis as a complex-conjugate pair, the oscillation never stops, and the cusp becomes a smooth hump.
+   - The peak rate has a closed form, derived in the slide from the cubic whose roots are the three nonzero eigenvalues: every decay rate is at least Γ exactly when that cubic, shifted by Γ, passes the Routh-Hurwitz test, and eliminating k leaves the largest such Γ, and drawn as a dashed line in each bottom panel. With δ = Δ/Ω it is Ω√[2(1+δ²)/(1+4δ²+√(1−8δ²))] up to |δ| = 1/(2√2), Ω√(2−4δ²) up to |δ| = 1/2, and Ω²/(2|Δ|) beyond. The largest of all, √(3/2) Ω, comes at |δ| = 1/(2√2), where the two exceptional points merge into a triple root: all three decay rates are equal there, and since they add to 4k, the slowest can be no larger.
 
 4. **Immediate applications.** Choosing the measurement strength that makes the Liouvillian gap, the slowest decay rate, as large as possible, so the qubit approaches its steady state fastest at long times. That steady state is the maximally mixed state, so this is not reset or cooling. The optimum is a sharp exceptional point only for small detuning; at larger detuning a smooth optimum remains. Exceptional points are also proposed for sensing and for chiral state transfer, and this slide gives the exact parameter window in which a single measured qubit has one.
+
+### Randomized benchmarking: same decay, different floors
+
+1. **Core message.** Randomized benchmarking reports one number, the decay p of survival with sequence length, and that number sees only the average gate fidelity of the noise. Two very different errors with the same fidelity, incoherent amplitude damping and a coherent over-rotation, give the same decay. What tells them apart is the floor the survival settles to and, above all, the spread from one random sequence to the next.
+
+2. **Physical setup.** Standard single-qubit randomized benchmarking. Start in |0⟩, apply m Cliffords drawn at random from the 24-element group, then the one Clifford that undoes them, and measure. Every gate carries the same error. The error is either energy relaxation during the gate (amplitude damping with probability γ, a T₁ effect) or a miscalibrated pulse amplitude (a small extra X rotation by ε), with ε chosen so both have the same average fidelity F. This is routine on superconducting, trapped-ion and spin-qubit devices.
+
+3. **What the computation gives.** Each noise is reduced to its action on the Bloch vector, r ↦ M r + c, read off QuantumChannel and QuantumOperator acting on Bloch states. Averaging over the Clifford rotations of the cube leaves a shrink factor p = Tr M/3 = 2F − 1, which gives the exact survival P(m) = (1 + c_z + M_zz p^m)/2. The slide derives it for symbolic m: each noise becomes a 4×4 matrix on (r, 1), its average over the Cliffords is raised to the power m with MatrixPower, and the kernel returns P(m) = ½[1 + γ + (1−γ)((1 + 2√(1−γ) − γ)/3)^m] for damping and ½[1 + cos ε ((1 + 2cos ε)/3)^m] for the over-rotation. Equal fidelity means cos ε = √(1−γ) − γ/2. The simulation runs 200 random sequences at each length and compares them with this formula.
+   - The two mean curves (cyan for damping, magenta for over-rotation) each lie on their exact curve, drawn as a solid line. The two curves differ, but they decay at the same rate p and settle to different floors.
+   - Damping settles at the floor (1+γ)/2, above 1/2 by γ/2, because it keeps pushing toward |0⟩. The over-rotation settles at 1/2. In an experiment the floor is a fitted constant that also absorbs state-preparation and readout errors, so it is not used to diagnose the noise.
+   - The shaded bands give the spread between single sequences, mean ± standard deviation from Around: small for damping, very large for the over-rotation.
+   - On the small spheres of end points, colored by the length of each Bloch vector, damping shrinks the runs into the ball and they stay clustered near the axis, drifting toward a point above the centre. The over-rotation keeps every run pure, on the surface, and the random gates scatter them over the whole sphere, so only their average reaches the centre.
+
+4. **Immediate applications.** Reading randomized-benchmarking data correctly. The reported error rate cannot say whether the error is coherent, but coherent errors build up much faster in long circuits and in error correction, so the difference matters. A large variance between sequences is a cheap extra sign of a coherent error; a floor of 1/2 alone is not, since depolarizing noise gives it too. If the variance points to one, the likely next step is recalibrating the pulse, not improving T₁.
+
+### Dephasing: GHZ gains nothing, squeezing a bounded factor
+
+1. **Core message.** Without noise, an entangled GHZ probe of n qubits measures a frequency n times better (in Fisher information) than n independent qubits: this is the Heisenberg limit. With independent dephasing on each qubit, that advantage disappears completely once the Ramsey time is chosen well. A spin-squeezed probe still helps, but only by a fixed factor of at most e ≈ 2.7, however many qubits are used.
+
+2. **Physical setup.** This is Ramsey interferometry, the measurement behind atomic clocks and atomic or spin magnetometers. n two-level systems (atoms, ions, NV centres) pick up a phase ωt and each loses coherence independently at rate γ (pure dephasing, T₂ noise). A fixed total time T is split into T/t repeated runs of length t. The precision is set by the quantum Fisher information F_Q per unit time, F_Q/t, and the run length t is free to optimize.
+
+3. **What the computation gives.** QuantumEvolve solves one dephasing qubit symbolically, and the quantum Fisher information follows from its eigen-decomposition. A GHZ state behaves as one qubit whose phase and dephasing rate are both multiplied by n, so symbolic n comes for free:
+   - F_Q(GHZ) = n²t² e^{-4nγt}
+   - F_Q(product) = n t² e^{-4γt}
+
+   The slide opens with the three probes for n = 10, drawn as the Wigner function of the collective spin over the directions it can point: a round spot on the equator for the product state, a stretched band for the squeezed state, and two polar caps with n stripes along the equator for GHZ. The phase ωt turns each map sideways, and GHZ's fine stripes are what make it n times more sensitive.
+
+   A table gives, for both probes and with γ symbolic, F_Q, the best run length and the largest F_Q/t. Both reach the same best value, n/(4eγ), and the slide checks that the two rates are equal exactly; GHZ reaches it at t = 1/(4nγ) and the product state at t = 1/(4γ). The plot then shows information per qubit per unit time, with a dashed line at 1/(4e):
+   - Every GHZ curve peaks on the dashed line, at the same height as the product curve, shifted to runs n times shorter. The phase grows n times faster but the coherence dies n times faster.
+   - The solid squeezed-state curve (one-axis twisting, optimal squeezing, n = 10) is its exact F_Q, computed from the full dephased state of all ten qubits. It rises above the product peak.
+   - The squeezed curve stays under the dotted bound t e^{-4γt}/(1 − e^{-4γt}), which holds for any state at large n. That bound approaches 1/(4γ) as t goes to 0, exactly e times the product peak 1/(4eγ). So e is the largest gain in Fisher information any entangled state can give under this noise, a factor √e in standard deviation.
+   - A closing grid shows the same maps under dephasing, at the best run lengths of GHZ and of the product state and in between: the GHZ stripes fade n times faster than the product spot, and at its own best run length GHZ keeps the same fraction e^{-1/2} of its stripe contrast as each product qubit keeps of its coherence at its best run length.
+
+4. **Immediate applications.** This sets the realistic target for quantum-enhanced clocks and magnetometers whose noise is local dephasing:
+   - Use a moderately squeezed state with a well-chosen Ramsey time, which can gain up to a factor e.
+   - Do not build large GHZ states for this, since they cost a great deal and gain nothing.
+   - GHZ states pay off only when the run length is capped by something other than the qubits' own dephasing (for example a noisy local oscillator), or when the noise is not independent.
+
+   The same few lines give the optimal run length for any n directly.
+
+### QAOA on MaxCut: the exact landscape on graphs with a thousand vertices
+
+1. **Core message.** For QAOA with p layers, the mean value ⟨H_C⟩ of the cost Hamiltonian is an exact expression in all 2p variational parameters, even on graphs with a thousand vertices. Each edge's contribution depends only on its light cone, the vertices within p steps of the edge, so the size of the expression is set by p and by the graph's connectivity near each edge, not by the number of qubits. With ⟨H_C⟩ exact, tuning the parameters is the maximization of a known function instead of estimates from repeated circuit runs.
+
+2. **Physical setup.** This is MaxCut with one qubit per vertex. Each layer applies ZZ rotations by γ_k on every edge (the cost unitary) and X rotations by θ_k on every qubit (the mixer), starting from |+⟩^n. QAOA is run on superconducting processors and, for related graph problems, on Rydberg-atom arrays.
+
+3. **What the computation gives.**
+   - **Problem.** The maximum cut of the Petersen graph, from FindMaximumCut (12 of 15 edges), beside a coloring with one vertex switched (11), states MaxCut.
+   - **Mean value as a circuit.** For one edge of the Petersen graph, QF draws ⟨ψ_p|Z₁Z₂|ψ_p⟩ as a full circuit: the preparation, Z₁Z₂ as one term inside H_C, then the preparation run backward with every gate inverted. A switch, for one and two layers, marks the gates that reach Z₁Z₂ and the gates that cancel against their inverse.
+   - **Light cone.** The light cone of an edge (1, 2) grows by one ring per layer inside the Tutte 12-cage, a 3-regular graph drawn outward from the edge. Beside it, QF draws the full QAOA circuit on all 126 vertices of the cage, layer by layer, marking the few gates that reach Z₁Z₂ and the many that cancel.
+   - **The exact formula.** ⟨H_C⟩ is written out in full, term by term, for a ring of 6, the Petersen graph, a random 3-regular graph with 1000 vertices (one and two layers) and a random graph with 1000 vertices of three and four neighbors (one layer), each beside a drawing of its graph. Edges with the same light cone share one term, so the formula is a sum over the kinds of light cone; at one layer its terms can be read off the graph, at two it runs to many terms, all exact.
+   - **Landscapes against the classical cut.** For each graph, from a triangle to a random 3-regular graph with 1000 vertices, and each number of layers (three for the small graphs, two for the Petersen graph and the large graph), one view shows ⟨H_C⟩ per edge over the last layer's (γ, θ), the graph with the cut FindMaximumCut finds, and the share of that cut QAOA reaches. At one layer the maximum from Maximize is an exact algebraic number: 2/3 for the triangle and 1/2 + √3/9 for the 1000-vertex graph. Each small graph reaches the cut at the first p where every edge's light cone holds the whole graph; the Petersen graph and the 1000-vertex graph stay short at two layers. The full circuit of the 1000-vertex graph is too large to draw, so its panel shows the circuit of one edge's light cone.
+
+4. **Immediate applications.**
+   - **Parameter setting without circuit runs.** The best parameters and the expected cut they achieve follow from the exact expression, so the circuit is run only at the optimum, to sample actual cuts.
+   - **Exact reference values.** The ideal expected cut at any parameters is available to compare with noisy hardware runs on large graphs.
+
+### Ramsey and Hahn echo measured on a superconducting qubit
+
+1. **Core message.** A coherence time alone does not say what destroys the coherence; the shape of the decay and its response to a π pulse tell how fast the noise is. On the Arbel qubit whose Ramsey dephasing time T₂* falls furthest below the limit 2T₁, twice the energy relaxation time T₁, a measured Ramsey fringe and a measured Hahn echo tell two noises apart. The Ramsey envelope is close to Gaussian, the mark of a qubit frequency that stays fixed within each shot and drifts between shots. One π pulse halfway through the wait reverses that drift: the echo lives between five and six times longer and decays almost exponentially. It still stops well short of 2T₁, so a faster noise remains that one π pulse cannot reach.
+
+2. **Physical setup.** IQCC's Arbel processor, 21 fixed-frequency transmons driven by Quantum Machines controllers. The runs used qubit qB5, chosen because its calibrated T₂* was far below 2T₁, with T₁ ≈ 34 µs and T₂* ≈ 3.1 µs; QUALink draws the device map colored by T₂* with QUAConnect's ErrorMap. Four programs are built from its calibration and run on the device, each keeping every shot:
+   - Ramsey: two calibrated π/2 pulses around a free time swept from 16 ns to 8 µs, with the drive 1 MHz above the stored qubit frequency so the fringe oscillates; 2000 shots at each of 333 waits, 3 minutes on the device.
+   - Hahn echo (the QUAProgram preset): π/2, T/2, π, T/2, π/2, with the total free time T swept to 60 µs; 6000 shots at each of 51 values, 1.6 minutes.
+   - Readout references: 2000 shots of |0⟩ (readout only) and of |1⟩ (one calibrated π pulse first), taken with each run.
+
+3. **What the computation gives.** The two pulse sequences are drawn first, with pulse height set by the rotation angle.
+   - **Device cell.** The QUALink cell holds the full code to repeat the experiment on your own IQCC account: it connects to Arbel, picks the qubit by the same rule, builds the four programs from its calibration, runs them, collects every shot and draws the T₂* map. It needs an IQCC token and IQCC's Python client and is marked not to evaluate.
+   - **Data.** Our runs of 20 November 2026 are saved with every shot at a public address; the cells below always read them, and one changed name in the data cell switches them to your own run. The device cell does nothing until a token is pasted in.
+   - **Fits.** The mean of the shots at each time, measured along the line between the two reference clouds, is the signal; the Ramsey signal is fitted with a fringe under a stretched envelope exp[−(t/T₂*)^β] and the echo with a stretched decay exp[−(T/T₂E)^β]. Coherence is the signal in units of the reference half-distance, 1 at |0⟩ and 0 for an equal mixture; the echo points settle a little below zero.
+   - **Replays, side by side.** Built from the fitted values to show what happens inside a run, not to test the fits. On the left, 37 Ramsey runs replayed as shots on the Bloch sphere with the fitted frequency spread, fringe frequency and phase and the calibrated T₁: the fan of shots spreads and the mean arrow shrinks. On the right, 20 echo runs replayed with the frequency spread from the Ramsey fit, the calibrated T₁ and fast noise from the echo's T₂E: the π pulse reverses each shot's phase and the fan closes again. In both, each run's black-arrow height after the last pulse lands as a dot beside the measured points.
+   - **Single shots, side by side.** Two animations move an IQ plane along the free time, turned so the |0⟩ reference center sits straight above the |1⟩ center, as on the Bloch sphere (the angle in the raw data comes from the readout phase, not the qubit). The shots always form the two readout clouds and only their weights change; the Ramsey mean swings between them and the trail of means is the averaged fringe. In the echo the shots leave the |0⟩ cloud for an even split and the means drift without oscillating, since the π pulse cancels the offset that drives the fringe.
+   - **Ramsey fit.** T₂* = 3.82 ± 0.03 µs against the calibration's 3.1 µs, with exponent β = 1.84 ± 0.04, close to the Gaussian β = 2 of quasi-static frequency noise. The fringe runs at 2.96 MHz instead of the applied 1 MHz, so the qubit has moved from its stored frequency.
+   - **Hahn echo fit.** T₂E = 21.3 ± 0.5 µs, exponent β = 1.15 ± 0.04, nearly exponential: the slow drift is gone.
+   - **Limit.** The dotted line e^(−T/2T₁) from the calibrated T₁ (2T₁ ≈ 69 µs) stays far above the echo, so the remaining dephasing is real and faster than the echo's free time.
+
+4. **Immediate applications.** Deciding what to do about a qubit with a short T₂*. A Gaussian Ramsey envelope and a long echo say the loss is slow drift, which echoes, dynamical decoupling and frequent frequency recalibration can remove; the gap between the echo and 2T₁ says how much a longer CPMG sequence could still gain. The same programs run on any Arbel qubit by changing one name.
+
+### A thousand-qubit GHZ state: entanglement entropy as a rank over F₂
+
+1. **Core message.** For stabilizer states, entanglement entropy is a rank over the two-element field. It can be computed exactly for a thousand qubits, with no state vector. The GHZ and cluster states also show that entanglement can depend on the shape of a cut, not only on its size.
+
+2. **Physical / experimental setup.** The GHZ state comes from H followed by a chain of CNOTs. The 1D cluster state comes from H on every qubit followed by CZ on each neighbouring pair. Both are the standard benchmark entangled states on trapped-ion and superconducting processors. Cluster states are also the resource for measurement-based quantum computing, including in photonic platforms.
+
+   Each state is stored as an n×2n binary tableau, one row per stabilizer generator. The entropy of a set A is S(A) = rank G_A − |A|, where G_A keeps the columns of A. A Hadamard on qubits 2 to n turns GHZ into the star graph state, and the cluster state is the chain graph state. In both, S(A) is the rank over F₂ of the block of the adjacency matrix linking A to the rest, whose ones are the edges that cross the cut.
+
+3. **What the computation gives.** The interactive n = 20 panel shows the cut edges in red and S(A) read off the tableau:
+   - **Star (GHZ).** Every cut edge ends on the centre, so S(A) = 1 however many edges are cut.
+   - **Chain (cluster).** A block is crossed by one edge, so S(A) = 1. A scattered set is crossed by many separate edges and has a large S(A), though not always one bit per cut edge (the example has 8 edges cut and S = 6).
+
+   At n = 1000 the log plot confirms the pattern. GHZ carries exactly one bit across every cut, block or random, of every size: its entanglement is one shared parity. The cluster state carries one bit across a block boundary, but a random set carries hundreds of bits, peaking near k = n/2.
+
+4. **Immediate applications.**
+   - Checking the entanglement structure of large Clifford circuits and graph-state resources exactly, at sizes where state-vector methods are impossible.
+   - Choosing qubit partitions for distributed quantum computing and for cutting circuits between modules, where the shape of the cut sets the communication cost.
+   - Predicting how much entanglement a tensor-network or MPS simulation must carry for a given qubit ordering.
+
+### A surface code measured by noisy gates: the exact chance that a round fails
+
+1. **Core message.** For a distance-3 surface code with faulty CNOTs and faulty readout, the failure probability of one round (the logical qubit flipped, or a detector pattern the decoder refuses) is an exact polynomial in p_C, p_M and p_I (waiting). It has no linear term, so every single fault is corrected. A decoder that also knows pairs of faults fails several times less often and moves the crossing with ε_L = p, in this model, to larger p.
+
+2. **Physical / experimental setup.** The code has nine data qubits on a 3×3 grid and eight ancillas, one per check: four X-type and four Z-type checks of weight two or four. This is the 17-qubit layout used in surface-code experiments on superconducting processors, though the check circuit here is serial rather than the four-layer circuit those experiments run.
+
+   One round of check measurement uses Hadamards around the X checks and CNOTs in a fixed order. The noise is circuit-level:
+   - each CNOT is followed by one of the 15 two-qubit Paulis with probability p_C/15;
+   - each readout flips with probability p_M;
+   - each qubit that waits through a time step suffers X, Y or Z, each with probability p_I/3;
+   - single-qubit gates and resets are noiseless.
+
+   The circuit is the package's own: it measures the checks largely one after another (18 time steps, against about 8 on hardware), so waiting is charged at every step.
+
+   A perfect final measurement of the checks follows the round, so there are 16 detectors; the two logical bits, X̄ and Z̄, are not measured (they anticommute) but computed from each fault's effect.
+
+3. **What the computation gives.**
+   - **Fault table.** A stabilizer simulation of every fault gives its detector pattern and logical flips. The table shows how many of the 842 single faults that change something (344 after CNOTs, 8 readouts, 490 on waiting qubits) fire 0 to 4 detectors and how many flip the logical qubit. Faults that fire no detector never flip it, and the slide counts the detector patterns shared by faults with different logical flips: none. So no logical error from fewer than three faults goes unseen, the circuit-level statement that this CNOT order keeps distance 3.
+   - **Exact rate.** Faults are independent and their effects add bit by bit, so a Walsh-Hadamard transform over the 2^18 detector-and-logical patterns gives ε_L exactly. Each CNOT contributes a factor 1 or 1 − 16p_C/15, each waiting step 1 or 1 − 4p_I/3, and each readout 1 or 1 − 2p_M.
+   - **Single-fault decoder.** In units of one particular Pauli (p_C/15, p_I/3), ε_L ≈ 48326 (p_C/15)² + 137304 (p_C/15)(p_I/3) + 94849 (p_I/3)² + 2213 (p_C/15) p_M + 3180 (p_I/3) p_M + 28 p_M². The 28 p_M² is just "two of eight readings wrong", since this decoder refuses any pattern it does not know.
+   - **Pair decoder.** ε_L ≈ 13866 (p_C/15)² + 32682 (p_C/15)(p_I/3) + 16381 (p_I/3)² + 85 (p_C/15) p_M + 48 (p_I/3) p_M. It has no p_M² term, because two wrong readings are always recognized. Readout errors alone first defeat it at three.
+   - **Log-log plot.** The pair decoder sits several times lower, and its crossing with ε_L = p (all three rates equal to p) moves from about 6.7×10⁻⁵ to about 3.7×10⁻⁴; both are low because the serial circuit keeps its qubits waiting.
+
+4. **Immediate applications.**
+   - Exact circuit-level failure probabilities are a reference for validating fast samplers and decoders (Stim plus matching or lookup) at small p, where Monte Carlo cannot resolve the leading coefficients.
+   - The fault table shows directly whether a chosen CNOT schedule produces hook errors that lower the distance. That is how gate order is chosen for surface-code hardware.
+   - The polynomial says how much readout fidelity compared with CNOT fidelity matters, and how much a better decoder buys, for a 17-qubit device before running it.
+
+### The toric code in a field: four ground states that split only at order h^L
+
+1. **Core message.** On an L×L torus a uniform field splits the toric code's four ground states only at order h^L, the code distance, as −a_L J(h/J)^L(Z̄₁ + Z̄₂), with a_L = L·C(2L−2, L−1)/4^(L−1) ≈ √(L/π) for every L. The leading term of the splitting falls exponentially with the lattice size, because an anyon pair has to go once around the torus.
+
+2. **Physical / experimental setup.** Kitaev's toric code: a qubit on every edge of an L×L lattice on a torus, 2L² qubits. Each star is X on the four qubits at a vertex, each plaquette Z on the four around a face, and H = −JΣA_v − JΣB_p − hΣZ_i. The code, its checks and its logical operators come from `QECCode["Toric"[L]]`, [[2L², 2, L]].
+
+3. **What the computation gives.**
+   - **The code as a graph and on the torus.** For L = 4: the stars as points and the qubits as numbered edges, with a single Z error, its two anyons and the ring of four stars the pair must travel around; on the torus, one plaquette and the Z̄ and X̄ loops of one logical qubit around its two circles. Each element is checked against the code.
+   - **Exact ground energies.** The field conserves every plaquette and both Z̄, so each ground state sits in its own sector labelled by Z̄₁, Z̄₂: in the basis of star eigenstates, a hopping problem for anyon pairs on the 2^(L²−1) sets of an even number of flipped stars. Exact Rayleigh-Schrödinger series give a_2 = 1, a_3 = 9/8, a_4 = 5/4; L = 2 is checked against the full 256-state Hamiltonian.
+   - **Closed form.** a_L is L times the contribution of one ring of L stars (checked against the full sectors for L = 2, 3, 4). `FindSequenceFunction` finds the closed form from the exact values up to L = 14, and free fermions prove it: the ring is a transverse-field Ising chain whose two sectors differ in the Jordan-Wigner momenta, and the order-h^L difference is binomial(1/2, L). `Asymptotic` gives √(L/π). The literature has the Ising duality and single-path estimates for a related model, not this coefficient.
+   - **Log-log plot.** The splitting from numerical diagonalization for L = 2, 3, 4 follows 4a_L h^L at small h, with slopes 2, 3, 4.
+
+4. **Immediate applications.**
+   - The exact coefficient says how much protection a small toric or surface-code patch keeps against a uniform stray field, beyond the bare scaling.
+   - The sector reduction and the exact series are a reference for numerical perturbation theory and exact diagonalisation codes for topological models.
+
+### The AKLT ring: from a matrix-product state to an exact ground state
+
+1. **Core message.** A spin-1 ring whose state is fixed by one small 2×2×3 tensor is an exact ground state of the AKLT Hamiltonian. Its spin correlations decay exponentially, falling by a factor of 3 per site. Both facts follow from contracting small closed tensor networks, without ever writing the 3ⁿ amplitudes.
+
+2. **Physical setup.** A ring of n spin-1 sites is coupled to its neighbours by the AKLT Hamiltonian: a sum of projectors onto total spin 2 for each neighbouring pair, which equals a Heisenberg term plus a biquadratic term. Each spin 1 is built from two spin-1/2's, and neighbouring spin-1/2's form singlets. The bond dimension 2 of the matrix-product state is exactly that pairing. This is the textbook model of the Haldane phase of spin-1 chains. That phase is seen in quasi-one-dimensional nickel-chain magnets, and quantum simulators aim to prepare states in it.
+
+3. **What the computation gives.** The energy network contracts to exactly 0 for n = 6, 12 and 24. Since the Hamiltonian is a sum of projectors, energy zero means an exact ground state.
+   - The correlation ⟨S^z_1 S^z_{1+r}⟩ has magnitude (4/3)3^{-r} with alternating sign, a correlation length of 1/ln 3 ≈ 0.91 sites. The plot shows this as the dotted straight line.
+   - The contracted points sit exactly on the ring formula. Near r = n/2 the ring formula bends up, because the correlation running the other way round the ring adds to it on an even ring. On a larger ring the bend moves out.
+   - The network drawings show what is contracted: the ring of A tensors joined to its mirror ring, with the projector or the two S^z operators inserted in red.
+
+   The cost grows linearly with n, so hundreds of sites would stay exact.
+
+4. **Immediate applications.** The AKLT state is the reference state for symmetry-protected topological order: an exactly solvable ground state with a gap, and spin-1/2 edge modes on an open chain. It is used to check quantum simulators and numerical methods. AKLT-type states are also resources for measurement-based quantum computation, where single-site measurements drive the computation. The method shown (exact expectation values by closed-network contraction) is how matrix-product-state results are checked against exact answers.
+
+### Entanglement held by a pump on an IBM processor: predicted, then measured
+
+1. **Core message.** A third qubit that is reset without being read can drive two qubits toward an entangled cluster state. On ibm_fez the pair ends well above the separable bound F = 1/2 after three pumped cycles. A noise model built only from the processor's published calibration predicts the result before the run, and gets the right ordering of the three stabilizers. It is optimistic, so the run loses something the calibration-based model does not capture.
+
+2. **Physical setup.** The hardware is three neighbouring superconducting qubits on IBM's Heron processor ibm_fez (qubits 123, 122, 121), with the ancilla in the middle; this line had the highest predicted fidelity among the ten best-calibrated lines. Each half-cycle copies one stabilizer (X₁Z₂ or Z₁X₂) onto the ancilla, uses it to flip the pair back into the +1 branch when needed, and resets the ancilla unread. That reset pumps entropy out of the pair, the same principle as reservoir engineering or autonomous error correction. After three cycles the pair is rotated into one of three bases and read out. There are three jobs of 4096 shots each, and the fidelity with the cluster state is F = (1 + ⟨X₁Z₂⟩ + ⟨Z₁X₂⟩ + ⟨Y₁Y₂⟩)/4. The model compiles the circuit to IBM's native gates (RZ, √X, CZ, reset) and inserts calibrated noise channels: depolarizing noise after each gate, amplitude and phase damping from T₁ and T₂ during idle times (the pair idles through every ancilla reset), a reset error set by the readout error, and readout errors.
+
+3. **What the computation gives.** The circuit drawings show one pump cycle, the three submitted jobs, and the noisy native-gate cycle as QF simulates it.
+   - **Device cell.** The submission cell holds the full code to repeat the run on your own IBM Quantum account: it reads the day's calibration, sends the three jobs, waits for them and collects the counts. It needs an API key and the instance's CRN, and sends nothing until both are pasted in. Our counts of 11 November 2026 are saved with their calibration at a public address; the cells below always read them, and one changed name in the data cell switches them to your own counts.
+   - **Parities.** The bar chart compares three sets of values. The exact cluster state gives 1 for all three. The model predicted roughly 0.93, 0.96 and 0.92 for X₁Z₂, Z₁X₂ and Y₁Y₂. The device gave roughly 0.86, 0.93 and 0.85.
+   - **Fidelity.** Measured F = 0.910 ± 0.003, against a prediction near 0.95. Both are far above 1/2, so the entanglement is certified.
+   - **What the model gets right.** Z₁X₂, pumped last in each cycle, holds best, and the other two lose more.
+   - **What it misses.** The gap between prediction and measurement is many times the shot noise, so it is real error the model misses. Model approximations and calibration drift can contribute; possible physical sources are crosstalk and ZZ coupling during the long ancilla resets, leakage, and reset imperfections beyond the readout figure.
+
+4. **Immediate applications.** This is a working example of measurement-free entanglement pumping (showing stabilization would need a comparison run without the pump), a building block for autonomous error correction on hardware where mid-circuit readout is slow. The prediction-before-measurement procedure is a device-validation tool. The size and pattern of the gap between calibration model and hardware show how much error the calibration-based model misses and on which stabilizers; locating it in particular gates or idle periods needs further experiments. This tells where error budgets for error-correction experiments need work.
+
+### A parametric amplifier across threshold, with no photon cutoff
+
+1. **Core message.** The evolution of a pumped oscillator is the exponential of an operator quadratic in a and a†, and QF puts it in normal order exactly, so every photon-number amplitude follows in closed form with no Fock-space cutoff. One formula covers the oscillating regime below threshold, the runaway above it, and threshold itself, where a cutoff calculation fails even though nothing grows exponentially.
+
+2. **Physical setup.** One mode pumped at twice its frequency (a degenerate parametric amplifier or oscillator, as used to make squeezed light and in Josephson parametric amplifiers), in the frame of the pump: H = Δ a†a + (g/2)(a†² + a²), with detuning Δ and pump strength g. The mode starts in the vacuum. Threshold is |g| = Δ. The algebra gives U = e^{iΔt/2} D^{−1/2} exp(c a†²) (1/D)^{a†a} exp(c a²), with c = −i g sin(λt)/(2λD), D = cos λt + i(Δ/λ) sin λt and λ = √(Δ² − g²), real below threshold and imaginary above it.
+
+3. **What the computation gives.** BosonicExpOrder returns this factored form, and its factors match the formula at random points on both sides of threshold. BosonicMatrixElement gives ⟨2k|U|0⟩ for symbolic Δ, g and t. A first cell prints U in normal order below, at and above threshold, with the vacuum probability and the pair ratios ⟨2k|U|0⟩/⟨0|U|0⟩ in each regime: at threshold U = e^{iΔt/2} exp(Δt a†²/(2i − 2Δt)) (1 + iΔt)^{−a†a−1/2} exp(Δt a²/(2i − 2Δt)), and above it the sines and cosines become hyperbolic. A second cell plots the probabilities of 0, 2 and 4 photons for g/Δ = 1/2, 1 and 3/2, as exact lines and as markers from the same evolution in a Fock space truncated at 3000 photons.
+   - **Below threshold.** The probabilities are periodic, the state returns exactly to the vacuum whenever λt is a multiple of π, and the truncated evolution agrees.
+   - **At threshold.** λ = 0, and the vacuum probability falls only as 1/√(1 + Δ²t²). The mean photon number grows only as Δ²t², so the 3000-photon truncation holds over the times shown.
+   - **Above threshold.** The vacuum probability falls exponentially, and the mean photon number (g/κ)² sinh²κt grows exponentially, so even the 3000-photon truncation leaves the exact lines after Δt ≈ 5.5. A tenfold larger cutoff holds only about one unit of Δt longer.
+
+4. **Immediate applications.** Parametric amplifiers and oscillators are the workhorses of squeezed-light sources, quantum-limited readout of superconducting qubits, and coherent Ising machines; operating near threshold is where they are most useful and where truncated simulations are least reliable. The exact amplitudes give the photon statistics of the output, a reference for checking numerical codes, and the same ordering applies to any quadratic Hamiltonian with linear drives, including coupled modes such as two-mode squeezers and frequency converters.
+
+### A heralded two-photon phase gate: its best success for every phase
+
+1. **Core message.** Photons do not interact, but one auxiliary photon and a detector that must count it again can fake an interaction and multiply only the two-photon term of a light mode by a phase e^{iϕ}. With one auxiliary photon the best success probability has an exact closed form for every ϕ. It reaches the Knill-Laflamme-Milburn value 1/4 only for the sign flip ϕ = π, so the KLM network is optimal there; small phases are no easier.
+
+2. **Physical setup.** A signal mode holds c₀|0⟩ + c₁|1⟩ + c₂|2⟩, a second mode one auxiliary photon and a third mode the vacuum. Three beam splitters with angles and phases (θᵢ, βᵢ) and a phase shifter α on the signal mix them, and only runs in which the auxiliary detectors read 1 and 0 are kept. The goal is that the kept signal equals A₀(c₀|0⟩ + c₁|1⟩ + e^{iϕ}c₂|2⟩) for every input, so the gate succeeds with probability |A₀|². This is the building block of measurement-induced gates in photonic quantum computing.
+
+3. **What the computation gives.**
+   - **Network.** QuantumInterferometer draws the network with every setting symbolic, the input state on the left and the kept output on the right.
+   - **Every outcome.** The amplitude for any detector reading, |m,1,0⟩ → |n₁,n₂,n₃⟩, is one closed form in the angles and phases, √(m!/(n₁!n₂!n₃!)) e^{i(n₁α+(m−n₁)β₂+n₃β₃)} cos^{n₁−1}θ₂ sin^{n₂+n₃−1}θ₂ cos^{n₂−1}θ₃ sin^{n₃−1}θ₃ times a bracket with one term for each wire the auxiliary photon leaves by; it matches QuantumInterferometer on every outcome up to three signal photons.
+   - **Heralded reading.** Keeping only (m,1,0) gives the three amplitudes A_m(m,1,0) that multiply c₀|0⟩, c₁|1⟩ and c₂|2⟩, written in the network's own angles; A₀(0,1,0) is the success amplitude A₀.
+   - **What survives.** The phase β₂ drops out and β₁, β₃ enter only as their difference. Matching the brackets gives two conditions and one result, shown as a labeled table: for |2⟩ to gain the phase e^{iϕ}, e^{iα} cos θ₂ = 1 − √(1 − e^{iϕ}); for |1⟩ to be left unchanged, tan θ₁ tan θ₃ equals a closed form in θ₂ and α; and the success probability is |A₀|² = 2 cos²θ₁ cos²θ₃ sin⁴θ₂/(3 − 4 cos α cos θ₂ + cos 2θ₂).
+   - **Optimum.** With tan θ₁ tan θ₃ fixed, cos²θ₁ cos²θ₃ is largest for equal outer splitters, θ₁ = θ₃, which gives the best success for every ϕ as one curve, plotted over the full range 0 to 2π.
+   - **KLM.** The published KLM matrix, run through QuantumInterferometer, gives brackets in the ratio 1 : 1 : −1 with |A₀|² = 1/4, and sits exactly on the curve at ϕ = π.
+   - **Shape.** The curve is symmetric about π, so ϕ and 2π − ϕ are equally hard, and its single peak is the sign flip. For every other phase the best success is lower; it is lowest, 1/6, near ϕ ≈ 0.68 (and 2π − 0.68), and tends to (3 − √5)/4 ≈ 0.19 as ϕ → 0 or 2π, well below 1.
+
+4. **Immediate applications.** Designing heralded photonic phase gates and knowing in advance how often they succeed. The general bound for any number of auxiliary photons (Eisert 2005), (3 + cos ϕ)²/16, rises to 1 as ϕ → 0, far above the one-photon optimum, so the open question is whether more auxiliary photons close that gap; a numerical two-photon search found a better network at ϕ = π/6 but not at mid-range phases.
+
+### Continuous syndrome tracking: four numbers are the whole quantum answer
+
+1. **Core message.** When the stabilizers of the bit-flip code are measured weakly and continuously, the four syndrome probabilities obey a closed stochastic equation of their own, exactly, for any flip rate, measurement rate and detector efficiency. A four-number filter is therefore the full quantum answer to which syndrome the code is in, not an approximation to the 8×8 state.
+
+2. **Physical / experimental setup.** Three qubits carry the bit-flip code, and each flips at rate γ. The parities Z₁Z₂ and Z₂Z₃ are monitored continuously at rate κ with detector efficiency η; each record is the parity value plus white noise. This is continuous parity measurement as done with dispersive readout of superconducting qubits through a shared resonator. The full model is the stochastic master equation for the conditional state.
+
+3. **What the computation gives.**
+   - **Closed equation.** The adjoint of every term of the stochastic master equation (flips, measurement dephasing, measurement kick) maps the four sector projectors onto combinations of themselves with nothing left over, which gives dp_s = γ(1 − 4p_s)dt + 2√(ηκ) p_s Σ_k (s_k − ⟨S⟩_k) dW_k with ⟨S⟩_k = Σ_s s_k p_s; the measurement-dephasing term drops out.
+   - **Filter.** Stepped over a short time, that equation relaxes the four probabilities toward 1/4, weights each by the likelihood of the new pair of readings and renormalizes.
+   - **Top panel.** The true syndrome history is shaded and the line is the probability the filter gives it, with the fraction of time the filter's best guess is right: with a good detector and rare flips it jumps to the new syndrome soon after each flip and is almost always right; with a poor detector and frequent flips it rarely settles before the next flip.
+   - **Middle panel.** All four filter probabilities in the sector colors, each as opaque as it is large, show what the filter believes, including brief false alarms.
+   - **Bottom panel.** The largest gap over sectors between the filter and the full 8×8 state, driven by the same record, at each moment for a step dt and for four times that step: the 4dt gap sits about four times higher throughout, so the gap is integration error.
+
+4. **Immediate applications.**
+   - Real-time syndrome tracking for continuous error correction: four numbers per step fit easily on an FPGA controller, and the closure says nothing is lost by not tracking the full state. Deciding the recovery also needs the logical value, eight numbers in this code.
+   - The detection delay and accuracy as functions of η and γ/κ show how measurement strength and detector efficiency set how quickly and how reliably a flip is seen.
+   - The same closure check applies to any code whose monitored checks commute and whose errors map syndromes to syndromes.
+
+## Other examples in the master deck
+
+These slides are no longer among the core deck's highlights; they remain in Modeling-Slides.md.
+
+### A $1/\sqrt{x}$ phase oracle: its gate error proved for every input
+
+1. **Core message.** A quantum arithmetic circuit can be given an error bound that is a proof, not a sampling estimate. The bound covers every input value and every way the fixed-point registers can round, and it is decided exactly over the real numbers. Because each phase is off by at most 2π times the error in the computed value, the same proof bounds how far the built gate is from the ideal one.
+
+2. **Physical / experimental setup.** The circuit is a phase oracle, |x⟩ → e^{2πi/√x}|x⟩, of the kind used in fault-tolerant algorithms. The computation runs in several stages:
+   - **Normalization.** Leading-one detection and a barrel shift write x = 4^k m with 1 ≤ m < 4.
+   - **Table lookup.** A QROM table look-up loads the three coefficients of a quadratic for the piece of [1, 4) that m falls in. There are 3·2^r pieces, and every coefficient is a w-bit number.
+   - **Evaluation.** Horner's rule evaluates the quadratic with fixed-point multiply-adds that round after each step.
+   - **Phase and cleanup.** A shift by 2^{-k} restores the scale, a phase-gradient step writes e^{2πi y}, and every work register is uncomputed.
+
+   The diagram on the slide is this block structure, not a gate-level circuit.
+
+3. **What the computation gives.** The top-left panel shows that the six quadratics (r = 1) lie on top of 1/√m. The bottom-left panel shows the problem: at the samples alone, the relative error is known only at those points and could hide a larger value in between.
+
+   On each interval the claim becomes a polynomial inequality in three real variables: the position t and the two rounding errors δ₁ and δ₂. Resolve decides it exactly, with rational numbers and no rounding in the proof. The six-panel grid (r = 1, 2 and w = 8, 12, 16) shows the worst case over rounding as a solid line under each interval's proved bound η (dashed). Every interval in every panel is proved.
+
+   The panels show which error dominates as the word length grows:
+   - **At 8 bits** coefficient and step rounding set the error. It jumps from piece to piece and barely improves when the pieces are halved.
+   - **At 12 bits** rounding and interpolation error are comparable on the wide pieces, and rounding takes over again on the narrow ones.
+   - **At 16 bits** the smooth interpolation ripple sets the error where it is largest, on the wide pieces and at small m. Where it has shrunk, on the narrow pieces and at larger m, rounding sets the error again.
+
+   The model treats t as exact and the shift by 2^{-k} as free of error.
+
+   The last cell turns the proof into a bound on the gate. With x = 4^k m and y = 2^{-k}P, the error |y − 1/√x| equals |√m P − 1|/√x, so it is at most η/√x. Since |e^{2πiy} − e^{2πi/√x}| ≤ 2π|y − 1/√x| on every basis state, the built diagonal gate U lies within 2πε of the ideal gate V in operator norm, with ε the largest η/√x. For a 4-bit register (x = 1 to 15) and the r = 1, w = 8 table, rounding each step to the nearest multiple of 2^{-8}, the cell builds U and V as diagonal QuantumOperators. Every input's phase error sits under its own bound, and ‖U − V‖ sits well under 2πε, with the trace distance on the uniform superposition smaller still. The operator norm bounds how far the gate can move any state, so the same number limits the error on every input superposition. The bound is loose because η covers the worst point of the whole interval and the worst rounding, while each input sits at one point of its interval.
+
+4. **Immediate applications.**
+   - Fixed-point 1/√x and 1/x phase oracles are a large part of the cost of fault-tolerant chemistry and physics simulation, for example the Coulomb potential in grid-based (first-quantized) simulation, and of linear-system algorithms.
+   - A proved bound per (r, w) lets a resource estimate choose the smallest register width and table size that meets a target accuracy, with no safety factor taken on trust.
+   - The same Resolve step certifies the rounding of any piecewise-polynomial block whose error condition is a polynomial inequality, as it is for 1/√x and 1/x. For arcsine (amplitude loading) or exponentials, the gap between the polynomial and the function first needs a separately proved remainder bound.
+
+### Correlated decay: bright, dim and dark states
+
+1. **Core message.** When two atoms share the same light field, how fast one decays depends on the state of the pair. The symmetric shared excitation radiates faster than a lone atom (superradiance), the antisymmetric one slower (subradiance), and at perfect correlation the antisymmetric state does not radiate at all: it is a dark state.
+
+2. **Physical setup.** Two identical two-level emitters with decay rate γ couple to common field modes. The correlation r between 0 and 1 is how much of their emission goes into shared modes. In free space r depends on separation and dipole orientation and approaches 1 when the emitters are much closer than a wavelength (the Dicke limit). Realizations include trapped-ion pairs at adjustable distance, atoms in a shared cavity or in front of a mirror, and superconducting qubits on one waveguide, where a spacing of a whole number of wavelengths gives r close to 1. The coherent dipole-dipole exchange only shifts the energies of the symmetric state |s⟩ = (|eg⟩ + |ge⟩)/√2 and the antisymmetric state |a⟩ = (|eg⟩ − |ge⟩)/√2, so it does not change the excitation number and is dropped.
+
+3. **What the computation gives.** QuantumEvolve solves the master equation exactly for symbolic r, and the kernel returns closed forms for all four initial states (t in units of 1/γ): |s⟩ decays as e^{-(1+r)t} and |a⟩ as e^{-(1-r)t}; |eg⟩, half antisymmetric and half symmetric, decays as [e^{-(1-r)t} + e^{-(1+r)t}]/2; |ee⟩ per excitation decays as [(1+r)² e^{-(1+r)t} + (1-r)² e^{-(1-r)t} − 4r² e^{-2t}] / (2(1−r²)). At r = 0 all four curves fall on the lone-atom curve e^{-t}, a check that independent atoms behave as single atoms. At r = 1, |eg⟩ levels off at 1/2: the symmetric half radiates and the antisymmetric half is trapped forever, and that flat line is the dark state. |ee⟩ per excitation becomes (1+t)e^{-2t}, a two-step cascade |ee⟩ → |s⟩ → |gg⟩ with each step at the doubled rate 2γ. The |ee⟩ curve starts with the lone-atom slope and only pulls ahead later: with both atoms excited there is no shared phase yet, so superradiance from |ee⟩ builds up as the decay creates the correlation. The shading shows which side of the lone-atom curve each state lies on.
+
+4. **Immediate applications.** At r = 1 a qubit stored as α|gg⟩ + β|a⟩ is shielded from shared emission: both states are dark, so the pair forms the simplest decoherence-free subspace, the principle behind atom-array and waveguide quantum memories. Related uses that need further modelling: superradiant states for faster, brighter emission (readout, narrow-line superradiant lasers), and neighbouring qubits that share a bath, whose correlated errors matter for error-correction decoders that assume independent errors.
+
+### When a noisy circuit matches the master equation
+
+1. **Core message.** The usual way device simulators model an idle period, one gate followed by an amplitude-damping and a phase-damping channel, is exact only when the Hamiltonian commutes with the noise. With no drive (or a drive whose effect the readout cannot see) one gate plus two channels reproduces the Lindblad equation for every parameter value. With a drive off resonance the circuit must be cut into short slices, and how short depends on the drive, the detuning and the dephasing together.
+
+2. **Physical setup.** A Ramsey experiment on one qubit: Hadamard, a free wait of length t, Hadamard, read P(e). During the wait the qubit is detuned by δ from the reference frequency, relaxes at rate γ₁ (T₁ decay), dephases at rate γ_φ, and may feel a residual drive Ω (a leftover tone, crosstalk from a neighbouring line, or an imperfectly switched-off pulse). This is the standard T₂* calibration on superconducting qubits, trapped ions and spin qubits.
+
+3. **What the computation gives.** The master equation is solved exactly with QuantumEvolve and compared with the circuit (𝒫_μ ∘ 𝒜_λ ∘ 𝒰_{t/m})^m for m = 1 and m = 8, with λ = 1 − e^{−γ₁t/m} and μ = 1 − e^{−2γ_φ t/m} chosen so each channel matches its Lindblad term exactly over one slice. The circuit diagrams show one slice and eight slices.
+   - Without drive, dots sit on the line in every panel: the rotation about z, the decay and the dephasing all commute, so one gate and two channels are exact. The fringe oscillates about 1/2 at frequency δ and its envelope decays at 1/T₂ = γ₁/2 + γ_φ.
+   - With drive Ω and detuning δ ≠ 0 the one-step circuit misses badly (in the shown panel it settles near 1/2 while the master equation settles near 0.6 to 0.7, because the driven steady state is not at the equator); eight slices come close but not all the way.
+   - At δ = 0 the routes still give the same fringe even with the drive on. The reason: the second Hadamard turns the x component of the Bloch vector into the measured population, and a drive about x leaves x untouched, so x decays at the same rate in both routes.
+   - Dephasing shrinks the swing of the fringe and the one-step gap, but turning it on widens the gap left by eight slices.
+
+4. **Immediate applications.** Deciding when a gate-plus-channel noise model of a simulator is trustworthy for idling qubits that still feel a drive (crosstalk, spectator tones, always-on couplings), and how finely to slice the idle time when it is not. It also tells an experimentalist fitting Ramsey data which rates the fringe can reveal: without drive only 1/T₂ and δ, not γ₁ separately.
 
 ### Entanglement sudden death
 
@@ -52,6 +309,26 @@
    The mechanism: decay feeds population into |eg⟩ and |ge⟩ incoherently. When |ee⟩ starts large, that mixed population soon outweighs the remaining |gg⟩ ↔ |ee⟩ coherence, and the state becomes separable.
 
 4. **Immediate applications.** Entanglement distribution and storage (quantum repeaters, networked memories): a protocol that uses the pair, such as distillation or teleportation, has to finish before the death time, not merely within a few T₁. Within this family of states, the same formula says that θ ≤ π/4, with |gg⟩ dominant, makes the pair fade gradually instead of dying.
+
+### Leakage of a fast π pulse on a transmon
+
+1. **Core message.** A fast π pulse on a transmon leaves error in two places: population leaked to |2⟩ and above, and population left behind in |0⟩. DRAG (a second quadrature that follows the slope of the pulse) suppresses leakage by orders of magnitude. The error left over then mostly reflects a shift of the qubit frequency, which a small detuning or a different DRAG strength can correct.
+
+2. **Physical setup.** The device is a standard transmon with E_J/E_C = 50 and E_C/h = 250 MHz. The TransmonLab spectrum gives ω₀₁/2π = 4.74 GHz, ω₁₂/2π = 4.45 GHz and anharmonicity α/2π = −0.287 GHz. The circuit drawing shows the drive line, the junction with its shunt capacitor, and the coupling to a readout resonator. The pulse model is:
+   - the lowest five levels of an anharmonic oscillator;
+   - a raised-cosine π pulse of length τ, with |α|τ = 5, 10 and 20, about 2.8, 5.5 and 11 ns;
+   - a drive detuning δ = 0 or ±0.05|α| (about ±14 MHz);
+   - DRAG strength λ = 0, 1/2 and 1.
+
+   The model is solved in the rotating frame, after the rotating-wave approximation.
+
+3. **What the computation gives.** The plots show leakage P(n ≥ 2) (solid) and P(0) (dashed) during the pulse.
+   - **Leakage.** Leakage always rises through |1⟩, because the drive only couples neighbouring levels. Only the shortest pulse without DRAG keeps leaking to the end. Otherwise leakage peaks mid-pulse and partly returns.
+   - **Effect of DRAG.** At |α|τ = 10 and δ = 0, the final leakage drops from 9.9% (λ = 0) to 2.7% (λ = 1/2) to 0.12% (λ = 1). At |α|τ = 20 with λ = 1 it is below 10⁻⁶.
+   - **Population left in |0⟩.** This is the remaining error. At |α|τ = 10 and λ = 1 it is about 8%, against 0.3% at λ = 1/2. The |2⟩ level and the DRAG term shift the qubit transition in opposite directions, and near λ = 1/2 the two shifts nearly cancel.
+   - **Detuning.** A detuning undoes much of what is left: a negative one helps without DRAG, a positive one helps at λ = 1.
+
+4. **Immediate applications.** This is the design problem for every single-qubit gate on transmon processors (IBM, Google, Rigetti and others). It shows how to choose pulse length, DRAG strength and drive frequency together, and it explains why calibrations tune both λ and a frequency offset. Leakage matters most for error correction, because a leaked qubit is not corrected by the code and spreads errors. A model like this sets how short gates can be before leakage dominates.
 
 ### Watched qubits pin and jump
 
@@ -84,42 +361,6 @@
 
 4. **Immediate applications.** A consistency check on fitted detector models. If an estimate of Γ_CI, Γ_BA and Γ_d from readout data gives η > 1, the detector model is unphysical, and once η Γ_d > Γ_d + γ_φ its trajectories leave the Bloch ball. The same check applies to any quantum-trajectory or filtering code used for feedback, which must never produce r > 1. Extra dephasing that carries no information only widens the safety margin.
 
-### Randomized benchmarking: same decay, different floors
-
-1. **Core message.** Randomized benchmarking reports one number, the decay p of survival with sequence length, and that number sees only the average gate fidelity of the noise. Two very different errors with the same fidelity, incoherent amplitude damping and a coherent over-rotation, give the same decay. What tells them apart is the floor the survival settles to and, above all, the spread from one random sequence to the next.
-
-2. **Physical setup.** Standard single-qubit randomized benchmarking. Start in |0⟩, apply m Cliffords drawn at random from the 24-element group, then the one Clifford that undoes them, and measure. Every gate carries the same error. The error is either energy relaxation during the gate (amplitude damping with probability γ, a T₁ effect) or a miscalibrated pulse amplitude (a small extra X rotation by ε), with ε chosen so both have the same average fidelity F. This is routine on superconducting, trapped-ion and spin-qubit devices.
-
-3. **What the computation gives.** Each noise is reduced to its action on the Bloch vector, r ↦ M r + c, read off QuantumChannel and QuantumOperator acting on Bloch states. Averaging over the Clifford rotations of the cube leaves a shrink factor p = Tr M/3 = 2F − 1, which gives the exact survival P(m) = (1 + c_z + M_zz p^m)/2. Equal fidelity means cos ε = √(1−γ) − γ/2. The simulation runs 200 random sequences at each length and compares them with this formula.
-   - The two mean curves (cyan for damping, magenta for over-rotation) each lie on their dashed exact curve. The two curves differ, but they decay at the same rate p and settle to different floors.
-   - Damping settles at the floor (1+γ)/2, slightly above 1/2, because it keeps pushing toward |0⟩. The over-rotation settles at 1/2.
-   - The error bars give the spread between single sequences: small for damping, very large for the over-rotation.
-   - On the sphere and in the side cuts, damping shrinks the runs into the ball and they stay clustered near the axis, drifting toward a point above the centre. The over-rotation keeps every run pure, on the surface, and the random gates scatter them over the whole sphere, so only their average reaches the centre.
-
-4. **Immediate applications.** Reading randomized-benchmarking data correctly. The reported error rate cannot say whether the error is coherent, but coherent errors build up much faster in long circuits and in error correction, so the difference matters. A large variance between sequences is a cheap extra sign of a coherent error; a floor of 1/2 alone is not, since depolarizing noise gives it too. If the variance points to one, the likely next step is recalibrating the pulse, not improving T₁.
-
-### Dephasing: GHZ gains nothing, squeezing a bounded factor
-
-1. **Core message.** Without noise, an entangled GHZ probe of n qubits measures a frequency n times better (in Fisher information) than n independent qubits: this is the Heisenberg limit. With independent dephasing on each qubit, that advantage disappears completely once the Ramsey time is chosen well. A spin-squeezed probe still helps, but only by a fixed factor of at most e ≈ 2.7, however many qubits are used.
-
-2. **Physical setup.** This is Ramsey interferometry, the measurement behind atomic clocks and atomic or spin magnetometers. n two-level systems (atoms, ions, NV centres) pick up a phase ωt and each loses coherence independently at rate γ (pure dephasing, T₂ noise). A fixed total time T is split into T/t repeated runs of length t. The precision is set by the quantum Fisher information F_Q per unit time, F_Q/t, and the run length t is free to optimize.
-
-3. **What the computation gives.** QuantumEvolve solves one dephasing qubit symbolically, and the quantum Fisher information follows from its eigen-decomposition. A GHZ state behaves as one qubit whose phase and dephasing rate are both multiplied by n, so symbolic n comes for free:
-   - F_Q(GHZ) = n²t² e^{-4nγt}
-   - F_Q(product) = n t² e^{-4γt}
-
-   Both reach the same best value of F_Q/t, n/(4eγ). GHZ reaches it at t = 1/(4nγ) and the product state at t = 1/(4γ). The plot shows information per qubit per unit time:
-   - Every GHZ curve peaks at the same height as the product curve, shifted to runs n times shorter. The phase grows n times faster but the coherence dies n times faster.
-   - The dashed squeezed-state curves (one-axis twisting, optimal squeezing, a lower bound on F_Q) rise above the product peak, more so at n = 100 than at n = 10.
-   - All the squeezed curves stay under the dotted bound t e^{-4γt}/(1 − e^{-4γt}), which holds for any state at large n. That bound approaches 1/4 as t goes to 0, exactly e times the product peak 1/(4e). So e is the largest gain in Fisher information any entangled state can give under this noise, a factor √e in standard deviation.
-
-4. **Immediate applications.** This sets the realistic target for quantum-enhanced clocks and magnetometers whose noise is local dephasing:
-   - Use a moderately squeezed state with a well-chosen Ramsey time, which can gain up to a factor e.
-   - Do not build large GHZ states for this, since they cost a great deal and gain nothing.
-   - GHZ states pay off only when the run length is capped by something other than the qubits' own dephasing (for example a noisy local oscillator), or when the noise is not independent.
-
-   The same few lines give the optimal run length for any n directly.
-
 ### Teleportation with the classical channel as record wires
 
 1. **Core message.** Teleportation moves an unknown qubit state from Alice to Bob using one shared Bell pair and two classical bits. Both of Bob's corrections are needed to transmit an arbitrary unknown state. Each missing correction erases a specific part of the state's Bloch vector, so the failure has a recognizable signature.
@@ -132,7 +373,7 @@
    - **Z only:** a random X flips y and z, so only the x component survives and the dots fall onto the x axis.
    - **No corrections:** Bob holds the maximally mixed state, a dot at the centre of the sphere, for every input.
 
-   Without the classical bits, Bob's state carries no information about the input. This is why teleportation cannot send information faster than light.
+   With neither bit, Bob's state carries no information about the input, and with one bit only one Bloch component survives. This is why teleportation cannot send information faster than light.
 
 4. **Immediate applications.**
    - **Testing feed-forward in hardware.** The pattern of surviving Bloch components shows directly which classical correction is missing.
@@ -150,49 +391,6 @@
 
 4. **Immediate applications.** This is a dephasing budget for amplitude amplification, the subroutine used in Grover search, amplitude estimation and many quantum speedups, with the oracle and diffuser themselves taken as perfect. The dephasing that keeps the full quadratic speedup falls like 1/(n√N), which grows harder to meet as the problem grows. So keeping the full speedup at scale needs error-corrected logical qubits. The same model gives, for a given hardware error rate, the largest search that still beats classical search, and the best number of iterations to run before restarting.
 
-### Shor's algorithm factors 15 and 21
-
-1. **Core message.** Shor's algorithm reduces factoring N to finding the order r of a number a modulo N: the smallest r with a^r ≡ 1 (mod N). Phase estimation produces one probability distribution whose peaks sit at k/r. Continued fractions read r off those peaks, and gcd(a^{r/2} ± 1, N) gives the factors, except for even r with a^{r/2} ≡ −1 or for odd r.
-
-2. **Physical setup.** There is a work register of 4 qubits (for 15) or 5 qubits (for 21), holding |1⟩. A genuine modular multiplier U_a|y⟩ = |ay mod N⟩ is built as a permutation matrix. A register of t = 8 or 9 control qubits runs phase estimation (controlled powers of U_a, then the inverse quantum Fourier transform). Factoring 15 and 21 is the standard small-scale demonstration on NMR, photonic, trapped-ion and superconducting hardware, though many such demonstrations simplify the multiplier using knowledge of the answer.
-
-3. **What the computation gives.** The circuit diagram shows the order-finding circuit, drawn with 4 of the 8 control qubits. The six panels show the exact output distributions:
-   - **N = 15**, where 256/r is an integer, so every peak is exact:
-     - a = 2 has r = 4, with four equal peaks at 0, 1/4, 1/2, 3/4 and factors 3 and 5.
-     - a = 11 has r = 2, with factors 5 and 3.
-     - a = 14 ≡ −1 has r = 2, but the gcds are 1 and 15, so it fails and another a must be chosen.
-   - **N = 21**, where 512/r is not an integer for a = 2 and a = 4:
-     - a = 2 has r = 6, and the peaks at k/6 spread slightly over neighbouring outcomes. Continued fractions of the outcomes above the cutoff still return denominators whose least common multiple is 6, giving factors 7 and 3.
-     - a = 4 has odd order 3, so no factors and a restart.
-     - a = 13 has r = 2, and 512/2 is an integer, so its peaks are exact, giving factors 3 and 7.
-   - Peaks at 0 and at k/r with k sharing a factor with r give only a divisor of r (open circles). This is why the order is taken as the least common multiple over several outcomes.
-
-4. **Immediate applications.**
-   - **A reference for hardware demonstrations.** These exact distributions are what an honest order-finding experiment on 15 or 21 should produce with a full modular multiplier. Measured histograms can be compared against them; whether a demonstration built the answer into its circuit can be judged only from the circuit itself.
-   - **Checking the classical post-processing.** The same code tests the continued-fraction and least-common-multiple steps, and the choice of the number of control qubits t, before scaling up.
-
-### QAOA on MaxCut: the exact landscape and a certified optimum
-
-1. **Core message.** For small graphs, the QAOA expected cut is an exact trigonometric function of the angles. Its one-layer global maximum can therefore be found and certified exactly, not just estimated by an optimizer. How many layers reach the true maximum cut depends on how much of the graph each layer can see: rings need depth that grows with their length.
-
-2. **Physical setup.** This is MaxCut on four graphs: the triangle, K₄, and rings of 5 and 6 vertices, with one qubit per vertex. Each QAOA layer applies ZZ rotations by angle γ on every edge (the cost) and X rotations by θ on every qubit (the mixer), starting from |+⟩^n. The score is the expected number of cut edges. QAOA is run on superconducting processors and, for related graph problems, on Rydberg-atom arrays.
-
-3. **What the computation gives.** E(γ, θ) is derived in closed form, and the density plot shows the full one-layer landscape as a fraction of the maximum cut. The one-layer maxima, certified by Maximize, are:
-   - **triangle:** 2, which is the maximum cut;
-   - **K₄:** 3.70, an algebraic number (root of the polynomial in the title), below the maximum cut of 4;
-   - **both rings:** exactly 3/4 of their edges (3.75 of 5 and 4.5 of 6).
-
-   With more layers, local searches from random starting angles find:
-   - **K₄ at p = 2:** 4, the maximum cut;
-   - **ring of 5 at p = 2:** 4, the maximum cut;
-   - **ring of 6:** 5 at p = 2 (that is 5/6), and the full cut of 6 at p = 3.
-
-   This matches the rule that a p-layer circuit sees only 2p+1 consecutive edges of a ring. Until it sees the whole ring it cuts (2p+1)/(2p+2) of the edges. A search that reaches the maximum cut to numerical precision has found the best score, because no state can cut more.
-
-4. **Immediate applications.**
-   - **Exact benchmarks for QAOA.** Certified optimal angles and values let one test whether classical angle optimizers get stuck in local maxima, and show the ideal value that noisy hardware runs should reach.
-   - **Depth planning.** The ring result gives a concrete rule: on rings, QAOA needs depth comparable to the ring's length before its expected cut reaches the maximum cut. This guides the choice of circuit depth on real devices.
-
 ### An infinite Ising chain from 2d − 1 sites: the light cone of a Trotter circuit
 
 1. **Core message.** In a circuit of nearest-neighbour gates, a local observable after d Trotter steps depends only on a finite window of sites, its light cone. For the transverse-field Ising chain started from all spins up, the window is 2d − 1 sites wide, because the first ZZ layer only adds a phase. So the magnetization of a site in an infinitely long chain, after d Trotter steps, is computed exactly on 2d − 1 qubits.
@@ -207,53 +405,6 @@
 4. **Immediate applications.**
    - **Fewer qubits for the infinite chain.** Simulating the thermodynamic limit of a quench needs only about 2d qubits for d Trotter steps, and the circuit can be trimmed to its light cone, which cuts both qubit count and gate count on hardware.
    - **Exact references for large experiments.** Large digital-simulation experiments can be checked site by site against this exact light-cone value, for example when assessing error mitigation.
-
-### A $1/\sqrt{x}$ phase circuit: its error, rounding included, proved for every input
-
-1. **Core message.** A quantum arithmetic circuit can be given an error bound that is a proof, not a sampling estimate. The bound covers every input value and every way the fixed-point registers can round, and it is decided exactly over the real numbers.
-
-2. **Physical / experimental setup.** The circuit is a phase oracle, |x⟩ → e^{2πi/√x}|x⟩, of the kind used in fault-tolerant algorithms. The computation runs in several stages:
-   - **Normalization.** Leading-one detection and a barrel shift write x = 4^k m with 1 ≤ m < 4.
-   - **Table lookup.** A QROM table look-up loads the three coefficients of a quadratic for the piece of [1, 4) that m falls in. There are 3·2^r pieces, and every coefficient is a w-bit number.
-   - **Evaluation.** Horner's rule evaluates the quadratic with fixed-point multiply-adds that round after each step.
-   - **Phase and cleanup.** A shift by 2^{-k} restores the scale, a phase-gradient step writes e^{2πi y}, and every work register is uncomputed.
-
-   The diagram on the slide is this block structure, not a gate-level circuit.
-
-3. **What the computation gives.** The top-left panel shows that the six quadratics (r = 1) lie on top of 1/√m. The bottom-left panel shows the problem: at the samples alone, the relative error is known only at those points and could hide a larger value in between.
-
-   On each interval the claim becomes a polynomial inequality in three real variables: the position t and the two rounding errors δ₁ and δ₂. Resolve decides it exactly, with rational numbers and no rounding in the proof. The six-panel grid (r = 1, 2 and w = 8, 12, 16) shows the worst case over rounding as a solid line under each interval's proved bound η (dashed). Every interval in every panel is proved.
-
-   The panels show which error dominates as the word length grows:
-   - **At 8 bits** coefficient and step rounding set the error. It jumps from piece to piece and barely improves when the pieces are halved.
-   - **At 12 bits** rounding and interpolation error are comparable on the wide pieces, and rounding takes over again on the narrow ones.
-   - **At 16 bits** the smooth interpolation ripple sets the error where it is largest, on the wide pieces and at small m. Where it has shrunk, on the narrow pieces and at larger m, rounding sets the error again.
-
-   The model treats t as exact and the shift by 2^{-k} as free of error.
-
-4. **Immediate applications.**
-   - Fixed-point 1/√x and 1/x phase oracles are a large part of the cost of fault-tolerant chemistry and physics simulation, for example the Coulomb potential in grid-based (first-quantized) simulation, and of linear-system algorithms.
-   - A proved bound per (r, w) lets a resource estimate choose the smallest register width and table size that meets a target accuracy, with no safety factor taken on trust.
-   - The same Resolve step certifies the rounding of any piecewise-polynomial block whose error condition is a polynomial inequality, as it is for 1/√x and 1/x. For arcsine (amplitude loading) or exponentials, the gap between the polynomial and the function first needs a separately proved remainder bound.
-
-### A thousand-qubit GHZ state: entanglement entropy as a rank over F₂
-
-1. **Core message.** For stabilizer states, entanglement entropy is a rank over the two-element field. It can be computed exactly for a thousand qubits, with no state vector. The GHZ and cluster states also show that entanglement can depend on the shape of a cut, not only on its size.
-
-2. **Physical / experimental setup.** The GHZ state comes from H followed by a chain of CNOTs. The 1D cluster state comes from H on every qubit followed by CZ on each neighbouring pair. Both are the standard benchmark entangled states on trapped-ion and superconducting processors. Cluster states are also the resource for measurement-based quantum computing, including in photonic platforms.
-
-   Each state is stored as an n×2n binary tableau, one row per stabilizer generator. The entropy of a set A is S(A) = rank G_A − |A|, where G_A keeps the columns of A. A Hadamard on qubits 2 to n turns GHZ into the star graph state, and the cluster state is the chain graph state. In both, S(A) is the rank over F₂ of the block of the adjacency matrix linking A to the rest, whose ones are the edges that cross the cut.
-
-3. **What the computation gives.** The interactive n = 20 panel shows the cut edges in red and S(A) read off the tableau:
-   - **Star (GHZ).** Every cut edge ends on the centre, so S(A) = 1 however many edges are cut.
-   - **Chain (cluster).** A block is crossed by one edge, so S(A) = 1. A scattered set is crossed by many separate edges and has a large S(A), though not always one bit per cut edge (the example has 8 edges cut and S = 6).
-
-   At n = 1000 the log plot confirms the pattern. GHZ carries exactly one bit across every cut, block or random, of every size: its entanglement is one shared parity. The cluster state carries one bit across a block boundary, but a random set carries hundreds of bits, peaking near k = n/2.
-
-4. **Immediate applications.**
-   - Checking the entanglement structure of large Clifford circuits and graph-state resources exactly, at sizes where state-vector methods are impossible.
-   - Choosing qubit partitions for distributed quantum computing and for cutting circuits between modules, where the shape of the cut sets the communication cost.
-   - Predicting how much entanglement a tensor-network or MPS simulation must carry for a given qubit ordering.
 
 ### Repetition code: the error rate of the decoded bit is a polynomial in the flip probability
 
@@ -293,52 +444,6 @@
    - For hardware with biased noise, the exact polynomials say how much is gained by switching from a lookup or matching decoder to a maximum-likelihood one (a tensor-network or table decoder) before building it.
    - Exact P_L(p) is a test oracle for Monte Carlo decoder benchmarks at small p, where sampling is too slow to resolve the leading coefficient.
    - The comparison of pseudothresholds guides the choice of code for small early demonstrations.
-
-### A surface code measured by noisy gates: the exact logical error rate
-
-1. **Core message.** For a distance-3 surface code with faulty CNOTs and faulty readout, the failure probability of one round (the logical qubit flipped, or a detector pattern the decoder refuses) is an exact polynomial in p_C and p_M. It has no linear term, so every single fault is corrected. A decoder that also knows pairs of faults lowers the rate several times and moves the crossing with ε_L = p, in this model, to larger p.
-
-2. **Physical / experimental setup.** The code has nine data qubits on a 3×3 grid and eight ancillas, one per check: four X-type and four Z-type checks of weight two or four. This is the 17-qubit layout used in surface-code experiments on superconducting processors.
-
-   One round of check measurement uses Hadamards around the X checks and CNOTs in a fixed order. The noise is circuit-level:
-   - each CNOT is followed by one of the 15 two-qubit Paulis with probability p_C/15;
-   - each readout flips with probability p_M;
-   - single-qubit gates and idling are noiseless.
-
-   A perfect final measurement follows the round, so there are 16 detectors plus the two logical bits.
-
-3. **What the computation gives.**
-   - **Fault table.** A stabilizer simulation of X and Z inserted after each CNOT gives every single fault's detector pattern and logical flips. The table shows how many of the 368 single faults fire 0 to 4 detectors and how many flip the logical qubit. Faults that fire no detector never flip it. Together with the missing linear term in ε_L, which rules out two single faults with one pattern and different logical effects, this is the circuit-level statement that this CNOT order keeps distance 3.
-   - **Exact rate.** Faults are independent and their effects add bit by bit, so a Walsh-Hadamard transform over the 2^18 detector-and-logical patterns gives ε_L exactly. Each CNOT contributes a factor 1 or 1 − 16p_C/15, and each readout 1 or 1 − 2p_M.
-   - **Single-fault decoder.** ε_L ≈ (2213/15) p_C p_M + (48326/225) p_C² + 28 p_M². The 28 p_M² is just "two of eight readings wrong", since this decoder refuses any pattern it does not know.
-   - **Pair decoder.** ε_L ≈ p_C p_M/5 + (2438/45) p_C². It has no p_M² term, because two wrong readings are always recognized. Readout errors alone first defeat it at three.
-   - **Log-log plot.** The pair decoder sits several times lower, and its crossing with ε_L = p moves from about 0.0027 to about 0.015.
-
-4. **Immediate applications.**
-   - Exact circuit-level rates are a reference for validating fast samplers and decoders (Stim plus matching or lookup) at small p, where Monte Carlo cannot resolve the leading coefficients.
-   - The fault table shows directly whether a chosen CNOT schedule produces hook errors that lower the distance. That is how gate order is chosen for surface-code hardware.
-   - The polynomial says how much readout fidelity compared with CNOT fidelity matters, and how much a better decoder buys, for a 17-qubit device before running it.
-
-### Continuous syndrome tracking: four numbers follow the records
-
-1. **Core message.** When the stabilizers of the bit-flip code are measured weakly and continuously, four probabilities (one per syndrome) are enough to track the syndrome from the two noisy records. They agree with the full 8×8 conditional state up to the integration error.
-
-2. **Physical / experimental setup.** Three qubits carry the bit-flip code, and each flips at rate γ. The parities Z₁Z₂ and Z₂Z₃ are monitored continuously at rate κ with detector efficiency η. Each record is the parity value plus white noise.
-
-   This is continuous parity measurement as done with dispersive readout of superconducting qubits through a shared resonator. The full model is the stochastic master equation for the conditional state. The filter is the classical Wonham filter for a hidden four-state Markov chain. Flips relax the sector probabilities toward 1/4 at rate 4γ (every nontrivial syndrome mode decays at that rate), and each new pair of readings multiplies each probability by its Gaussian likelihood.
-
-3. **What the computation gives.**
-   - **Left plot.** The true syndrome history is shaded and the line is the probability the filter gives it, with the fraction of time the filter's best guess is right:
-     - With a good detector and rare flips, the filter jumps to the new syndrome soon after each flip and is almost always right.
-     - With a poor detector and frequent flips it rarely settles before the next flip.
-   - **Right plot.** The largest gap between the filter and the sector populations of the full 8×8 state, driven by the same record (a positivity-preserving Rouchon-Ralph step), falls in proportion to the time step. So the difference is integration error, and the four numbers follow the sector populations exactly.
-
-   They close on themselves because both stabilizers are diagonal in the sectors and each flip only moves probability between sectors. For the same reason, records simulated from a classical flip history have the same statistics as the quantum model.
-
-4. **Immediate applications.**
-   - Real-time syndrome tracking for continuous error correction. Four numbers per step fit easily on an FPGA controller, unlike the full conditional state. They give the current syndrome only: errors with the same syndrome can differ by a logical flip, so deciding the recovery needs the syndrome together with the logical value, eight numbers in this code.
-   - The detection delay and accuracy as functions of η and γ/κ show how measurement strength and detector efficiency set how quickly and how reliably a flip is seen.
-   - The same reduction applies to any code whose monitored checks commute and whose errors map syndromes to syndromes, including the larger codes that feedback protocols target.
 
 ### Markovian feedback that protects the code space, and what the detector costs
 
@@ -404,11 +509,11 @@
 
 1. **Core message.** Linear optics alone cannot make photons interact. Adding one helper photon and keeping only runs with the right detector clicks produces an effective nonlinearity: it flips the sign of the two-photon amplitude, which no phase shifter can do. The gate succeeds with a probability that does not depend on the input.
 
-2. **Physical setup.** A signal mode carries up to two photons, c₀|0⟩ + c₁|1⟩ + c₂|2⟩. Two auxiliary modes carry one photon and the vacuum. A three-mode network of beam splitters and a phase shifter mixes them; this is the KLM transfer matrix from the slide. A run is kept only when the auxiliary detectors count one photon and zero photons. This is the building block of measurement-induced gates in photonic quantum computing on bulk or integrated optics.
+2. **Physical setup.** A signal mode carries up to two photons, c₀|0⟩ + c₁|1⟩ + c₂|2⟩. Two auxiliary modes carry one photon and the vacuum. A three-mode network of beam splitters and a phase shifter mixes them; this is the KLM transfer matrix from the slide. The auxiliary detectors herald success when they count one photon and zero photons. This is the building block of measurement-induced gates in photonic quantum computing on bulk or integrated optics.
 
 3. **What the computation gives.** QuantumInterferometer decomposes W into three beam splitters and one phase shifter (the diagram) and gives the exact amplitudes ⟨m,1,0|U|m,1,0⟩.
-   - **m = 0, 1, 2:** the amplitudes are 1/2, 1/2 and −1/2, so the kept signal is (c₀|0⟩ + c₁|1⟩ − c₂|2⟩)/2.
-   - **What that means:** the sign of c₂ is flipped and the overall factor 1/2 is the same for every input. The gate therefore works with success probability (1/2)² = 1/4, whatever the input state.
+   - **m = 0, 1, 2:** the amplitudes are 1/2, 1/2 and −1/2, so the heralded output is (c₀|0⟩ + c₁|1⟩ − c₂|2⟩)/2.
+   - **What that means:** the sign of c₂ is flipped and the overall factor 1/2 is the same for every input. The gate therefore works with success probability (1/2)² = 1/4 for any input with at most two signal photons.
    - **m = 3 to 5:** the amplitudes are unequal, (4√2 − 5)/2, (16√2 − 23)/2 and (56√2 − 79)/2, so the gate is valid only on inputs with at most two signal photons.
 
 4. **Immediate applications.** Two such gates, one in each arm of an interferometer, make a controlled-Z between two photonic qubits with probability 1/16. This was the original route to universal photonic quantum computing. The exact amplitudes give the success probability and show what leaks in with higher photon numbers, which matters for multiphoton sources and for comparing with newer schemes based on fusion of small entangled states.
@@ -444,80 +549,17 @@
 
 4. **Immediate applications.** For pure three-qubit states with genuine three-party entanglement, the three-tangle tells GHZ from W, a question pairwise measures cannot answer. It is also zero for product and biseparable states, so it is not a classifier on its own, and mixed lab states need more than this test. The result also warns that a prepared state can be arbitrarily close to W in fidelity while belonging to the GHZ class, so fidelity alone does not certify the class. Outside physics, the same fact (W has tensor rank 3 but can be approximated by rank-2 tensors) is the border-rank phenomenon used in fast matrix-multiplication algorithms.
 
-### The AKLT ring: from a matrix-product state to an exact ground state
-
-1. **Core message.** A spin-1 ring whose state is fixed by one small 2×2×3 tensor is an exact ground state of the AKLT Hamiltonian. Its spin correlations decay exponentially, falling by a factor of 3 per site. Both facts follow from contracting small closed tensor networks, without ever writing the 3ⁿ amplitudes.
-
-2. **Physical setup.** A ring of n spin-1 sites is coupled to its neighbours by the AKLT Hamiltonian: a sum of projectors onto total spin 2 for each neighbouring pair, which equals a Heisenberg term plus a biquadratic term. Each spin 1 is built from two spin-1/2's, and neighbouring spin-1/2's form singlets. The bond dimension 2 of the matrix-product state is exactly that pairing. This is the textbook model of the Haldane phase of spin-1 chains. That phase is seen in quasi-one-dimensional nickel-chain magnets, and quantum simulators aim to prepare states in it.
-
-3. **What the computation gives.** The energy network contracts to exactly 0 for n = 6, 12 and 24. Since the Hamiltonian is a sum of projectors, energy zero means an exact ground state.
-   - The correlation ⟨S^z_1 S^z_{1+r}⟩ has magnitude (4/3)3^{-r} with alternating sign, a correlation length of 1/ln 3 ≈ 0.91 sites. The plot shows this as the dotted straight line.
-   - The contracted points sit exactly on the ring formula. Near r = n/2 the ring formula bends up, because the correlation running the other way round the ring adds to it on an even ring. On a larger ring the bend moves out.
-   - The network drawings show what is contracted: the ring of A tensors joined to its mirror ring, with the projector or the two S^z operators inserted in red.
-
-   The cost grows linearly with n, so hundreds of sites would stay exact.
-
-4. **Immediate applications.** The AKLT state is the reference state for symmetry-protected topological order: an exactly solvable ground state with a gap, and spin-1/2 edge modes on an open chain. It is used to check quantum simulators and numerical methods. AKLT-type states are also resources for measurement-based quantum computation, where single-site measurements drive the computation. The method shown (exact expectation values by closed-network contraction) is how matrix-product-state results are checked against exact answers.
-
 ### The entanglement profile of an Ising ring, and the bond dimension it needs
 
-1. **Core message.** Away from the critical point, the entanglement of a block saturates (an area law). The bond dimension needed then stays flat over the sizes shown. At the critical point, the entropy grows logarithmically with the central charge c = 1/2 of the Ising critical point, and the needed bond dimension grows with the system.
+1. **Core message.** Away from the critical point, the entanglement of a block saturates (an area law). A bond dimension of 6 then keeps the discarded weight below 10⁻⁶ at every size computed, 8 to 18 sites. At the critical point, the entropy grows logarithmically with the central charge c = 1/2 of the Ising critical point, and the needed bond dimension grows with the system.
 
 2. **Physical setup.** A ring of n spins-1/2 sits in the transverse-field Ising model: ferromagnetic ZZ coupling J and transverse field h. There are three regimes: the ordered phase (h/J = 1/2), the quantum critical point (h/J = 1) and the paramagnet (h/J = 2). Experimental versions include Rydberg-atom arrays, trapped-ion chains and the quasi-one-dimensional magnet CoNb₂O₆. The ground state is found by exact diagonalization and written as an untruncated matrix-product state. At each cut, the Schmidt values give the entanglement entropy S(ℓ) and the bond dimension χ needed to keep the discarded weight below 10⁻⁶.
 
 3. **What the computation gives.**
    - **Entropy for n = 16.** The ordered phase has S ≈ ln 2 at every cut: the finite ring's symmetric ground state is close to a cat state of all-up and all-down, which carries one bit. The paramagnet has S ≈ 0.17, nearly flat. At criticality S(ℓ) follows the Calabrese-Cardy profile (c/3) ln[(n/π) sin(πℓ/n)] + s₁, and the fit gives c = 0.51, close to the exact 1/2.
    - **Bond drawing.** The bond thicknesses show the same picture. In the gapped phases χ stops growing a few sites in from the ends (6 in the middle). At criticality it keeps growing toward the middle, up to 12.
-   - **Size scan.** For rings of 8 to 18 sites, χ at the middle cut stays flat at 6 in both gapped phases. At criticality it rises steadily, from 8 to 13.
+   - **Size scan.** For rings of 8 to 18 sites, χ at the middle cut stays at 6 in the ordered phase; in the paramagnet it is 5 at n = 8 and 6 from n = 10. At criticality it rises steadily, from 8 to 13.
 
    The growth of χ at criticality is read off the computed Schmidt values, not derived from the entropy.
 
 4. **Immediate applications.** Before simulating a device or a material with tensor networks, this tells how large the bond dimension must be. It is cheap away from criticality and grows with size near a phase transition. Measuring c from an entropy profile identifies the universality class of a transition, a test now possible in quantum simulators that measure entanglement entropy. The same numbers tell whether a matrix-product-state simulation of a given circuit or chain is under-resolved.
-
-### Leakage of a fast π pulse on a transmon
-
-1. **Core message.** A fast π pulse on a transmon leaves error in two places: population leaked to |2⟩ and above, and population left behind in |0⟩. DRAG (a second quadrature that follows the slope of the pulse) suppresses leakage by orders of magnitude. The error left over then mostly reflects a shift of the qubit frequency, which a small detuning or a different DRAG strength can correct.
-
-2. **Physical setup.** The device is a standard transmon with E_J/E_C = 50 and E_C/h = 250 MHz. The TransmonLab spectrum gives ω₀₁/2π = 4.74 GHz, ω₁₂/2π = 4.45 GHz and anharmonicity α/2π = −0.287 GHz. The circuit drawing shows the drive line, the junction with its shunt capacitor, and the coupling to a readout resonator. The pulse model is:
-   - the lowest five levels of an anharmonic oscillator;
-   - a raised-cosine π pulse of length τ, with |α|τ = 5, 10 and 20, about 2.8, 5.5 and 11 ns;
-   - a drive detuning δ = 0 or ±0.05|α| (about ±14 MHz);
-   - DRAG strength λ = 0, 1/2 and 1.
-
-   The model is solved in the rotating frame, after the rotating-wave approximation.
-
-3. **What the computation gives.** The plots show leakage P(n ≥ 2) (solid) and P(0) (dashed) during the pulse.
-   - **Leakage.** Leakage always rises through |1⟩, because the drive only couples neighbouring levels. Only the shortest pulse without DRAG keeps leaking to the end. Otherwise leakage peaks mid-pulse and partly returns.
-   - **Effect of DRAG.** At |α|τ = 10 and δ = 0, the final leakage drops from 9.9% (λ = 0) to 2.7% (λ = 1/2) to 0.12% (λ = 1). At |α|τ = 20 with λ = 1 it is below 10⁻⁶.
-   - **Population left in |0⟩.** This is the remaining error. At |α|τ = 10 and λ = 1 it is about 8%, against 0.3% at λ = 1/2. The |2⟩ level and the DRAG term shift the qubit transition in opposite directions, and near λ = 1/2 the two shifts nearly cancel.
-   - **Detuning.** A detuning removes what is left: a negative one helps without DRAG, a positive one helps at λ = 1.
-
-4. **Immediate applications.** This is the design problem for every single-qubit gate on transmon processors (IBM, Google, Rigetti and others). It shows how to choose pulse length, DRAG strength and drive frequency together, and it explains why calibrations tune both λ and a frequency offset. Leakage matters most for error correction, because a leaked qubit is not corrected by the code and spreads errors. A model like this sets how short gates can be before leakage dominates.
-
-### Entanglement held by a pump on an IBM processor: predicted, then measured
-
-1. **Core message.** A third qubit that is reset without being read can drive two qubits toward an entangled cluster state. On ibm_fez the pair ends well above the separable bound F = 1/2 after three pumped cycles. A noise model built only from the processor's published calibration predicts the result before the run, and gets the right ordering of the three stabilizers. It is optimistic, so the run loses something the calibration-based model does not capture.
-
-2. **Physical setup.** The hardware is three neighbouring superconducting qubits on IBM's Heron processor ibm_fez (qubits 123, 122, 121), with the ancilla in the middle; this line had the highest predicted fidelity among the ten best-calibrated lines. Each half-cycle copies one stabilizer (X₁Z₂ or Z₁X₂) onto the ancilla, uses it to flip the pair back into the +1 branch when needed, and resets the ancilla unread. That reset pumps entropy out of the pair, the same principle as reservoir engineering or autonomous error correction. After three cycles the pair is rotated into one of three bases and read out. There are three jobs of 4096 shots each, and the fidelity with the cluster state is F = (1 + ⟨X₁Z₂⟩ + ⟨Z₁X₂⟩ + ⟨Y₁Y₂⟩)/4. The model compiles the circuit to IBM's native gates (RZ, √X, CZ, reset) and inserts calibrated noise channels: depolarizing noise after each gate, amplitude and phase damping from T₁ and T₂ during idle times (the pair idles through every ancilla reset), a reset error set by the readout error, and readout errors.
-
-3. **What the computation gives.** The circuit drawings show one pump cycle, the three submitted jobs, and the noisy native-gate cycle as QF simulates it.
-   - **Parities.** The bar chart compares three sets of values. The exact cluster state gives 1 for all three. The model predicted roughly 0.93, 0.96 and 0.92 for X₁Z₂, Z₁X₂ and Y₁Y₂. The device gave roughly 0.86, 0.93 and 0.85.
-   - **Fidelity.** Measured F = 0.910 ± 0.003, against a prediction near 0.95. Both are far above 1/2, so the entanglement is certified.
-   - **What the model gets right.** Z₁X₂, pumped last in each cycle, holds best, and the other two lose more.
-   - **What it misses.** The gap between prediction and measurement is many times the shot noise, so it is real error the model misses. Model approximations and calibration drift can contribute; possible physical sources are crosstalk and ZZ coupling during the long ancilla resets, leakage, and reset imperfections beyond the readout figure.
-
-4. **Immediate applications.** This is a working example of measurement-free entanglement pumping (showing stabilization would need a comparison run without the pump), a building block for autonomous error correction on hardware where mid-circuit readout is slow. The prediction-before-measurement procedure is a device-validation tool. The size and pattern of the gap between calibration model and hardware show how much error the calibration-based model misses and on which stabilizers; locating it in particular gates or idle periods needs further experiments. This tells where error budgets for error-correction experiments need work.
-
-### The first Bianchi identity from the Riemann tensor's Young diagram
-
-1. **Core message.** All of the Riemann tensor's symmetries, the first Bianchi identity included, are one statement: R lies in the image of the Young projector of shape {2,2} for the tableau with rows {1,3}, {2,4}. That projector enforces antisymmetry in each pair, symmetry under pair exchange and Bianchi, and nothing else.
-
-2. **Physical setup.** There is no lab experiment here. The object is the curvature tensor of a d-dimensional spacetime or Riemannian manifold, as used in general relativity. The four index slots of a tensor are permuted by S₄. The Young projector for the tableau with rows {1,3}, {2,4} (symmetrize the rows, antisymmetrize the columns) picks out one irreducible representation of GL(d). The test works because in d = 4 the 24 permutations act faithfully on four-index tensors (Schur-Weyl duality), so an identity among these maps that holds there holds in every dimension.
-
-3. **What the computation gives.** The projector and each relation are built as exact 256×256 matrices.
-   - **The four Riemann relations.** Each relation matrix times the projector is exactly zero, so every tensor in the image obeys all four Riemann relations. A control relation that is not a Riemann symmetry gives 2520 nonzero entries, so the test can fail.
-   - **Counting components.** For symbolic d, the projector's rank s_{2,2}(d) = d²(d²−1)/12 equals the count left by the pair symmetries and Bianchi, N(N+1)/2 − C(d,4) with N = d(d−1)/2. For example, it is 20 in four dimensions.
-   - **The plot.** Direct counts for d = 2 to 6 (dots) sit on the closed forms (lines). The gap between "pair symmetries only" and the Riemann count is C(d,4): Bianchi removes nothing for d ≤ 3, one component in four dimensions, and grows quickly after that.
-
-4. **Immediate applications.** Computer algebra for gravity and field theory uses this result to reduce curvature expressions to canonical form: projecting onto the Young shape replaces a list of hand-coded symmetry rules. Component counts like 20 in four dimensions (10 Weyl plus 10 Ricci) fix how many independent quantities a curvature measurement or a numerical-relativity code must carry. The same Schur-Weyl machinery is used in quantum information for the Schur transform, symmetric subspaces and permutation-invariant states, so the construction carries over directly to multi-qubit problems.
-

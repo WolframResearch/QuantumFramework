@@ -1,149 +1,57 @@
-<!-- Build: MarkdownToNotebook["EU-Tour-2026-Core-Selection.md", "EU-Tour-2026-Core-Selection.nb", "EvaluateSeparator" -> None]. All cells share one evaluation context; the loading cell runs first. Example bodies are taken verbatim from Modeling-Slides.md, Catalogue sources and the TensorNetworks documentation. -->
+<!-- Build: MarkdownToNotebook["EU-Tour-2026-Core-Selection.md", "EU-Tour-2026-Core-Selection.nb", "EvaluateSeparator" -> None]. All cells share one evaluation context; each package and helper is loaded in the first cell that uses it. Example bodies are taken verbatim from Modeling-Slides.md, Catalogue sources and the TensorNetworks documentation. -->
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
 
 &nbsp;
 
-# Quantum in the Wolfram Language
+# Quantum in Wolfram Mathematica
 
 #| style: Subtitle
 
-What QuantumFramework, TensorNetworks and the Wolfram Language compute, one problem at a time
+Model, compute, verify: quantum physics, exact wherever it can be
 
 #| style: Subsubtitle
 
-Mads Bahrami, Wolfram Research. Europe tour, November 2026. quantum@wolfram.com
+Mads Bahrami, Wolfram Research, November 2026
 
-The loading cell uses the working copies of QuantumFramework and TensorNetworks; the examples that need QECCore or TransmonLab load them where they are used.
+**A computation must be checked twice: is the answer right, and is it the answer to the question we meant?**
 
-Every example below is a physics question, the model, one runnable cell and what the result says. The chapters follow capabilities.
+Every package is installed from a public link and loaded in the first cell that uses it.
 
-```wl
-PacletDirectoryLoad["/Users/mohammadb/Documents/GitHub/TensorNetworks/TensorNetworks"];
-PacletDirectoryLoad["/Users/mohammadb/Documents/GitHub/QuantumFramework/QuantumFramework"];
-Needs["Wolfram`QuantumFramework`"]; Needs["Wolfram`QuantumFramework`SecondQuantization`"];
-Needs["Wolfram`TensorNetworks`"]; Needs["Wolfram`TensorNetworks`Symmetry`"];
-legendBelow = Function[\[FormalL], Placed[\[FormalL] /. Placed[\[FormalX]_, ___] :> \[FormalX] /. Column[\[FormalY]_List, ___] :> Row[\[FormalY], Spacer[20]] /.
-    (\[FormalH] : LineLegend | PointLegend | SwatchLegend)[\[FormalA]__] :> \[FormalH][Sequence @@ DeleteCases[{\[FormalA]}, LegendLayout -> _], LegendLayout -> {"Row", 1}], Below]];
-controlNotes = Function[\[FormalR], Grid[MapAt[Style[#, Bold] &, \[FormalR], {All, 1}], Alignment -> {Left, Top}, ItemSize -> {{Automatic, 40}},
-    Spacings -> {1, 0.6}, BaseStyle -> {12, LineIndent -> 0}]];
-```
+Every example below is a physics question, the model, one runnable cell and what the result says. This deck holds thirteen highlights; the other examples are in the master deck, Modeling-Slides.md.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
 
 &nbsp;
 
-## Open systems and dynamics
+## Highlights
 
-The examples in this section are systems that lose energy and phase to their surroundings. Each is a Lindblad equation that QF builds from a Hamiltonian and jump operators with symbolic rates and evolves exactly.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### Correlated decay: bright, dim and dark states
-
-Two identical atoms, frequency $\omega$, sit close enough to radiate into the same field modes, so each decays at rate $\gamma$ and the field correlates their emission with strength $0\le r\le1$. Which states radiate faster or slower than a lone atom, and can one stop radiating altogether?
-
-With $\hbar=1$, $|e\rangle=|0\rangle$ and $|g\rangle=|1\rangle$, the Lindblad equation in Kossakowski form, with rate matrix $\gamma\begin{pmatrix}1&r\\ r&1\end{pmatrix}$, is
-
-$$
-\dot\rho=-i\left[\frac{\omega}{2}\left(\hat\sigma_z^1+\hat\sigma_z^2\right),\rho\right]+\gamma\sum_{i,j=1}^{2}\begin{pmatrix}1&r\\ r&1\end{pmatrix}_{ij}\left(\hat\sigma_-^i\rho\,\hat\sigma_+^j-\frac12\left\{\hat\sigma_+^j\hat\sigma_-^i,\rho\right\}\right),
-$$
-
-and in the frame rotating at $\omega$ the Hamiltonian drops out; the field's coherent exchange between the atoms only shifts the energies of $|T\rangle$ and $|S\rangle$ below, without mixing them, so it leaves $\langle\hat N\rangle$ unchanged and is left out.
-
-The rate matrix enters as it stands, and the solution for general $r$ gives the mean number of excited atoms, $\langle\hat N\rangle=\mathrm{Tr}\left[\rho\,(\hat n_1+\hat n_2)\right]=2\rho_{ee,ee}+\rho_{eg,eg}+\rho_{ge,ge}$ with $\hat n_i=|e\rangle\langle e|_i$, from four initial states, with $|T\rangle,|S\rangle=(|eg\rangle\pm|ge\rangle)/\sqrt2$. Each curve is $\langle\hat N\rangle$ divided by its starting value $N_0$, 2 for $|ee\rangle$ and 1 for the others, and the shading marks where a state decays faster (orange) or slower (blue) than a lone atom, whose $\langle\hat N\rangle=e^{-\gamma t}$; time is in units of $1/\gamma$:
-
-```wl
-statesA3 = <|"|ee\[RightAngleBracket]" -> QuantumState["00"], "|T\[RightAngleBracket]" -> QuantumState[{0, 1, 1, 0}/Sqrt[2]],
-    "|S\[RightAngleBracket]" -> QuantumState[{0, 1, -1, 0}/Sqrt[2]], "|eg\[RightAngleBracket]" -> QuantumState["01"]|>;
-excitationA3 = Simplify[ComplexExpand @ Tr[Normal[QuantumEvolve[QuantumOperator[0 IdentityMatrix[4]], {QuantumOperator["-", {1}], QuantumOperator["-", {2}]} -> {{1, r}, {r, 1}},
-       #, t]["DensityMatrix"]] . DiagonalMatrix[{2, 1, 1, 0}]], 0 <= r <= 1 && t >= 0] & /@ statesA3;
-perExcitationA3 = Values[excitationA3]/{2, 1, 1, 1};
-{superColorA3, subColorA3} = {RGBColor[1, 0.55, 0.3], RGBColor[0.55, 0.75, 1]};
-panelA3[rv_] := Show[
-    Plot[Exp[-t], {t, 0, 5}, PlotStyle -> None, Filling -> {1 -> {Bottom, Directive[Opacity[0.22], superColorA3]}}],
-    Plot[Exp[-t], {t, 0, 5}, PlotStyle -> None, Filling -> {1 -> {1.02, Directive[Opacity[0.22], subColorA3]}}],
-    Plot[Evaluate[Limit[#, r -> rv] & /@ perExcitationA3], {t, 0, 5}, PlotStyle -> ColorData[97] /@ {3, 4, 5, 1}],
-    PlotRange -> {{0, 5}, {0, 1.02}}, Frame -> True, Axes -> False, GridLines -> {Automatic, {0, 0.25, 0.5, 0.75, 1}}, GridLinesStyle -> Dashed,
-    FrameLabel -> {"γ t", Row[{"\[LeftAngleBracket]N\[RightAngleBracket] / ", Subscript["N", 0]}]},
-    PlotLabel -> Row[{"correlation r = ", Style[TraditionalForm[rv], FractionBoxOptions -> {Beveled -> True}]}], ImageSize -> 260];
-Legended[PlotGrid[{panelA3 /@ {0, 1/2, 1}}, ImageSize -> 760],
-  Placed[Row[{LineLegend[ColorData[97] /@ {3, 4, 5, 1}, Keys[statesA3], LegendLayout -> "Row"], Spacer[30],
-     SwatchLegend[{Directive[Opacity[0.22], superColorA3], Directive[Opacity[0.22], subColorA3]}, {"faster than a lone atom: superradiant", "slower than a lone atom: subradiant"}, LegendLayout -> "Row"]}], Below]]
-```
-
-Without correlation, at $r=0$, the atoms decay independently and all four curves, $|ee\rangle$ per excitation included, lie on that of a lone atom, so they show as one curve. Correlation makes the symmetric state superradiant, decaying faster than a lone atom, and the antisymmetric one subradiant, decaying slower: $\langle\hat N\rangle_T=e^{-(1+r)\gamma t}$ and $\langle\hat N\rangle_S=e^{-(1-r)\gamma t}$. At $r=1$ the singlet is dark, so $|eg\rangle$, half singlet, keeps half an excitation, while $|ee\rangle$ empties completely and, per excitation, faster than a lone atom.
+The thirteen examples in this chapter cover open systems, benchmarking, metrology, algorithms, pulse-level runs on a device, stabilizer states at scale, error correction, tensor networks, hardware, bosonic algebra, photonic gate design and continuous measurement.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
 
 &nbsp;
 
-### When a noisy circuit matches the master equation
+### Thirteen examples: model, compute, verify
 
-A Ramsey experiment applies a Hadamard to $|g\rangle$, waits a time $t$, applies a second Hadamard and reads $P(e)$. During the wait the qubit, detuned by $\delta$ from the drive, decays at rate $\gamma_1$ and dephases at rate $\gamma_\phi$, and a residual drive of Rabi frequency $\Omega$ may act. Device simulators model such a wait not with a master equation but as a circuit: a gate followed by textbook noise channels. When do the two give the same fringe?
+A physics question needs an answer you can check. In the Wolfram Language the question is written in the objects of quantum mechanics (states, operators, channels, circuits), so a physicist can read the model and see that it asks what was meant. The same model computes the answer, often in exact form. Each example poses a question, models it, computes the answer, and checks it against something independent: a known limit, a second method, or a measurement on hardware.
 
-With $\hbar=1$, $|g\rangle=|0\rangle$ (the state the amplitude-damping channel relaxes to), $|e\rangle=|1\rangle$, $\hat\sigma_z=|e\rangle\langle e|-|g\rangle\langle g|$, qubit frequency $\omega$ and drive frequency $\omega_d=\omega-\delta$, the wait obeys, in the frame rotating at $\omega_d$,
-
-$$
-\dot\rho=-i\left[\frac{\delta}{2}\hat\sigma_z+\frac{\Omega}{2}\hat\sigma_x,\rho\right]+\gamma_1\,\mathcal D[\hat\sigma_-]\rho+\gamma_\phi\,\mathcal D[\hat\sigma_z]\rho .
-$$
-
-The circuit cuts the wait into $m$ equal slices. Each slice is the unitary $\mathcal U_{t/m}\rho=e^{-i\hat Ht/m}\rho\,e^{i\hat Ht/m}$, then amplitude damping $\mathcal A_\lambda$ with decay probability $\lambda=1-e^{-\gamma_1t/m}$, then phase damping $\mathcal P_\mu$ with $\mu=1-e^{-4\gamma_\phi t/m}$, which shrinks the coherence by $e^{-2\gamma_\phi t/m}$, the same factor as the dephasing term. With $\mathcal L$ the right-hand side of the master equation, the circuit reproduces the wait in the limit
-
-$$
-e^{t\mathcal L}\rho=\lim_{m\to\infty}\left(\mathcal P_\mu\circ\mathcal A_\lambda\circ\mathcal U_{t/m}\right)^m\rho ,
-$$
-
-and with $m=1$ the whole wait is one gate and two channels, the usual circuit noise model.
-
-Lines are the master equation, dots the circuit with $m=1$ and, when the drive is on, squares the circuit with $m=8$; the dephasing rate and the drive are set separately, and time is in units of $1/\gamma_1$:
-
-```wl
-hamA4[δ_, Ω_] := -δ/2 QuantumOperator["Z"] + Ω/2 QuantumOperator["X"]; jumpsA4 = {QuantumOperator[{{0, 1}, {0, 0}}], QuantumOperator["Z"]};
-sliceA4[h_, {γ1v_, γφv_}, τ_, {lu_, lad_, lpd_}] := {QuantumOperator[Exp[-I τ h], "Label" -> lu],
-    QuantumChannel["AmplitudeDamping"[1 - Exp[-γ1v τ]], "Label" -> lad], QuantumChannel["PhaseDamping"[1 - Exp[-4 γφv τ]], "Label" -> lpd]};
-pEA4[ρ_] := ρ["ProbabilitiesList"][[2]];
-viaMEA4[h_, γs_, T_] := pEA4[QuantumOperator["H"][QuantumEvolve[h, jumpsA4 -> γs, QuantumOperator["H"][QuantumState["0"]], T]]];
-circuitA4[h_, γs_, m_, s_, labels_ : {"U", "AD", "PD"}, group_ : Catenate] := QuantumCircuitOperator[Join[{"H"}, group[ConstantArray[sliceA4[h, γs, s/m, labels], m]], {"H"}]];
-labelsA4[τ_] := {Subscript["\[ScriptCapitalU]", τ], Subscript["\[ScriptCapitalA]", "λ"], Subscript["\[ScriptCapitalP]", "μ"]};
-diagramsA4 = {circuitA4[hamA4[δ, Ω], {γ1, γφ}, 1, t, labelsA4["t"], Map[QuantumCircuitOperator[#, "slice"] &]]["Diagram", ImageSize -> 330],
-    circuitA4[hamA4[δ, Ω], {γ1, γφ}, 8, t, labelsA4["t/8"], Map[QuantumCircuitOperator[#, "slice"] &]]["Diagram", ImageSize -> 760]};
-transferA4[h_, γs_] := With[{ρ = Array[\[FormalR], {2, 2}]}, Function[\[FormalS], Evaluate[D[Flatten[Normal[
-      QuantumCircuitOperator[sliceA4[h, γs, \[FormalT], {"U", "AD", "PD"}]][QuantumState[ρ]]["DensityMatrix"]]], {Flatten[ρ]}] /. \[FormalT] -> \[FormalS]]]];
-pointsA4[T_, m_] := With[{hm = Normal[QuantumOperator["H"]["Matrix"]]},
-   Table[{x, Re[(hm . Partition[MatrixPower[T[x/m], m] . Flatten[hm . {{1, 0}, {0, 0}} . hm], 2] . hm)[[2, 2]]]}, {x, 0, 4, If[m == 1, 0.2, 0.4]}]];
-panelA4[{γφv_, Ωv_}, δv_] := With[{me = viaMEA4[hamA4[δv, Ωv], {1, γφv}, {t, 0, 4}], T = transferA4[N[hamA4[δv, Ωv]], {1, γφv}]},
-   ListPlot[Prepend[pointsA4[T, #] & /@ If[Ωv == 0, {1}, {1, 8}], Table[{x, me /. t -> x}, {x, 0, 4, 0.04}]],
-    Joined -> {True, False, False}, PlotMarkers -> {None, {"\[FilledCircle]", 7}, {"\[EmptySquare]", 11}},
-    PlotLegends -> Take[{"master equation", "circuit, m = 1", "circuit, m = 8"}, If[Ωv == 0, 2, 3]], PlotRange -> {0, 1}, Frame -> True, GridLines -> {None, {0.25, 0.5, 0.75}}, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin], FrameLabel -> {Row[{Subscript["γ", 1], " t"}], "P(e)"},
-    Epilog -> Inset[Row[{"δ/", Subscript["γ", 1], " = ", δv}], Scaled[{0.96, 0.96}], {Right, Top}], ImageSize -> Small]];
-panelsA4 = AssociationMap[Function[c, panelA4[c, #] & /@ {0, 3, 8}], Tuples[{{0, 1/2, 1}, {0, 1, 2, 4}}]];
-Column[{Column[diagramsA4, Alignment -> Center, Spacings -> 1],
-  With[{legendBelow = legendBelow, controlNotes = controlNotes, panelsA4 = panelsA4},
- Manipulate[Legended[PlotGrid[{First /@ panelsA4[{gφ, gΩ}]}, ImageSize -> 660], legendBelow[Last[panelsA4[{gφ, gΩ}][[1]]]]],
-   Grid[{{Grid[{{Style["dephasing", 12], Control[{{gφ, 1/2, Row[{Subscript["γ", "φ"], "/", Subscript["γ", 1]}]}, {0 -> "0", 1/2 -> "0.5", 1 -> "1"}, SetterBar}]},
-      {Style["drive", 12], Control[{{gΩ, 2, Row[{"Ω/", Subscript["γ", 1]}]}, {0 -> "0", 1 -> "1", 2 -> "2", 4 -> "4"}, SetterBar}]}}, Alignment -> {{Right, Left}, Center}, Spacings -> {1, 0.8}],
-    Dynamic[Pane[Style[<|{0, 0} -> "No dephasing, no drive: the routes agree; the fringe decays at γ₁/2.",
-        {1/2, 0} -> Row[{"Dephasing, no drive: the routes still agree; decay at 1/T₂ = γ₁/2 + 2", Subscript["γ", "φ"], "."}],
-        {1, 0} -> Row[{"Dephasing, no drive: the routes still agree; decay at 1/T₂ = γ₁/2 + 2", Subscript["γ", "φ"], "."}],
-        {0, 1} -> "Drive, no dephasing: the one‐step circuit misses; with 8 short steps it stays close.",
-        {0, 2} -> "Stronger drive: the one‐step circuit misses further; 8 short steps still come close.",
-        {0, 4} -> "Strong drive: the one‐step circuit is far off; 8 steps come close but not all the way.",
-        {1/2, 1} -> "Drive and dephasing: a smaller gap for one step; 8 steps close most of it.",
-        {1/2, 2} -> "The circuit matches only when the time between gates is very short.",
-        {1/2, 4} -> "Strong drive and dephasing: even 8 steps leave a visible gap.",
-        {1, 1} -> "Strong dephasing: the fringe swings less about 1/2; the one‐step gap shrinks, the 8‐step gap grows.",
-        {1, 2} -> "Strong dephasing and drive: 8 steps help less than without dephasing.",
-        {1, 4} -> "Strong drive and dephasing: the largest gap at m = 8; the steps must be shorter still."|>[{gφ, gΩ}], 12, LineIndent -> 0], ImageSize -> 520]]}}, Spacings -> 2, Alignment -> {Left, Center}]]]}, Alignment -> Center, Spacings -> 2]
-```
-
-Without a drive the two routes agree for every value of every parameter, because the rotation, the decay and the dephasing generators commute: the wait is exactly one rotation followed by two named channels. The fringe oscillates about $P(e)=1/2$ at the detuning, and $\gamma_1$ enters its decay only through $1/T_2$. A drive during the wait stops the generators commuting: off resonance the circuit then approaches the master equation only as the time between gates gets shorter, while at $\delta=0$ they still give the same fringe. In these panels dephasing narrows the swing of the fringe about $1/2$ and shrinks the gap of the one-step circuit, but turning it on widens the gap left by eight steps, so with dephasing on the steps must be shorter.
+1. **The Zeno exceptional point.** Watching a driven qubit damps its oscillation, and watching harder freezes it. Relaxation is fastest at the point in between, where two decay modes merge.
+2. **Randomized benchmarking.** Averaging over random Clifford gates reduces any noise to its average fidelity. So two very different noise processes with the same fidelity decay the same way, and only the spread between sequences tells them apart.
+3. **Dephasing and metrology.** An entangled state picks up phase faster, but under independent dephasing it also loses coherence faster. The gain from entanglement is then a bounded constant and does not grow with the number of qubits.
+4. **QAOA on MaxCut.** At a single layer the energy is an exact function of the two circuit angles, so the best angles are found exactly and certified, not searched numerically.
+5. **Ramsey and Hahn echo on a superconducting qubit.** A refocusing pulse halfway through cancels any frequency error that stays fixed during a shot. On a real transmon this lengthens coherence several-fold but stops short of the limit set by energy decay.
+6. **A thousand-qubit GHZ state.** For stabilizer states, the entanglement across a cut reduces to counting over bits, so it is exact at any size. A GHZ state carries the same small entanglement across every cut, while a cluster state's depends on the shape of the cut.
+7. **A surface code measured by noisy gates.** The probability that one noisy round fails is an exact formula in the gate, readout and waiting errors. Every single fault is corrected, so a failure needs at least two faults.
+8. **The toric code in a field.** A uniform field splits the code's four ground states only at order h^L, the code distance, because an anyon pair has to go once around the torus. The splitting has an exact closed form and falls exponentially with the lattice size.
+9. **The AKLT ring.** A spin-one chain built from singlet bonds is the exact ground state of a sum of projectors. Its spin correlations die off exponentially with alternating sign, found without writing out the full state.
+10. **An entanglement pump on an IBM processor.** Dissipation can create entanglement. A model built from the device's calibration predicts the steady state before the run, and the measured counts then test that prediction.
+11. **A parametric amplifier across threshold.** A quadratic Hamiltonian turns the vacuum into photon pairs. Solved exactly with no photon cutoff, the pair creation oscillates below threshold, grows steadily at threshold and blows up above it, which is where any truncated photon basis fails.
+12. **A heralded two-photon phase gate.** Photons do not interact, but an extra photon and a detector that must count it again can fake an interaction. The best such gate with one extra photon is found exactly for every phase, and only the sign flip reaches the known limit.
+13. **Continuous syndrome tracking.** A code's checks can be measured weakly and continuously instead of in rounds. The probabilities of the four syndromes then follow the noisy records by an exact equation of their own, so four numbers carry everything the full quantum state knows about which error occurred.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
@@ -154,201 +62,71 @@ Without a drive the two routes agree for every value of every parameter, because
 
 A qubit is driven with Rabi frequency $\Omega$, detuned by $\Delta$ from the drive, while a detector measures $\hat\sigma_z$ at strength $k$. Weak watching damps the Rabi oscillation and strong watching freezes it; what happens to the dynamics at the crossover?
 
-With $\hbar=1$, $|e\rangle=|0\rangle$, $|g\rangle=|1\rangle$, $\hat\sigma_z=|e\rangle\langle e|-|g\rangle\langle g|$, qubit frequency $\omega$ and drive frequency $\omega-\Delta$, the Hamiltonian in the frame rotating with the drive is $\hat H=\frac{\Delta}{2}\hat\sigma_z+\frac{\Omega}{2}\hat\sigma_x$, and averaging over the detector record gives
+With $\hbar=1$, a qubit at frequency $\omega$ and a drive at $\omega-\Delta$, the Hamiltonian in the frame of the drive is $\hat H=\frac{\Delta}{2}\hat\sigma_z+\frac{\Omega}{2}\hat\sigma_x$, and $\delta=\Delta/\Omega$ is the detuning in units of the Rabi frequency. Averaged over the detector record, the state evolves as
 
 $$
 \dot\rho=\mathcal L\rho=-i[\hat H,\rho]+k\,\mathcal D[\hat\sigma_z]\rho .
 $$
 
-Away from exceptional points, every solution is a sum of $e^{\lambda t}$ over the eigenvalues $\lambda$ of the superoperator $\mathcal L$. At an exceptional point two eigenvalues and their eigenvectors coincide, so $\mathcal L$ cannot be diagonalized; there the discriminant of its characteristic polynomial, with the steady state's root $\lambda=0$ divided out, vanishes.
+Away from exceptional points every solution is a sum of $e^{\lambda t}$ over the eigenvalues $\lambda$ of $\mathcal L$. At an exceptional point two eigenvalues and their eigenvectors coincide, and $\mathcal L$ cannot be diagonalized. There the discriminant of its characteristic polynomial, with the steady state's root $\lambda=0$ divided out, vanishes.
 
-On resonance the Rabi pair solves $\lambda^2+2k\lambda+\Omega^2=0$, so $\lambda=-k\pm\sqrt{k^2-\Omega^2}$: a damped oscillation for $k<\Omega$, and for $k>\Omega$ two real rates, one of which, about $\Omega^2/2k$, slows as the watching grows stronger, the Zeno effect. The two meet at $k=\Omega$. That discriminant has a zero at some $k>0$, an exceptional point, only for:
+On resonance the Rabi pair solves $\lambda^2+2k\lambda+\Omega^2=0$, so $\lambda=-k\pm\sqrt{k^2-\Omega^2}$. For $k<\Omega$ this is a damped oscillation. For $k>\Omega$ it is two real rates, and one of them, about $\Omega^2/2k$, slows as the watching grows stronger: the Zeno effect. The two regimes meet at $k=\Omega$. The discriminant has a zero at some $k>0$, an exceptional point, only for:
 
 ```wl
+PacletInstall["https://wolfr.am/DevTN", ForceVersionInstall -> True];
+PacletInstall["https://www.wolfr.am/DevWQCF", ForceVersionInstall -> True];
+Needs["Wolfram`QuantumFramework`"];
 liouA5 = Normal[QuantumOperator["Liouvillian"[Δ/2 QuantumOperator["Z"] + Ω/2 QuantumOperator["X"], {QuantumOperator["Z"]}, {k}]]["Matrix"]];
-discA5 = Discriminant[Cancel[CharacteristicPolynomial[liouA5 /. Ω -> 1, λ]/λ], λ];
-TraditionalForm[Reduce[Exists[k, k > 0 && discA5 == 0], Δ, Reals] /. Δ -> HoldForm[Δ/Ω]]
+(* the characteristic polynomial with the steady state's root λ = 0 divided out, at Ω = 1 *)
+polyA5 = Collect[Cancel[CharacteristicPolynomial[liouA5 /. Ω -> 1, λ]/λ], λ];
+discA5 = Discriminant[polyA5, λ];
+zenoEP = Reduce[Exists[k, k > 0 && discA5 == 0], Δ, Reals];
+TraditionalForm[zenoEP /. Δ -> δ]
 ```
 
-The top row lets $k$ be complex, so each exceptional point becomes an isolated zero of the discriminant $D(k)$, marked by a dot at the center of its rings of constant $\log|D|$. The bottom row plots, on the same axis for real $k$, the qubit's relaxation rate, the smallest nonzero $-\mathrm{Re}\,\lambda$ of $\mathcal L$, and its oscillation frequency, the largest $|\mathrm{Im}\,\lambda|$; dashed lines mark the real parts of the exceptional points, and $k$ and rates are in units of $\Omega$:
+Every decay rate is at least $\Gamma$ exactly when the three nonzero eigenvalues, shifted by $\Gamma$, lie in the closed left half-plane; the Routh-Hurwitz conditions say this through the coefficients of their cubic. Maximizing $\Gamma$ over $k$ under those conditions gives the fastest relaxation at every detuning, with $\Omega=1$ and $\delta=\Delta/\Omega$:
 
 ```wl
-ΔsA5 = {0, 1/4, 1/(2 Sqrt[2]), 1};
-epA5[Δv_] := Select[ReIm[k /. NSolve[(discA5 /. Δ -> Δv) == 0, k]], First[#] > 0 &];
-markA5[Δv_, {y0_, y1_}] := {GrayLevel[0.4], AbsoluteThickness[1], Dashed, Line[{{#, y0}, {#, y1}}] & /@ Union[Round[epA5[Δv][[All, 1]], 10^-6]]};
-labelA5[Δv_] := Inset[Framed[Style[Row[{"Δ/Ω = ", If[Δv === 1/(2 Sqrt[2]), Row[{"1/(2", TraditionalForm[Sqrt[2]], ")"}], Style[TraditionalForm[Δv], FractionBoxOptions -> {Beveled -> True}]]}], Black],
+(* every decay rate is at least Γ exactly when the cubic shifted by Γ has all three roots in the closed left half-plane: the Routh-Hurwitz conditions *)
+hurwitzA5 = With[{c = CoefficientList[polyA5 /. λ -> μ - Γ, μ]}, And @@ Thread[c[[;; 3]] >= 0] && c[[2]] c[[3]] >= c[[1]]];
+(* the largest Γ some measurement strength k reaches, for each detuning, in radicals; Simplify merges pieces with one formula,
+   and the remaining piece, left as the default, gets its own range of Δ before the pieces are put in order of Δ *)
+zenoMax = With[{pw = Simplify[ToRadicals[MaxValue[{Γ, k > 0 && Δ >= 0 && hurwitzA5}, {Γ, k}]], Δ >= 0]},
+   Piecewise[SortBy[Append[First[pw], {Last[pw], Reduce[! (Or @@ First[pw][[All, 2]]) && Δ >= 0, Δ]}], Δ /. First[FindInstance[Last[#], Δ]] &]]];
+gMaxA5[δv_] := zenoMax /. Δ -> Abs[δv];
+fastestA5 = Maximize[{Γ, k > 0 && Δ >= 0 && hurwitzA5}, {Γ, k, Δ}];
+Column[{TraditionalForm[Subscript[Style["Γ", Italic], "max"] == gMaxA5[δ]],
+   Row[{"fastest of all:  ", TraditionalForm[Normal[Last[fastestA5]] /. Δ -> δ]}]}, Spacings -> 1.5]
+```
+
+Top row: $k$ is allowed to be complex, so each exceptional point is an isolated zero of the discriminant $D(k)$, the dot at the center of rings of constant $\log|D|$. Bottom row, on the same axis for real $k$: the relaxation rate, the smallest nonzero $-\mathrm{Re}\,\lambda$ of $\mathcal L$, and the oscillation frequency, the largest $|\mathrm{Im}\,\lambda|$. Dashed lines mark the real parts of the exceptional points; $k$ and rates are in units of $\Omega$:
+
+```wl
+(* the largest detuning with an exceptional point, read from the Reduce result above *)
+δcA5 = MaxValue[{Δ, zenoEP}, Δ];
+δsA5 = {0, 1/4, δcA5, 1};
+epA5[δv_] := Select[ReIm[k /. NSolve[(discA5 /. Δ -> δv) == 0, k]], First[#] > 0 &];
+markA5[δv_, {y0_, y1_}] := {GrayLevel[0.4], AbsoluteThickness[1], Dashed, Line[{{#, y0}, {#, y1}}] & /@ Union[Round[epA5[δv][[All, 1]], 10^-6]]};
+labelA5[δv_] := Inset[Framed[Style[Row[{"δ = ", If[δv === δcA5, Row[{"1/(", TraditionalForm[1/δv], ")"}], Style[TraditionalForm[δv], FractionBoxOptions -> {Beveled -> True}]]}], Black],
     Background -> White, FrameStyle -> None], Scaled[{0.97, 0.97}], {Right, Top}];
-discPanelA5[Δv_] := ComplexContourPlot[Evaluate[Log[Abs[discA5 /. {Δ -> Δv, k -> z}]]], {z, 0.1 - 0.7 I, 1.7 + 0.7 I}, Contours -> 20, PlotPoints -> 60,
-   Epilog -> {{GrayLevel[0.3], AbsoluteThickness[1], Line[{{0.1, 0}, {1.7, 0}}]}, markA5[Δv, {-0.7, 0.7}], {White, PointSize[0.045], Point[epA5[Δv]], Black, PointSize[0.028], Point[epA5[Δv]]}, labelA5[Δv]},
+discPanelA5[δv_] := ComplexContourPlot[Evaluate[Log[Abs[discA5 /. {Δ -> δv, k -> z}]]], {z, 0.1 - 0.7 I, 1.7 + 0.7 I}, Contours -> 20, PlotPoints -> 60,
+   Epilog -> {{GrayLevel[0.3], AbsoluteThickness[1], Line[{{0.1, 0}, {1.7, 0}}]}, markA5[δv, {-0.7, 0.7}], {White, PointSize[0.045], Point[epA5[δv]], Black, PointSize[0.028], Point[epA5[δv]]}, labelA5[δv]},
    FrameLabel -> {"Re k/Ω", "Im k/Ω"}, ImageSize -> 230];
-rateA5[Δv_?NumericQ, kv_?NumericQ] := Min[Select[-Re[Eigenvalues[N[liouA5 /. {Ω -> 1, Δ -> Δv, k -> kv}]]], # > 10^-9 &]];
-freqA5[Δv_?NumericQ, kv_?NumericQ] := Max[Abs[Im[Eigenvalues[N[liouA5 /. {Ω -> 1, Δ -> Δv, k -> kv}]]]]];
-ratePanelA5[Δv_] := Plot[{rateA5[Δv, kk], freqA5[Δv, kk]}, {kk, 0.1, 1.7}, PlotPoints -> 200, PlotRange -> {-0.06, 1.5}, 
-   Epilog -> markA5[Δv, {-0.06, 1.5}], GridLines -> {None, Prepend[Table[{y, Directive[GrayLevel[0.8], Dashed]}, {y, 0.2, 1.4, 0.2}], {0, Directive[GrayLevel[0.4]]}]}, AspectRatio -> 1/2, Frame -> True, FrameLabel -> {"k/Ω", "rate / Ω"}, ImageSize -> 230];
-Column[{Labeled[PlotGrid[{discPanelA5 /@ ΔsA5}, ImageSize -> 800], Style["log|D(k)| against complex measurement strength k, with D(k) the discriminant of the Liouvillian's characteristic polynomial", 13, FontFamily -> "Helvetica"], Top],
-  Labeled[Legended[PlotGrid[{ratePanelA5 /@ ΔsA5}, ImageSize -> 800], Placed[LineLegend[ColorData[97] /@ {1, 2}, {"relaxation rate (slowest decay)", "oscillation frequency"}, LegendLayout -> {"Row", 1}], Below]],
+(* the spectrum of the Liouvillian at one point, computed once for both curves *)
+specA5[δv_?NumericQ, kv_?NumericQ] := specA5[δv, kv] = Eigenvalues[N[liouA5 /. {Ω -> 1, Δ -> δv, k -> kv}]];
+(* a dashed horizontal line in color c at height y, labeled at x *)
+levelA5[c_, y_, label_, x_, align_] := {ColorData[97][c], AbsoluteThickness[1], AbsoluteDashing[{4, 3}], Line[{{0.1, y}, {1.7, y}}], Text[Style[label, 11, ColorData[97][c]], {x, y}, align]};
+ratePanelA5[δv_] := Plot[{Min[Select[-Re[specA5[δv, kk]], # > 10^-9 &]], Max[Abs[Im[specA5[δv, kk]]]]}, {kk, 0.1, 1.7}, PlotPoints -> 200, PlotRange -> {-0.06, 1.5},
+   Epilog -> {markA5[δv, {-0.06, 1.5}], levelA5[1, gMaxA5[δv], Subscript["Γ", "max"], 1.66, {1, -1.2}], If[δv == 0, {}, levelA5[2, δv, "Δ", 0.14, {-1, -1.2}]]},
+   GridLines -> {None, Prepend[Table[{y, Directive[GrayLevel[0.8], Dashed]}, {y, 0.2, 1.4, 0.2}], {0, Directive[GrayLevel[0.4]]}]}, AspectRatio -> 1/2, Frame -> True, FrameLabel -> {"k/Ω", "rate / Ω"}, ImageSize -> 230];
+Column[{Labeled[PlotGrid[{discPanelA5 /@ δsA5}, ImageSize -> 800], Style["log|D(k)| against complex measurement strength k, with D(k) the discriminant of the Liouvillian's characteristic polynomial", 13, FontFamily -> "Helvetica"], Top],
+  Labeled[Legended[PlotGrid[{ratePanelA5 /@ δsA5}, ImageSize -> 800], Placed[LineLegend[ColorData[97] /@ {1, 2}, {"relaxation rate (slowest decay)", "oscillation frequency"}, LegendLayout -> {"Row", 1}], Below]],
    Style["the qubit's relaxation rate and oscillation frequency for real k", 13, FontFamily -> "Helvetica"], Top]}, Spacings -> 2]
 ```
 
-On resonance the slowest decay rate rises to a sharp peak at $k=\Omega$, directly below the exceptional point: the qubit relaxes fastest there, critically damped between Rabi oscillation and the Zeno slowdown, whose rate falls as $\Omega^2/2k$. A small detuning splits the exceptional point into two zeros on the real axis, one where the Rabi pair turns real and one where two real rates meet and turn complex again; at $|\Delta/\Omega|=1/(2\sqrt2)$ the two zeros merge, and for $|\Delta/\Omega|>1/(2\sqrt2)$ they leave the axis as a complex-conjugate pair, so no measurement strength reaches them, the Rabi pair never turns real, and the sharp peak of the decay rate becomes a smooth hump.
+On resonance the relaxation rate peaks sharply at $k=\Omega$, directly below the exceptional point: there the qubit is critically damped, between Rabi oscillation and the Zeno slowdown. A small detuning splits the exceptional point into two zeros on the real axis: at one the Rabi pair turns real, at the other two real rates meet and turn complex again. At $|\delta|=1/(2\sqrt2)$ the two zeros merge. Beyond it they leave the axis as a complex-conjugate pair, no measurement strength reaches them, and the Rabi pair never turns real.
 
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### Entanglement sudden death
-
-Two qubits A and B start in $\cos\theta\,|gg\rangle+\sin\theta\,|ee\rangle$, and each decays on its own, A at rate $\gamma_A$ and B at rate $\gamma_B$. Each qubit's excitation decays exponentially; does the entanglement also fade only gradually?
-
-With $\hbar=1$, $|e\rangle=|0\rangle$, $|g\rangle=|1\rangle$ and qubit frequencies $\omega_A$, $\omega_B$, the Lindblad equation is
-
-$$
-\dot\rho=-i\left[\frac{\omega_A}{2}\hat\sigma_z^A+\frac{\omega_B}{2}\hat\sigma_z^B,\rho\right]+\gamma_A\,\mathcal D[\hat\sigma_-^A]\rho+\gamma_B\,\mathcal D[\hat\sigma_-^B]\rho,
-$$
-
-and in the frame rotating with each qubit the Hamiltonian drops out while the two dissipators stay as they are.
-
-The concurrence of the evolving state, computed for $0\le\theta\le\pi/2$ and general rates and $t$, is
-
-$$
-C(t)=2\,e^{-(\gamma_A+\gamma_B)t/2}\sin\theta\,\max\left(0,\ \cos\theta-\sin\theta\sqrt{(1-e^{-\gamma_At})(1-e^{-\gamma_Bt})}\right),
-$$
-
-and the curves plot it, with a dot where a curve reaches zero; time is in units of $1/\gamma_A$:
-
-```wl
-concA2 = QuantumEntanglementMonotone[QuantumEvolve[QuantumOperator[0 IdentityMatrix[4]], {QuantumOperator["-", {1}], QuantumOperator["-", {2}]} -> {γA, γB},
-     QuantumState[{Sin[θ], 0, 0, Cos[θ]}], t], "Concurrence"];
-{θsA2, γBsA2} = {{π/8, π/4, π/3, 5 π/12}, {0, 3/10, 1}};
-deathA2[γBv_, θv_] := If[θv > π/4 && γBv > 0, First[NSolveValues[(1 - Exp[-t]) (1 - Exp[-γBv t]) == Cot[θv]^2 && t > 0, t, Reals]], None];
-panelA2[γBv_] := Plot[Evaluate[concA2 /. {γA -> 1, γB -> γBv, θ -> #} & /@ θsA2], {t, 0, 4}, PlotRange -> {-0.05, 1.02}, WorkingPrecision -> 20, Exclusions -> None,
-    GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin], Epilog -> {PointSize[0.035], MapIndexed[If[NumericQ[#1], {ColorData[97][First[#2]], Point[{#1, 0}]}, Nothing] &, deathA2[γBv, #] & /@ θsA2]},
-    PlotStyle -> {Automatic, Dashed, Automatic, Automatic}, PlotLegends -> (Row[{"θ = ", #}] & /@ θsA2),
-    Frame -> True, FrameLabel -> {Row[{Subscript["γ", "A"], " t"}], "concurrence"}, PlotLabel -> Row[{Subscript["γ", "B"], "/", Subscript["γ", "A"], " = ", γBv}], ImageSize -> Small];
-panelsA2 = panelA2 /@ γBsA2;
-Legended[PlotGrid[{First /@ panelsA2}, ImageSize -> 660], legendBelow[Column[{Last[First[panelsA2]], PointLegend[{Gray}, {"entanglement dies"}, LegendMarkers -> {"\[FilledCircle]", 9}]}]]]
-```
-
-It vanishes once $(1-e^{-\gamma_At})(1-e^{-\gamma_Bt})$ reaches $\cot^2\theta$. That needs both qubits to decay and $\pi/4<\theta<\pi/2$, where $|ee\rangle$ outweighs $|gg\rangle$: those states lose all their entanglement at a finite time and never regain it, and the more slowly B decays, the later that time comes. At $\theta\le\pi/4$ (the boundary case $\theta=\pi/4$ is dashed), or if B does not decay, the entanglement only fades.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-## Measurement and estimation
-
-The examples in this section follow a system while it is measured: single runs under continuous measurement, the limit a detector's efficiency sets, what randomized benchmarking can and cannot see, and how much entanglement helps a sensor that dephases. The two trajectory slides use stochastic master equations written as WL Itô processes; QF supplies the operators, the channels and the quantum Fisher information throughout.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### Watched qubits pin and jump
-
-A qubit is driven with Rabi frequency $\Omega$, detuned by $\Delta$ from its transition, while a detector continuously measures $\hat\sigma_z$ at strength $k$ and catches a fraction $\eta$ of the signal; averaged over the detector record, this is the qubit of the exceptional-point example, now followed run by run. Does watching stop the oscillation?
-
-With $\hbar=1$ and $\hat\sigma_z=|0\rangle\langle0|-|1\rangle\langle1|$, the driven qubit in the frame rotating at the drive frequency is
-
-$$
-\hat H=\frac{\omega_q}{2}\hat\sigma_z+\Omega\cos(\omega_d t)\,\hat\sigma_x\;\longrightarrow\;\frac{\Delta}{2}\hat\sigma_z+\frac{\Omega}{2}\hat\sigma_x,\qquad \Delta=\omega_q-\omega_d,
-$$
-
-and the state conditioned on the detector record obeys the Itô stochastic master equation
-
-$$
-d\rho=-i[\hat H,\rho]\,dt+k\,\mathcal D[\hat\sigma_z]\rho\,dt+\sqrt{\eta k}\left(\hat\sigma_z\rho+\rho\hat\sigma_z-2\langle\hat\sigma_z\rangle\rho\right)dW .
-$$
-
-Its average over records, without the $dW$ term, is the Lindblad equation. For the Bloch vector $(x,y,z)=(\langle\hat\sigma_x\rangle,\langle\hat\sigma_y\rangle,\langle\hat\sigma_z\rangle)$ it reads
-
-$$
-\begin{aligned}
-dx&=(-2kx-\Delta y)\,dt-2\sqrt{\eta k}\,xz\,dW,\\
-dy&=(\Delta x-2ky-\Omega z)\,dt-2\sqrt{\eta k}\,yz\,dW,\\
-dz&=\Omega y\,dt+2\sqrt{\eta k}\,(1-z^2)\,dW.
-\end{aligned}
-$$
-
-Three runs start from $|0\rangle$ ($z=1$), sampled with a step that shrinks as $k$ grows, against the Lindblad average (red, dashed); each run plots $\langle\hat\sigma_z\rangle$ conditioned on its own record, and rates are in units of $\Omega$:
-
-```wl
-measuredQubitSME[k_, η_, Δ_] := ItoProcess[{{-2 k x[t] - Δ y[t], Δ x[t] - 2 k y[t] - z[t], y[t]},
-    {{-2 Sqrt[η k] x[t] z[t]}, {-2 Sqrt[η k] y[t] z[t]}, {2 Sqrt[η k] (1 - z[t]^2)}}}, {{x, y, z}, {0, 0, 1}}, {t, 0}];
-measuredQubitAverage[k_, Δ_] := QuantumEvolve[Δ/2 QuantumOperator["Z"] + QuantumOperator["X"]/2,
-    {QuantumOperator["Z"]} -> {k}, QuantumState["0"], {t, 0, 30}]["BlochVector"][[3]];
-measuredQubitPanel[k_, {η_, Δ_}] := Show[
-    ListLinePlot[#[[;; ;; Round[0.01/Min[0.01, 0.005/k]]]] & /@ RandomFunction[measuredQubitSME[k, η, Δ], {0., 30., Min[0.01, 0.005/k]}, 3, Method -> "StochasticRungeKuttaScalarNoise"]["PathComponent", 3]["Paths"], PlotRange -> {-1, 1}],
-    Plot[Evaluate[measuredQubitAverage[k, Δ]], {t, 0, 30}, PlotRange -> {-1, 1}, PlotStyle -> Directive[Red, Dashed]],
-    PlotRange -> {-1, 1}, Frame -> True, FrameLabel -> {"\[CapitalOmega] t", Row[{"\[LeftAngleBracket]", Subscript["\[Sigma]", "z"], "\[RightAngleBracket]"}]},
-    Epilog -> Inset[Row[{"\[Eta] = ", η}], Scaled[{0.96, 0.96}], {Right, Top}], ImageSize -> 300];
-measuredQubitPanels = BlockRandom[SeedRandom[1]; AssociationMap[Function[kd, measuredQubitPanel[First[kd], {#, Last[kd]}] & /@ {0.3, 1}], Tuples[{{0.1, 0.5, 1, 5, 10}, {0, 0.5, 1, 2}}]]];
-measuredQubitLesson = <|0.1 -> "Runs oscillate; at η = 1 the average decays only because they fall out of phase.",
-   0.5 -> "Runs still oscillate, kicked irregularly by the record.",
-   1 -> "Crossover (on resonance): oscillation stops and runs linger near the poles.",
-   5 -> "Zeno: runs stick at a pole and jump; the average only decays.",
-   10 -> "Stronger watching, rarer jumps."|>;
-With[{measuredQubitPanels = measuredQubitPanels, measuredQubitLesson = measuredQubitLesson},
- Manipulate[Legended[PlotGrid[{measuredQubitPanels[{k, d}]}, ImageSize -> 800],
-   Placed[LineLegend[Append[ColorData[97] /@ Range[3], Directive[Red, Dashed]], {"run 1", "run 2", "run 3", "Lindblad average"}, LegendLayout -> {"Row", 1}], Below]],
-  Row[{Column[{Control[{{k, 0.1, "measurement strength k/\[CapitalOmega]"}, {0.1, 0.5, 1, 5, 10}, SetterBar}], Control[{{d, 0, "detuning \[CapitalDelta]/\[CapitalOmega]"}, {0, 0.5, 1, 2}, SetterBar}]}],
-    Spacer[20], Dynamic[Grid[{
-      {Style[Row[{"k/\[CapitalOmega] = ", k}], Bold, 12], measuredQubitLesson[k]},
-      {Style["\[Eta] < 1", Bold, 12], "Runs stay mixed and miss the poles."},
-      {Style["\[CapitalDelta] \[NotEqual] 0", Bold, 12], "Weak watching only: smaller swing, slow drift between poles."}},
-     Alignment -> {Left, Top}, ItemSize -> {{6, 44}}, Spacings -> {1, 0.6}, BaseStyle -> {12, LineIndent -> 0}]]}]]]
-```
-
-At $k/\Omega=0.1$ the runs keep Rabi-oscillating. At $k/\Omega=10$ they stay pinned near $z=1$, with brief spikes that fall back and now and then a full jump to the other pole: that is the quantum Zeno effect, which the average shows only as a slow decay. A detector that catches less of the signal leaves each run mixed, so under weak measurement its oscillation no longer reaches the poles. Detuning shrinks the Rabi swing to a fast wiggle near the starting pole, and under weak watching the record then carries the runs slowly from pole to pole; once the measurement is much stronger than the detuning, the runs look as they do on resonance.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### A monitored qubit stays in the Bloch ball: Itô's lemma on the sphere
-
-A qubit is Rabi-driven at frequency $\Omega$, relaxes toward $z=1$ at rate $\gamma_1$ and dephases at rate $\gamma_\phi$. It is read out along $\hat\sigma_z$ by a detector that dephases it at rate $\Gamma_d$; the detector's noise enters $z$ at the informational rate $\Gamma_{CI}$ and rotates the phase at the back-action rate $\Gamma_{BA}$, and its efficiency is $\eta=(\Gamma_{CI}+\Gamma_{BA})/(2\Gamma_d)$. Does every run stay a density matrix, $r=|\vec r|\le1$, for every choice of rates?
-
-With $\hbar=1$ and one Wiener noise $W$, the Bloch vector obeys the Itô equations
-
-$$
-\begin{aligned}
-dx&=-\left(\frac{\gamma_1}{2}+\gamma_\phi+\Gamma_d\right)x\,dt-\left(\sqrt{\Gamma_{CI}}\,xz+\sqrt{\Gamma_{BA}}\,y\right)dW,\\
-dy&=\left[-\left(\frac{\gamma_1}{2}+\gamma_\phi+\Gamma_d\right)y-\Omega z\right]dt-\left(\sqrt{\Gamma_{CI}}\,yz-\sqrt{\Gamma_{BA}}\,x\right)dW,\\
-dz&=\left[\gamma_1(1-z)+\Omega y\right]dt+\sqrt{\Gamma_{CI}}\,(1-z^2)\,dW .
-\end{aligned}
-$$
-
-Itô's lemma for $r^2$ on the sphere $r=1$, where $(x,y)=\sqrt{1-z^2}(\cos\varphi,\sin\varphi)$, gives the noise of $r^2$ there and the efficiencies for which its drift points outward somewhere:
-
-```wl
-monitoredQubit = ItoProcess[{
-    {-(γ1/2 + γφ + Γd) x[t], -(γ1/2 + γφ + Γd) y[t] - Ω z[t], γ1 (1 - z[t]) + Ω y[t]},
-    {{-Sqrt[ΓCI] x[t] z[t] - Sqrt[ΓBA] y[t]}, {-Sqrt[ΓCI] y[t] z[t] + Sqrt[ΓBA] x[t]}, {Sqrt[ΓCI] (1 - z[t]^2)}}}, {{x, y, z}, {x0, y0, z0}}, t];
-{r2Drift, r2Noise} = Factor[Simplify[Flatten[monitoredQubit["Derivative", x[t]^2 + y[t]^2 + z[t]^2]] /.
-     {x[t] -> Sqrt[1 - z^2] Cos[φ], y[t] -> Sqrt[1 - z^2] Sin[φ], z[t] -> z, ΓBA -> 2 η Γd - ΓCI}]];
-ballOutwardCondition = Simplify[Reduce[Exists[z, -1 < z < 1, r2Drift > 0] && Γd > 0 && γφ >= 0 && γ1 >= 0, η, Reals], Γd > 0 && γφ >= 0 && γ1 >= 0];
-TraditionalForm[<|"noise of r² on the sphere" -> r2Noise, "drift outward somewhere" -> ballOutwardCondition|> /.
-   {Γd -> Subscript[Γ, "d"], γφ -> Subscript[γ, "φ"], γ1 -> Subscript[γ, 1]}]
-```
-
-Three runs start from the mixed state $(x,y,z)=(0.3,0,0.3)$, with $\Omega=2\Gamma_d$, $\gamma_1=0.2\,\Gamma_d$, no extra dephasing, $\gamma_\phi=0$, and the detector noise split equally, $\Gamma_{CI}=\Gamma_{BA}=\eta\Gamma_d$. Each panel plots the Bloch vector length $r$ for one efficiency, with the region $r>1$, where $\rho$ is not a density matrix, shaded; time is in units of $1/\Gamma_d$:
-
-```wl
-ballEtas = {0.5, 1, 3};
-ballRun[ηv_] := ListLinePlot[Map[{#[[1]], Norm[#[[2]]]} &,
-     RandomFunction[monitoredQubit /. {γ1 -> 0.2, γφ -> 0, Γd -> 1, Ω -> 2, ΓCI -> ηv, ΓBA -> ηv, x0 -> 0.3, y0 -> 0, z0 -> 0.3}, {0., 5., 0.001}, 3,
-       Method -> "StochasticRungeKuttaScalarNoise"]["Paths"][[All, ;; ;; 5]], {2}],
-    PlotRange -> {0, 1.6}, Prolog -> {GrayLevel[0.88], Rectangle[{0, 1}, {5, 1.6}]}, GridLines -> {None, {1}},
-    Epilog -> {Inset[Style["not a density matrix", Gray, 11], Scaled[{0.97, 0.95}], {Right, Top}], Inset[Row[{"\[Eta] = ", ηv}], Scaled[{0.97, 0.06}], {Right, Bottom}]},
-    Frame -> True, FrameLabel -> {Row[{Subscript["\[CapitalGamma]", "d"], " t"}], "Bloch vector length r"}, ImageSize -> 280];
-BlockRandom[SeedRandom[3]; PlotGrid[{ballRun /@ ballEtas}, ImageSize -> 800]]
-```
-
-The measurement does two things to the Bloch vector: it dephases the qubit at rate $\Gamma_d$, which pulls the state inward, and each update from the record pushes it toward purity, at a rate set by $\eta\Gamma_d$. On the sphere the kicks only slide the state along it, so the drift decides, and it points outward somewhere exactly when the information outruns the disturbance, $\eta\Gamma_d>\Gamma_d+\gamma_\phi$, whatever the drive and the relaxation. A real detector has $\eta\le1$, so the runs at $\eta=0.5$ and $1$ stay in the ball, while $\eta=3$, a detector that would learn more than it disturbs, drives them out. Extra dephasing $\gamma_\phi$ disturbs without informing, so it only widens the margin.
+The peak has three regimes, all in the closed form above: at the exceptional point while one exists, then at the corner where the real decay rate catches the complex pair's, and beyond that at a smooth maximum. The dashed blue line in each lower panel marks it. The fastest relaxation of all is where the two exceptional points merge.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
@@ -357,7 +135,7 @@ The measurement does two things to the Bloch vector: it dephases the qubit at ra
 
 ### Randomized benchmarking: same decay, different floors
 
-A qubit starts in $|0\rangle$, undergoes $m$ Clifford gates drawn at random and then the Clifford that undoes their product, and is measured; every gate is followed by the same noise. The noise is amplitude damping, which drops $|1\rangle$ to $|0\rangle$ with probability $\gamma$, or a coherent over-rotation $e^{-i\varepsilon X/2}$ with $\varepsilon$ chosen so that both noises have the same average gate fidelity $F$. How does the survival probability, the chance of finding $|0\rangle$ at the end, decay with $m$?
+A qubit starts in $|0\rangle$, undergoes $m$ random Clifford gates and then the Clifford that undoes their product, and is measured. Every gate is followed by the same noise: amplitude damping, which drops $|1\rangle$ to $|0\rangle$ with probability $\gamma$, or a coherent over-rotation $e^{-i\varepsilon X/2}$ with $\varepsilon$ chosen to give the same average gate fidelity $F$. How does the survival probability, the chance of ending in $|0\rangle$, decay with $m$?
 
 Any qubit channel moves the Bloch vector as $\vec r\mapsto M\vec r+\vec c$. The 24 Cliffords act on $\vec r$ as the rotations of a cube, and averaging the noise over them, which the random sequence does, leaves a depolarizing map that shrinks $\vec r$ by $p=\operatorname{Tr}M/3=2F-1$. With the final noise left over, the mean survival is exactly
 
@@ -367,17 +145,43 @@ $$
 
 For damping $M=\mathrm{diag}(\sqrt{1-\gamma},\sqrt{1-\gamma},1-\gamma)$ and $\vec c=(0,0,\gamma)$; for the rotation $\operatorname{Tr}M=1+2\cos\varepsilon$, so equal $F$ means $\cos\varepsilon=\sqrt{1-\gamma}-\gamma/2$.
 
-$M$ and $\vec c$ of each noise come from its action on Bloch states. For each $\gamma$, both noises run 200 random sequences at each length $m$; the plot shows their mean survival with the spread of single sequences as bars, against $P(m)$ (dashed) and each noise's floor. The sphere shows, for one noise, where the qubit ends after each sequence, colored by $m$, the mean as a path from $|0\rangle$, and one sequence of ten gates drawn gate by gate, Clifford rotations in gray and the noise after each gate in red. Below it, a side cut through the ball counts where 2000 sequences of four lengths end:
+WL derives $P(m)$ with $m$ left symbolic. Each noise becomes a $4\times4$ matrix $\Lambda$ acting on $(\vec r,1)$, and its average over the 24 Cliffords a matrix $T$. Relabeling a sequence by its running products makes the gates' averages independent, so the mean over all sequences is $\Lambda T^m$ applied to $|0\rangle$, and `MatrixPower` gives it in closed form:
 
 ```wl
 rbCliffords = Select[Flatten[Outer[DiagonalMatrix[#1] . #2 &, Tuples[{1, -1}, 3], Permutations[IdentityMatrix[3]], 1], 1], Det[#] == 1 &];
 rbBlochMap[f_] := With[{c = f[QuantumState["BlochVector"[{0, 0, 0}]]]["BlochVector"]}, {Transpose[f[QuantumState["BlochVector"[#]]]["BlochVector"] - c & /@ IdentityMatrix[3]], c}];
-rbNoises[γ_] := Chop[Re[N[rbBlochMap[#]]]] & /@ <|"damping" -> QuantumChannel["AmplitudeDamping"[γ]], "over-rotation" -> QuantumOperator["RX"[ArcCos[Sqrt[1 - γ] - γ/2]]]|>;
+rbAs = 0 < γ < 1 && 0 < ε < Pi;
+(* each noise as a 4x4 matrix on (r, 1), each Clifford as blockdiag(R, 1) *)
+rbAffine[f_] := With[{mc = FullSimplify[rbBlochMap[f], rbAs]}, ArrayFlatten[{{First[mc], Transpose[{Last[mc]}]}, {0, 1}}]];
+rbLift[r_] := ArrayFlatten[{{r, 0}, {0, 1}}];
+(* mean over all sequences: the noise, then m steps of the noise averaged over the Cliffords, applied to |0> *)
+rbPm[f_] := With[{λ = rbAffine[f]}, With[{t = Simplify[Mean[Transpose[rbLift[#]] . λ . rbLift[#] & /@ rbCliffords], rbAs]},
+    (1 + (λ . MatrixPower[t, m] . {0, 0, 1, 1})[[3]])/2]];
+Grid[KeyValueMap[{#1, TraditionalForm[P[m] == rbPm[#2]]} &, <|"damping" -> QuantumChannel["AmplitudeDamping"[γ]], "over-rotation" -> QuantumOperator["RX"[ε]]|>],
+  Alignment -> Left, Spacings -> {2, 1.5}]
+```
+
+$M$ and $\vec c$ of each noise come from its action on Bloch states. For each $\gamma$, both noises run 200 random sequences at each length $m$. The plot shows the mean survival as markers, the spread of single sequences as a band, $P(m)$ as a solid line and each noise's floor dashed. For the chosen noise, the large sphere replays one sequence of ten gates, Clifford rotations in gray and the noise after each gate in red. The small spheres show where the runs of four lengths end, each end point colored by the length of its Bloch vector, dark on the surface and lighter inside; all 2000 end points are faint and their mean is one solid point:
+
+```wl
+(* each noise's Bloch map; the over-rotation angle gets the damping's average fidelity, equal Tr M *)
+rbMapsSym = FullSimplify[rbBlochMap[#], rbAs] & /@ <|"damping" -> QuantumChannel["AmplitudeDamping"[γ]], "over-rotation" -> QuantumOperator["RX"[ε]]|>;
+rbEps = Simplify[ArcCos[(Tr[First[rbMapsSym["damping"]]] - 1)/2], rbAs];
+rbNoises[g_] := N[rbMapsSym /. {ε -> (rbEps /. γ -> g), γ -> g}];
 rbUndo[seq_] := Transpose[Dot @@ Reverse[seq]];
-rbEnd[{mm_, c_}, seq_] := Fold[mm . (#2 . #1) + c &, {0., 0., 1.}, Append[seq, rbUndo[seq]]];
+(* all sequences of one length at once: idx holds one row of Clifford indices per sequence, and the running product is kept as an index *)
+rbRotN = Developer`ToPackedArray[N[rbCliffords]];
+rbMult = Flatten[Outer[First[FirstPosition[rbCliffords, #1 . #2]] &, rbCliffords, rbCliffords, 1]];
+rbInv = First[FirstPosition[rbCliffords, Transpose[#]]] & /@ rbCliffords;
+rbRot[rs_, vs_] := Total[rs Transpose[ConstantArray[vs, 3], {2, 1, 3}], {3}];
+rbEnds[{mm_, c_}, idx_] := With[{mt = Developer`ToPackedArray[N[Transpose[mm]]], cv = Developer`ToPackedArray[N[c]]},
+   With[{fin = Fold[{rbRot[rbRotN[[#2]], First[#1]] . mt + Threaded[cv], rbMult[[24 (#2 - 1) + Last[#1]]]} &,
+      {ConstantArray[{0., 0., 1.}, Length[idx]], ConstantArray[First[FirstPosition[rbCliffords, IdentityMatrix[3]]], Length[idx]]}, Transpose[idx]]},
+    rbRot[rbRotN[[rbInv[[Last[fin]]]]], First[fin]] . mt + Threaded[cv]]];
 rbExact[{mm_, c_}][m_] := (1 + c[[3]] + mm[[3, 3]] (Tr[mm]/3)^m)/2;
-rbMs = Range[1, 61, 4]; rbCutMs = {1, 5, 15, 40, 60};
-rbColor[m_] := ColorData["SunsetColors"][0.15 + 0.8 (m - 1)/60];
+(* each noise's floor, P(m) as m grows *)
+rbFloors = Simplify[Normal[Limit[rbExact[#][m], m -> Infinity, Assumptions -> rbAs]], rbAs] & /@ rbMapsSym;
+rbMs = Range[1, 61, 4]; rbCutMs = {1, 5, 15, 60};
 rbNoiseColor = <|"damping" -> RGBColor[0, 0.75, 0.85], "over-rotation" -> RGBColor[0.9, 0.45, 0.8]|>;
 (* one gate drawn as the arc it rotates through *)
 rbAxisAngle[r_] := With[{θ = ArcCos[Clip[(Tr[r] - 1)/2, {-1, 1}]]}, Which[θ < 10^-9, {{0, 0, 1}, 0.},
@@ -388,41 +192,62 @@ rbNoiseStep[{mm_, c_}, v_] := If[Norm[c] < 10^-12 && Max[Abs[mm . Transpose[mm] 
 rbRun[noise_, seq_] := Rest[FoldList[With[{g = rbArc[#2, Last[#1[[2]]]]}, {g, rbNoiseStep[noise, Last[g]]}] &, {{}, {{0., 0., 1.}}}, Append[seq, rbUndo[seq]]]];
 rbSeq = BlockRandom[SeedRandom[4]; RandomChoice[rbCliffords, 10]];
 rbData[γ_] := BlockRandom[SeedRandom[1]; With[{maps = rbNoises[γ]}, <|"maps" -> maps,
-     "ends" -> Map[Function[map, AssociationMap[Table[rbEnd[map, RandomChoice[rbCliffords, #]], 200] &, rbMs]], maps],
-     "cuts" -> Map[Function[map, AssociationMap[Table[rbEnd[map, RandomChoice[rbCliffords, #]], 2000] &, rbCutMs]], maps]|>]];
-rbSphere[d_, k_] := Show[ResourceFunction["BlochSpherePlot"][], Graphics3D[{
-     KeyValueMap[{rbColor[#1], Opacity[0.4], AbsolutePointSize[2.5], Point[#2]} &, d["ends", k]],
-     {rbNoiseColor[k], AbsoluteThickness[3.5], Line[Prepend[Mean /@ Values[d["ends", k]], {0., 0., 1.}]]},
-     KeyValueMap[{rbColor[#1], AbsolutePointSize[8], Point[Mean[#2]]} &, d["ends", k]],
-     {RGBColor[0.45, 0.52, 0.65], Opacity[0.55], AbsoluteThickness[1.5], Line[First[#]] & /@ rbRun[d["maps", k], rbSeq]},
-     {RGBColor[0.8, 0.32, 0.32], Opacity[0.8], AbsoluteThickness[2.5], Line[Last[#]] & /@ rbRun[d["maps", k], rbSeq]}}],
-   ViewPoint -> {2.2, -2.4, 1.2}, SphericalRegion -> True, ImageSize -> 175];
+     "ends" -> Map[Function[map, AssociationMap[rbEnds[map, RandomChoice[Range[24], {200, #}]] &, rbMs]], maps],
+     "cuts" -> Map[Function[map, AssociationMap[rbEnds[map, RandomChoice[Range[24], {2000, #}]] &, rbCutMs]], maps]|>]];
+rbResample[pts_, k_] := If[Length[pts] < 2, ConstantArray[First[pts], k], With[{f = Interpolation[Transpose[{Rescale[Range[Length[pts]]], #}], InterpolationOrder -> 1] & /@ Transpose[pts]}, Table[Through[f[s]], {s, 0, 1, 1/(k - 1)}]]];
+(* one sequence of ten gates and its undo as one ordered path of {kind, points}: each gate's arc, then the noise after it, each gate given points in proportion to the angle it turns through *)
+rbFilmPath[noise_] := Catenate[MapThread[Function[{r, g}, {{"gate", rbResample[First[g], Max[2, Round[24 Last[rbAxisAngle[r]]/Pi]]]}, {"noise", rbResample[Last[g], 8]}}],
+    {Append[rbSeq, rbUndo[rbSeq]], rbRun[noise, rbSeq]}]];
+(* left sphere at play position t: the path covered so far, Clifford rotations in gray and the noise after each gate in red, and the qubit as a black point *)
+rbFilmFrame[base_, path_, t_] := With[{n = Round[t Total[Length[Last[#]] & /@ path]], ends = Accumulate[Length[Last[#]] & /@ path]},
+   With[{shown = MapThread[Function[{seg, end}, {First[seg], Take[Last[seg], Clip[n - (end - Length[Last[seg]]), {0, Length[Last[seg]]}]]}], {path, ends}]},
+    Show[base, Graphics3D[{
+       {If[First[#] === "gate", Directive[RGBColor[0.45, 0.52, 0.65], AbsoluteThickness[2]], Directive[RGBColor[0.8, 0.32, 0.32], AbsoluteThickness[3]]], Line[Last[#]]} & /@ Select[shown, Length[Last[#]] >= 2 &],
+       {Black, AbsolutePointSize[11], Point[If[n == 0, {0., 0., 1.}, Last[Last[Last[Select[shown, Length[Last[#]] >= 1 &]]]]]]}}],
+     ViewPoint -> {2.2, -2.4, 1.2}, SphericalRegion -> True, ImageSize -> 180]]];
+rbKeys = {"damping", "over-rotation"};
+(* markers: mean of the sequences; bands: their spread, from Around; lines: exact P(m) *)
 rbSurvival[d_] := Show[
-   Plot[Evaluate[rbExact[d["maps", #]][m] & /@ {"damping", "over-rotation"}], {m, 0, 62}, PlotStyle -> Directive[GrayLevel[0.55], Dashed]],
-   Graphics[KeyValueMap[Function[{k, shift}, KeyValueMap[Function[{m, pts}, With[{s = (1 + pts[[All, 3]])/2},
-        {rbNoiseColor[k], AbsoluteThickness[1.5], Line[{{m + shift, Mean[s] - StandardDeviation[s]}, {m + shift, Mean[s] + StandardDeviation[s]}}]}]], d["ends", k]]],
-     <|"damping" -> -0.6, "over-rotation" -> 0.6|>]],
-   ListLinePlot[KeyValueMap[{#1, Mean[(1 + #2[[All, 3]])/2]} &, d["ends", #]] & /@ {"damping", "over-rotation"},
-    PlotStyle -> (Directive[rbNoiseColor[#], AbsoluteThickness[3]] & /@ {"damping", "over-rotation"}), PlotMarkers -> {"\[FilledCircle]", 8}],
-   PlotRange -> {{0, 63}, {0, 1.02}}, Frame -> True, Axes -> False, FrameLabel -> {"sequence length m", "survival P(0)"}, ImageSize -> 250, AspectRatio -> 0.8,
-   GridLines -> {None, {{rbExact[d["maps", "damping"]][Infinity], Directive[rbNoiseColor["damping"], Dashed]}, {1/2, Directive[rbNoiseColor["over-rotation"], Dashed]}}}];
-rbCut[d_, k_, m_] := With[{pts = d["cuts", k][m]}, With[{counts = BinCounts[BlockRandom[SeedRandom[9]; MapThread[{#2 Norm[#1[[;; 2]]], #1[[3]]} &, {pts, RandomChoice[{-1, 1}, Length[pts]]}]], {-1.02, 1.02, 0.04}, {-1.02, 1.02, 0.04}]},
-    Show[ArrayPlot[Reverse[Transpose[Log10[1. + counts]]], DataRange -> {{-1.02, 1.02}, {-1.02, 1.02}}, ColorFunction -> (ColorData["SunsetColors"][Clip[#/3., {0, 1}]] &), ColorFunctionScaling -> False, Frame -> False],
-     Graphics[{{GrayLevel[0.7], Circle[]}, {GrayLevel[0.5], Dashed, Line[{{0, -1.1}, {0, 1.1}}]}, {rbNoiseColor[k], PointSize[0.06], Point[{Norm[Mean[pts][[;; 2]]], Mean[pts][[3]]}]},
-       Text[Style["|0⟩", 11, White], {0, 1.16}], Text[Style["|1⟩", 11, White], {0, -1.16}]}],
-     PlotRange -> {{-1.2, 1.2}, {-1.25, 1.25}}, ImageSize -> 100, Background -> Black, PlotLabel -> Style[Row[{"m = ", m}], 12, FontFamily -> "Helvetica"]]]];
-rbView[d_, k_] := Grid[{
-    {rbSphere[d, k], Legended[rbSurvival[d], Placed[LineLegend[Join[rbNoiseColor /@ {"damping", "over-rotation"}, {Directive[GrayLevel[0.55], Dashed]}, Directive[#, Dashed] & /@ (rbNoiseColor /@ {"damping", "over-rotation"})],
-        {"damping: mean of 200 sequences, bars: their spread", "over-rotation: the same", "exact P(m) = A p^m + B", "damping floor (1 + γ)/2", "over-rotation floor 1/2"}], Right]]},
-    {Column[{Style[Row[{k, ": side cut through the ball, where 2000 runs of length m end (log color)"}], 12, FontFamily -> "Helvetica"], Row[rbCut[d, k, #] & /@ rbCutMs, Spacer[6]]}, Center], SpanFromLeft}},
-   Spacings -> {2, 1.5}, Alignment -> Center];
-rbViews = Association[Flatten[Table[With[{d = rbData[γ]}, ({γ, #} -> rbView[d, #]) & /@ {"damping", "over-rotation"}], {γ, {1/50, 1/20, 1/5}}]]];
-With[{rbViews = rbViews},
- Manipulate[rbViews[{rbγ, rbK}], Grid[{{Control[{{rbγ, 1/20, "noise strength γ"}, {1/50, 1/20, 1/5}, SetterBar}],
-     Control[{{rbK, "damping", "on the sphere"}, {"damping", "over-rotation"}, SetterBar}]}}, Spacings -> 4]]]
+   ListLinePlot[KeyValueMap[{#1, Around[(1 + #2[[All, 3]])/2]} &, d["ends", #]] & /@ rbKeys, IntervalMarkers -> "Bands",
+    PlotStyle -> None, IntervalMarkersStyle -> (Directive[rbNoiseColor[#], Opacity[0.22]] & /@ rbKeys)],
+   Plot[Evaluate[rbExact[d["maps", #]][m] & /@ rbKeys], {m, 0, 62}, PlotRange -> All, PlotStyle -> (Directive[rbNoiseColor[#], AbsoluteThickness[2.5]] & /@ rbKeys)],
+   ListPlot[KeyValueMap[{#1, Mean[(1 + #2[[All, 3]])/2]} &, d["ends", #]] & /@ rbKeys,
+    PlotStyle -> (rbNoiseColor /@ rbKeys), PlotMarkers -> {{"\[FilledCircle]", 9}, {"\[FilledSquare]", 9}}],
+   PlotRange -> {{0, 63}, {0, 1.02}}, Frame -> True, Axes -> False, FrameLabel -> {"sequence length m", "survival P(0)"}, ImageSize -> 320, AspectRatio -> 1/2,
+   GridLines -> {None, {rbExact[d["maps", #]][Infinity], Directive[Opacity[1], rbNoiseColor[#], Dashed, AbsoluteThickness[1.5]]} & /@ rbKeys}];
+(* where the runs end after m gates: all 2000 end points, faint, dark on the surface (length 1) and lighter the more they have shrunk, with their mean as a solid point *)
+rbLenColor[r_] := Blend[{RGBColor[0.98, 0.85, 0.35], RGBColor[0.85, 0.3, 0.25], RGBColor[0.25, 0.05, 0.3]}, Clip[r, {0, 1}]];
+(* the camera sits at ViewPoint times the box's longest side (2.2); the mean is slid toward it, onto the line of sight, until just outside the sphere, so the cloud cannot hide it and it lands at the same place on screen *)
+rbCamera = 2.2 {2.2, -2.4, 1.2};
+rbFront[v_] := With[{u = rbCamera - v}, v + Max[0, (-v . u + Sqrt[(v . u)^2 - u . u (v . v - 1.03^2)])/(u . u)] u];
+rbEndSphere[d_, k_, m_] := With[{pts = d["cuts", k][m]}, Show[rbBaseSmall, Graphics3D[{
+     {AbsolutePointSize[3.5], Opacity[0.2], {rbLenColor[Norm[#]], Point[#]} & /@ pts},
+     {rbNoiseColor[k], AbsolutePointSize[6], Point[rbFront[Mean[pts]]]}}],
+   ViewPoint -> {2.2, -2.4, 1.2}, SphericalRegion -> True, ImageSize -> 84, PlotLabel -> Style[Row[{"m = ", m}], 10, FontFamily -> "Helvetica"]]];
+(* the sequence sphere at left; beside it the end points of four lengths over the survival plot *)
+rbView[d_, k_] := Grid[{{rbSlot, Column[{
+      Style[Row[{k, ": where the runs end"}], 11, FontFamily -> "Helvetica"],
+      Row[{Grid[{rbEndSphere[d, k, #] & /@ rbCutMs}, Spacings -> 0.2], Spacer[4],
+        BarLegend[{rbLenColor, {0, 1}}, LegendLabel -> Style["length of the\nBloch vector", 9, FontFamily -> "Helvetica"], LegendMarkerSize -> 72, LabelStyle -> {8, FontFamily -> "Helvetica"}]}],
+      Labeled[Legended[Show[rbSurvival[d], ImageSize -> 270, AspectRatio -> 0.41],
+        Placed[LineLegend[Join[rbNoiseColor /@ rbKeys, Directive[#, Dashed] & /@ (rbNoiseColor /@ rbKeys)],
+          Join[rbKeys, Row[{#, " floor ", TraditionalForm[rbFloors[#]]}] & /@ rbKeys], LegendMarkers -> {{"\[FilledCircle]", 8}, {"\[FilledSquare]", 8}, None, None},
+          LegendLayout -> "Column", LabelStyle -> {9, FontFamily -> "Helvetica"}], Right]], Style["mean of 200 sequences", 11, FontFamily -> "Helvetica", LineBreakWithin -> False], Top]},
+     Alignment -> Center, Spacings -> 0.5]}}, Spacings -> {1, 0}, Alignment -> Center];
+rbBaseSmall = ResourceFunction["BlochSpherePlot"][];
+rbViews = Association[Flatten[Table[With[{d = rbData[γ]}, ({γ, #} -> rbView[d, #]) & /@ {"damping", "over-rotation"}], {γ, {1/10, 1/5, 1/2}}]]];
+rbFilms = Association[Flatten[Table[{γ, #} -> rbFilmPath[rbNoises[γ][#]] & /@ {"damping", "over-rotation"}, {γ, {1/10, 1/5, 1/2}}]]];
+rbBase = ResourceFunction["BlochSpherePlot"][];
+(* play runs the sequence on the left sphere and redraws only that sphere; a new noise strength or noise starts it again from |0> *)
+With[{rbViews = rbViews, rbFilms = rbFilms, rbBase = rbBase},
+ Manipulate[rbViews[{rbγ, rbK}] /. rbSlot -> Dynamic[rbFilmFrame[rbBase, rbFilms[{rbγ, rbK}], rbT]],
+  Grid[{{Control[{{rbγ, 1/5, "noise strength γ"}, {1/10, 1/5, 1/2}, SetterBar, TrackingFunction -> ((rbγ = #; rbT = 0) &)}],
+     Control[{{rbK, "damping", "noise"}, {"damping", "over-rotation"}, SetterBar, TrackingFunction -> ((rbK = #; rbT = 0) &)}],
+     Control[{{rbT, 1, "play"}, 0, 1, Animator, AnimationRunning -> False, AnimationRate -> 0.12, AnimationRepetitions -> 1}]}}, Spacings -> 4],
+  SaveDefinitions -> True]]
 ```
 
-The two noises lose the qubit at the same rate: averaging over random Cliffords keeps only $\operatorname{Tr}M$ of the noise, so both means follow the same $p^m$. Everything else differs. Damping shrinks every run into the ball and pulls it toward $|0\rangle$, so the runs stay together near the axis and settle at the floor $(1+\gamma)/2$, above one half. The over-rotation keeps every run pure, on the surface; the random gates turn its small rotations to random axes, so the runs spread over the sphere and only their average sinks to the center, at the floor $\frac12$, with a far larger spread from one sequence to the next. The decay rate that randomized benchmarking reports cannot tell a coherent error from a random one; the spread between sequences can.
+Averaging over random Clifford gates keeps only $\operatorname{Tr}M$ of the noise, so damping and an over-rotation of equal fidelity give the same decay $p^m$. The runs behind that mean differ. Damping pulls every run toward $|0\rangle$ and they stay together; the over-rotation keeps each run pure, the random gates turn it about random axes, and the runs spread far apart while only their average decays. The floors differ too, but in an experiment the floor also absorbs preparation and readout errors, so it is not used to diagnose the noise. The decay rate cannot tell a coherent error from a random one; the spread between sequences can.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
@@ -431,7 +256,57 @@ The two noises lose the qubit at the same rate: averaging over random Cliffords 
 
 ### Dephasing: GHZ gains nothing, squeezing a bounded factor
 
-A frequency $\omega$ is written on $n$ qubits, each dephasing independently at rate $\gamma$, by Ramsey runs of length $t$ repeated over a total time $T$. Without noise a GHZ probe has quantum Fisher information $F_Q=n^2t^2$, against $F_Q=nt^2$ for the product probe $|+\rangle^{\otimes n}$; $F_Q$ sets the best precision any measurement can reach, $\delta\omega\ge1/\sqrt{\nu F_Q}$ for $\nu$ runs. Does the GHZ advantage survive once $t$ is chosen optimally?
+A frequency $\omega$ is written on $n$ qubits, each dephasing independently at rate $\gamma$, by Ramsey runs of length $t$ repeated over a total time $T$. Without noise a GHZ probe has quantum Fisher information $F_Q=n^2t^2$, against $F_Q=nt^2$ for the product probe $|+\rangle^{\otimes n}$; $F_Q$ sets the best precision any measurement can reach, $\mathit{\delta\omega}\ge1/\sqrt{\nu F_Q}$ for $\nu$ runs. Does the GHZ advantage survive once $t$ is chosen optimally?
+
+The three probes compared below are the product state $|+\rangle^{\otimes n}$, the GHZ state $(|0\cdots0\rangle+|1\cdots1\rangle)/\sqrt2$, and a spin-squeezed state, $|+\rangle^{\otimes n}$ twisted by $e^{-i\mu J_z^2/2}$ with $J_z=\frac12\sum_kZ_k$ and $\mu$ chosen for the least spin noise, then turned about $J_x$ so that this least noise lies along $J_y$, the direction in which the phase moves its mean spin. Each is drawn for $n=10$ as the Wigner function $W(\theta,\phi)$ of the collective spin over the directions it can point, with $|0\cdots0\rangle$ at the north pole and $|1\cdots1\rangle$ at the south pole; the phase $\omega t$ turns every map sideways:
+
+```wl
+dgzWn = 10; dgzJ = dgzWn/2; dgzM = Range[dgzJ, -dgzJ, -1];
+dgzJs = N[QuantumOperator[#[dgzJ]]["MatrixRepresentation"]] & /@ {"JX", "JY", "JZ"};
+dgzCoherent = N[Sqrt[Binomial[dgzWn, Range[0, dgzWn]]]/2^(dgzWn/2)];
+dgzTwisted[μ_] := Exp[-I μ/2 dgzM^2] dgzCoherent;
+(* Wineland parameter: n times the least spin variance across the mean spin, over the mean spin squared *)
+dgzXi2[μ_?NumericQ] := With[{ev = Function[op, Re[Conjugate[#] . op . #]] &[dgzTwisted[μ]]},
+   dgzWn Min[Eigenvalues[Outer[ev[(#1 . #2 + #2 . #1)/2] - ev[#1] ev[#2] &, dgzJs[[2 ;;]], dgzJs[[2 ;;]], 1]]]/ev[dgzJs[[1]]]^2];
+(* the twisted state turned about J_x until its spin noise along J_y, the direction a phase moves the mean spin, is least *)
+dgzVarY[v_, a_?NumericQ] := Re[Conjugate[#] . dgzJs[[2]] . dgzJs[[2]] . #] &[MatrixExp[-I a Normal[dgzJs[[1]]], v]];
+(* the twist e^(-i μ m^2/2) and μ -> 2π - μ give conjugate states with the same spin noise, so 0 < μ <= π covers every twist *)
+dgzSqueezed10 = With[{v = dgzTwisted[\[FormalMu] /. Last[NMinimize[{dgzXi2[\[FormalMu]], 0 < \[FormalMu] <= Pi}, \[FormalMu]]]]},
+   MatrixExp[-I (\[FormalA] /. Last[NMinimize[{dgzVarY[v, \[FormalA]], -Pi/2 <= \[FormalA] <= Pi/2}, \[FormalA]]]) Normal[dgzJs[[1]]], v]];
+dgzProbes = {dgzCoherent, dgzSqueezed10, N[(UnitVector[dgzWn + 1, 1] + UnitVector[dgzWn + 1, dgzWn + 1])/Sqrt[2]]};
+dgzProbeNames = {"product", "spin\[Hyphen]squeezed", "GHZ"};
+(* the spherical-tensor operators T_kq in QF's J_z basis (index 1 is m = -j), and the state's coefficients in that operator basis from QuantumPhaseSpaceTransform *)
+dgzT[k_, q_] := SparseArray[{mi_, mj_} /; mj == mi - q :> With[{m1 = mi - dgzJ - 1}, (-1)^(dgzJ - m1) Sqrt[2 k + 1] ThreeJSymbol[{dgzJ, -m1}, {k, q}, {dgzJ, m1 - q}]], {dgzWn + 1, dgzWn + 1}];
+dgzKQ = Catenate[Table[{k, q}, {k, 0, dgzWn}, {q, -k, k}]];
+dgzTBasis = QuantumBasis[N[dgzT @@@ dgzKQ]];
+(* the probes are listed from m = j down; QF's J_z basis runs from m = -j up *)
+dgzQF[v_?VectorQ] := QuantumState[Reverse[v], QuantumBasis["JZ"[dgzJ]]];
+dgzQF[ρ_?MatrixQ] := QuantumState[Reverse[Reverse /@ ρ], QuantumBasis["JZ"[dgzJ]]];
+dgzTh = Range[0, Pi, Pi/60]; dgzPh = Range[-Pi, Pi, Pi/60];
+(* W(θ, φ) = sqrt(2/π) Re Σ c_kq Y_kq(θ, φ), with Y_kq(θ, φ) = Y_kq(θ, 0) e^(i q φ): one θ table and one φ table serve every map *)
+dgzYθ = Developer`ToPackedArray[N[Outer[SphericalHarmonicY[#2[[1]], #2[[2]], #1, 0] &, dgzTh, dgzKQ, 1]]];
+dgzEφ = Developer`ToPackedArray[N[Exp[I Outer[Times, dgzKQ[[All, 2]], dgzPh]]]];
+dgzGrid[qs_] := Sqrt[2/Pi] Re[dgzYθ . (Normal[QuantumPhaseSpaceTransform[qs, dgzTBasis]["StateVector"]] dgzEφ)];
+dgzGrids = dgzGrid[dgzQF[#]] & /@ dgzProbes;
+(* where W turns negative: the line W = -1% of its largest size, so rounding ripples near zero draw nothing *)
+dgzZero[g_] := Cases[Normal[ListContourPlot[Transpose[g], DataRange -> {{0, Pi}, {-Pi, Pi}}, Contours -> {-0.01 Max[Abs[g]]}, ContourShading -> None, ContourStyle -> Black]],
+   Line[p_] :> Line[GeoPosition[{90 - #[[1]] 180/Pi, #[[2]] 180/Pi} & /@ p]], Infinity];
+(* color: W divided by s, the largest |W| of the undephased state, on one scale from -1 to 1 shared by every map *)
+(* the Rainbow index runs as the signed square root of W/s, so the weak negative lobes, a few percent of the peak, still show blue *)
+dgzColor[x_] := ColorData["Rainbow"][(Sign[x] Sqrt[Abs[Clip[x, {-1, 1}]]] + 1)/2];
+dgzMap[g_] := dgzMap[g, Max[Abs[g]]];
+(* the grid's points as latitude and longitude in degrees, in the order of Flatten[g] *)
+dgzPos = GeoPosition[Catenate[Outer[{90 - #1 180/Pi, #2 180/Pi} &, dgzTh, dgzPh]]];
+dgzMap[g_, s_, size_ : 205] := GeoDensityPlot[dgzPos -> Flatten[g],
+    GeoProjection -> "Hammer", GeoBackground -> None, OpacityFunction -> None, GeoGridLines -> Automatic, GeoGridLinesStyle -> Directive[GrayLevel[0.85], AbsoluteThickness[0.4]],
+    ColorFunction -> (dgzColor[#/s] &), ColorFunctionScaling -> False, PlotRange -> All,
+    Epilog -> {{GrayLevel[0.85], AbsoluteThickness[0.4], Line[GeoPosition[Table[{lat, #}, {lat, -90, 90, 1}]]] & /@ {-179.999, 179.999}}, {GrayLevel[0.25], AbsoluteThickness[0.6], dgzZero[g]}}, ImageSize -> size];
+dgzScale = Max[Abs[#]] & /@ dgzGrids;
+dgzLegend = Row[{BarLegend[{dgzColor, {-1, 1}}, LegendLabel -> Style["W, in units of the undephased state's largest |W|", 11, FontFamily -> "Helvetica"], LegendLayout -> "Row", LegendMarkerSize -> 260, LabelStyle -> {10, FontFamily -> "Helvetica"}],
+    Spacer[20], Style["dark line: where W turns negative", 11, FontFamily -> "Helvetica"]}, Alignment -> Center];
+Legended[Grid[{Style[#, 13, Bold, FontFamily -> "Helvetica"] & /@ dgzProbeNames, dgzMap /@ dgzGrids}, Spacings -> {1, 0.5}],
+ Placed[dgzLegend, Below]]
+```
 
 With $\hbar=1$ and $\mathcal D[\hat c]\rho=\hat c\rho\hat c^\dagger-\frac12\{\hat c^\dagger\hat c,\rho\}$, each run evolves under
 
@@ -447,368 +322,563 @@ $$
 \max_t\frac{F_Q^\mathrm{GHZ}}{t}=\max_t\frac{F_Q^\mathrm{product}}{t}=\frac{n}{4e\gamma}.
 $$
 
-Under the phase and the dephasing a GHZ state stays within $|0\cdots0\rangle$ and $|1\cdots1\rangle$, where it behaves as one qubit whose $\omega$ and $\gamma$ are both multiplied by $n$, while the product probe is $n$ independent qubits. So $F_Q$ is computed for symbolic $n$ from one evolved qubit. For comparison, a spin‑squeezed probe is added: the one‑axis‑twisted state with the least spin noise, read out through $J_y$, whose dephased spin averages give a lower bound on its $F_Q$. The curves show $F_Q/(nt)$, the information per qubit per unit time, for $n=2,10,100$, with markers at the best run lengths of GHZ and the product probe. The dotted curve is the large‑$n$ limit for any state, $F_Q\le n\,t^2e^{-4\gamma t}/(1-e^{-4\gamma t})$ (Escher et al. 2011; Demkowicz‑Dobrzański et al. 2012); rates are in units of $\gamma$:
+Under the phase and the dephasing a GHZ state stays within $|0\cdots0\rangle$ and $|1\cdots1\rangle$, where it acts as one qubit with $\omega$ and $\gamma$ both multiplied by $n$, while the product probe is $n$ independent qubits. So $F_Q$ comes for symbolic $n$ from one evolved qubit, and is checked at $n=3$ against the full three-qubit evolution:
 
 ```wl
 dgzRho1[w_, g_] := Simplify[Normal[QuantumEvolve[w/2 QuantumOperator["Z"], {QuantumOperator["Z"]} -> {g}, QuantumState["+"], t]["DensityMatrix"]], g > 0 && n > 0];
 dgzQFI[ρ_] := With[{es = Eigensystem[ρ /. ω -> 0]}, {λ = First[es], V = Orthogonalize[Last[es]]}, {M = Conjugate[V] . (D[ρ, ω] /. ω -> 0) . Transpose[V]},
    Simplify[2 Total[MapThread[If[PossibleZeroQ[#2], 0, Abs[#1]^2/#2] &, {M, Outer[Plus, λ, λ]}, 2], 2], γ > 0 && t > 0 && n > 0]];
 dgzAny = {dgzQFI[dgzRho1[n ω, n γ]], n dgzQFI[dgzRho1[ω, γ]]};
-dgzBest = Function[f, With[{t0 = t /. First[Solve[D[f/t, t] == 0, t]]}, {Simplify[f/t /. t -> t0], t0}]] /@ (dgzAny /. γ -> 1);
-dgzSpin[k_] := With[{m = Range[k/2, -k/2, -1]}, With[{jp = SparseArray[Band[{1, 2}] -> (Sqrt[k/2 (k/2 + 1) - # (# + 1)] & /@ Rest[m]), {k + 1, k + 1}]},
-   N[{(jp + ConjugateTranspose[jp])/2, (jp - ConjugateTranspose[jp])/(2 I), SparseArray[DiagonalMatrix[m]]}]]];
-dgzTwist[J_, x0_, mu_?NumericQ] := With[{v = Exp[-I mu/2 Diagonal[Normal[J[[3]]]]^2] x0}, With[{ev = Function[op, Conjugate[v] . op . v]},
-   With[{y = ev[J[[2]]], z = ev[J[[3]]], c = ev[(J[[2]] . J[[3]] + J[[3]] . J[[2]])/2]},
-    {Re[ev[J[[1]]]], Min[Eigenvalues[Re[{{ev[J[[2]] . J[[2]]] - y^2, c - y z}, {c - y z, ev[J[[3]] . J[[3]]] - z^2}}]]]}]]];
-dgzSqueezed[k_] := With[{J = dgzSpin[k], x0 = N[Sqrt[Binomial[k, Range[0, k]]]/2^(k/2)]},
-   Block[{xi2}, xi2[mu_?NumericQ] := k #[[2]]/#[[1]]^2 &[dgzTwist[J, x0, mu]];
-    dgzTwist[J, x0, mu /. Last[NMinimize[{xi2[mu], 10^-4 <= mu <= 1}, mu]]]]];
-dgzSqF[{jx_, v_}, k_] := With[{η = Exp[-2 γ t]}, η^2 t^2 jx^2/(η^2 v + (1 - η^2) k/4)];
-dgzNs = {2, 10, 100}; dgzSqNs = {10, 100};
-dgzSq = dgzSqF[dgzSqueezed[#], #] & /@ dgzSqNs;
+dgzBest = Function[f, With[{t0 = t /. First[Solve[D[f/t, t] == 0 && t > 0, t, Reals] /. C[_] -> 0]}, {Simplify[f/t /. t -> t0, γ > 0 && n > 0], Refine[t0, γ > 0 && n > 0]}]] /@ dgzAny;
+Enclose[ConfirmAssert[Simplify[dgzBest[[1, 1]]/dgzBest[[2, 1]], γ > 0 && n > 0] === 1], Abort[] &];
+(* the one-qubit reduction of GHZ against the full evolution of three qubits *)
+dgzRho3 = Normal[QuantumEvolve[ω/2 Total[QuantumOperator["Z", {#}] & /@ Range[3]], (QuantumOperator["Z", {#}] & /@ Range[3]) -> {γ, γ, γ}, QuantumState["GHZ"[3]], t]["DensityMatrix"]];
+Enclose[ConfirmAssert[Simplify[dgzQFI[dgzRho3] - (First[dgzAny] /. n -> 3), γ > 0 && t > 0] === 0], Abort[] &];
+Grid[Prepend[MapThread[{#1, TraditionalForm[Simplify[#2, γ > 0 && n > 0 && t > 0]], TraditionalForm[#3[[2]]], TraditionalForm[#3[[1]]]} &,
+    {{"GHZ", "product"}, dgzAny, dgzBest}], Style[#, Bold] & /@ {"probe", Row[{"quantum Fisher information ", Subscript["F", "Q"]}], "best run length t", Row[{"largest ", Subscript["F", "Q"], "/t"}]}],
+  Alignment -> Left, Spacings -> {2.5, 1}, Dividers -> {None, {2 -> True}}, BaseStyle -> 14]
+```
+
+The same rates against the run length: $F_Q/(nt)$, the information per qubit per unit time, for $n=2,10,100$, with markers at the best run lengths of GHZ and the product probe. The spin‑squeezed probe has no closed form, so its $F_Q$ is computed exactly at $n=10$ from the full dephased state of all ten qubits. The dotted curve is the large‑$n$ bound for any state, $F_Q\le n\,t^2e^{-4\gamma t}/(1-e^{-4\gamma t})$ (Escher et al. 2011; Demkowicz‑Dobrzański et al. 2012); rates are in units of $\gamma$:
+
+```wl
+dgzNs = {2, 10, 100};
 dgzLimit = t Exp[-4 γ t]/(1 - Exp[-4 γ t]);
-Labeled[LogLinearPlot[Evaluate[Join[(First[dgzAny]/(n t) /. {γ -> 1, n -> #}) & /@ dgzNs, {Last[dgzAny]/(n t) /. γ -> 1},
-     MapThread[#1/(#2 t) /. γ -> 1 &, {dgzSq, dgzSqNs}], {dgzLimit /. γ -> 1}]], {t, 10^-4, 3},
-   PlotRange -> {0, 0.27}, PlotStyle -> {ColorData[97][1], ColorData[97][2], ColorData[97][3], Gray,
-     Directive[ColorData[97][2], Dashed], Directive[ColorData[97][3], Dashed], Directive[Gray, Dotted]}, Frame -> True,
-   FrameLabel -> {"γ t", Row[{"γ ", Subscript["F", "Q"], "/(n t)"}]}, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin],
-   Epilog -> {PointSize[0.014], MapIndexed[{ColorData[97][First[#2]], Point[{Log[1/(4 #1)], 1/(4 E)}]} &, dgzNs], Gray, Point[{Log[1/4], 1/(4 E)}]},
-   PlotLegends -> Join[Row[{"GHZ, n = ", #}] & /@ dgzNs, {"product, any n"}, Row[{"spin‐squeezed, n = ", #}] & /@ dgzSqNs, {"limit for any state, large n"}], ImageSize -> 620],
-  Style[Row[{"any n:   GHZ largest γ ", Subscript["F", "Q"], "/t = ", TraditionalForm[dgzBest[[1, 1]]], " at γ t = ", TraditionalForm[dgzBest[[1, 2]]],
-    ",   product largest γ ", Subscript["F", "Q"], "/t = ", TraditionalForm[dgzBest[[2, 1]]], " at γ t = ", TraditionalForm[dgzBest[[2, 2]]]}], 13, FontFamily -> "Helvetica"], Top]
+(* the run lengths plotted, with γ = 1 *)
+dgzTRange = {10^-4, 3};
+(* the n = 10 squeezed probe exactly: each pair of bit strings dephased by e^(-2 γ t) per differing bit, F_Q for the generator J_z *)
+dgzBits = DigitCount[Range[0, 2^dgzWn - 1], 2, 1];
+dgzDicke = Table[N[Boole[# == i] & /@ dgzBits]/Sqrt[Binomial[dgzWn, i]], {i, 0, dgzWn}];
+(* dephasing acts on every qubit alike, so it keeps total spin: the state splits into one block per spin j = n/2 - k, the same block in each of its
+   C(n, k) - C(n, k - 1) copies. One copy of each: its top state (no lowering leaves k ones), lowered by J_- one m at a time *)
+dgzLower = SparseArray[Catenate[Table[If[BitGet[a, i] == 0, {a + 2^i + 1, a + 1} -> 1., Nothing], {a, 0, 2^dgzWn - 1}, {i, 0, dgzWn - 1}]], {2^dgzWn, 2^dgzWn}];
+dgzMultiplets = Table[With[{at = Flatten[Position[dgzBits, k]]}, NestList[Normalize[dgzLower . #] &,
+     Normal[SparseArray[Thread[at -> If[k == 0, {1.}, First[Orthogonalize[NullSpace[Normal[Transpose[dgzLower][[Flatten[Position[dgzBits, k - 1]], at]]]]]]]], 2^dgzWn]], dgzWn - 2 k]], {k, 0, dgzWn/2}];
+(* the block of each spin for amplitudes ψ after dephasing for γt: one 2x2 factor per qubit multiplies each coherence *)
+dgzBlocks[ψ_, gt_] := With[{K = KroneckerProduct @@ ConstantArray[{{1., N[Exp[-2 gt]]}, {N[Exp[-2 gt]], 1.}}, dgzWn]},
+   (#/2 + ConjugateTranspose[#]/2) &[# . K . ConjugateTranspose[#]] & /@ (Transpose[Transpose[#] ψ] & /@ dgzMultiplets)];
+(* F_Q of one block with J_z = diag(j, ..., -j), weighted by its copies *)
+dgzBlockQFI[ρ_] := With[{es = Eigensystem[ρ], m = Range[(Length[ρ] - 1)/2, -(Length[ρ] - 1)/2, -1]}, With[{λ = Re[First[es]], v = Last[es]},
+    With[{s = Outer[Plus, λ, λ], keep = UnitStep[Outer[Plus, λ, λ] - 10^-12]}, 2 Total[keep Outer[Subtract, λ, λ]^2/(s + 1 - keep) Abs[Conjugate[v] . (m Transpose[v])]^2, 2]]]];
+dgzExactQFI[ψ_, gt_] := (Binomial[dgzWn, #] - Binomial[dgzWn, # - 1] & /@ Range[0, dgzWn/2]) . (dgzBlockQFI /@ dgzBlocks[ψ, gt]);
+(* F_Q/(n t) on a grid of log t, eight points a decade across the plotted run lengths, joined by interpolation; γ = 1 *)
+dgzSq10 = Interpolation[With[{ψ = Transpose[dgzDicke] . dgzSqueezed10}, {Log[#], dgzExactQFI[ψ, #] #/dgzWn} & /@ N[10^Range[Log10[First[dgzTRange]], Log10[Last[dgzTRange]] + 1/8, 1/8]]]];
+(* the best run lengths and the peak, from the closed forms above, with γ = 1 *)
+dgzPeak = Simplify[dgzBest[[1, 1]]/n /. γ -> 1];
+dgzTBest = {dgzBest[[1, 2]], dgzBest[[2, 2]]} /. γ -> 1;
+LogLinearPlot[Evaluate[Join[(First[dgzAny]/(n t) /. {γ -> 1, n -> #}) & /@ dgzNs, {Last[dgzAny]/(n t) /. γ -> 1},
+    {dgzSq10[Log[t]]}, {dgzLimit /. γ -> 1}]], Evaluate[Prepend[dgzTRange, t]],
+  PlotRange -> {0, 1.08 Limit[dgzLimit /. γ -> 1, t -> 0]}, PlotStyle -> Join[Directive[ColorData[97][1], AbsoluteThickness[2], #] & /@ {DotDashed, Dashed, {}}, {Directive[GrayLevel[0.45], AbsoluteThickness[2.5]]},
+    {Directive[ColorData[97][2], AbsoluteThickness[2]]}, {Directive[Black, AbsoluteThickness[1], Dotted]}], Frame -> True,
+  FrameLabel -> {"γ t", Row[{"γ ", Subscript["F", "Q"], "/(n t)"}]}, GridLines -> {None, {{dgzPeak, Directive[GrayLevel[0.3], Dashed]}}},
+  Epilog -> {PointSize[0.014], ColorData[97][1], Point[{Log[First[dgzTBest] /. n -> #], dgzPeak}] & /@ dgzNs, GrayLevel[0.45], Point[{Log[Last[dgzTBest]], dgzPeak}],
+    Black, Text[Style[TraditionalForm[dgzPeak], 12], {Log[2.5], dgzPeak}, {0, -1.2}]},
+  PlotLegends -> Placed[Join[Row[{"GHZ, n = ", #}] & /@ dgzNs, {"product, any n", "spin\[Hyphen]squeezed, n = 10", "limit for any state, large n"}], {{0.02, 0.89}, {0, 1}}], ImageSize -> 620]
 ```
 
-Divided by $n$, the product curve is the same for every $n$, and each GHZ curve reaches exactly the same peak, only at a run $n$ times shorter: GHZ picks up the phase $n$ times faster but loses its coherence $n$ times faster, and at the best run length the two cancel. The squeezed probe does beat the product probe, and by more as $n$ grows, but it stays under the dotted limit, which lies a factor $e$ above the product peak. Under independent dephasing, entanglement buys at most a fixed factor, never the $n$ of the noiseless case.
+Divided by $n$, the product curve is the same for every $n$, and every GHZ curve reaches the same peak, at a run $n$ times shorter: GHZ picks up the phase $n$ times faster and loses its coherence $n$ times faster, and at the best run length the two cancel. The squeezed probe beats the product probe but stays under the dotted bound, which lies a factor $e$ above the product peak. Under independent dephasing, entanglement buys at most a fixed factor, never the $n$ of the noiseless case.
 
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-## Circuits and algorithms
-
-The examples in this section are quantum circuits that QF builds from named gates and runs exactly: teleportation with classical records, search and factoring, a variational algorithm, a Trotter circuit and a fixed-point arithmetic circuit. Where a claim holds for every angle or every input, WL proves it by exact maximization or quantifier elimination.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### Teleportation with the classical channel as record wires
-
-Alice holds an unknown qubit and one half of a Bell pair; Bob holds the other half. She measures her two qubits in the Bell basis, and Bob corrects his qubit according to her two outcomes. The outcomes are kept as record qubits, so Bob's corrections are gates controlled by the records. Does Bob end up with Alice's state, for every input?
-
-With the input $|\psi\rangle=\cos\frac\beta2|0\rangle+e^{i\phi}\sin\frac\beta2|1\rangle$ on qubit 1, whose Bloch vector is $(\sin\beta\cos\phi,\sin\beta\sin\phi,\cos\beta)$, and $|00\rangle$ on qubits 2 and 3, the protocol is
-
-$$
-\underbrace{\mathrm{CNOT}_{23}\,H_2}_{\text{Bell pair}},\qquad \underbrace{H_1\,\mathrm{CNOT}_{12}}_{\text{Bell basis}},\qquad \text{measure qubits 1, 2}\to m_1,m_2,\qquad \text{Bob applies } Z^{m_1}X^{m_2}.
-$$
-
-The protocol runs for general $\beta$ and $\phi$ with both record-controlled corrections, with one of them, and with none. Bob's Bloch vector comes out in closed form, and the sphere evaluates it at twelve random inputs: a line joins each of Alice's inputs to the state Bob ends with, and the control chooses which corrections Bob applies:
+The Wigner maps show the same thing. GHZ owes its $n$-fold sensitivity to its $n$ stripes along the equator, which a small turn already moves, and dephasing erases those stripes $n$ times faster than it fades the product spot: at its best run length GHZ keeps the fraction $e^{-1/2}$ of its stripe contrast, the same fraction of its coherence each product qubit keeps at its own best run length. The maps show the part of each state that stays symmetric under exchanging qubits, all of GHZ but only part of the dephased product and squeezed states:
 
 ```wl
-teleportLabel[s_] := Style[s, Black, 12, FontFamily -> "Helvetica"];
-teleportCircuit[corrections_] := QuantumCircuitOperator[Join[{
-    QuantumCircuitOperator[{"H" -> 2, "CNOT" -> {2, 3}}, teleportLabel["Bell pair"]], "Barrier",
-    QuantumCircuitOperator[{"CNOT" -> {1, 2}, "H" -> 1}, teleportLabel["Alice"]], {1}, {2}, "Barrier"},
-   If[corrections === {}, {}, {QuantumCircuitOperator[corrections, teleportLabel["Bob"]]}]]];
-bobBloch[corrections_] := FullSimplify[QuantumPartialTrace[Replace[
-      teleportCircuit[corrections][
-       QuantumTensorProduct[QuantumState[{Cos[β/2], Exp[I ϕ] Sin[β/2]}], QuantumState["00"]]], m_QuantumMeasurement :> m["State"]],
-     {1, 2, 3, 4}]["BlochVector"], {β, ϕ} ∈ Reals];
-teleportWires = {-1 -> Placed["m₂ to Bob", Right], 0 -> Placed["m₁ to Bob", Right], 1 -> Placed["Alice  |ψ⟩", Left], 2 -> Placed["Alice", Left], 3 -> Placed["Bob", Right]};
-teleportCases = <|"X and Z" -> {"CNOT" -> {-1, 3}, "CZ" -> {0, 3}}, "X only" -> {"CNOT" -> {-1, 3}}, "Z only" -> {"CZ" -> {0, 3}}, "none" -> {}|>;
-teleportInputs = BlockRandom[SeedRandom[11]; Table[{ArcCos[RandomReal[{-1, 1}]], RandomReal[{0, 2 π}]}, 12]];
-teleportAlice = ({Sin[#1] Cos[#2], Sin[#1] Sin[#2], Cos[#1]} &) @@@ teleportInputs;
-teleportSphere[bob_] := With[{bobs = (bob /. {β -> #1, ϕ -> #2} &) @@@ teleportInputs},
-   Show[ResourceFunction["BlochSpherePlot"][], Graphics3D[{
-      {GrayLevel[0.45], AbsoluteThickness[1.5], Line[Transpose[{teleportAlice, bobs}]]},
-      {ColorData[97][2], Opacity[0.55], AbsolutePointSize[15], Point[teleportAlice]},
-      {ColorData[97][1], AbsolutePointSize[8], Point[bobs]}}], ImageSize -> 260]];
-teleportViews = AssociationThread[Keys[teleportCases], MapThread[Function[{corr, bob}, Column[{
-       Grid[{{(teleportCircuit[corr]["Diagram", "WireLabels" -> teleportWires, ImageSize -> 520] //. EventHandler[\[FormalG]_, ___] :> \[FormalG]), teleportSphere[bob]}}, Spacings -> 2],
-       Nothing}, Center]],
-    {Values[teleportCases], bobBloch /@ Values[teleportCases]}]];
-teleportLegend = legendBelow[Column[{PointLegend[{Directive[ColorData[97][2], Opacity[0.55]], ColorData[97][1]}, {"Alice's input", "Bob's state"}, LegendMarkers -> {{"\[FilledCircle]", 15}, {"\[FilledCircle]", 8}}],
-    LineLegend[{Directive[GrayLevel[0.45], AbsoluteThickness[1.5]]}, {"Alice to Bob"}]}]];
-With[{teleportViews = teleportViews, teleportLegend = teleportLegend, teleportCases = teleportCases},
- Manipulate[Legended[teleportViews[tpCase], teleportLegend],
- {{tpCase, "X and Z", "corrections Bob applies"}, Keys[teleportCases], SetterBar}]]
+(* the dephased state of the probe with Dicke amplitudes v, projected back onto the Dicke states: its spin-n/2 block *)
+dgzDephased[v_, gt_] := First[dgzBlocks[Transpose[dgzDicke] . v, gt]];
+dgzTimes = {0, First[dgzTBest] /. n -> dgzWn, 1/10, Last[dgzTBest]};
+Legended[Grid[Join[{Prepend[Style[#, 10, FontFamily -> "Helvetica"] & /@ MapThread[Row[{Style["γt", Italic], " = ", #1, #2}] &, {dgzTimes, {"", ", best for GHZ", "", ", best for product"}}], ""]},
+    MapThread[Function[{name, v, s}, Prepend[dgzMap[dgzGrid[dgzQF[dgzDephased[v, #]]], s, 138] & /@ dgzTimes, Style[name, 10, Bold, FontFamily -> "Helvetica"]]],
+     {dgzProbeNames, dgzProbes, dgzScale}]], Spacings -> {0.4, 0.4}, Alignment -> Center], Placed[dgzLegend, Below]]
 ```
 
-With both corrections Bob's Bloch vector equals the input's for every $\beta$ and $\phi$. With only one correction, the Pauli Bob did not undo flips two Bloch components at random, so only the component it leaves unflipped survives and his dots collapse onto one axis. With neither, Bob holds the maximally mixed state at the center of the sphere.
-
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
 
 &nbsp;
 
-### Noise caps Grover's speedup
+### QAOA on MaxCut: the exact landscape on graphs with a thousand vertices
 
-A Boolean oracle accepts one of the $N=2^n$ bit strings, and Grover's search finds it in about $\frac\pi4\sqrt N$ iterations, where guessing needs $N$ tries. If every qubit is phase-flipped with probability $p$ before each iteration, how much noise can the search take before the speedup is gone?
+Color the $n$ vertices of a graph with two colors so that as many edges as possible join different colors. QAOA with $p$ layers prepares a state that depends on $2p$ parameters, $\gamma_k$ for the cost unitary and $\theta_k$ for the mixer in each layer $k$, and is judged by $\langle \hat H_C\rangle$, the mean value of the cost Hamiltonian $\hat H_C$, which counts the cut edges. For how large a graph, and how many layers, can $\langle \hat H_C\rangle$ be written exactly as a formula in all $2p$ parameters?
 
-With $|s\rangle=|+\rangle^{\otimes n}$, $x_*$ the accepted string and $\mathcal E_p(\rho)=(1-p)\rho+pZ\rho Z$ on each qubit, the iteration, the state after $k$ iterations and the success probability are
-
-$$
-G=\left(2|s\rangle\langle s|-1\right)O,\qquad \rho_{k+1}=G\,\mathcal E_p^{\otimes n}(\rho_k)\,G^\dagger,\quad \rho_0=|s\rangle\langle s|,\qquad P_k=\langle x_*|\rho_k|x_*\rangle .
-$$
-
-A run of $k$ iterations, checked with one more oracle call and repeated until it succeeds, costs on average $(k+1)/P_k$ oracle calls; the best $k$ gives the cost of the noisy search, against $N$ for guessing.
-
-$G$ is QF's Grover iteration for the oracle accepting $x_*=5$. Phase flips on all qubits multiply each element $\rho_{xy}$ by $(1-2p)^{d(x,y)}$, with $d(x,y)$ the number of bits in which $x$ and $y$ differ, the same map as QF's `"PhaseFlip"` channel on every qubit. Left: $P_k$ for $N=256$ at four noise levels; right: the expected oracle calls against $p$ for $N=64$ and $256$, with guessing dashed:
+On the Petersen graph, ten vertices each joined to three others, `FindMaximumCut` gives the best coloring (right); switching one of its vertices to the other color gives a cut that falls one edge short (left). Edges that join different colors, the cut edges, are drawn solid; edges that join equal colors are dashed:
 
 ```wl
-grnIter[n_] := N[Normal[QuantumCircuitOperator["GroverPhase"[BooleanFunction[2^5, n]]]["Matrix"]]];
-grnMask[n_, p_] := Outer[(1 - 2 p)^DigitCount[BitXor[#1, #2], 2, 1] &, Range[0, 2^n - 1], Range[0, 2^n - 1]];
-(* success probability after k = 0, 1, ... iterations, every qubit phase-flipped with probability p before each iteration *)
-grnSuccess[n_, p_] := With[{g = grnIter[n], mask = grnMask[n, p]},
-   Re[#[[6, 6]]] & /@ NestList[g . (mask #) . ConjugateTranspose[g] &, ConstantArray[2.^-n, {2^n, 2^n}], Ceiling[π Sqrt[2^n]]]];
-(* expected oracle calls: k iterations plus one call to check, repeated until success *)
-grnCost[n_, p_] := Min[Rest[MapIndexed[First[#2]/#1 &, grnSuccess[n, p]]]];
-grnPs = {0, 0.003, 0.01, 0.03};
-grnLeft = ListPlot[grnSuccess[8, #] & /@ grnPs, DataRange -> {0, Ceiling[π Sqrt[256]]}, Joined -> True, PlotMarkers -> {Automatic, 5}, PlotRange -> {0, 1.02},
-   Frame -> True, FrameLabel -> {"iterations k", "success probability"}, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin],
-   PlotLegends -> Placed[Row[{"p = ", #}] & /@ grnPs, Below], PlotLabel -> "N = 256, one accepted string", ImageSize -> 360];
-grnPgrid = Append[10^Range[-4., -0.375, 0.125], 0.49];
-grnCosts = Table[{p, grnCost[n, p]}, {n, {6, 8}}, {p, grnPgrid}];
-grnRight = ListLogLogPlot[grnCosts, Joined -> True, PlotMarkers -> {Automatic, 5}, PlotRange -> {{10^-4, 0.49}, {3, 2000}},
-   Frame -> True, FrameLabel -> {"phase‐flip probability p per qubit per iteration", "expected oracle calls"},
-   GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin],
-   Epilog -> {Dashed, ColorData[97][1], Line[{{Log[10^-4], Log[64]}, {Log[0.49], Log[64]}}], ColorData[97][2], Line[{{Log[10^-4], Log[256]}, {Log[0.49], Log[256]}}]},
-   FrameTicks -> {{Automatic, None}, {{#, ToString[#]} & /@ {0.0001, 0.001, 0.01, 0.1}, None}}, PlotLegends -> Placed[{"Grover, N = 64", "Grover, N = 256"}, Below], PlotLabel -> "dashed: guessing, N calls", ImageSize -> 360];
-Grid[{{grnLeft, grnRight}}, Spacings -> 3, Alignment -> Top]
+qaoaPetersen = PetersenGraph[];
+qaoaPetersenCut = FindMaximumCut[qaoaPetersen];
+qaoaJoins[blue_] := Select[EdgeList[qaoaPetersen], Xor @@ (MemberQ[blue, #] & /@ List @@ #) &];
+(* the switch of one vertex that loses the fewest cut edges *)
+qaoaNearMiss = With[{best = First[Last[qaoaPetersenCut]]},
+   First[MaximalBy[If[MemberQ[best, #], DeleteCases[best, #], Append[best, #]] & /@ VertexList[qaoaPetersen], Length[qaoaJoins[#]] &]]];
+qaoaPanel[blue_, title_] := With[{cut = qaoaJoins[blue]}, Labeled[Graph[qaoaPetersen, VertexSize -> 0.32,
+     VertexStyle -> (# -> If[MemberQ[blue, #], ColorData[97][1], ColorData[97][2]] & /@ VertexList[qaoaPetersen]),
+     EdgeStyle -> (# -> If[MemberQ[cut, #], Directive[GrayLevel[0.15], AbsoluteThickness[3.5]], Directive[GrayLevel[0.75], Dashed, AbsoluteThickness[1.5]]] & /@ EdgeList[qaoaPetersen]),
+     ImageSize -> 300],
+    Style[Row[{title, ": ", Length[cut], " of ", EdgeCount[qaoaPetersen], " edges cut"}], 14, FontFamily -> "Helvetica", LineBreakWithin -> False], Top]];
+Grid[{{qaoaPanel[qaoaNearMiss, "a cut"], qaoaPanel[First[Last[qaoaPetersenCut]], "maximum cut"]}}, Spacings -> 5]
 ```
 
-Noise lowers each peak and pulls it to fewer iterations, so the best run stops earlier and has to be repeated more often. While a whole search, $n$ qubits over about $\frac\pi4\sqrt N$ iterations, collects well under one phase flip, the cost stays near $\frac\pi4\sqrt N$; once it collects about one, the cost climbs toward the classical $N$. So the noise a search tolerates per qubit and iteration while keeping its noiseless cost is roughly one over the number of chances it gives a phase flip, $1/(n\sqrt N)$: the larger the search, the better the qubits must be. A search that must run at least one iteration loses to guessing outright only at heavy noise, $p$ of order $0.2$ to $0.3$; running none is guessing itself.
+With $Z_i$ and $X_i$ the Pauli operators on vertex $i$, the cost Hamiltonian, the $p$-layer state and its mean value are
 
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
+$$
+\hat H_C=\sum_{(i,j)\in\mathcal E}\frac{1-Z_iZ_j}{2},\qquad |\psi_p\rangle=U_X(\theta_p)U_C(\gamma_p)\cdots U_X(\theta_1)U_C(\gamma_1)\,|+\rangle^{\otimes n},\qquad \langle \hat H_C\rangle=\sum_{(i,j)\in\mathcal E}\frac{1-\langle\psi_p|Z_iZ_j|\psi_p\rangle}{2},
+$$
 
-&nbsp;
+with $\mathcal E$ the edge set, $U_C(\gamma)=\prod_{(i,j)\in\mathcal E}e^{-i\gamma Z_iZ_j/2}$ and $U_X(\theta)=\prod_i e^{-i\theta X_i/2}$. Each term, $(1-\langle Z_iZ_j\rangle)/2$, is the probability that the edge $(i,j)$ is cut.
 
-### Shor's algorithm factors 15 and 21
-
-To factor $N$, pick $a$ coprime to $N$ and find its order $r$, the smallest $r$ with $a^r\equiv1 \pmod N$. If $r$ is even and $a^{r/2}\not\equiv-1$, then $\gcd(a^{r/2}\pm1,N)$ are factors. Can phase estimation find $r$ from a single distribution?
-
-The work register holds $y\in\{0,\dots,N-1\}$ in as many qubits as $N$ has bits, and the multiplier $U_a|y\rangle=|ay\bmod N\rangle$ (identity on $y\ge N$) is unitary because $a$ is invertible mod $N$. Starting from $|1\rangle=\frac1{\sqrt r}\sum_{k=0}^{r-1}|u_k\rangle$, an equal superposition of eigenvectors with $U_a|u_k\rangle=e^{2\pi ik/r}|u_k\rangle$, phase estimation with $t$ control qubits returns $x$ with $x/2^t\approx k/r$, each $k$ with probability $1/r$. When $r$ divides $2^t$ the peaks are exact; otherwise each spreads over its neighbors. The outcome nearest $k/r$ lies within $2^{-t-1}$ of it, and since $2^t>N^2$ its continued-fraction convergent with denominator below $N$ is $k/r$ in lowest terms, so $r$ is the least common multiple of those denominators; outcomes further out carry no such guarantee.
-
-Phase estimation runs with its initial $X$ gates removed and the work register in $|1\rangle$, with $t=8$ for $N=15$ and $t=9$ for $N=21$; each outcome of probability above $0.05$ is labeled with its continued-fraction convergent $k/r$, and each title gives the order read from them and the two greatest common divisors:
+Each mean value $\langle\psi_p|Z_1Z_2|\psi_p\rangle$ is itself a circuit: prepare $|\psi_p\rangle$ from $|0\rangle^{\otimes n}$, the Hadamards turning it into $|+\rangle^{\otimes n}$, apply $Z_1Z_2$, run the preparation backward with every gate inverted, and close on $\langle 0|^{\otimes n}$. The drawing takes one edge of the Petersen graph (red, above), numbers its ends 1 and 2 and the other vertices by distance from it, and draws that circuit with one wire per vertex; $Z_1Z_2$ is the red block inside $\hat H_C$, the one term of the sum this circuit computes. Under "full circuit" every gate is drawn alike. Under "light cone" a gate is grey when it cancels against its own inverse on the other side of $Z_1Z_2$, and purple when it does not:
 
 ```wl
-shorU[nN_, a_] := With[{d = 2^BitLength[nN]}, QuantumOperator[SparseArray[Thread[Transpose[{Join[Mod[a Range[0, nN - 1], nN], Range[nN, d - 1]], Range[0, d - 1]}] + 1 -> 1], {d, d}]]];
-shorProbs[nN_, a_, t_] := N[QuantumCircuitOperator["PhaseEstimation"[shorU[nN, a], t]][[BitLength[nN] + 1 ;;]]][
-    QuantumState[StringRepeat["0", t] <> IntegerString[1, 2, BitLength[nN]]]]["ProbabilitiesList"];
-shorPanel[nN_, a_, t_] := With[{p = shorProbs[nN, a, t]}, {peaks = Pick[Range[0, 2^t - 1], UnitStep[p - 0.05], 1]},
-   {fr = Last[Select[Convergents[#/2^t], Denominator[#] < nN &]] & /@ peaks}, {r = LCM @@ Denominator[fr], pts = Transpose[{peaks/2^t, p[[peaks + 1]], fr}]},
-   ListPlot[{Transpose[{Range[0, 2^t - 1]/2^t, p}], Select[pts, Denominator[Last[#]] == r &][[All, ;; 2]], Select[pts, Denominator[Last[#]] < r &][[All, ;; 2]]},
-    Filling -> {1 -> Axis}, PlotMarkers -> {{"\[FilledCircle]", 2}, {"\[FilledCircle]", 10}, {"\[EmptyCircle]", 10}}, PlotRange -> {{-0.03, 1.03}, {0, 0.62}}, Frame -> True,
-    Epilog -> (Text[Style[TraditionalForm[#3], 11], {#1, #2 + 0.07}] & @@@ pts),
-    FrameLabel -> {Row[{"x / ", Superscript[2, t]}], "P(x)"}, FrameTicks -> {{Automatic, None}, {{#, Style[TraditionalForm[#], FractionBoxOptions -> {Beveled -> True}]} & /@ Range[0, 1, 1/4], None}},
-    PlotLabel -> Row[{"N = ", nN, ",  a = ", a, ",  r = ", r, If[EvenQ[r], Row[{",  gcd = ", GCD[a^(r/2) - 1, nN], ", ", GCD[a^(r/2) + 1, nN]}], " (odd)"]}], ImageSize -> 300]];
-Column[{Labeled[QuantumCircuitOperator["PhaseEstimation"[shorU[15, 2], 4]][[BitLength[15] + 1 ;;]]["Diagram", ImageSize -> 560], Style["order finding for N = 15, a = 2, drawn with 4 of the 8 control qubits, and the four-qubit multiplier", 13, FontFamily -> "Helvetica"], Top],
-  Legended[PlotGrid[{shorPanel[15, #, 8] & /@ {2, 11, 14}, shorPanel[21, #, 9] & /@ {2, 4, 13}}, ImageSize -> 900],
-  legendBelow[PointLegend[ColorData[97] /@ {2, 3}, {"continued fraction gives r", "gives only a divisor of r"}, LegendMarkers -> {{"\[FilledCircle]", 10}, {"\[EmptyCircle]", 10}}]]]}, Center, Spacings -> 2]
+qaoaMvGraph = qaoaPetersen;
+qaoaMvEdge = List @@ First[EdgeList[qaoaMvGraph]];
+(* each vertex's distance from the nearer end of edge e *)
+qaoaEdgeDist[g_, e_] := AssociationThread[VertexList[g], MapThread[Min, GraphDistance[g, #] & /@ e]];
+(* the light cone of edge e at p layers: vertices within p steps, and the edges with an end less than p steps away *)
+qaoaCone[g_, e_, p_] := With[{b = NeighborhoodGraph[g, e, p]}, With[{d = qaoaEdgeDist[b, e]}, Graph[VertexList[b], Select[EdgeList[b], Min[d /@ List @@ #] < p &]]]];
+qaoaMvDist = qaoaEdgeDist[qaoaMvGraph, qaoaMvEdge];
+(* wires numbered by distance from the edge; its ends are 1 and 2 *)
+qaoaMvWire = AssociationThread[SortBy[VertexList[qaoaMvGraph], {qaoaMvDist, Identity}], Range[VertexCount[qaoaMvGraph]]];
+(* a gate in layer k (the Hadamards are layer 0) reaches Z1Z2 when its vertex, or the nearer end of its edge, is at most p - k steps away *)
+qaoaReachQ[d_, k_, p_] := d <= p - k;
+qaoaMvTag[d_, k_, p_, l_] := If[qaoaReachQ[d, k, p], qaoaMvIn[l], qaoaMvOut[l]];
+qaoaMvBlocks[p_] := Prepend[Catenate[Table[{
+      QuantumOperator["R"[Subscript[γ, k], "ZZ"], qaoaMvWire /@ List @@ #, "Label" -> qaoaMvTag[Min[qaoaMvDist /@ List @@ #], k, p, Subscript["γ", k]]] & /@ SortBy[EdgeList[qaoaMvGraph], Min[qaoaMvDist /@ List @@ #] &],
+      QuantumOperator["RX"[Subscript[θ, k]], {qaoaMvWire[#]}, "Label" -> qaoaMvTag[qaoaMvDist[#], k, p, Subscript["θ", k]]] & /@ Keys[qaoaMvWire]}, {k, p}]],
+   QuantumOperator["H", {qaoaMvWire[#]}, "Label" -> qaoaMvTag[qaoaMvDist[#], 0, p, "H"]] & /@ Keys[qaoaMvWire]];
+qaoaMvKet = QuantumState[StringJoin[ConstantArray["0", VertexCount[qaoaMvGraph]]]];
+(* <psi| H_C |psi>: the ket circuit, H_C, then the dagger of the ket circuit *)
+qaoaMvOps[p_] := With[{ket = Flatten[Riffle[qaoaMvBlocks[p], "Barrier"]]}, Flatten[{qaoaMvKet, ket,
+     {"Barrier", QuantumOperator["I", Range[VertexCount[qaoaMvGraph]], "Label" -> "HC"], "Barrier"},
+     QuantumCircuitOperator[ket]["Dagger"]["Elements"], qaoaMvKet["Dagger"]}]];
+qaoaMvPurple = RGBColor[0.55, 0.45, 0.85]; qaoaMvPurpleEdge = RGBColor[0.4, 0.3, 0.7]; qaoaMvRed = RGBColor[0.9, 0.35, 0.2];
+(* H_C spans every wire; its term Z1Z2 is drawn inside it on wires 1 and 2 *)
+(* the label Z1Z2 is written only where the block is tall enough to hold it *)
+qaoaMvHC[text_][center_, label_, xs_, ys_, gateFunction_, ___] := {gateFunction[label],
+   {qaoaMvRed, EdgeForm[RGBColor[0.7, 0.2, 0.1]], Rectangle[{Min[xs] - 0.3, ys[[2]] - 0.3}, {Max[xs] + 0.3, ys[[1]] + 0.3}, RoundingRadius -> 0.1]},
+   If[text, Rotate[Text[Style[Row[{Subscript["Z", 1], Subscript["Z", 2]}], White, 11], {Mean[xs], Mean[ys[[;; 2]]]}], -Pi/2], {}]};
+(* "full circuit" draws every gate alike; "light cone" colours the gates that reach Z1Z2 and greys the ones that cancel *)
+qaoaMvGateStyle[True] = {qaoaMvPurple, qaoaMvPurpleEdge, GrayLevel[0.95], GrayLevel[0.75], GrayLevel[0.5]};
+qaoaMvGateStyle[False] = {RGBColor[0.9, 0.92, 0.97], GrayLevel[0.45], RGBColor[0.9, 0.92, 0.97], GrayLevel[0.45], Black};
+qaoaMvDiagram[p_, cone_] := With[{s = qaoaMvGateStyle[cone], fin = If[cone, Identity, Style[#, Black] &]},
+   QuantumCircuitOperator[qaoaMvOps[p]]["Diagram", "WireLabels" -> None, "ShowGateLabels" -> p == 1, "GateShapeFunction" -> {"HC" -> qaoaMvHC[p == 1]},
+    "GateLabels" -> {qaoaMvIn[x_] :> fin[x], qaoaMvOut[x_] :> Style[x, s[[5]]], SuperDagger[qaoaMvIn[x_]] :> fin[SuperDagger[x]],
+      SuperDagger[qaoaMvOut[x_]] :> Style[SuperDagger[x], s[[5]]], "HC" -> Style[Subscript["H", "C"], RGBColor[0.7, 0.3, 0.2]]},
+    "GateBackgroundStyle" -> {qaoaMvIn[_] | SuperDagger[qaoaMvIn[_]] -> s[[1]], qaoaMvOut[_] | SuperDagger[qaoaMvOut[_]] -> s[[3]], "HC" -> RGBColor[1, 0.93, 0.9]},
+    "GateBoundaryStyle" -> {qaoaMvIn[_] | SuperDagger[qaoaMvIn[_]] -> s[[2]], qaoaMvOut[_] | SuperDagger[qaoaMvOut[_]] -> s[[4]], "HC" -> RGBColor[0.9, 0.6, 0.5]},
+    ImageSize -> 580] //. EventHandler[\[FormalG]_, ___] :> \[FormalG]];
+qaoaMvGraphPic[p_, cone_] := With[{c = If[cone, qaoaCone[qaoaMvGraph, qaoaMvEdge, p], Graph[{}]]}, Graph[qaoaMvGraph, VertexSize -> 0.3,
+    VertexLabels -> (# -> Placed[Style[qaoaMvWire[#], 9, White, Bold], Center] & /@ VertexList[qaoaMvGraph]),
+    VertexStyle -> (# -> Which[VertexQ[c, #], Directive[qaoaMvPurple, EdgeForm[qaoaMvPurpleEdge]], cone, GrayLevel[0.75], True, GrayLevel[0.45]] & /@ VertexList[qaoaMvGraph]),
+    EdgeStyle -> (# -> Which[Sort[List @@ #] === Sort[qaoaMvEdge], Directive[qaoaMvRed, AbsoluteThickness[4]], EdgeQ[c, #], Directive[qaoaMvPurpleEdge, AbsoluteThickness[2.2]],
+        cone, Directive[GrayLevel[0.8], AbsoluteThickness[1]], True, Directive[GrayLevel[0.45], AbsoluteThickness[1.5]]] & /@ EdgeList[qaoaMvGraph]), ImageSize -> 115]];
+qaoaMvPanels = AssociationMap[Column[{qaoaMvGraphPic @@ #, qaoaMvDiagram @@ #}, Alignment -> Center, Spacings -> 0.5] &, Tuples[{{1, 2}, {False, True}}]];
+With[{qaoaMvPanels = qaoaMvPanels}, Manipulate[qaoaMvPanels[{qaoaMvP, qaoaMvView}],
+  Row[{Control[{{qaoaMvP, 1, "layers p"}, {1, 2}, SetterBar}], Spacer[30], Control[{{qaoaMvView, False, "show"}, {False -> "full circuit", True -> "light cone"}, SetterBar}]}]]]
 ```
 
-For $N=15$ every distribution is $r$ equal peaks at the multiples of $1/r$; for $N=21$ a peak at a $k/r$ that falls between grid points spreads over neighboring $x$, and the continued fractions of the outcomes above the cutoff still return the order. The factors follow whenever $r$ is even and $a^{r/2}\not\equiv-1$: $a=14\equiv-1 \pmod{15}$ gives only trivial divisors and $a=4$ has odd order mod 21, so in both cases the algorithm restarts with another $a$.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### QAOA on MaxCut: the exact landscape and a certified optimum
-
-Color the $n$ vertices of a graph with two colors so that as many edges as possible join different colors; take the triangle, the complete graph $K_4$ and rings of 5 and 6 vertices. Each layer of the quantum approximate optimization algorithm (QAOA) applies a cost rotation by an angle $\gamma$ and a mixing rotation by an angle $\theta$, so $p$ layers prepare a state that depends on $2p$ angles, scored by the expected number of cut edges. An optimizer searching over the angles finds good values but cannot prove that no better ones exist. Can the best score be certified exactly, and how many layers reach the true maximum cut?
-
-With $Z_i$ and $X_i$ the Pauli operators on vertex $i$, the cost Hamiltonian, the $p$-layer state and its score are
-
-$$
-\hat H_C=\sum_{(i,j)\in\mathcal E}\frac{1-Z_iZ_j}{2},\qquad |\psi_p\rangle=U_X(\theta_p)U_C(\gamma_p)\cdots U_X(\theta_1)U_C(\gamma_1)\,|+\rangle^{\otimes n},\qquad E=\langle\psi_p|\hat H_C|\psi_p\rangle,
-$$
-
-with $\mathcal E$ the edge set, $U_C(\gamma)=\prod_{(i,j)\in\mathcal E}e^{-i\gamma Z_iZ_j/2}$ and $U_X(\theta)=\prod_i e^{-i\theta X_i/2}$.
-
-$E$ is in closed form from each graph's edge list and is drawn as a fraction of the maximum cut on one color scale. At one layer the figure is the whole landscape over $(\gamma_1,\theta_1)$ with its exact maximum as a dot, and the title gives that maximum, with its minimal polynomial when it is irrational; with more layers it is a slice over the last layer's angles, the earlier ones held at their best values, and the title gives the best value found:
+In the Heisenberg picture $Z_iZ_j$ is carried backward through the circuit, and each layer widens it by one step along the graph. After $p$ layers only the gates of its light cone touch it: the vertices within $p$ steps of the edge, and the edges with an end less than $p$ steps away. So each term of $\langle \hat H_C\rangle$ depends only on its edge's light cone, not on the rest of the graph. The drawing takes an edge of the Tutte 12-cage (126 vertices, three neighbors each, no cycle shorter than 12), numbers its ends 1 and 2, and numbers the other vertices $3, 4, \ldots$ by distance from it. Right: the graph drawn outward from that edge, the light cone in purple, one ring wider per layer. Left: the full QAOA circuit on the cage, one wire per vertex in that order and a barrier after each layer; a gate is purple when it reaches $Z_1Z_2$ and grey when it cancels, and the purple gates come first in each layer:
 
 ```wl
-qaoaCircuit[graph_, p_] := QuantumCircuitOperator[Join[{"H" -> VertexList[graph]},
-    Catenate[Table[Join[Thread["R"[Subscript[γ, j], "ZZ"] -> List @@@ EdgeList[graph]], {"RX"[Subscript[θ, j]] -> VertexList[graph]}], {j, p}]]]];
-qaoaLandscape[graph_, p_] := With[{hc = Total[(1 - QuantumOperator["ZZ", #])/2 & /@ List @@@ EdgeList[graph]], ψ = qaoaCircuit[graph, p][]},
-    ψ["Dagger"][hc[ψ]]["Scalar"]];
-qaoaAngles[p_] := Flatten[Table[{Subscript[γ, j], Subscript[θ, j]}, {j, p}]];
-qaoaBest[l_, 1] := Maximize[FullSimplify[l, Subscript[γ, 1] ∈ Reals && Subscript[θ, 1] ∈ Reals], qaoaAngles[1]];
-qaoaBest[l_, p_] := BlockRandom[SeedRandom[1]; MaximalBy[Table[FindMaximum[l, Transpose[{qaoaAngles[p], RandomReal[{0, 2 π}, 2 p]}], AccuracyGoal -> 6, PrecisionGoal -> 6], 6], First][[1]]];
+(* the Tutte 12-cage: 126 vertices, each with three neighbors, no cycle shorter than 12 *)
+qaoaCage = With[{g = GraphData["Tutte12Cage"]}, Graph[VertexList[g], EdgeList[g]]];
+qaoaCageEdge = List @@ First[EdgeList[qaoaCage]];
+qaoaCageDist = qaoaEdgeDist[qaoaCage, qaoaCageEdge];
+(* wires of the circuit: every vertex of the cage, numbered by distance from the edge; 1 and 2 are the edge's ends *)
+qaoaWires = SortBy[VertexList[qaoaCage], {qaoaCageDist, Identity}];
+qaoaWireName = AssociationThread[qaoaWires, Range[Length[qaoaWires]]];
+(* a gate in layer k (the H column is layer 0) reaches Z_1 Z_2 when its vertex, or the nearer end of its edge, is at most p - k steps away *)
+qaoaReach[d_, k_, p_] := If[qaoaReachQ[d, k, p], "in", "out"];
+(* each layer of the full circuit, with the gates that reach Z_1 Z_2 first, nearest the edge first, and a barrier after it *)
+qaoaLayer[p_, k_] := With[{zz = {Min[qaoaCageDist /@ List @@ #], QuantumOperator["R"[Subscript[γ, k], "ZZ"], qaoaWireName /@ List @@ #, "Label" -> qaoaReach[Min[qaoaCageDist /@ List @@ #], k, p]]} & /@ EdgeList[qaoaCage],
+    rx = {qaoaCageDist[#], QuantumOperator["RX"[Subscript[θ, k]], {qaoaWireName[#]}, "Label" -> qaoaReach[qaoaCageDist[#], k, p]]} & /@ qaoaWires},
+   Append[Join[Last /@ SortBy[zz, First], Last /@ SortBy[rx, First]], "Barrier"]];
+qaoaFullOps[p_] := qaoaFullOps[p] = Join[QuantumOperator["H", {qaoaWireName[#]}, "Label" -> qaoaReach[qaoaCageDist[#], 0, p]] & /@ qaoaWires, {"Barrier"}, Catenate[qaoaLayer[p, #] & /@ Range[p]]];
+qaoaFullCircuit[p_] := QuantumCircuitOperator[qaoaFullOps[p]][
+     "Diagram", "ShowGateLabels" -> False,
+     "GateBackgroundStyle" -> {"in" -> RGBColor[0.55, 0.45, 0.85], "out" -> GrayLevel[0.93]},
+     "GateBoundaryStyle" -> {"in" -> RGBColor[0.4, 0.3, 0.7], "out" -> GrayLevel[0.8]},
+     "WireLabels" -> None,
+     ImageSize -> {UpTo[385], UpTo[330]}] //. EventHandler[\[FormalG]_, ___] :> \[FormalG];
+qaoaFullCount[p_] := With[{ops = Select[qaoaFullOps[p], Head[#] === QuantumOperator &]}, Row[{"p = ", p, ": ",
+     Count[Values[qaoaCageDist], d_ /; d <= p], " of ", Length[qaoaWires], " qubits, ", Count[ops, o_ /; o["Label"] === "in"], " of ", Length[ops], " gates reach ", Subscript["Z", 1], Subscript["Z", 2]}]];
+(* drawn outward from the edge (1, 2), each vertex at its distance from it, cone vertices numbered as the circuit's wires *)
+qaoaCageParent = AssociationMap[Function[v, First[Select[AdjacencyList[qaoaCage, v], qaoaCageDist[#] == qaoaCageDist[v] - 1 &]]], Select[VertexList[qaoaCage], qaoaCageDist[#] > 0 &]];
+qaoaCageRange = With[{kids = GroupBy[Normal[qaoaCageParent], Last -> First]}, Fold[Function[{acc, v}, With[{c = Lookup[kids, v, {}], r = acc[v]},
+      Join[acc, AssociationThread[c, Table[r[[1]] + (r[[2]] - r[[1]]) {k - 1, k}/Length[c], {k, Length[c]}]]]]],
+    <|First[qaoaCageEdge] -> {Pi/2, 3 Pi/2}, Last[qaoaCageEdge] -> {-Pi/2, Pi/2}|>, SortBy[Select[VertexList[qaoaCage], qaoaCageDist[#] < Max[qaoaCageDist] &], qaoaCageDist]]];
+qaoaConeGraph[p_] := With[{c = qaoaCone[qaoaCage, qaoaCageEdge, p], n = qaoaWireName}, Labeled[Graph[qaoaCage,
+    VertexCoordinates -> (# -> (qaoaCageDist[#] + 0.6) {Cos[Mean[qaoaCageRange[#]]], Sin[Mean[qaoaCageRange[#]]]} & /@ VertexList[qaoaCage]),
+    VertexStyle -> (# -> If[VertexQ[c, #], Directive[RGBColor[0.55, 0.45, 0.85], EdgeForm[RGBColor[0.4, 0.3, 0.7]]], Directive[RGBColor[0.2, 0.35, 0.6], EdgeForm[None]]] & /@ VertexList[qaoaCage]),
+    VertexSize -> (# -> If[VertexQ[c, #], {"Scaled", 0.045}, {"Scaled", 0.014}] & /@ VertexList[qaoaCage]),
+    VertexLabels -> (# -> Placed[Style[n[#], 7, White, Bold], Center] & /@ VertexList[c]),
+    EdgeStyle -> (# -> Which[Sort[List @@ #] === Sort[qaoaCageEdge], Directive[Black, AbsoluteThickness[4]],
+        EdgeQ[c, #], Directive[RGBColor[0.4, 0.3, 0.7], AbsoluteThickness[2.2]], True, Directive[GrayLevel[0.8], AbsoluteThickness[0.5]]] & /@ EdgeList[qaoaCage]),
+    ImageSize -> 250],
+   Style[Row[{"p = ", p, ": ", VertexCount[c], " vertices, ", EdgeCount[c], " edges"}], 11, FontFamily -> "Helvetica"], Top]];
+qaoaConePanels = AssociationMap[Grid[{{Labeled[qaoaFullCircuit[#], Style[Column[{"the full QAOA circuit on the cage; purple gates reach " <> "Z\:2081Z\:2082", qaoaFullCount[#]}, Alignment -> Center], 11, FontFamily -> "Helvetica", LineBreakWithin -> False], Top],
+      qaoaConeGraph[#]}}, Spacings -> 2, Alignment -> Center] &, Range[3]];
+With[{qaoaConePanels = qaoaConePanels}, Manipulate[qaoaConePanels[qaP], {{qaP, 2, "layers p"}, Range[3], SetterBar}]]
+```
+
+Adding the edge terms gives $\langle \hat H_C\rangle$ exactly. Edges whose light cones are the same graph, with the edge in the same place, have the same term, so $\langle \hat H_C\rangle$ is a sum over the different light cones, each term multiplied by the number of edges that have it. The cell writes the result out in full for four graphs, each drawn beside its formula: at one layer the terms can be read off the graph, and at two layers they run to many terms, every one exact:
+
+```wl
+(* two light cones give the same edge term when an isomorphism maps edge to edge: tag the edge with a new vertex and a long tail *)
+qaoaKey[c_, {u_, v_}] := CanonicalGraph[Graph[Join[VertexList[c], {"w"}, Array["t", VertexCount[c] + 2]],
+    Join[EdgeList[c], {"w" <-> u, "w" <-> v, "w" <-> "t"[1]}, Array["t"[#] <-> "t"[# + 1] &, VertexCount[c] + 1]]]];
+qaoaKinds[g_, p_] := qaoaKinds[g, p] = GatherBy[{qaoaCone[g, #, p], #} & /@ List @@@ EdgeList[g], qaoaKey @@ # &];
+(* Heisenberg picture: a Pauli string is vertex -> 1, 2, 3 for X, Y, Z *)
+qaoaMul = <|{3, 1} -> {I, 2}, {3, 2} -> {-I, 1}, {3, 3} -> {1, 0}|>;
+qaoaZZ[{a_, b_}, P_] := Fold[With[{q = Lookup[#1[[2]], #2, 0]}, If[q == 0, {#1[[1]], Append[#1[[2]], #2 -> 3]},
+      With[{m = qaoaMul[{3, q}]}, {#1[[1]] m[[1]], If[m[[2]] == 0, KeyDrop[#1[[2]], #2], Append[#1[[2]], #2 -> m[[2]]]]}]]] &, {1, P}, {a, b}];
+qaoaMerge[l_] := DeleteCases[Merge[Flatten[l], Expand@*Total], 0];
+qaoaCost[op_, e_, j_] := qaoaMerge[KeyValueMap[If[OddQ[Count[Lookup[#1, e, 0], 1 | 2]],
+      With[{z = qaoaZZ[e, #1]}, {#1 -> Cos[Subscript[γ, j]] #2, z[[2]] -> I Sin[Subscript[γ, j]] z[[1]] #2}], {#1 -> #2}] &, op]];
+qaoaMix[op_, k_, j_] := qaoaMerge[KeyValueMap[Switch[Lookup[#1, k, 0],
+      3, {#1 -> Cos[Subscript[θ, j]] #2, Append[#1, k -> 2] -> Sin[Subscript[θ, j]] #2},
+      2, {#1 -> Cos[Subscript[θ, j]] #2, Append[#1, k -> 3] -> -Sin[Subscript[θ, j]] #2}, _, {#1 -> #2}] &, op]];
+(* <+|P|+> is 1 for a string of X only, 0 otherwise *)
+qaoaEdge[c_, e_, p_] := qaoaEdge[c, e, p] = (1 - Total[KeyValueMap[If[AllTrue[Values[#1], # == 1 &], #2, 0] &,
+       Fold[Function[{o, j}, Fold[qaoaCost[#1, #2, j] &, Fold[qaoaMix[#1, #2, j] &, o, VertexList[c]], List @@@ EdgeList[c]]], <|AssociationThread[e -> {3, 3}] -> 1|>, Range[p, 1, -1]]]])/2;
+qaoaLandscape[g_, p_] := Expand[Total[Length[#] qaoaEdge[Sequence @@ First[#], p] & /@ qaoaKinds[g, p]]];
+(* a random 3-regular graph with 1000 vertices *)
+qaoaCubic = BlockRandom[SeedRandom[1]; RandomGraph[DegreeGraphDistribution[ConstantArray[3, 1000]]]];
+qaoaFormulaGraphs = <|"ring of 6" -> {CycleGraph[6], 2}, "Petersen" -> {qaoaPetersen, 2},
+   "random 3-regular, 1000 vertices" -> {qaoaCubic, 2},
+   "random, degrees 3 and 4, 1000 vertices" -> {BlockRandom[SeedRandom[2]; RandomGraph[DegreeGraphDistribution[Join[ConstantArray[3, 500], ConstantArray[4, 500]]]]], 1}|>;
+(* at one layer each edge term in its shortest form: Simplify, FullSimplify, or FullSimplify after TrigReduce, whichever has the fewest leaves;
+   at more layers the term as computed *)
+qaoaShort[t_, 1] := First[MinimalBy[{t, Simplify[t], FullSimplify[t], FullSimplify[TrigReduce[t]]}, LeafCount]];
+qaoaShort[t_, _] := t;
+(* the angles drawn as symbols, whatever value γ or θ may hold elsewhere in the session *)
+qaoaAngles[x_] := x /. {Subscript[γ, j_] :> Subscript[Style["γ", Italic], j], Subscript[θ, j_] :> Subscript[Style["θ", Italic], j]};
+(* <H_C> as a sum over the kinds of light cone: the number of edges of each kind times that kind's edge term *)
+qaoaFormula[g_, p_] := With[{kinds = qaoaKinds[g, p]},
+   {Length[kinds], If[Length[#] == 1, First[#], HoldForm[Plus[##]] & @@ #] &[(Length[#] qaoaAngles[qaoaShort[qaoaEdge[Sequence @@ First[#], p], p]] &) /@ SortBy[kinds, -Length[#] &]]}];
+(* the formula written out in full; the box scrolls when it is longer than the box *)
+qaoaFormulaView[g_, p_] := With[{f = qaoaFormula[g, p]},
+   Column[{Style[Row[{VertexCount[g], " vertices, ", EdgeCount[g], " edges, ", First[f], If[First[f] == 1, " kind", " kinds"], " of light cone"}], 12, FontFamily -> "Helvetica"],
+     Grid[{{qaoaFormulaGraphPic[g],
+       Pane[Style[TraditionalForm[Row[{"\[LeftAngleBracket]", Subscript["H", "C"], "\[RightAngleBracket] = ", Last[f]}]], 13, FontFamily -> "Times"], {455, 225}, Scrollbars -> {False, Automatic}, AppearanceElements -> None]}},
+      Spacings -> 1.5, Alignment -> {Left, Top}]}, Spacings -> 1]];
+(* the graph itself: small vertices and thin edges once it is large *)
+qaoaFormulaGraphPic[g_] := With[{big = VertexCount[g] > 12}, Graph[g, VertexStyle -> ColorData[97][1], EdgeStyle -> Directive[GrayLevel[0.35], AbsoluteThickness[If[big, 0.3, 1.5]]],
+    VertexSize -> If[big, {"Scaled", 0.008}, {"Scaled", 0.1}], ImageSize -> {130, 130}]];
+qaoaFormulaViews = Association[KeyValueMap[Function[{name, gp}, Table[{name, p} -> qaoaFormulaView[First[gp], p], {p, Last[gp]}]], qaoaFormulaGraphs]];
+With[{qaoaFormulaViews = qaoaFormulaViews, qaoaFormulaGraphs = qaoaFormulaGraphs},
+ Manipulate[Framed[qaoaFormulaViews[{qaF, Min[qaFP, Last[qaoaFormulaGraphs[qaF]]]}], Background -> White, FrameStyle -> None],
+  Row[{Control[{{qaF, "ring of 6", "graph"}, Keys[qaoaFormulaGraphs], SetterBar}], Spacer[30], "layers p  ", Dynamic[SetterBar[Dynamic[qaFP], Range[Last[qaoaFormulaGraphs[qaF]]]]]}],
+  {{qaFP, 1}, ControlType -> None}]]
+```
+
+In practice the parameters are tuned by trial: at each setting $\langle \hat H_C\rangle$ is estimated from many runs of the circuit, and an optimizer picks the next setting. With the exact expression, $\langle \hat H_C\rangle$ is evaluated directly, and the best parameters come from maximizing a known function. Each panel shows $\langle \hat H_C\rangle$ per edge over the last layer's angles $(\gamma_p,\theta_p)$. At one layer that is the whole landscape, and the dot is its global maximum, an exact algebraic number from `Maximize`; with more layers it is a slice, the earlier angles held at the best values found by local search on the exact expression. Above the panel the best value is set against the cut `FindMaximumCut` finds, shown on the graph with its cut edges solid. The 1000-vertex graph's circuit is too large to draw, so its panel shows the circuit of one edge's light cone:
+
+```wl
 qaoaColor = ColorData["SunsetColors"];
-qaoaTitle[best_, cut_, 1] := If[First[best] ∈ Rationals, {Row[{"max E = ", First[best]}]},
-    {Row[{"max E = ", N[First[best], 4]}], Row[{"root of ", TraditionalForm[MinimalPolynomial[First[best], \[FormalX]] == 0]}]}];
-qaoaTitle[best_, cut_, p_] := {Row[{"best E found ≈ ", NumberForm[First[best], {6, 4}], ", maximum cut ", cut}]};
-qaoaView[graph_, p_] := With[{l = qaoaLandscape[graph, p], cut = First[FindMaximumCut[graph]]}, With[{best = qaoaBest[l, p]},
-    Grid[{{(qaoaCircuit[graph, p]["Diagram", ImageSize -> 220 + 160 p] //. EventHandler[\[FormalG]_, ___] :> \[FormalG]),
-       DensityPlot[Evaluate[(l /. Drop[Last[best], -2] /. {Subscript[γ, p] -> u, Subscript[θ, p] -> v})/cut], {u, 0, 2 π}, {v, 0, π}, PlotPoints -> 40,
+qaoaCircuit[graph_, p_] := QuantumCircuitOperator[Join[Thread["H" -> List /@ VertexList[graph]],
+    Catenate[Table[Join[Thread["R"[Subscript[γ, j], "ZZ"] -> List @@@ EdgeList[graph]], Thread["RX"[Subscript[θ, j]] -> List /@ VertexList[graph]]], {j, p}]]]];
+qaoaParams[p_] := Flatten[Table[{Subscript[γ, j], Subscript[θ, j]}, {j, p}]];
+qaoaBest[l_, 1] := Maximize[FullSimplify[l, Subscript[γ, 1] ∈ Reals && Subscript[θ, 1] ∈ Reals], qaoaParams[1]];
+qaoaBest[l_, p_] := BlockRandom[SeedRandom[1]; MaximalBy[Table[FindMaximum[l, Transpose[{qaoaParams[p], RandomReal[{0, 2 π}, 2 p]}], AccuracyGoal -> 6, PrecisionGoal -> 6], 6], First][[1]]];
+(* the classical answer: the cut FindMaximumCut returns, computed once per graph *)
+qaoaCutOf[g_] := qaoaCutOf[g] = FindMaximumCut[g];
+qaoaTitle[best_, m_, 1] := If[First[best]/m ∈ Rationals, {Row[{"QAOA \[LeftAngleBracket]", Subscript["H", "C"], "\[RightAngleBracket] / edges = ", First[best]/m}]},
+    {Row[{"QAOA \[LeftAngleBracket]", Subscript["H", "C"], "\[RightAngleBracket] / edges = ", N[First[best]/m, 4]}], Row[{"root of ", TraditionalForm[MinimalPolynomial[First[best]/m, \[FormalX]] == 0]}]}];
+qaoaTitle[best_, m_, p_] := {Row[{"QAOA \[LeftAngleBracket]", Subscript["H", "C"], "\[RightAngleBracket] / edges ≈ ", NumberForm[First[best]/m, {6, 4}]}]};
+(* the QAOA value against the classical cut, both per edge *)
+qaoaCompare[best_, g_] := With[{c = First[qaoaCutOf[g]], m = EdgeCount[g]},
+   {Row[{"FindMaximumCut: ", c, "/", m, " = ", NumberForm[N[c/m], {5, 4}]}], Row[{"QAOA reaches ", NumberForm[100 N[First[best]/c], {4, 1}], "% of it"}]}];
+(* the graph with the cut FindMaximumCut finds: vertices colored by side, cut edges solid, the others dashed *)
+qaoaGraphPic[g_] := With[{side = First[Last[qaoaCutOf[g]]], big = VertexCount[g] > 12},
+   Graph[g, VertexStyle -> (# -> If[MemberQ[side, #], ColorData[97][1], ColorData[97][2]] & /@ VertexList[g]), VertexSize -> If[big, {"Scaled", 0.012}, {"Scaled", 0.12}],
+    EdgeStyle -> (# -> If[Xor @@ (MemberQ[side, #] & /@ List @@ #), Directive[GrayLevel[0.2], AbsoluteThickness[If[big, 0.4, 2]]], Directive[GrayLevel[0.6], Dashed, AbsoluteThickness[If[big, 0.4, 1.2]]]] & /@ EdgeList[g]),
+    ImageSize -> {UpTo[150], UpTo[68]}]];
+(* a graph too large to draw its circuit: the circuit for one edge's term, the gates on that edge's light cone, wires numbered by distance from the edge *)
+qaoaConeCircuit[g_, p_] := With[{e = List @@ First[EdgeList[g]]}, With[{c = qaoaCone[g, e, p]}, With[{w = SortBy[VertexList[c], {qaoaEdgeDist[c, e], Identity}]},
+     {VertexCount[c], qaoaCircuit[VertexReplace[c, Thread[w -> Range[Length[w]]]], p]}]]];
+(* small graphs show the graph above its circuit, gate names at one layer only; the large graph shows the circuit of one edge's light cone *)
+qaoaLeft[graph_, p_] := Column[{qaoaGraphPic[graph], If[VertexCount[graph] <= 12,
+     qaoaCircuit[graph, p]["Diagram", "ShowGateLabels" -> p == 1, ImageSize -> {UpTo[285], UpTo[205]}],
+     With[{cc = qaoaConeCircuit[graph, p]}, Labeled[Last[cc]["Diagram", "ShowGateLabels" -> False, "WireLabels" -> None, ImageSize -> {UpTo[285], UpTo[185]}],
+       Style[Row[{"one edge's term: its light cone, ", First[cc], " of ", VertexCount[graph], " qubits"}], 10, FontFamily -> "Helvetica"], Top]]] //. EventHandler[\[FormalG]_, ___] :> \[FormalG]},
+   Alignment -> Center, Spacings -> 1];
+qaoaView[graph_, p_] := With[{l = qaoaLandscape[graph, p], m = EdgeCount[graph]}, With[{best = qaoaBest[l, p]},
+    Grid[{{qaoaLeft[graph, p],
+       DensityPlot[Evaluate[(l /. Drop[Last[best], -2] /. {Subscript[γ, p] -> u, Subscript[θ, p] -> v})/m], {u, 0, 2 π}, {v, 0, π}, PlotPoints -> 40,
         ColorFunction -> qaoaColor, ColorFunctionScaling -> False, PlotRange -> {0, 1}, FrameLabel -> {Subscript["γ", p], Subscript["θ", p]},
         Epilog -> {ColorData[97][1], PointSize[Large], Point[Mod[N[{Subscript[γ, p], Subscript[θ, p]} /. Last[best]], {2 π, π}]]},
-        PlotLabel -> Column[Prepend[qaoaTitle[best, cut, p], Row[{Graph[graph, ImageSize -> 40], "   max cut = ", cut, ",   p = ", p}]], Alignment -> Center],
-        ImageSize -> 280]}}, Spacings -> 3, Alignment -> Center]]];
-qaoaGraphs = <|"triangle" -> {CycleGraph[3], 1}, Subscript["K", 4] -> {CompleteGraph[4], 2}, "ring of 5" -> {CycleGraph[5], 2}, "ring of 6" -> {CycleGraph[6], 3}|>;
+        PlotLabel -> Style[Column[Join[qaoaTitle[best, m, p], qaoaCompare[best, graph]], Alignment -> Center], LineBreakWithin -> False],
+        ImageSize -> 220]}}, Spacings -> 1, Alignment -> Center]]];
+qaoaGraphs = <|"triangle" -> {CycleGraph[3], 3}, Subscript["K", 4] -> {CompleteGraph[4], 3}, "ring of 5" -> {CycleGraph[5], 3}, "ring of 6" -> {CycleGraph[6], 3}, "Petersen" -> {qaoaPetersen, 2}, "random 3-regular, 1000 vertices" -> {qaoaCubic, 2}|>;
 qaoaViews = Association[KeyValueMap[Function[{name, gp}, Table[{name, p} -> qaoaView[First[gp], p], {p, Last[gp]}]], qaoaGraphs]];
 With[{qaoaViews = qaoaViews, qaoaGraphs = qaoaGraphs, qaoaColor = qaoaColor},
- Manipulate[Legended[qaoaViews[{qaG, Min[qaP, Last[qaoaGraphs[qaG]]]}], Placed[BarLegend[{qaoaColor, {0, 1}}, LegendLabel -> "E / max cut"], Right]],
+ Manipulate[Legended[qaoaViews[{qaG, Min[qaP, Last[qaoaGraphs[qaG]]]}], Placed[BarLegend[{qaoaColor, {0, 1}}, LegendLabel -> Row[{"\[LeftAngleBracket]", Subscript["H", "C"], "\[RightAngleBracket] / edges"}]], Right]],
  Row[{Control[{{qaG, "triangle", "graph"}, Keys[qaoaGraphs], SetterBar}], Spacer[30], "layers p  ", Dynamic[SetterBar[Dynamic[qaP], Range[Last[qaoaGraphs[qaG]]]]]}],
  {{qaP, 1}, ControlType -> None}]]
 ```
 
-Because the expected cut is an exact trigonometric formula in the angles, WL's `Maximize` returns its one-layer global maximum as an exact algebraic number: no pair of angles anywhere does better. With more layers the best value comes from local searches started at random angles. One layer reaches the maximum cut only on the triangle; on $K_4$ it stops at an algebraic number below it, and on both rings at $3/4$ of the edges. A $p$-layer circuit sees only $2p+1$ consecutive edges of a ring, so, as Farhi, Goldstone and Gutmann found, it cuts $(2p+1)/(2p+2)$ of the edges until it sees the whole ring: $5/6$ for the ring of 6 at two layers, and the full cut once $2p+1$ reaches the ring's length, at two layers for the ring of 5 and three for the ring of 6; $K_4$ needs two. A search that reaches the maximum cut to numerical precision has found the best score, since no state cuts more edges than the maximum.
+On each small graph QAOA reaches the cut `FindMaximumCut` finds at the first $p$ where the light cone of every edge holds the whole graph: one layer for the triangle, two for $K_4$ and the ring of 5, three for the ring of 6. With fewer layers each edge sees only part of the graph, and on the Petersen graph and the 1000-vertex graph two layers stay short of the cut. Each term of $\langle \hat H_C\rangle$ depends only on the graph within $p$ steps of its edge, so the exact expression is set by $p$ and that local connectivity, not by the number of qubits, and tuning the parameters becomes maximizing a known function.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
 
 &nbsp;
 
-### An infinite Ising chain from 2d − 1 sites: the light cone of a Trotter circuit
+### Ramsey and Hahn echo measured on a superconducting qubit
 
-A chain of spins with coupling $J$ in a transverse field $h$ starts with every spin up, $|0\cdots0\rangle$, and evolves under the transverse-field Ising Hamiltonian, Trotterized with step $\delta t$. What is the magnetization $\langle Z_c\rangle$ of a site deep inside the chain after $d$ steps?
+A coherence time alone does not say what destroys the coherence. On a superconducting qubit whose Ramsey dephasing time $T_2^*$ is far below $2T_1$, with $T_1$ the energy relaxation time, the missing coherence is frequency noise, and two measurements tell how fast that noise is. The Ramsey decay is Gaussian if the frequency is fixed within each shot and drifts between shots, and exponential if it fluctuates much faster than the wait. A Hahn echo, a π pulse halfway through the wait, reverses the phase from any frequency that stays fixed during a shot, so it removes slow noise and leaves fast noise; its coherence time obeys $T_{2E}\le 2T_1$, with equality only when energy loss alone dephases the qubit. On the qubit we measured, the Ramsey decay was close to Gaussian and one π pulse lengthened the coherence several-fold, still short of $2T_1$: most of the loss was slow drift that can be undone, and a smaller, faster noise remained. Another qubit, or the same one on another day, can show the opposite.
 
-With $\hbar=1$, $\hat H=J\sum_iZ_iZ_{i+1}+h\sum_iX_i$, and one step is $\prod_iR_X^{(i)}(2h\,\delta t)\prod_iR_{ZZ}^{(i,i+1)}(2J\,\delta t)$ with $R_{ZZ}(\vartheta)=e^{-i\vartheta Z\otimes Z/2}$. After $d$ steps $\langle Z_c\rangle=\langle0|U^\dagger Z_cU|0\rangle$, unchanged when the sign of $\hat H$ flips, since $\hat H$ and the initial state are real, so the flip only complex-conjugates $U$; so the sign convention, opposite to that of the Ising-ring example, does not matter here. Every gate acts on one site or on two neighbors, so each step lets $Z_c$ reach one more site to each side; gates beyond that reach cancel against their conjugates. This light cone would span the $2d+1$ sites from $c-d$ to $c+d$, but the first $ZZ$ layer only multiplies $|0\cdots0\rangle$ by a phase, so it spans only the $2d-1$ sites from $c-d+1$ to $c+d-1$, and a window of that size gives the value for a chain of any length.
-
-The circuit runs from $|0\cdots0\rangle$ on a window of $m$ sites centered on $c$ and gives $\langle Z_c\rangle$ for every odd $m$ up to $2d+3$, with $J\delta t=0.2$; the dashed lines mark $m=2d-1$ and the value of the largest window. The drawing shows the $2d+3$-site circuit, one box per Trotter step, with each gate colored by whether it reaches $Z_c$ (key above the drawing); the third control picks a window, framed on the circuit and circled on the plot:
+The two sequences, with pulse height set by the rotation angle:
 
 ```wl
-lcJdt = 0.2;
-lcTerms[m_, hJ_] := Join[QuantumOperator["ZZ", #] & /@ Partition[Range[m], 2, 1], hJ QuantumOperator["X", {#}] & /@ Range[m]];
-lcTrotter[m_, d_, hJ_] := QuantumCircuitOperator["Trotterization"[lcTerms[m, hJ], 1, d, lcJdt d]];
-lcZ[m_, d_, hJ_] := With[{st = QuantumCircuitOperator[{StringRepeat["0", m], lcTrotter[m, d, hJ]}][]}, Re[st["Dagger"][QuantumOperator["Z", {(m + 1)/2}][st]]["Scalar"]]];
-lcStep[d_, j_, hJ_] := With[{m = 2 d + 3, c = d + 2, k = d - j + 1}, QuantumCircuitOperator[Join[
-     QuantumOperator["R"[2 lcJdt, "ZZ"], {#, # + 1}, "Label" -> Which[j == 1, "phase", Max[Abs[# - c], Abs[# + 1 - c]] <= k, "in", True, "out"]] & /@ Join[Range[1, m - 1, 2], Range[2, m - 1, 2]],
-     {"Barrier"}, QuantumOperator["RX"[2 hJ lcJdt], {#}, "Label" -> If[Abs[# - c] <= k - 1, "in", "out"]] & /@ Range[m]], "step " <> ToString[j]]];
-lcCone[{hJ_, d_}] := With[{m = 2 d + 3, c = d + 2}, (QuantumCircuitOperator[lcStep[d, #, hJ] & /@ Range[d]]["Diagram", "ShowGateLabels" -> False, "BarrierStyle" -> Opacity[0],
-    "GateBackgroundStyle" -> {"in" -> RGBColor[0.55, 0.45, 0.85], "out" -> GrayLevel[0.93], "phase" -> RGBColor[1, 0.87, 0.65]},
-    "GateBoundaryStyle" -> {"in" -> RGBColor[0.4, 0.3, 0.7], "out" -> GrayLevel[0.8], "phase" -> RGBColor[0.9, 0.6, 0.2]},
-    "WireLabels" -> Table[i -> Placed[Which[i == c, Style["c", Bold], i < c, "c \[Minus] " <> ToString[c - i], True, "c + " <> ToString[i - c]], Left], {i, m}], ImageSize -> {UpTo[520], UpTo[360]}] //. EventHandler[\[FormalG]_, ___] :> \[FormalG])];
-lcWin = AssociationMap[Function[hd, Table[{m, lcZ[m, hd[[2]], hd[[1]]]}, {m, 1, 2 hd[[2]] + 3, 2}]], Tuples[{{0.5, 1, 2}, Range[2, 5]}]];
-lcCones = AssociationMap[lcCone, Tuples[{{0.5, 1, 2}, Range[2, 5]}]];
-lcColumn[i_] := If[OddQ[i], {0.625, 1.375}, {1.625, 2.375}];
-lcWindow[hJ_, d_, m_] := With[{lo = d + 2 - (m - 1)/2, hi = d + 2 + (m - 1)/2, x = First[PlotRange /. AbsoluteOptions[lcCones[{hJ, d}], PlotRange]], p = 0.08},
-   With[{xl = x[[1]] + 0.1, xr = x[[2]] - 0.05, yt = -lo + 0.45, yb = -hi - 0.45,
-     top = If[lo > 1, Table[4 (j - 1) + lcColumn[lo - 1] + {-p, p}, {j, d}], {}], bot = If[hi < 2 d + 3, Table[4 (j - 1) + lcColumn[hi] + {-p, p}, {j, d}], {}]},
-    Show[lcCones[{hJ, d}], Graphics[{ColorData[97][3], AbsoluteThickness[2.5], Dashed, Line[Join[
-         {{xl, yt}}, Catenate[{{#[[1]], yt}, {#[[1]], -lo - 0.375 - p}, {#[[2]], -lo - 0.375 - p}, {#[[2]], yt}} & /@ top], {{xr, yt}, {xr, yb}},
-         Catenate[{{#[[2]], yb}, {#[[2]], -hi + 0.375 + p}, {#[[1]], -hi + 0.375 + p}, {#[[1]], yb}} & /@ Reverse[bot]], {{xl, yb}, {xl, yt}}]]}]]]];
-lcPurpleZ[hJ_, d_] := With[{m = 2 d + 3, c = d + 2}, With[{st = QuantumCircuitOperator[Join[{StringRepeat["0", m]}, Catenate[Table[With[{k = d - j + 1}, Join[
-         QuantumOperator["R"[2 lcJdt, "ZZ"], {#, # + 1}] & /@ Select[Range[m - 1], j > 1 && Max[Abs[# - c], Abs[# + 1 - c]] <= k &],
-         QuantumOperator["RX"[2 hJ lcJdt], {#}] & /@ Select[Range[m], Abs[# - c] <= k - 1 &]]], {j, d}]]]][]},
-    Re[st["Dagger"][QuantumOperator["Z", {c}][st]]["Scalar"]]]];
-lcPurple = AssociationMap[lcPurpleZ @@ # &, Tuples[{{0.5, 1, 2}, Range[2, 5]}]];
-lcView3[hJ_, d_, m_] := With[{pts = lcWin[{hJ, d}], exact = lcWin[{hJ, d}][[-1, 2]]}, Grid[{{
-     Labeled[lcWindow[hJ, d, m], Column[{Row[{"purple gates reach ", Subscript["Z", "c"], "; grey gates cancel; orange gates only add a phase to ", Ket[{"0\[CenterEllipsis]0"}]}],
-        Row[{Style["dashed frame", ColorData[97][3]], ": the ", m, "-site window, stepping around the two-qubit gates it drops"}]}, Center] // Style[#, 12, FontFamily -> "Helvetica"] &, Top],
-     ListPlot[{Select[pts, #[[1]] < 2 d - 1 &], Select[pts, #[[1]] >= 2 d - 1 &], {{2 d + 5, lcPurple[{hJ, d}]}}}, PlotStyle -> {Red, ColorData[97][1], RGBColor[0.55, 0.45, 0.85]},
-      PlotMarkers -> {{"\[FilledCircle]", 12}, {"\[FilledCircle]", 12}, {"\[FivePointedStar]", 20}},
-      PlotLegends -> Placed[PointLegend[{Red, ColorData[97][1], RGBColor[0.55, 0.45, 0.85]}, {"window cuts the light cone", "window contains the light cone", "purple gates only"},
-        LegendMarkers -> {{"\[FilledCircle]", 12}, {"\[FilledCircle]", 12}, {"\[FivePointedStar]", 16}}], Below],
-      GridLines -> {{2 d - 1}, {exact}}, GridLinesStyle -> Directive[Gray, Dashed], PlotRange -> {{0, 2 d + 6}, All}, PlotRangePadding -> {Automatic, {Scaled[0.05], Scaled[0.16]}},
-      Epilog -> {Text[Style["light-cone width 2d \[Minus] 1", 10, Gray], Scaled[{(2 d - 1)/(2 d + 6), 0.5}], {0, -1.4}, {0, 1}], Text[Style["infinite chain", 10, Gray], {0.2, exact}, {-1, 1.4}],
-        Inset[Style["\[EmptyCircle]", 30, ColorData[97][3]], {m, Cases[pts, {m, v_} :> v][[1]]}],
-        Text[Style[d (2 #1 - 1), 9, GrayLevel[0.35]], {#1, #2}, {0, -2.8}] & @@@ pts, Text[Style[2 d^2 - d, 9, GrayLevel[0.35]], {2 d + 5, lcPurple[{hJ, d}]}, {0, -2.8}]},
-      PlotLabel -> Style["numbers: gates in each circuit", 10, Gray],
-      Frame -> True, FrameLabel -> {"window size m (sites)", Row[{"\[LeftAngleBracket]", Subscript["Z", "c"], "\[RightAngleBracket]", " at J t = ", Rationalize[lcJdt d]}]},
-      FrameTicks -> {{Automatic, None}, {Append[Range[1, 2 d + 3, 2], {2 d + 5, "purple\nonly"}], None}}, ImageSize -> 320]}}, Spacings -> 3, Alignment -> Center]];
-lcViews = Association[Flatten[Table[{hJ, d, m} -> lcView3[hJ, d, m], {hJ, {0.5, 1, 2}}, {d, 2, 5}, {m, 1, 2 d + 3, 2}]]];
-With[{lcViews = lcViews},
- Manipulate[lcViews[{lcH, lcD, Min[lcM, 2 lcD + 3]}],
- Row[{Control[{{lcH, 1, "h/J"}, {0.5, 1, 2}, SetterBar}], Spacer[20], Control[{{lcD, 2, "Trotter steps d"}, Range[2, 5], SetterBar}], Spacer[20],
-   "window m  ", Dynamic[SetterBar[Dynamic[lcM], Range[1, 2 lcD + 3, 2]]]}], {{lcM, 3}, ControlType -> None}]]
+(* the two sequences on one time axis: drive pulses (height ∝ rotation angle), free waits, then readout *)
+heBump[t0_, h_, c_] := {c, Polygon[Join[{{t0 - 0.35, 0}}, Table[{t0 + s, h Exp[-s^2/0.03]}, {s, -0.35, 0.35, 0.035}], {{t0 + 0.35, 0}}]]};
+heRow[y0_, name_, pulses_, waits_, end_, c_] := Translate[{
+    GrayLevel[0.6], Line[{{-0.8, 0}, {end + 1.9, 0}}],
+    heBump[#1, #2, c] & @@@ pulses,
+    Text[Style[#3, 12, Black], {#1, #2 + 0.12}, {0, -1}] & @@@ ({#[[1]], #[[2]], #[[3]]} & /@ pulses),
+    Table[{GrayLevel[0.45], Arrowheads[{-0.015, 0.015}], Arrow[{{w[[1]] + 0.45, -0.22}, {w[[2]] - 0.45, -0.22}}],
+      Text[Style[w[[3]], 12, Black], {Mean[w[[;; 2]]], -0.22}, {0, 1.4}]}, {w, waits}],
+    {Opacity[0.85], RGBColor[0.95, 0.65, 0.2], Rectangle[{end + 0.6, 0}, {end + 1.8, 0.45}]},
+    Text[Style["readout", 11, Black], {end + 1.2, 0.6}],
+    Text[Style[name, 13, Bold, c], {-0.9, 0.3}, {1, 0}]}, {0, y0}];
+Graphics[{
+    heRow[1.9, "Ramsey", {{0, 0.5, "π/2"}, {6, 0.5, "π/2"}}, {{0, 6, "t"}}, 6, ColorData[97][1]],
+    heRow[0, "Hahn echo", {{0, 0.5, "π/2"}, {3, 1, "π"}, {6, 0.5, "π/2"}}, {{0, 3, "T/2"}, {3, 6, "T/2"}}, 6, ColorData[97][4]]},
+   ImageSize -> 620, PlotRange -> {{-3.2, 8.2}, {-0.75, 2.75}}, BaseStyle -> {FontFamily -> "Helvetica"}]
 ```
 
-Every window that contains the light cone, $m\ge2d-1$, gives the same $\langle Z_c\rangle$, so the $2d-1$-site circuit already gives the value for a bulk site of an arbitrarily long chain, while every smaller window cuts the cone and misses it. Stepping through $d$, the magnetization falls faster as $h/J$ grows, and at $h/J=2$ it changes sign within the times shown.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### A $1/\sqrt{x}$ phase circuit: its error, rounding included, proved for every input
-
-A circuit that applies $|x\rangle\mapsto e^{2\pi i/\sqrt x}|x\rangle$ needs $1/\sqrt x$ in fixed-point arithmetic. Writing $x=4^km$ with $1\le m<4$ reduces it to $1/\sqrt m$, which the circuit replaces by a table: on each of $3\cdot2^r$ intervals $m=a+t$, $0\le t\le h=2^{-r}$, a quadratic with coefficients $c_0,c_1,c_2$ in $2^{-w}\mathbb Z$, evaluated as $(c_2t+c_1)t+c_0$ in $w$-bit registers that round after each step. Does the circuit's result stay within a relative error $\eta$ of $1/\sqrt m$, with $\eta$ proposed from finitely many samples, for every $m$ and every rounding?
-
-For $r=1$ and $w=8$ the six quadratics lie on $1/\sqrt m$ (top left); on the first interval the relative error is known only at the samples that propose $\eta$ (bottom left):
+We ran both on IQCC's Arbel processor on 20 November 2026, on qubit qB5, chosen because its calibrated $T_2^*$ was far below $2T_1$. The cell below repeats the experiment on your own account. It connects to Arbel through QUALink, picks the qubit by the same rule from the day's calibration (the rule finds a qubit missing much of its coherence, not whether the noise behind it is slow or fast), and builds four programs from that qubit's calibration, each keeping every shot: Ramsey, two calibrated π/2 pulses with the drive 1 MHz above the stored qubit frequency so the fringe oscillates; the Hahn echo preset, π/2, wait $T/2$, π, wait $T/2$, π/2, with $T$ the total free time; and two readout references, the qubit left in $|0\rangle$ and flipped to $|1\rangle$. It runs them, waits for the results, collects every shot into `heMine` in the form of our saved run, and draws the device map colored by the calibrated $T_2^*$. It needs an IQCC cloud account and IQCC's Python client, which QUALink calls to reach the processor (install it once with `pip install "iqcc_cloud_client[all]"`). Copy your access token from the IQCC dashboard at https://cloud.i-qcc.com and paste it in place of "xxx"; `QUACloudToken` stores it for QUALink, and a token lasts about two weeks. Until the token is pasted, the cell installs the two paclets and does nothing else:
 
 ```wl
-intervalsCert[r_, w_] := With[{h = 2^-r, e = 2^-(w + 1), nodes = 2^-r (1 - Cos[Pi (2 Range[3] - 1)/6])/2, ts = Subdivide[0., 2.^-r, 200]}, Table[
-     With[{cs = Round[2^w CoefficientList[InterpolatingPolynomial[Transpose[{nodes, N[1/Sqrt[a + nodes], 30]}], \[FormalT]], \[FormalT]]]/2^w},
-      With[{horner = Function[{t, d1, d2}, (cs[[3]] t + cs[[2]] + d1) t + cs[[1]] + d2], corners = Tuples[{-e, e}, 2]},
-       With[{eta = Ceiling[1.02 2^40 Max[Abs[Sqrt[a + ts] # - 1] & /@ (horner[ts, ##] & @@@ corners)]]/2^40},
-        <|"a" -> a, "h" -> h, "poly" -> cs . \[FormalT]^Range[0, 2], "horner" -> horner, "corners" -> corners, "eta" -> eta,
-         "proof" -> Resolve[ForAll[{\[FormalT], \[FormalD], \[FormalE]}, 0 <= \[FormalT] <= h && Abs[\[FormalD]] <= e && Abs[\[FormalE]] <= e,
-            horner[\[FormalT], \[FormalD], \[FormalE]] > 0 && (1 - eta)^2 <= (a + \[FormalT]) horner[\[FormalT], \[FormalD], \[FormalE]]^2 <= (1 + eta)^2], Reals]|>]]], {a, 1, 4 - h, h}]];
-worstCase[iv_, m_] := Max[Function[c, Abs[Sqrt[m] iv["horner"][m - iv["a"], c[[1]], c[[2]]] - 1]] /@ iv["corners"]];
-lookupLabel = Style[Column[{Row[{"j \[RightArrow] ", Subscript["c", 0], ", ", Subscript["c", 1], ", ", Subscript["c", 2]}], Row[{"j: 1 of 3\[CenterDot]", Superscript[2, "r"], " pieces"}]}, Alignment -> Center], Black];
-lookupStripes = LinearGradientFilling[Flatten[Table[{(j - 1)/6 -> Lighter[ColorData[97][j], 0.25], j/6 -> Lighter[ColorData[97][j], 0.25]}, {j, 6}]], Bottom];
-blk[label_, wires_] := QuantumOperator[IdentityMatrix[2^Length[wires]], wires, "Label" -> label];
-phaseSteps = QuantumCircuitOperator[{
-    blk[Row[{"x = ", Superscript[4, "k"], " m"}], {1, 2}],
-    blk[lookupLabel, {1, 3}],
-    blk[Row[{"y = ", Subscript["c", 0], " + ", Subscript["c", 1], " t + ", Subscript["c", 2], " ", Superscript["t", 2]}], {1, 3, 4}],
-    blk[Row[{Superscript[2, "\[Minus]k"], " y"}], {2, 4}],
-    blk[Superscript["e", Row[{"2\[Pi]i y"}]], {4}],
-    blk["undo", {1, 2, 3, 4}]}];
-phaseKey = Style[Grid[{
-     {Row[{"x = ", Superscript[4, "k"], " m"}], Row[{"normalization: leading‐one detection gives k, a barrel shift gives m in [1, 4)"}]},
-     {Row[{"j \[RightArrow] ", Subscript["c", 0], ", ", Subscript["c", 1], ", ", Subscript["c", 2]}], Row[{"QROM table lookup of piece j's coefficients"}]},
-     {Row[{"y = ", Subscript["c", 0], " + ", Subscript["c", 1], " t + ", Subscript["c", 2], " ", Superscript["t", 2]}], Row[{"Horner evaluation with fixed‐point multiply‐adds, rounded to w bits"}]},
-     {Row[{Superscript[2, "\[Minus]k"], " y"}], Row[{"barrel shift by k, restoring the scale: y \[TildeTilde] 1/", Sqrt["x"]}]},
-     {Superscript["e", Row[{"2\[Pi]i y"}]], Row[{"phase gradient: one controlled phase rotation per bit of y"}]},
-     {"undo", Row[{"uncomputation of every register except the phase"}]}}, Alignment -> {Left, Top}, Spacings -> {1.5, 0.6}, ItemSize -> {{Automatic, 30}}], 12, FontFamily -> "Helvetica", LineIndent -> 0];
-phaseCircuit = Column[{phaseSteps["Diagram", "ShowConnectors" -> True, "GateBackgroundStyle" -> {lookupLabel -> lookupStripes}, "WireLabels" -> {"|x\[RightAngleBracket]", "k", Column[{Row[{Subscript["c", 0], ", ", Subscript["c", 1], ", ", Subscript["c", 2]}], "w bits each"}, Alignment -> Right], "y"}, ImageSize -> 440], phaseKey}, Spacings -> 1.5, Alignment -> Center];
-problemIvs = intervalsCert[1, 8];
-problemPanels = With[{iv = First[problemIvs], ms = 1 + Subdivide[0, 1/2, 20]}, {
-    Show[Plot[1/Sqrt[m], {m, 1, 4}, PlotStyle -> Directive[GrayLevel[0.6], AbsoluteThickness[7]]],
-     Plot[Evaluate[Piecewise[{{#poly /. \[FormalT] -> m - #a, #a <= m < #a + #h}}, Indeterminate] & /@ problemIvs], {m, 1, 4}, PlotStyle -> (Directive[ColorData[97][#], AbsoluteThickness[2]] & /@ Range[6]), Exclusions -> None],
-     Graphics[{GrayLevel[0.5], Dashed, Line[{{#, 0.45}, {#, 1.02}}] & /@ Range[1, 4, 1/2]}],
-     Prolog -> {Opacity[0.18], ColorData[97][1], Rectangle[{1, 0.45}, {1.5, 1.02}]},
-     Epilog -> {Text[Style[Column[{"zoomed", "below"}, Alignment -> Center], 11, FontFamily -> "Helvetica"], {1.25, 0.52}],
-       Table[Text[Style[Row[{"j = ", j - 1}], 11, Bold, ColorData[97][j], FontFamily -> "Helvetica"], {1 + (j - 1/2)/2, 0.98}], {j, 6}]},
-     PlotRange -> {{1, 4}, {0.45, 1.02}}, Frame -> True, Axes -> False, FrameLabel -> {"m", None}, ImageSize -> 340,
-     PlotLabel -> Style[Column[{Row[{"gray: exact ", 1/Sqrt["m"]}], "colors: the circuit's six quadratics, one per piece"}, Alignment -> Center], 12, FontFamily -> "Helvetica"]],
-    Show[ListPlot[Transpose[{ms, N[worstCase[iv, #] & /@ ms]}], PlotStyle -> Directive[ColorData[97][1], AbsolutePointSize[6]]],
-     Plot[N[iv["eta"]], {m, 1, 3/2}, PlotStyle -> Directive[ColorData[97][2], Dashed]],
-     PlotRange -> {{1, 3/2}, {0, 1.08 N[iv["eta"]]}}, PlotRangePadding -> Scaled[0.03], Prolog -> {Opacity[0.18], ColorData[97][1], Rectangle[Scaled[{0, 0}], Scaled[{1, 1}]]}, Frame -> True, Axes -> False, FrameLabel -> {"m", "|relative error|"}, ImageSize -> 320,
-     Epilog -> Inset[Style[Grid[{{Graphics[{ColorData[97][1], Disk[]}, ImageSize -> 7], "samples"},
-          {Graphics[{ColorData[97][2], AbsoluteDashing[{4, 3}], AbsoluteThickness[1.5], Line[{{0, 0}, {1, 0}}]}, ImageSize -> {26, 6}, AspectRatio -> 6/26, PlotRange -> {{0, 1}, {-0.1, 0.1}}], Row[{"bound ", "\[Eta]", " suggested by samples"}]}}, Alignment -> {{Center, Left}, Center}, Spacings -> {0.6, 0.4}], 11, FontFamily -> "Helvetica"], Scaled[{0.97, 0.04}], {Right, Bottom}]]}];
-Row[{Column[problemPanels, Spacings -> 2, Alignment -> Center], phaseCircuit}, Spacer[30], Alignment -> Center]
+#| eval: false
+PacletInstall["https://wolfr.am/TransmonLab", ForceVersionInstall -> True];
+Needs["WolframQuantumComputation`TransmonLab`"];
+PacletInstall["https://wolfr.am/QUALink", ForceVersionInstall -> True];
+Needs["WolframQuantumComputation`QUALink`"];
+(* your IQCC access token in place of "xxx"; until then the cell connects to nothing *)
+heToken = "xxx";
+If[heToken =!= "xxx",
+  QUACloudToken["arbel" -> heToken];
+  heQM = QUAConnect["arbel", "Mode" -> "Cloud", "Backend" -> "arbel"];
+  (* the qubit with the lowest calibrated T2*/(2 T1); T1 and T2* in ns, keyed by the qubits' alphabetical position *)
+  heCoh = heQM["Coherence"];
+  heIdx = First[MinimalBy[Keys[heCoh], heCoh[#]["T2star"]/(2 heCoh[#]["T1"]) &]];
+  heQubit = heQM["Qubits"][[heIdx + 1]]; heCal = heQM["Calibration", heQubit];
+  heShared = Sequence["Resonator" -> heCal["ResonatorFrequency"], "ReadoutDuration" -> heCal["ReadoutDuration"],
+     "ReadoutAmplitude" -> heCal["ReadoutAmplitude"], "ReadoutAngle" -> heCal["IntegrationWeightsAngle"],
+     "DriveShape" -> "Calibrated", "Thermalization" -> 220000,
+     "Measurement" -> <|"Resonator" -> <|"Mode" -> "DualDemodFull", "SaveAll" -> True|>|>,   (* keep every shot, not only the average *)
+     "Hardware" -> heQM, "QubitMap" -> <|"Qubit" -> heQubit <> ".xy", "Resonator" -> heQubit <> ".rr"|>];
+  hePulse = Exp[-(t - 24)^2/200];
+  heWaits = <|"Ramsey" -> Range[16, 8000, 24], "Hahn echo" -> Range[32, 60032, 1200]|>;   (* ns *)
+  hePrograms = <|
+     "Ramsey" -> QUAProgram["Qubit" -> {heCal["XYFrequency"] + 1.*^6, {hePulse, "Wait", hePulse}}, "Wait" -> heWaits["Ramsey"], "Averages" -> 2000,
+       "DriveAmplitude" -> heCal["XYHalfPiAmplitude"], heShared],
+     "Hahn echo" -> QUAProgram["Preset" -> "HahnEcho", "Qubit" -> {heCal["XYFrequency"], hePulse, {t, 0, 48}}, "Wait" -> heWaits["Hahn echo"], "Averages" -> 6000,
+       "DriveAmplitude" -> heCal["XYHalfPiAmplitude"], heShared],
+     (* readout references: nothing before readout for |0⟩, one calibrated π pulse for |1⟩ *)
+     "Reference |0>" -> QUAProgram["Qubit" -> {heCal["XYFrequency"], hePulse, {t, 0, 48}}, "Sequence" -> {"Readout"}, "Averages" -> 2000, heShared],
+     "Reference |1>" -> QUAProgram["Qubit" -> {heCal["XYFrequency"], hePulse, {t, 0, 48}}, "Sequence" -> {"Qubit", "Readout"}, "Averages" -> 2000, heShared]|>;
+  (* run each program and wait for it: every shot comes back as one row of I and Q in a Tabular *)
+  heRuns = QUAFetch[QUAExecute[heQM, #]] & /@ hePrograms;
+  heCol[r_, k_] := Normal[r[All, k]];
+  heIQ[r_] := AssociationThread[{"I", "Q"}, heCol[r, ExtendedKey["Resonator", #]] & /@ {"I", "Q"}];
+  (* the rows regrouped into one list of shots per wait *)
+  heByWait[r_] := With[{g = Values[KeySort[GroupBy[Transpose[{heCol[r, "SweepIndex"], heCol[r, ExtendedKey["Resonator", "I"]], heCol[r, ExtendedKey["Resonator", "Q"]]}], First -> Rest]]]},
+     <|"I" -> g[[All, All, 1]], "Q" -> g[[All, All, 2]]|>];
+  (* each experiment with its waits, the two references, the coherence times and the drive detuning, in the form of the saved runs *)
+  heMine = AssociationMap[<|"Qubit" -> heQubit, "Date" -> DateString["ISODateTime"], "Coherence" -> heCoh, "Settings" -> <|"Drive detuning (Hz)" -> 1.*^6|>,
+       # -> Prepend[heByWait[heRuns[#]], "Wait" -> heWaits[#]], "Reference |0>" -> heIQ[heRuns["Reference |0>"]], "Reference |1>" -> heIQ[heRuns["Reference |1>"]]|> &, {"Ramsey", "Hahn echo"}];
+  heQM["ErrorMap", "VertexColor" -> "T2star", Background -> Automatic]]
 ```
 
-On each interval the claim is a polynomial inequality in three real variables,
+Our runs of 20 November 2026 are saved, with every shot, at a public address, and the cells below read them. To analyse your own run from the cell above instead, change `heSaved` to `heMine` in the second line of the next cell. Each shot returns one point in the IQ plane, the demodulated readout signal. Our runs hold 2000 shots at each of 333 Ramsey waits $t$, 6000 at each of 51 echo times $T$, and 2000 shots of each reference. The mean of the shots at one time, measured along the line from the $|1\rangle$ reference to the $|0\rangle$ reference, is the signal. The cell fits the Ramsey signal with a fringe under a stretched envelope $e^{-(t/T_2^*)^\beta}$ and the echo signal with a stretched decay $e^{-(T/T_{2E})^\beta}$; an exponent $\beta$ near 2 means a frequency that stays fixed within each shot, and $\beta$ near 1 noise much faster than the free time. Coherence is the signal in units of the reference half-distance: 1 at the $|0\rangle$ reference, 0 for an equal mixture.
 
-$$
-\forall\,t\in{}[0,h],\ |\delta_1|,|\delta_2|\le2^{-w-1}:\quad P>0\ \wedge\ (1-\eta)^2\le(a+t)\,P^2\le(1+\eta)^2,\qquad P=(c_2t+c_1+\delta_1)\,t+c_0+\delta_2,
-$$
-
-for $0\le\eta<1$, decided exactly over the reals, with rational $a$, $h$, $\eta$ and coefficients and no rounding in the proof itself. The quadratic interpolates $1/\sqrt{a+t}$ at Chebyshev nodes before its coefficients are rounded, and $\eta$ is proposed from 201 samples at the four extreme roundings, with a 2% margin.
-
-For each $r$ and $w$ the figure plots the worst case of $|\sqrt m\,P-1|$ over the rounding (solid) against $m$, with each interval's $\eta$ (dashed), and reports whether the claim is proved on all intervals:
+Each measured point is one run of the sequence. To show what happens inside a run, the two animations replay runs as 2000 shots on the Bloch sphere, built from the fitted values; they illustrate the dynamics and do not test the fits. On the left, 37 Ramsey runs: each shot's frequency offset is drawn from the spread that gives the fitted $T_2^*$, turning at the fitted fringe frequency and phase and relaxing with the calibrated $T_1$. On the right, 20 echo runs: the spread comes from the Ramsey fit, $T_1$ from the calibration, and the fast noise from $1/T_{2E}=1/(2T_1)+1/T_\varphi$ with the echo's fitted $T_{2E}$; that sphere turns with the qubit's mean frequency, since the echo cancels that turn as well. In the first echo wait the fan spreads around the sphere, the π pulse swings it over the top, and in the second wait it closes again. In every run a green line reads the black arrow's height after the last pulse, and the height lands as a dot at its time; after the last run the measured points appear beneath the dots:
 
 ```wl
-certs = AssociationMap[intervalsCert @@ # &, Tuples[{{1, 2}, {8, 12, 16}}]];
-panelCert[{r_, w_}] := With[{ivs = certs[{r, w}]},
-   Show[Plot[Evaluate[Piecewise[Function[iv, {worstCase[iv, m], iv["a"] <= m < iv["a"] + iv["h"]}] /@ ivs]], {m, 1, 4}, PlotRange -> All, PlotPoints -> 100, Exclusions -> None],
-    Plot[Evaluate[Piecewise[N[{#eta, #a <= m < #a + #h}] & /@ ivs]], {m, 1, 4}, PlotStyle -> Directive[ColorData[97][2], Dashed], PlotRange -> All, Exclusions -> None],
-    PlotRange -> {0, All}, Axes -> False, Frame -> True, FrameLabel -> {"m", "|relative error|"}, ImageSize -> 280,
-    PlotLabel -> Style[Column[{Row[{"r = ", r, ":  ", Length[ivs], " intervals of width ", 2^-r}], Row[{"w = ", w, ":  every register in steps of ", Superscript[2, -w]}]}, Alignment -> Center], 13, FontFamily -> "Helvetica"]]];
-Legended[Grid[Map[panelCert, Outer[List, {1, 2}, {8, 12, 16}], {2}]], legendBelow[LineLegend[{ColorData[97][1], Directive[ColorData[97][2], Dashed]},
-  {"worst case over the circuit's rounding", If[And @@ Flatten[Lookup[#, "proof"] & /@ Values[certs]], "bound \[Eta] on each interval, proved by Resolve on all of them", "bound \[Eta] on each interval: NOT proved on every interval"]}]]]
+(* our runs of 20 November 2026 with every shot kept: single readouts at each wait t (Ramsey) or total free time T (echo), plus shots of |0⟩ and of |1⟩ as references *)
+heSaved = Import["https://www.wolframcloud.com/obj/mohammadb/EU-Tour-2026/arbel-qB5-ramsey-hahn-echo-2026-11-20.wxf"];
+heMeasured = heSaved;   (* heMine for your own run *)
+(* read a run, IQ in units of 10^-4, and turn the IQ plane about the midpoint of the two reference centers so |0⟩ sits straight above |1⟩, as on the Bloch sphere *)
+heRead[d_, key_] := With[{s = Mean[10^4 Transpose[{d[#, "I"], d[#, "Q"]}]] & /@ {"Reference |0>", "Reference |1>"}},
+   With[{turn = Composition[RotationTransform[-Pi/2 - ArcTan @@ (s[[2]] - s[[1]])], TranslationTransform[-Mean[s]]]},
+    With[{shots = turn /@ (10^4 Transpose[{d[key, "I"], d[key, "Q"]}, {3, 1, 2}])},
+     <|"Data" -> d, "Ts" -> d[key, "Wait"]/1000., "Shots" -> shots, "Means" -> Mean /@ shots, "Refs" -> turn /@ s|>]]];   (* times in μs *)
+heRun = AssociationMap[heRead[heMeasured[#], #] &, {"Ramsey", "Hahn echo"}];
+heData = heRun["Ramsey", "Data"];
+(* the averaged signal: the height of each mean along the line through the two centers; 1 = the |0⟩ reference, 0 = an equal mixture *)
+heColors = <|"Ramsey" -> ColorData[97][1], "Hahn echo" -> ColorData[97][4]|>;
+heT = #["Ts"] & /@ heRun; heSig = #["Means"][[All, 2]] & /@ heRun;
+heRef = #["Refs"][[1, 2]] & /@ heRun;   (* height of the |0⟩ reference center above the midpoint *)
+heCoherence[k_] := heSig[k]/heRef[k];
+(* the qubit by the rule that chose it: lowest calibrated T2*/(2 T1); its calibrated T1, μs *)
+heIdx = First[MinimalBy[Keys[heData["Coherence"]], heData["Coherence"][#]["T2star"]/(2 heData["Coherence"][#]["T1"]) &]];
+heT1 = heData["Coherence"][heIdx]["T1"]/1000.;
+(* fit a fringe under a stretched envelope; seeds from the data: the strongest Fourier component, half the swing, the calibrated T2* *)
+heSeedF = With[{s = heSig["Ramsey"]}, First[Ordering[Abs[Fourier[s - Mean[s]]][[2 ;; Floor[Length[s]/2]]], -1]]/Max[heT["Ramsey"]]];
+heFit["Ramsey"] = NonlinearModelFit[Transpose[{heT["Ramsey"], heSig["Ramsey"]}], heC + heA Cos[2 Pi heF heTv + heφ] Exp[-(heTv/heτ)^heN],
+   {{heC, 0}, {heA, (Max[heSig["Ramsey"]] - Min[heSig["Ramsey"]])/2}, {heF, heSeedF}, {heφ, Pi}, {heτ, heData["Coherence"][heIdx]["T2star"]/1000.}, {heN, 1.5}}, heTv];
+(* the echo, a stretched decay whose 1/e time is T2E; seeds: the drop from first to last point, and the first T where it has fallen by 1/e *)
+heFit["Hahn echo"] = With[{s = heSig["Hahn echo"], a = First[heSig["Hahn echo"]] - Last[heSig["Hahn echo"]]},
+   NonlinearModelFit[Transpose[{heT["Hahn echo"], s}], heC + heA Exp[-(heTv/heτ)^heN],
+    {{heC, 0}, {heA, a}, {heτ, First[Pick[heT["Hahn echo"], UnitStep[s - Last[s] - a/E], 0]]}, {heN, 1.5}}, heTv]];
+heP[k_] := heFit[k]["BestFitParameters"];
+(* the replays: shots on the Bloch sphere, the first heShown drawn as colored arrows, their mean in black *)
+heShown = 10; heShots = 2000;
+heCols = Blend[{RGBColor[0.18, 0.42, 0.75], RGBColor[0.85, 0.35, 0.2]}, #] & /@ Subdivide[0, 1, heShown - 1];
+heGreen = RGBColor[0.0, 0.6, 0.4];
+heSphere = ResourceFunction["BlochSpherePlot"][];
+heBloch[vs_, readQ_] := With[{m = Mean[vs]}, Show[heSphere, Graphics3D[{
+     MapThread[{#2, AbsoluteThickness[1.6], Arrowheads[0.025], Arrow[{{0, 0, 0}, #1}]} &, {vs[[;; heShown]], heCols}],
+     {Black, AbsoluteThickness[4], Arrowheads[0.05 Min[1, 2 Norm[m]]], Arrow[{{0, 0, 0}, m}]},
+     (* the reading: the black arrow's height, marked on the vertical axis *)
+     If[readQ, {heGreen, AbsoluteThickness[3], Dashed, Line[{m, {0, 0, m[[3]]}}], AbsoluteThickness[5], Line[{{0, 0, 0}, {0, 0, m[[3]]}}],
+       AbsolutePointSize[9], Point[{0, 0, m[[3]]}]}, {}]}],
+   ViewPoint -> {2.4, -1.4, 1.1}, SphericalRegion -> True, ImageSize -> 136]];
+(* replay times ts with the heights dots: the first done dots, the new one in green, and the measured points data *)
+hePanel[k_, data_, ts_, dots_, range_, xlabel_][done_, newQ_, dataQ_] := Show[
+   If[dataQ, Graphics[{heColors[k], AbsoluteThickness[1], Line[data], AbsolutePointSize[2.5], Point[data]}], Graphics[{}]],
+   Graphics[{Black, AbsolutePointSize[5], Point[Transpose[{ts[[;; done]], dots[[;; done]]}]]}],
+   If[newQ, Graphics[{heGreen, AbsolutePointSize[9], Point[{ts[[done + 1]], dots[[done + 1]]}]}], Graphics[{}]],
+   PlotRange -> range, Frame -> True, Axes -> False, GridLines -> {None, {0}}, GridLinesStyle -> GrayLevel[0.8],
+   FrameLabel -> {xlabel, "height after the last pulse"}, LabelStyle -> 8, AspectRatio -> 0.95, ImageSize -> 142];
+hePair[label_, bloch_, panel_] := Column[{Style[label, 9], Grid[{{bloch, panel}}, Spacings -> 0.3, Alignment -> Center]}, Alignment -> Center];
+(* every Ramsey point is one run: replay 37 runs as shots on the Bloch sphere, with the fringe frequency, phase and 1/e time of the fit and the calibrated T1 *)
+rrF = heF /. heP["Ramsey"]; rrPhase = heφ /. heP["Ramsey"]; rrTau = heτ /. heP["Ramsey"];
+rrSigma = Sqrt[2.]/rrTau;   (* spread of the per-shot frequency offsets that gives a Gaussian envelope with 1/e time rrTau *)
+SeedRandom[5];
+rrDelta = 2 Pi rrF + Join[rrSigma Subdivide[-1.6, 1.6, heShown - 1], RandomVariate[NormalDistribution[0, rrSigma], heShots - heShown]];
+rrTs = Subdivide[0., 3., 36];   (* 37 waits, about four per fringe period *)
+(* each shot is a Bloch vector: π/2 about y from |0⟩, a free turn about z with T1, then the last π/2 about y, applied with the fitted phase
+   (a turn about z by rrPhase - π); the readout measures the height z *)
+rrTip[a_] := RotationMatrix[a, {0, 1, 0}];
+rrFree[t_] := With[{ph = rrDelta t, r = Exp[-t/(2 heT1)]}, Transpose[{r Cos[ph], r Sin[ph], ConstantArray[1 - Exp[-t/heT1], heShots]}]];
+rrStage[t_, "tip", s_] := ConstantArray[rrTip[s Pi/2] . {0., 0., 1.}, heShots];
+rrStage[t_, "wait", s_] := rrFree[s t];
+rrStage[t_, "read", s_] := rrFree[t] . Transpose[rrTip[s Pi/2] . RotationMatrix[s (rrPhase - Pi), {0, 0, 1}]];
+rrDots = Mean[rrStage[#, "read", 1][[All, 3]]] & /@ rrTs;   (* the black arrow's final height for each wait *)
+rrPanel = hePanel["Ramsey", Select[Transpose[{heT["Ramsey"], heCoherence["Ramsey"]}], First[#] <= 3.05 &], rrTs, rrDots, {{0, 3.1}, {-1.1, 1.1}}, "wait t (μs)"];
+(* the play order: each stage of a run in steps (the first three runs in full: full; later runs faster: fast), the final reading held, then the measured data *)
+heSchedule[stages_, full_, fast_, runs_] := Append[Catenate[Table[With[{n = If[i <= 3, full, fast]},
+      Join[Catenate[MapThread[Function[{st, m}, {i, st, #} & /@ Subdivide[0, 1, m]], {stages, Most[n]}]], ConstantArray[{i, Last[stages], 1}, Last[n]]]], {i, runs}]], {0, "data", 1}];
+(* a frame of run i at a stage, or of all runs with the measured data: the shots from state, the dots from panel *)
+heReplayFrame[state_, panel_, runs_, data_][{0, "data", _}] := hePair[Row[{"all ", runs, " runs;  ", data, ": measured"}], heBloch[state[runs, "read", 1], True], panel[runs, False, True]];
+heReplayFrame[state_, panel_, runs_, data_][{i_, stage_, s_}, title_] := hePair[title, heBloch[state[i, stage, s], stage === "read" && s == 1], panel[i - 1, stage === "read" && s == 1, False]];
+rrSchedule = heSchedule[{"tip", "wait", "read"}, {6, 10, 6, 6}, {2, 4, 2, 3}, Length[rrTs]];
+rrFrame[f : {0, "data", _}] := heReplayFrame[rrStage[rrTs[[#1]], #2, #3] &, rrPanel, Length[rrTs], "blue"][f];
+rrFrame[f : {i_, stage_, _}] := heReplayFrame[rrStage[rrTs[[#1]], #2, #3] &, rrPanel, Length[rrTs], "blue"][f,
+   Row[{"run ", i, ",  t = ", NumberForm[rrTs[[i]], {3, 2}], " μs:  ", stage /. {"tip" -> "first π/2 pulse", "wait" -> "free evolution", "read" -> "last π/2 pulse, then readout"}}]];
+(* every echo point is one run: replay 20 runs, up to the longest measured T, with the frequency spread from the Ramsey fit, the calibrated T1,
+   and fast noise of time Tφ from 1/T2E = 1/(2 T1) + 1/Tφ with the echo's fitted T2E; drawn in the frame turning with the qubit's mean frequency *)
+eeSigma = Sqrt[2.]/(heτ /. heP["Ramsey"]);
+eeTphi = 1/(1/(heτ /. heP["Hahn echo"]) - 1/(2 heT1));
+eeSub = 40;
+SeedRandom[7];
+eeDelta = Join[eeSigma Subdivide[-1.6, 1.6, heShown - 1], RandomVariate[NormalDistribution[0, eeSigma], heShots - heShown]];
+eeTs = Subdivide[0., Floor[Max[heT["Hahn echo"]]], 19];
+(* the fast-noise phase of every shot along each half of each run: a random walk of variance 2 t/Tφ *)
+eeWalk[T_] := Accumulate[Prepend[Sqrt[2 (T/2)/eeSub/eeTphi] RandomVariate[NormalDistribution[], {eeSub, heShots}], ConstantArray[0., heShots]]];
+eeWalks = Table[{eeWalk[T], eeWalk[T]}, {T, eeTs}];
+(* a free wait of length tau from vectors v with extra phases w: turn about z, then T1 *)
+eeWait[v_, tau_, w_] := With[{a = eeDelta tau + w, r = Exp[-tau/(2 heT1)], q = Exp[-tau/heT1]},
+   Transpose[{r (v[[All, 1]] Cos[a] - v[[All, 2]] Sin[a]), r (v[[All, 1]] Sin[a] + v[[All, 2]] Cos[a]), 1 - (1 - v[[All, 3]]) q}]];
+eeTurn[m_, v_] := v . Transpose[m];
+eeStart = ConstantArray[{1., 0., 0.}, heShots];
+(* π/2 about y from |0⟩, T/2, π about x, T/2, π/2 about -y; the readout measures the height z *)
+eeState[i_, stage_, s_] := With[{T = eeTs[[i]], w1 = eeWalks[[i, 1]], w2 = eeWalks[[i, 2]]},
+   With[{half1 = eeWait[eeStart, T/2, Last[w1]]}, With[{flipped = eeTurn[RotationMatrix[Pi, {1, 0, 0}], half1]},
+     Switch[stage,
+      "tip", ConstantArray[RotationMatrix[s Pi/2, {0, 1, 0}] . {0., 0., 1.}, heShots],
+      "wait1", eeWait[eeStart, s T/2, w1[[1 + Round[s eeSub]]]],
+      "flip", eeTurn[RotationMatrix[s Pi, {1, 0, 0}], half1],
+      "wait2", eeWait[flipped, s T/2, w2[[1 + Round[s eeSub]]]],
+      "read", eeTurn[RotationMatrix[-s Pi/2, {0, 1, 0}], eeWait[flipped, T/2, Last[w2]]]]]]];
+eeDots = Mean[eeState[#, "read", 1][[All, 3]]] & /@ Range[Length[eeTs]];
+eePanel = hePanel["Hahn echo", Transpose[{heT["Hahn echo"], heCoherence["Hahn echo"]}], eeTs, eeDots, {{0, Ceiling[Max[heT["Hahn echo"]]]}, {-0.15, 1.1}}, "total free time T (μs)"];
+eeSchedule = heSchedule[{"tip", "wait1", "flip", "wait2", "read"}, {6, 8, 8, 8, 6, 6}, {2, 3, 4, 3, 2, 3}, Length[eeTs]];
+eeFrame[f : {0, "data", _}] := heReplayFrame[eeState, eePanel, Length[eeTs], "orange"][f];
+eeFrame[f : {i_, stage_, _}] := heReplayFrame[eeState, eePanel, Length[eeTs], "orange"][f,
+   Row[{"run ", i, ",  T = ", NumberForm[eeTs[[i]], {3, 1}], " μs:  ", stage /. {"tip" -> "first π/2 pulse", "wait1" -> "first wait", "flip" -> "π pulse",
+       "wait2" -> "second wait", "read" -> "last π/2 pulse, then readout"}}]];
+(* the two replays side by side, each with its own slider *)
+Grid[{{Manipulate[rrFrame[rrSchedule[[step]]],
+    {{step, 1, "Ramsey play"}, 1, Length[rrSchedule], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 60},
+    SaveDefinitions -> True],
+   Manipulate[eeFrame[eeSchedule[[step]]],
+    {{step, 1, "echo play"}, 1, Length[eeSchedule], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 45},
+    SaveDefinitions -> True]}}, Spacings -> 1, Alignment -> Top]
 ```
 
-The bound is proved on every interval in every panel, so the circuit's error stays under the dashed line for every real $m$ and every rounding, not only at the samples that proposed $\eta$. With 8-bit registers the rounding of the coefficients and of each step sets the error, which jumps from interval to interval and barely shrinks when the intervals halve. At 12 bits rounding and the interpolation's error are comparable on the wider intervals, while on the narrower ones rounding takes over again. At 16 bits the interpolation's ripple sets the error where it is largest, on the wider intervals and at small $m$; where the ripple has shrunk, on the narrower intervals and at larger $m$, rounding sets the error again. The model takes $t$ as exact and the shift by $2^{-k}$ as error-free.
+In the Ramsey replay every shot turns at its own frequency, so the fan of arrows spreads and their mean, the black arrow, shrinks as the fringe decays. In the echo replay each shot keeps its offset for the whole run, so the π pulse reverses the phase each shot has gathered, the same offset unwinds it in the second wait, and the fan closes; only the fast noise and energy loss shorten the black arrow.
 
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
+The averages hide what each shot reports. Each plane below holds all the shots at one time, turned so the $|0\rangle$ center sits straight above the $|1\rangle$ center, as $|0\rangle$ sits at the top of the Bloch sphere; in the raw data the angle of that line is set by the readout phase, not by the qubit. The shots form two clouds, never anything between, and only their weights change with time; the green point is their mean, whose height is the signal fitted above, and the black line joins the means so far. In our Ramsey run the means swing at a fringe faster than the 1 MHz offset set in the drive, because the qubit frequency had moved since its last calibration. In the echo the shots leave the $|0\rangle$ cloud for an even split and the means drift without oscillating, because the π pulse cancels the frequency offset that drives the fringe:
 
-&nbsp;
+```wl
+(* each run's shots as images on a fixed grid, drawn in the turned IQ plane *)
+{heXR, heYR} = {{-12., 12.}, {-15., 15.}}; heBin = 0.75;
+(* one image per time: shot counts on the grid as color, full color at 0.9% of the shots in one cell, empty cells transparent *)
+heImage[shots_] := With[{c = BinCounts[shots, {heXR[[1]], heXR[[2]], heBin}, {heYR[[1]], heYR[[2]], heBin}]/(0.009 Length[shots])},
+   Image[Image[Reverse[Transpose[Map[Append[List @@ ColorConvert[ColorData["SunsetColors"][0.15 + 0.8 Min[#, 1]], "RGB"], Min[1, 3 #]] &, c, {2}]]], ColorSpace -> "RGB"], "Byte"]];
+heImages = heImage /@ #["Shots"] & /@ heRun;
+(* the time axis and its label for each run: wait t for Ramsey, total free time T for the echo *)
+heAxis = <|"Ramsey" -> {"t", {3, 2}, "wait"}, "Hahn echo" -> {"T", {3, 1}, "total free time T"}|>;
+heFrame[key_, k_] := With[{r = heRun[key], t = heRun[key, "Ts"][[k]], a = heAxis[key]}, Graphics3D[{
+     {GrayLevel[0.4], Dashed, Line[Prepend[#, t] & /@ r["Refs"]]},
+     {Texture[heImages[key][[k]]], EdgeForm[GrayLevel[0.6]], Polygon[{{t, heXR[[1]], heYR[[1]]}, {t, heXR[[2]], heYR[[1]]}, {t, heXR[[2]], heYR[[2]]}, {t, heXR[[1]], heYR[[2]]}},
+       VertexTextureCoordinates -> {{0, 0}, {1, 0}, {1, 1}, {0, 1}}]},
+     {RGBColor[0.18, 0.42, 0.75], AbsolutePointSize[4], Point[Prepend[r["Refs"][[1]], t]], RGBColor[0.85, 0.35, 0.2], Point[Prepend[r["Refs"][[2]], t]]},
+     {Black, AbsoluteThickness[2], Line[MapThread[Prepend, {r["Means"][[;; k]], r["Ts"][[;; k]]}]]},
+     {RGBColor[0.0, 0.6, 0.4], AbsolutePointSize[7], Point[Prepend[r["Means"][[k]], t]]}},
+    PlotRange -> {{0, Ceiling[Max[r["Ts"]]]}, heXR, heYR}, BoxRatios -> {2.6, 0.8, 1}, Axes -> {True, False, False}, AxesLabel -> {a[[1]] <> " (μs)", None, None},
+    ViewPoint -> {1.6, -2.6, 1.4}, ViewVertical -> {0, 0, 1}, Lighting -> "Neutral", ImageSize -> 260,
+    PlotLabel -> Style[Row[{a[[1]], " = ", NumberForm[t, a[[2]]], " μs"}], 11]]];
+heFrameKey[key_] := Pane[Style["plane: the " <> ToString[Length[First[heRun[key, "Shots"]]]] <> " single shots at that " <> heAxis[key][[3]] <>
+     ", in the IQ plane turned so |0⟩ sits above |1⟩;  green: their mean;  blue and orange: the |0⟩ and |1⟩ reference centers;  black: the means so far", 8], 260];
+(* the two runs side by side, each with its own slider *)
+Grid[{{Manipulate[Column[{heFrame["Ramsey", k], heFrameKey["Ramsey"]}, Alignment -> Center],
+   {{k, 1, "Ramsey wait"}, 1, Length[heT["Ramsey"]], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 30},
+   SaveDefinitions -> True],
+  Manipulate[Column[{heFrame["Hahn echo", k], heFrameKey["Hahn echo"]}, Alignment -> Center],
+   {{k, 1, "echo T"}, 1, Length[heT["Hahn echo"]], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 30},
+   SaveDefinitions -> True]}}, Spacings -> 1, Alignment -> Top]
+```
 
-## Error correction
+Both fits together, as coherence: the Ramsey points with the fitted fringe and its envelope, and the echo points with their fitted decay, the Ramsey envelope and the limit $e^{-T/2T_1}$ that energy relaxation alone allows, with $T_1$ from the stored calibration. In our run the echo points settle a little below zero rather than at the equal mixture:
 
-The examples in this section are error correction: entanglement read from a thousand-qubit stabilizer state; codes that fail through bit flips on stored data, through Pauli errors on stored data and through faults in the circuit that measures them; continuous monitoring and feedback; and the $T$-gate cost of fault tolerance. QF runs the codes as stabilizer tableaux and returns most entropies and error rates as exact numbers and polynomials.
+```wl
+(* both fits: the Ramsey fringe with its envelope, and the echo decay against the Ramsey envelope and the T1 limit *)
+heEnv[k_][s_] := Exp[-(s/heτ)^heN] /. heP[k];
+(* the fitted curve and the envelope band, in units of the reference half-distance *)
+heCurve[k_][s_] := heFit[k][s]/heRef[k];
+heBand[k_, sign_][s_] := ((heC /. heP[k]) + sign (heA /. heP[k]) heEnv[k][s])/heRef[k];
+heAround[k_, x_] := Around[x /. heP[k], heFit[k]["ParameterErrors"][[First[FirstPosition[Keys[heP[k]], x]]]]];
+heStyle = Sequence[Frame -> True, Axes -> False, LabelStyle -> {11, FontFamily -> "Helvetica"}, AspectRatio -> 0.7, ImageSize -> 320,
+   GridLines -> {None, {0}}, GridLinesStyle -> GrayLevel[0.8]];
+heKey[items_] := Framed[Style[Grid[items, Alignment -> {Left, Center}, Spacings -> {0.6, 0.3}], Black], Background -> White, FrameStyle -> None, FrameMargins -> 4];
+heSwatch[st_, pts_ : False] := Graphics[If[pts, {st, Disk[{0.5, 0}, 0.18]}, {st, Line[{{0, 0}, {1, 0}}]}], ImageSize -> {22, 10}, PlotRange -> {{0, 1}, {-0.3, 0.3}}];
+heRamseyKey = heKey[{{heSwatch[heColors["Ramsey"], True], "data"}, {heSwatch[Directive[heColors["Ramsey"], AbsoluteThickness[1.2]]], "fit"},
+    {heSwatch[Directive[GrayLevel[0.35], Dashed]], "envelope"}}];
+heValueRow[items_] := Framed[Style[Column[items, Alignment -> Right, Spacings -> 0.2], Black], Background -> White, FrameStyle -> None, FrameMargins -> 4];
+heRamseyValues = heValueRow[{Row[{Subsuperscript["T", 2, "*"], " = ", heAround["Ramsey", heτ], " μs"}], Row[{"β = ", heAround["Ramsey", heN]}], Row[{"fringe ", heAround["Ramsey", heF], " MHz"}]}];
+heEchoKey = heKey[{{heSwatch[heColors["Hahn echo"], True], "data"}, {heSwatch[Directive[heColors["Hahn echo"], AbsoluteThickness[1.5]]], "fit"},
+    {heSwatch[Directive[GrayLevel[0.35], Dashed]], "Ramsey envelope"}, {heSwatch[Directive[GrayLevel[0.55], Dotted, AbsoluteThickness[1.5]]], Row[{"limit ", Superscript["e", Row[{"-T/2", Subscript["T", 1]}]]}]}}];
+heEchoValues = heValueRow[{Row[{Subscript["T", "2E"], " = ", heAround["Hahn echo", heτ], " μs"}], Row[{"β = ", heAround["Hahn echo", heN]}], Row[{"2", Subscript["T", 1], " = ", Round[2 heT1], " μs, calibration"}]}];
+(* the time axes run to the last measured time *)
+heTmax = Ceiling[Max[#]] & /@ heT;
+(* one panel: the curves, the measured points, and the key and fitted values inset at the top and bottom right *)
+heFitPanel[k_, curves_, styles_, opts_, size_, yRange_, xLabel_, label_, key_, values_] := Show[Plot[Evaluate[curves], {s, 0, heTmax[k]}, opts, PlotRange -> All, PlotStyle -> styles],
+   ListPlot[Transpose[{heT[k], heCoherence[k]}], PlotStyle -> Directive[heColors[k], AbsolutePointSize[size]]],
+   heStyle, PlotRange -> {{0, heTmax[k]}, yRange}, FrameLabel -> {xLabel, "coherence"}, PlotLabel -> Style[label, 11, FontFamily -> "Helvetica"],
+   Epilog -> {Inset[Style[key, 9, FontFamily -> "Helvetica"], Scaled[{0.98, 0.98}], {Right, Top}], Inset[Style[values, 9, FontFamily -> "Helvetica"], Scaled[{0.98, 0.03}], {Right, Bottom}]}];
+Grid[{{
+   heFitPanel["Ramsey", {heCurve["Ramsey"][s], heBand["Ramsey", 1][s], heBand["Ramsey", -1][s]},
+    {Directive[heColors["Ramsey"], AbsoluteThickness[1.2]], Directive[GrayLevel[0.35], Dashed], Directive[GrayLevel[0.35], Dashed]}, {PlotPoints -> 400}, 3.5, {-1.15, 1.15}, "free time t (μs)",
+    Row[{"Ramsey on ", heData["Qubit"], ", drive ", Round[heData["Settings", "Drive detuning (Hz)"]/10^6], " MHz above stored"}], heRamseyKey, heRamseyValues],
+   heFitPanel["Hahn echo", {heCurve["Hahn echo"][s], heBand["Ramsey", 1][s], Exp[-s/(2 heT1)]},
+    {Directive[heColors["Hahn echo"], AbsoluteThickness[1.5]], Directive[GrayLevel[0.35], Dashed], Directive[GrayLevel[0.55], Dotted, AbsoluteThickness[1.5]]}, {}, 6, {-0.45, 1.12}, "total free time T (μs)",
+    Row[{"Hahn echo on ", heRun["Hahn echo", "Data", "Qubit"]}], heEchoKey, heEchoValues]}}, Spacings -> 2]
+```
+
+The two fits say how fast the noise is. In our run on qB5 the Ramsey envelope was close to Gaussian, so most of what dephased the qubit was a frequency fixed within each shot and changing between shots; the refocusing π pulse cancelled that part, and the echo time $T_{2E}$ came out several times $T_2^*$, still well short of $2T_1$, so some dephasing remained that one π pulse cannot reverse. If instead the Ramsey decay is close to exponential and the echo points fall on the Ramsey envelope, the frequency changes faster than the free time and a single π pulse undoes almost nothing; the echo then lies well below $e^{-T/2T_1}$ without breaking $T_{2E}\le 2T_1$. In either case more refocusing pulses, as in the Carr-Purcell-Meiboom-Gill (CPMG) sequence, are the next test: they help against noise slower than the spacing between pulses.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
@@ -817,23 +887,16 @@ The examples in this section are error correction: entanglement read from a thou
 
 ### A thousand-qubit GHZ state: entanglement entropy as a rank over F₂
 
-Take $n$ qubits in the GHZ state $(|0\cdots0\rangle+|1\cdots1\rangle)/\sqrt2$, and for comparison in the one-dimensional cluster state, made by putting every qubit in $|+\rangle$ and applying $CZ$ to each neighboring pair. How much entanglement separates a set $A$ of $k$ qubits from the rest, when $A$ is a block at the end of the chain and when $A$ is scattered at random, and does the answer hold at $n=1000$?
-
-A stabilizer state is fixed by $n$ commuting Pauli generators: $X^{\otimes n}$ and $Z_iZ_{i+1}$ for GHZ, $Z_{i-1}X_iZ_{i+1}$ for the cluster. Write each generator as a binary vector $(x|z)\in\mathbb F_2^{2n}$, stack them as the rows of an $n\times2n$ matrix $G$, and let $G_A$ keep only the $x$ and $z$ columns of the qubits in $A$. Then the entanglement entropy, in bits, is (Fattal et al. 2004)
-
-$$
-S(A)=\operatorname{rank}_{\mathbb F_2}G_A-|A|.
-$$
-
-The same rank has a picture. Applying $H$ to qubits $2,\dots,n$ turns the GHZ state into $(|0\rangle|{+}\cdots{+}\rangle+|1\rangle|{-}\cdots{-}\rangle)/\sqrt2$, the graph state of a star centered on qubit 1, and leaves every $S(A)$ unchanged; the cluster state is the graph state of the chain. In a graph state each edge is a $CZ$, and $S(A)$ is the rank over $\mathbb F_2$ of the block of the adjacency matrix that links $A$ to the rest, whose ones are the edges that cross the cut (Hein, Eisert and Briegel 2004). For $n=20$, with $A$ shaded, the crossing edges in red and $S(A)$ read from each tableau:
+A thousand qubits are in a GHZ state or a one-dimensional cluster state. How much entanglement separates $k$ qubits from the rest, as a block or scattered? For stabilizer states the entropy is a rank over $\mathbb F_2$: write the generators as binary rows $(x|z)$ of a matrix $G$, keep the columns of the qubits in $A$ to get $G_A$, and then $S(A)=\operatorname{rank}_{\mathbb F_2}G_A-|A|$ bits. It is one bit across any cut of GHZ, and it depends on the shape of the cut for the cluster state. For $n=20$, with $A$ shaded and the graph-state edges that cross the cut in red:
 
 ```wl
+ghzState[n_] := PauliStabilizer[n][Prepend[Table["CNOT" -> {q, q + 1}, {q, n - 1}], "H"]];
+clusterState[n_] := PauliStabilizer[n][Join[Thread["H" -> Range[n]], Table["CZ" -> {q, q + 1}, {q, n - 1}]]];
 ghzGN = 20;
 ghzGStar = UndirectedEdge[1, #] & /@ Range[2, ghzGN];
 ghzGChain = UndirectedEdge @@@ Partition[Range[ghzGN], 2, 1];
-ghzGStates = {PauliStabilizer[ghzGN][Prepend[Table["CNOT" -> {q, q + 1}, {q, ghzGN - 1}], "H"]],
-   PauliStabilizer[ghzGN][Join[Thread["H" -> Range[ghzGN]], Table["CZ" -> {q, q + 1}, {q, ghzGN - 1}]]]};
-ghzGLayouts = {{Prepend[CirclePoints[{1, Pi/2}, ghzGN - 1], {0, 0}], 0.065, 230}, {Table[{q, 0}, {q, ghzGN}], 0.28, 560}};
+ghzGStates = {ghzState[ghzGN], clusterState[ghzGN]};
+ghzGLayouts = {{Prepend[CirclePoints[{1, Pi/2}, ghzGN - 1], {0, 0}], 0.065, 175}, {Table[{q, 0}, {q, ghzGN}], 0.28, 390}};
 ghzGPanel[name_, edges_, {pos_, r_, size_}, ps_, a_] := With[{cut = Select[edges, Xor @@ (MemberQ[a, #] & /@ List @@ #) &]},
    Graphics[{{Opacity[0.25], ColorData[97][2], Disk[pos[[#]], 1.7 r] & /@ a},
      {AbsoluteThickness[1.2], GrayLevel[0.8], Line[pos[[List @@ #]]] & /@ Complement[edges, cut]},
@@ -843,11 +906,11 @@ ghzGPanel[name_, edges_, {pos_, r_, size_}, ps_, a_] := With[{cut = Select[edges
 ghzGSet[k_, "block"] := Range[k];
 ghzGSet[k_, "random"] := BlockRandom[SeedRandom[k]; Sort[RandomSample[Range[ghzGN], k]]];
 ghzGViews = Association @ Flatten @ Table[{k, cut} -> Grid[{MapThread[ghzGPanel[#1, #2, #3, #4, ghzGSet[k, cut]] &,
-       {{"GHZ (star)", "cluster (chain)"}, {ghzGStar, ghzGChain}, ghzGLayouts, ghzGStates}]}, Spacings -> 4, Alignment -> Center], {k, ghzGN - 1}, {cut, {"block", "random"}}];
+       {{"GHZ (star)", "cluster (chain)"}, {ghzGStar, ghzGChain}, ghzGLayouts, ghzGStates}]}, Spacings -> 2, Alignment -> Center], {k, ghzGN - 1}, {cut, {"block", "random"}}];
 With[{ghzGViews = ghzGViews, ghzGN = ghzGN}, Manipulate[
   Column[{ghzGViews[{ghzK, ghzCut}],
-    Style[Row[{"A = ", If[ghzCut == "block", Row[{"qubits 1 to ", ghzK}], Row[{ghzK, " qubits chosen at random"}]], " (shaded);  S(A) = entanglement between A and the other ", ghzGN - ghzK, " qubits"}], 12, FontFamily -> "Helvetica"]}, Center, Spacings -> 1.5],
-  {{ghzK, 6, "k = number of qubits in A"}, 1, 19, 1, Appearance -> "Labeled"},
+    Style[Row[{"A = ", If[ghzCut == "block", Row[{"qubits 1 to ", ghzK}], Row[{ghzK, " qubits chosen at random"}]], " (shaded);  S(A) = entanglement between A and the other ", ghzGN - ghzK, " qubits"}], 10, FontFamily -> "Helvetica"]}, Center, Spacings -> 1],
+  {{ghzK, 6, "k = number of qubits in A"}, 1, ghzGN - 1, 1, Appearance -> "Labeled"},
   {{ghzCut, "random", "A is"}, {"block" -> "a block 1 to k", "random" -> "k qubits at random"}}]]
 ```
 
@@ -856,11 +919,15 @@ In the star every crossing edge ends on qubit 1, so the crossing edges have rank
 Both states at $n=1000$ are held as tableaux, and the rank is evaluated for $k=50,100,\dots,950$, with one random set $A$ per $k$; no $2^{1000}$-entry vector is ever formed:
 
 ```wl
-ghzChain = PauliStabilizer[1000][Prepend[Table["CNOT" -> {q, q + 1}, {q, 999}], "H"]];
-clusterChain = PauliStabilizer[1000][Join[Thread["H" -> Range[1000]], Table["CZ" -> {q, q + 1}, {q, 999}]]];
-entropyPanel[label_, ps_] := ListLogPlot[Table[{k, ps["Entropy", sel[k]]}, {sel, {Range, RandomSample[Range[1000], #] &}}, {k, 50, 950, 50}],
-   Joined -> True, PlotMarkers -> {{"\[EmptyCircle]", 16}, {"\[EmptyUpTriangle]", 8}}, PlotStyle -> {Automatic, Dashed}, PlotRange -> {0.7, 500}, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.8], Dashed],
-   PlotLegends -> {"block {1, \[Ellipsis], k}", "k qubits at random"}, Frame -> True, FrameLabel -> {"k", "S(A)  (bits)"}, PlotLabel -> label, ImageSize -> 340];
+legendBelow = Function[\[FormalL], Placed[\[FormalL] /. Placed[\[FormalX]_, ___] :> \[FormalX] /. Column[\[FormalY]_List, ___] :> Row[\[FormalY], Spacer[20]] /.
+    (\[FormalH] : LineLegend | PointLegend | SwatchLegend)[\[FormalA]__] :> \[FormalH][Sequence @@ DeleteCases[{\[FormalA]}, LegendLayout -> _], LegendLayout -> {"Row", 1}], Below]];
+ghzN = 1000;
+ghzChain = ghzState[ghzN];
+clusterChain = clusterState[ghzN];
+(* at most n/2 bits can separate A from the rest *)
+entropyPanel[label_, ps_] := ListLogPlot[Table[{k, ps["Entropy", sel[k]]}, {sel, {Range, RandomSample[Range[ghzN], #] &}}, {k, ghzN/20, ghzN - ghzN/20, ghzN/20}],
+   Joined -> True, PlotMarkers -> {{"\[EmptyCircle]", 16}, {"\[EmptyUpTriangle]", 8}}, PlotStyle -> {Automatic, Dashed}, PlotRange -> {0.7, ghzN/2}, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.8], Dashed],
+   PlotLegends -> {"block {1, \[Ellipsis], k}", "k qubits at random"}, Frame -> True, FrameLabel -> {"k", "S(A)  (bits)"}, PlotLabel -> label, AspectRatio -> 1/2, ImageSize -> 340];
 entropyPanels = BlockRandom[SeedRandom[1]; {entropyPanel["GHZ", ghzChain], entropyPanel["cluster", clusterChain]}];
 Legended[PlotGrid[{First /@ entropyPanels}, ImageSize -> 680], legendBelow[Last[First[entropyPanels]]]]
 ```
@@ -872,580 +939,340 @@ The GHZ state carries exactly one bit across every cut, a block or a scattered s
 
 &nbsp;
 
-### Repetition code: the error rate of the decoded bit is a polynomial in the flip probability
+### A surface code measured by noisy gates: the exact chance that a round fails
 
-One bit is stored in an odd number $n$ of qubits as $|0\cdots0\rangle$. Each qubit is flipped independently with probability $p$, and the bit is decoded by majority vote. For which $p$ does a longer code lower the probability $P_{\mathrm{bit}}$ that the decoded bit is wrong?
+A distance-3 rotated surface code, nine data qubits with eight checks, starts in its code space and is measured by one round of a circuit in which every CNOT fails with probability $p_C$, every readout with probability $p_M$, and every qubit that waits through a time step with probability $p_I$. A round fails when the decoder leaves the logical qubit flipped or refuses the detector pattern. What is the exact probability $\varepsilon_L$ that a round fails, and is every single fault still corrected?
 
-Each qubit passes through the bit-flip channel
+WL gives $\varepsilon_L$ as an exact polynomial in $p_C$, $p_M$ and $p_I$ with no linear term, so every single fault is corrected. A decoder that also knows pairs of faults raises the pseudothreshold, where $\varepsilon_L=p$ at $p_C=p_M=p_I=p$, several-fold.
 
-$$
-\mathcal E_p(\rho)=(1-p)\,\rho+p\,X\rho X,
-$$
-
-and majority vote fails when more than $n/2$ qubits flipped, so
-
-$$
-P_{\mathrm{bit}}(n)=\sum_{k>n/2}\binom nk p^k(1-p)^{n-k}=I_p\left(\frac{n+1}2,\frac{n+1}2\right).
-$$
-
-Whether majority vote fails depends only on how many qubits flipped, not on which ones. So for each $k=0,\dots,n$ the stabilizer state $|0\cdots0\rangle$ gets its first $k$ qubits flipped by $X$ gates, qubit $j$ reads 1 when its generator $Z_j$ has sign $-1$, and a tableau that decodes wrong contributes $\binom nk p^k(1-p)^{n-k}$, the weight of all patterns with $k$ flips. This gives $P_{\mathrm{bit}}(p)$ exactly from $n+1$ tableaux instead of $2^n$ branches, which reaches $n=101$, and it equals $I_p$ for every $n$ shown:
+Each check has its own ancilla, qubits 10 to 17, which CNOTs fill with the parity of its data qubits; an $X$ check first applies $H$ to those data qubits. This is the circuit `QECSyndromeCircuit` builds, and it measures the checks largely one after another, where hardware runs all of them in four layers of CNOTs. Its qubits therefore wait far longer, and charging every wait keeps that from flattering the result. A time step is one layer of the package's schedule, in which each instruction runs at the earliest step where all its qubits are free; the ancilla resets, left out of the drawing, share the first step with the $H$ gates:
 
 ```wl
-repFlipped[n_, k_] := QuantumCircuitOperator[Table["X" -> q, {q, k}]][PauliStabilizer[n]];
-repRate[n_] := Total[Table[Boole[Count[repFlipped[n, k]["StabilizerSigns"], -1] > n/2] Binomial[n, k] p^k (1 - p)^(n - k), {k, 0, n}]];
-repNs = {1, 3, 5, 7, 21, 101}; repRates = repRate /@ repNs;
-repPanels = {Plot[Evaluate[repRates], {p, 0, 1}, WorkingPrecision -> 20, PlotLegends -> (Row[{"n = ", #}] & /@ repNs), Frame -> True, FrameLabel -> {"flip probability p of each qubit", Row[{Subscript["P", "bit"], ":  probability the majority vote is wrong"}]},
-    Prolog -> {{Opacity[0.18], RGBColor[0.3, 0.75, 0.45], Rectangle[{0, 0}, {1/2, 1}]}, {Opacity[0.18], RGBColor[0.9, 0.4, 0.35], Rectangle[{1/2, 0}, {1, 1}]},
-      Text[Style["longer code helps", 11, FontFamily -> "Helvetica"], {1/4, 0.94}], Text[Style["longer code hurts", 11, FontFamily -> "Helvetica"], {3/4, 0.06}]},
-    PlotLabel -> Row[{Subscript["P", "bit"], "(n+2) < ", Subscript["P", "bit"], "(n)  \[DoubleLongLeftRightArrow]  ",
-       First[Union[MapThread[Reduce[#2 < #1 && 0 < p < 1, p] &, {Most[Take[repRates, 4]], Rest[Take[repRates, 4]]}]]]}], ImageSize -> 320],
-   LogLogPlot[Evaluate[repRates], {p, 10^-3, 1/2},
-    WorkingPrecision -> 20, PlotRange -> {{10^-3, 1/2}, {10^-16, 1}},
-    Prolog -> {{Opacity[0.18], RGBColor[0.3, 0.75, 0.45], Rectangle[Scaled[{0, 0}], Scaled[{1, 1}]]}, Text[Style["longer code helps", 11, FontFamily -> "Helvetica"], Scaled[{0.03, 0.06}], {-1, 0}]}, Frame -> True, FrameLabel -> {"flip probability p of each qubit", Row[{Subscript["P", "bit"], ":  probability the majority vote is wrong"}]},
-    PlotLabel -> Row[{Subscript["P", "bit"], " \[TildeTilde] ", TraditionalForm[HoldForm[Binomial[n, (n + 1)/2] p^((n + 1)/2)]], "  at small p"}], ImageSize -> 320]};
-Legended[Row[{First[First[repPanels]], Last[repPanels]}, Spacer[10]], legendBelow[Last[First[repPanels]]]]
-```
-
-For $n=3$ the rate has no linear term, so at small $p$ the code fails far less often than a bare qubit; on the log-log axes each code becomes a straight line at small $p$, with slope equal to the smallest number of flips that defeats the majority. All curves meet at $p=1/2$ and tend to a step there as $n$ grows, and the exact threshold is the same for each pair of neighboring codes drawn: below one half the longer code is better, above it worse. For every odd $n=2m+1$ the difference factors as $P_{\mathrm{bit}}(n+2)-P_{\mathrm{bit}}(n)=\binom{2m+1}{m}\,{}[p(1-p)]^{m+1}(2p-1)$, which has the sign of $2p-1$.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### Maximum-likelihood decoding: exact logical error rates of three codes
-
-A code stores one qubit in $n$ physical qubits. Each qubit independently suffers $X$, $Y$ or $Z$ with probabilities $p_X$, $p_Y$, $p_Z$, the checks are read without error, and a decoder turns the syndrome into a correction. How much lower is the probability $P_L$ of a logical error when the decoder picks the most probable class of errors instead of the lightest error?
-
-Each qubit passes through the Pauli channel
-
-$$
-\mathcal E(\rho)=(1-p_X-p_Y-p_Z)\,\rho+p_X\,X\rho X+p_Y\,Y\rho Y+p_Z\,Z\rho Z,
-$$
-
-depolarizing when $p_X=p_Y=p_Z=p/3$ and $Z$-biased here as $p_X=p_Y=p/10$, $p_Z=p$. An error $E$ on the $n$ qubits has a syndrome, the checks it anticommutes with, and a class, the logical operators it anticommutes with. The minimum-weight decoder answers each syndrome with the class of the lightest error that produces it, taking the first in a fixed order when several are equally light; the maximum-likelihood decoder answers with the class of largest total probability. A round fails when the answer is not the class of the error that occurred:
-
-$$
-P_L=\sum_{E}\Pr(E)\,\left[\operatorname{class}(E)\neq\operatorname{guess}(\operatorname{syndrome}(E))\right].
-$$
-
-Each code's check matrix, one row per stabilizer with its $X$ part in blue and its $Z$ part in orange, shows where degeneracy comes from: the Shor code's six $Z$ checks each touch only two neighboring qubits, so many light errors differ by a check and share a class. Summing over all $4^n$ errors gives $P_L$ as an exact polynomial in $p$ for each decoder. The maximum-likelihood decoder picks, for each syndrome, the class that is most probable at small $p$, and keeps that choice for every $p$; for $p$ up to $0.2$, the range of the top row, that choice stays the most probable:
-
-```wl
-Get["/Users/mohammadb/Documents/GitHub/QuantumFramework/OngoingProjects/QEC/QECCore/QECCore.wl"]; Needs["Wolfram`QuantumFramework`QEC`"];
-mlDecCases = Append[MapThread[{#1, #2 <> ", depolarizing", QECNoiseModel["Depolarizing", p]} &, {{"5QubitCode", "ShorCode", "SteaneCode"}, {"five-qubit code", "Shor code", "Steane code"}}],
-   {"SteaneCode", "Steane code, Z-biased", QECNoiseModel[<|"X" -> p/10, "Y" -> p/10, "Z" -> p|>]}];
-mlDecRates[code_, noise_] := Expand[QECLogicalErrorRate[QECCode[code], noise, "Decoder" -> #, "DecoderReach" -> 3]] & /@ {"MaximumLikelihood", "MinimumWeight"};
-mlDecPL = Association[(#[[2]] -> mlDecRates[#[[1]], #[[3]]]) & /@ mlDecCases];
-mlCheckPlot[code_, title_] := With[{c = QECCode[code]}, With[{h = c["CheckMatrix"], n = c["Qubits"]},
-   Labeled[ArrayPlot[MapThread[Join[#1, 2 #2] &, {h[[All, ;; n]], h[[All, n + 1 ;;]]}], ColorRules -> {0 -> White, 1 -> ColorData[97][1], 2 -> ColorData[97][2]},
-     Mesh -> All, MeshStyle -> GrayLevel[0.85], Frame -> True, FrameTicks -> None, Epilog -> {GrayLevel[0.3], AbsoluteThickness[2], Line[{{n, 0}, {n, Length[h]}}]}, ImageSize -> 20 n],
-    Column[{Style[title, 12, FontFamily -> "Helvetica"], Style[Row[{"[[", Row[c["Parameters"], ","], "]]"}], 11, Gray, FontFamily -> "Helvetica"]}, Center], Top]]];
-mlChecks = Labeled[Row[MapThread[mlCheckPlot, {{"5QubitCode", "SteaneCode", "ShorCode"}, {"five‐qubit code", "Steane code", "Shor code"}}], Spacer[30]],
-   Style[Column[{"check matrices:", "one row per stabilizer,", "one column per qubit", Row[{Style["X part", ColorData[97][1]], " | ", Style["Z part", ColorData[97][2]]}]}, Alignment -> Left, Spacings -> 0.3], 11, FontFamily -> "Helvetica"], Right];
-Column[{mlChecks, Grid[Prepend[KeyValueMap[{#1, TraditionalForm[#2[[1]]], TraditionalForm[#2[[2]]]} &, mlDecPL], Style[#, Bold] & /@ {Row[{Subscript["P", "L"], ": total probability\nof a harmful correction"}], "maximum‐likelihood decoder", "minimum‐weight decoder"}],
- Alignment -> Left, Dividers -> {None, {2 -> True}}, Spacings -> {2, 1.2}, BaseStyle -> {12, FontFamily -> "Helvetica"}, FrameMargins -> 8]}, Spacings -> 2, Alignment -> Center]
-```
-
-The top row plots $P_L/p^2$, whose value at $p=0$ is the coefficient of $p^2$, the term that sets $P_L$ at small $p$; the bottom row sets $P_L$ against $p_X+p_Y+p_Z$, the probability that an unencoded qubit suffers an error, and marks the pseudothreshold, the $p$ below which the encoded qubit fails less often:
-
-```wl
-mlDecPanel[{code_, title_, noise_}] := With[{r = mlDecPL[title]},
-   With[{label = Style[title, 11, FontFamily -> "Helvetica"],
-     order2 = Style[Row[{"order ", Superscript["p", 2], ":  ", TraditionalForm[Coefficient[r[[1]], p, 2] p^2], "  against  ", TraditionalForm[Coefficient[r[[2]], p, 2] p^2]}], 11, FontFamily -> "Helvetica"]},
-    Plot[Evaluate[Expand[r/p^2]], {p, 0, 0.2}, PlotStyle -> {Automatic, Dashed}, PlotRange -> All, PlotLegends -> {"maximum‐likelihood decoder:\nundoes the most probable class of errors", "minimum‐weight decoder:\nundoes the lightest error"}, Axes -> False, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.8], Dashed],
-     Frame -> True, FrameLabel -> {"p", Row[{Subscript["P", "L"], " / ", Superscript["p", 2]}]}, AspectRatio -> 1/2, ImageSize -> 290, PlotLabel -> label,
-     Epilog -> Inset[order2, Scaled[{0.97, 0.94}], {Right, Top}]]]];
-mlDecPanels = mlDecPanel /@ mlDecCases;
-mlPTPanel[{code_, title_, noise_}] := With[{r = mlDecPL[title], bare = noise["MeanWeight"]},
-  With[{pts = First[SortBy[p /. Solve[# == bare && 0 < p < 1, p, Reals], N]] & /@ r},
-   LogLogPlot[Evaluate[Append[r, bare]], {p, 10^-3, 1/2}, PlotStyle -> {ColorData[97][1], Directive[ColorData[97][2], Dashed], Directive[ColorData[97][3], Dashed]},
-    Frame -> True, FrameLabel -> {"p", Subscript["P", "L"]}, AspectRatio -> 1/2, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin],
-    PlotLabel -> Style[Row[{"pseudothreshold  ", Row[NumberForm[N[#], 2] & /@ pts, "  against  "]}], 11, FontFamily -> "Helvetica"], FrameTicks -> {{Automatic, None}, {{0.001, 0.01, 0.1}, None}}, ImageSize -> 290,
-    Prolog -> With[{a = Log[10.^-4], b = Log[2.], ya = Log[N[bare /. p -> 10^-4]], yb = Log[N[bare /. p -> 2]], lo = Log[10.^-8], hi = Log[3.]},
-      {{Opacity[0.12], ColorData[97][3], Polygon[{{a, ya}, {b, yb}, {b, lo}, {a, lo}}]}, {Opacity[0.12], ColorData[97][4], Polygon[{{a, ya}, {b, yb}, {b, hi}, {a, hi}}]},
-       Text[Style["error correction helps", 10, ColorData[97][3], FontFamily -> "Helvetica"], Scaled[{0.72, 0.1}]], Text[Style["error correction hurts", 10, ColorData[97][4], FontFamily -> "Helvetica"], Scaled[{0.28, 0.9}]]}],
-    Epilog -> {PointSize[0.03], MapThread[{#2, Point[Log[N[{#1, bare /. p -> #1}]]]} &, {pts, {ColorData[97][1], ColorData[97][2]}}]}]]];
-mlPTPanels = mlPTPanel /@ mlDecCases;
-Legended[Column[{PlotGrid[{First /@ mlDecPanels}, ImageSize -> 1200], PlotGrid[{mlPTPanels}, ImageSize -> 1200]}, Spacings -> 1.5],
- Placed[LineLegend[{ColorData[97][1], Directive[ColorData[97][2], Dashed], Directive[ColorData[97][3], Dashed]},
-   {"maximum\[Hyphen]likelihood decoder:\nchoices fixed at small p, exact up to p = 0.2", "minimum\[Hyphen]weight decoder:\nundoes the lightest error", Row[{"unencoded qubit: error probability ", Subscript["p", "X"], " + ", Subscript["p", "Y"], " + ", Subscript["p", "Z"]}]}, LegendLayout -> {"Row", 1}], Below]]
-```
-
-Under depolarizing noise the two decoders give the same polynomial for each of the three codes, the same in both columns of the table. $X$, $Y$ and $Z$ are equally likely, so the lightest errors of a syndrome are also its most probable ones, and for these three codes the class the lightest error points to also carries the most probability; for the five-qubit code this is plain, since its fifteen nonzero syndromes come from the fifteen one-qubit errors. Under $Z$-biased noise the two part. A Steane syndrome left by two errors can also be left by two other errors of the same weight, one pair an $X$ and a $Z$, the other an $X$ and a $Y$, ten times less likely, and in different classes; counting weight alone, the minimum-weight decoder sometimes undoes the unlikely pair, while maximum likelihood weighs the classes and lowers the $p^2$ coefficient. Over the plotted range the maximum-likelihood curve never lies above the minimum-weight one.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### A surface code measured by noisy gates: the exact logical error rate
-
-Nine data qubits on a $3\times3$ grid carry one logical qubit in the distance-3 surface code. Its eight checks, four of $X$ type and four of $Z$ type, each act on two or four neighboring qubits. One round of check measurement is made by a circuit in which every CNOT fails with probability $p_C$ and every readout with probability $p_M$. How likely is a decoder to lose the logical qubit, and is every single fault still corrected?
-
-Each check has its own ancilla (qubits 10 to 17), starting in $|0\rangle$. For an $X$ check its data qubits are rotated by $H$, CNOTs copy their parity into the ancilla in a fixed order ($X$ checks row by row, $Z$ checks column by column), the rotations are undone and the ancilla is read:
-
-```wl
-surfChecks = {"IXXIIIIII", "XXIXXIIII", "IIIIXXIXX", "IIIIIIXXI", "ZIIZIIIII", "IZZIZZIII", "IIIZZIZZI", "IIIIIZIIZ"};
-surfOrder = {{2, 3}, {1, 2, 4, 5}, {5, 6, 8, 9}, {7, 8}, {1, 4}, {2, 5, 3, 6}, {4, 7, 5, 8}, {6, 9}};
+With[{d = CreateDirectory[]}, URLDownload[#["download_url"], FileNameJoin[{d, #["name"]}]] & /@ Import["https://api.github.com/repos/WolframResearch/QuantumFramework/contents/OngoingProjects/QEC/QECCore", "RawJSON"]; Get[FileNameJoin[{d, "QECCore.wl"}]]];
+Needs["Wolfram`QuantumFramework`QEC`"];
+surfCode = QECCode["Surface"[3]];
+surfChecks = surfCode["Generators"];
+surfOrder = surfCode["CheckOrder"];
 surfXCheckQ = StringContainsQ["X"];
-surfCircuit = Catenate[MapThread[Function[{qs, a, check}, With[{rot = If[surfXCheckQ[check], Thread["H" -> qs], {}]},
-      Join[rot, Thread["CNOT" -> Thread[{qs, a}]], rot, {"M" -> a}]]], {surfOrder, Range[10, 17], surfChecks}]];
-surfPos[q_] := {Mod[q - 1, 3], -Quotient[q - 1, 3]};
-surfOut[qs_] := With[{v = Cross[Subtract @@ (surfPos /@ qs)]}, If[v . (Mean[surfPos /@ qs] - {1, -1}) > 0, v, -v]];
+(* the code's own syndrome circuit: each ancilla is reset, filled by CNOTs from its check's qubits in the code's order, and read *)
+surfSyndromeCircuit = QECSyndromeCircuit[surfCode];
+surfCircuit = DeleteCases[surfSyndromeCircuit["Instructions"], "Reset" -> _] /. ("Measurement" -> a_) :> ("M" -> a);
+surfNData = surfSyndromeCircuit["DataQubits"]; surfNAnc = surfSyndromeCircuit["Ancillas"];
+surfLogicalQubits[p_] := Flatten[StringPosition[First[surfCode["LogicalOperators"][p]], p][[All, 1]]];
+surfD = surfCode["Distance"];
+surfPos[q_] := {Mod[q - 1, surfD], -Quotient[q - 1, surfD]};
+surfOut[qs_] := With[{v = Cross[Subtract @@ (surfPos /@ qs)]}, If[v . (Mean[surfPos /@ qs] - {1, -1} (surfD - 1)/2) > 0, v, -v]];
 surfFace[qs_] := With[{c = Mean[surfPos /@ qs]}, If[Length[qs] == 4, Polygon[SortBy[surfPos /@ qs, ArcTan @@ (# - c) &]],
     Polygon[Table[c + 0.5 RotationMatrix[a] . surfOut[qs], {a, -Pi/2, Pi/2, Pi/24}]]]];
 surfLattice = Graphics[{
     MapThread[Function[{qs, check}, {EdgeForm[GrayLevel[0.4]], FaceForm[Opacity[0.35, If[surfXCheckQ[check], ColorData[97][1], ColorData[97][2]]]], surfFace[qs]}], {surfOrder, surfChecks}],
-    {Opacity[0.75], AbsoluteThickness[7], CapForm["Round"], ColorData[97][1], Line[surfPos /@ {3, 6, 9}], ColorData[97][2], Line[surfPos /@ {1, 5, 9}]},
-    MapThread[Function[{qs, check}, Text[Style[Row[Subscript[If[surfXCheckQ[check], "X", "Z"], #] & /@ Sort[qs]], 10, Bold, Black], Mean[surfPos /@ qs] + If[Length[qs] == 2, 0.27 surfOut[qs], {0, 0}]]], {surfOrder, surfChecks}],
-    Text[Style[Row[{Overscript["X", "_"], " = ", Subscript["X", 3], Subscript["X", 6], Subscript["X", 9]}], 12, Bold, ColorData[97][1]], {2.1, -2.85}],
-    Text[Style[Row[{Overscript["Z", "_"], " = ", Subscript["Z", 1], Subscript["Z", 5], Subscript["Z", 9]}], 12, Bold, ColorData[97][2]], {-0.1, -2.85}],
-    {EdgeForm[Black], White, Disk[surfPos[#], 0.13], Text[Style[#, 11, Black], surfPos[#]]} & /@ Range[9]},
-   PlotLabel -> Style["distance\[Hyphen]3 surface code, [[9, 1, 3]]", 13, FontFamily -> "Helvetica"], ImageSize -> 270, PlotRange -> {{-0.85, 2.85}, {-3.05, 0.85}}];
-surfCheckPlot = With[{bits = Function[c, {Boole[MemberQ[{"X", "Y"}, #]] & /@ Characters[c], Boole[MemberQ[{"Z", "Y"}, #]] & /@ Characters[c]}] /@ surfChecks},
-   Labeled[ArrayPlot[Join[#[[1]], 2 #[[2]]] & /@ bits, ColorRules -> {0 -> White, 1 -> ColorData[97][1], 2 -> ColorData[97][2]}, Mesh -> All, MeshStyle -> GrayLevel[0.85],
-     Frame -> True, FrameTicks -> None, Epilog -> {GrayLevel[0.3], AbsoluteThickness[2], Line[{{9, 0}, {9, 8}}]}, ImageSize -> 230],
-    {Style["check matrix, [[9, 1, 3]]", 12, FontFamily -> "Helvetica"],
-     Style[Column[{"one row per check, one column per qubit", Row[{Style["X part", ColorData[97][1]], " | ", Style["Z part", ColorData[97][2]]}]}, Alignment -> Center, Spacings -> 0.3], 11, FontFamily -> "Helvetica"]}, {Top, Bottom}]];
-Grid[{{surfLattice, surfCheckPlot, Labeled[QuantumCircuitOperator[surfCircuit /. ("M" -> a_) :> {a}]["Diagram", FontSize -> 7, ImageSize -> 430], Style[Column[{"qubits 1\[Dash]9: data;  10\[Dash]17: one ancilla per check", Row[{"faults strike after every CNOT (", Subscript["p", "C"], ") and on every readout (", Subscript["p", "M"], ")"}]}, Alignment -> Center], 11, FontFamily -> "Helvetica"], Bottom]}}, Alignment -> Center, Spacings -> 3]
+    {Opacity[0.75], AbsoluteThickness[7], CapForm["Round"], ColorData[97][1], Line[surfPos /@ surfLogicalQubits["X"]], ColorData[97][2], Line[surfPos /@ surfLogicalQubits["Z"]]},
+    MapThread[Function[{qs, check}, Text[Style[Row[Subscript[If[surfXCheckQ[check], "X", "Z"], #] & /@ Sort[qs]], 8, Bold, Black], Mean[surfPos /@ qs] + If[Length[qs] == 2, 0.27 surfOut[qs], {0, 0}]]], {surfOrder, surfChecks}],
+    Text[Style[Row[{Overscript["X", "_"], " = ", Row[Subscript["X", #] & /@ surfLogicalQubits["X"]]}], 9, Bold, ColorData[97][1]], {2.1, -2.85}],
+    Text[Style[Row[{Overscript["Z", "_"], " = ", Row[Subscript["Z", #] & /@ surfLogicalQubits["Z"]]}], 9, Bold, ColorData[97][2]], {-0.1, -2.85}],
+    {EdgeForm[Black], White, Disk[surfPos[#], 0.13], Text[Style[#, 8, Black], surfPos[#]]} & /@ Range[surfNData]},
+   PlotLabel -> Style[Row[{"distance\[Hyphen]", surfD, " surface code, [[", Row[surfCode["Parameters"], ", "], "]]"}], 10, FontFamily -> "Helvetica"], ImageSize -> 190, PlotRange -> {{-0.85, 2.85}, {-3.05, 0.85}}];
+(* each row of the check matrix is (x | z); drawn as Z part, then X part *)
+surfCheckPlot = With[{n = surfCode["Qubits"]},
+   Labeled[ArrayPlot[Join[2 #[[n + 1 ;;]], #[[;; n]]] & /@ surfCode["CheckMatrix"], ColorRules -> {0 -> White, 1 -> ColorData[97][1], 2 -> ColorData[97][2]}, Mesh -> All, MeshStyle -> GrayLevel[0.85],
+     Frame -> True, FrameTicks -> None, Epilog -> {{GrayLevel[0.3], AbsoluteThickness[2], Line[{{n, 0}, {n, Length[surfChecks]}}]},
+       Text[Framed[Style[Column[{Style["check matrix", 9, Black], Row[{Style["Z part", ColorData[97][2]], Style[" | ", Black], Style["X part", ColorData[97][1]]}]}, Alignment -> Right, Spacings -> 0.2], 8, FontFamily -> "Helvetica"], Background -> White, FrameStyle -> None, FrameMargins -> 3], {2 n - 0.2, 0.25}, {Right, Bottom}]}, ImageSize -> 190],
+    Style["one row per check,\none column per qubit in each part", 9, FontFamily -> "Helvetica"], Bottom]];
+Grid[{{Column[{surfCheckPlot, surfLattice}, Alignment -> Center, Spacings -> 1.2], Labeled[QuantumCircuitOperator[surfCircuit /. ("M" -> a_) :> {a}]["Diagram", FontSize -> 8, ImageSize -> 440], Style[Column[{Row[{"qubits 1\[Dash]", surfNData, ": data;  ", surfNData + 1, "\[Dash]", surfNData + surfNAnc, ": one ancilla per check"}], Row[{"faults strike after every CNOT (", Subscript["p", "C"], "), on every readout (", Subscript["p", "M"], ")"}], Row[{"and on every qubit that waits through a time step (", Subscript["p", "I"], ")"}]}, Alignment -> Center], 9, FontFamily -> "Helvetica"], Bottom]}}, Alignment -> Center, Spacings -> 1.5]
 ```
 
-After each CNOT one of the 15 two-qubit Paulis other than the identity strikes, each with probability $p_C/15$, and each ancilla readout is flipped with probability $p_M$; one-qubit gates and waiting qubits do not err. The round is followed by a perfect, noiseless measurement of all eight checks and of the logical operator. A detector is a check's reading in the round, or its change at that final measurement: both are $0$ when nothing goes wrong. A stabilizer simulation of the 17 qubits, started in the code state with $\bar Z$ fixed and once with $\bar X$ fixed, with an $X$ or a $Z$ inserted after a CNOT, gives the detectors that fault fires and whether it flips $\bar X$ or $\bar Z$; every other Pauli follows by adding these bit patterns, since the circuit is Clifford. The faults, counted by how many detectors they fire and by how many of them flip a logical operator:
+After each CNOT one of the 15 two-qubit Paulis other than the identity strikes with probability $p_C/15$, each readout flips with probability $p_M$, and a qubit that no gate touches in a time step suffers $X$, $Y$ or $Z$, each with probability $p_I/3$. A perfect final measurement of the checks closes the round. The logical operators $\bar X$ and $\bar Z$ anticommute, so they are not measured: each fault's effect on them is computed from the circuit instead.
+
+A detector is a check's reading in the round, or its change at that final measurement, so it reads $0$ when nothing goes wrong. Because the circuit is Clifford, `QECDetectorModel` carries every fault through it and gives the detectors it fires and the logical operators it flips. The fault table counts the single faults that change something by the detectors they fire, and how many of them flip the logical qubit. If no fault that fires nothing flips it, and no two faults with the same detectors flip different logical operators, then no logical error from fewer than three faults goes unseen, and the circuit keeps distance 3:
 
 ```wl
-surfLogicals = {"IIXIIXIIX", "ZIIIZIIIZ"};
-surfPad[s_] := s <> StringRepeat["I", 8];
-surfStart[logical_] := PauliStabilizer[Join[surfPad /@ surfChecks, {surfPad[logical]}, Table[StringReplacePart[StringRepeat["I", 17], "Z", {a, a}], {a, 10, 17}]]];
-surfBit[ps_, op_] := Enclose[First[Normal[ConfirmBy[ps["M", op], Length[#] == 1 &]]], Abort[] &];
-surfStep[{ps_, record_}, "M" -> a_] := With[{r = surfBit[ps, a]}, {Last[r], Append[record, First[r]]}];
-surfStep[{ps_, record_}, gate_] := {ps[{gate}], record};
-surfRun[logical_, circuit_] := With[{end = Fold[surfStep, {surfStart[logical], {}}, circuit]},
-   Join[Last[end], BitXor[First[surfBit[First[end], surfPad[#]]] & /@ surfChecks, Last[end]], {First[surfBit[First[end], surfPad[logical]]]}]];
-Enclose[ConfirmAssert[FreeQ[surfRun[#, surfCircuit] & /@ surfLogicals, 1]], Abort[] &];
-surfEffect[i_, fault_] := With[{d = surfRun[#, Insert[surfCircuit, fault, i + 1]] & /@ surfLogicals}, Join[Most[Last[d]], Last /@ d]];
-surfCNOTs = Flatten[Position[surfCircuit, "CNOT" -> _]];
-surfBasis = Association[Flatten[Outer[Function[{i, l, k}, {i, l, k} -> surfEffect[i, l -> surfCircuit[[i, 2, k]]]], surfCNOTs, {"X", "Z"}, {1, 2}], 2]];
-surfLetter[i_, k_, "I"] := ConstantArray[0, 18];
-surfLetter[i_, k_, l : "X" | "Z"] := surfBasis[{i, l, k}];
-surfLetter[i_, k_, "Y"] := BitXor[surfBasis[{i, "X", k}], surfBasis[{i, "Z", k}]];
-surfFaults = Join[
-   Catenate[Function[i, {i, BitXor[surfLetter[i, 1, #[[1]]], surfLetter[i, 2, #[[2]]]], pC/15} & /@ Rest[Tuples[{"I", "X", "Y", "Z"}, 2]]] /@ surfCNOTs],
-   Table[{-j, Join[UnitVector[16, j] + UnitVector[16, j + 8], {0, 0}], pM}, {j, 8}]];
+(* the noise: each CNOT is followed by one of the 15 two-qubit Paulis other than the identity, each with probability pC/15; each readout flips with probability pM;
+   and a qubit that no instruction touches in a time step suffers X, Y or Z, each with probability pI/3 *)
+surfNoise = QECNoiseModel["Circuit"[<|"OneQubit" -> 0, "TwoQubit" -> pC, "Measurement" -> pM, "Reset" -> 0, "Idle" -> pI|>]];
+(* every fault carried through the Clifford circuit: the detectors it fires and the logical operators it flips; faults that change nothing are left out *)
+surfModel = QECDetectorModel[surfCode, surfNoise, 1];
+(* one row per fault: {location, effect s in {0,1}^18 (16 detectors, then X and Z logicals), probability}; a location is {kind, ...} with kind "TwoQubit", "Measurement" or "Idle" *)
+surfFaults = MapThread[{#1, Join[#2, #3], #4} &, {surfModel["Locations"], surfModel["DetectorMatrix"], surfModel["ObservableMatrix"], surfModel["Probabilities"]}];
+surfNDet = Last[Dimensions[surfModel["DetectorMatrix"]]];
 surfFaults = Enclose[ConfirmBy[surfFaults, MatrixQ[#[[All, 2]], MatchQ[0 | 1]] &], Abort[] &];
-Labeled[Grid[MapThread[Prepend, {Transpose[KeyValueMap[Prepend[#2, #1] &, KeySort[GroupBy[surfFaults[[All, 2]], Total[#[[;; 16]]] &, {Length[#], Count[#[[All, 17 ;;]], {___, 1, ___}]} &]]]],
-   {"detectors the fault fires", "single faults", "of these, faults that flip the logical qubit"}}],
-  Alignment -> {{Right, {Center}}, Center}, Dividers -> {{2 -> True}, {2 -> True}}, Spacings -> {1.5, 0.8}, BaseStyle -> {12, FontFamily -> "Helvetica"}],
- Style["every single fault: a Pauli error after one CNOT, or one flipped readout", 12, Bold, FontFamily -> "Helvetica"], Top]
+(* detector patterns that faults with different logical flips share: a decoder could not tell them apart; distance 3 needs none *)
+surfShared = Count[GroupBy[surfFaults[[All, 2]], Take[#, surfNDet] &, Union[Drop[#, surfNDet] & /@ #] &], _?(Length[#] > 1 &)];
+Enclose[ConfirmAssert[surfShared == 0], Abort[] &];
+With[{fired = Total[#[[2, ;; surfNDet]]] &, flips = MemberQ[#[[2, surfNDet + 1 ;;]], 1] &, kind = #[[1, 1]] &},
+ With[{row = Function[{label, sel}, Join[{label}, #, {Total[#]}] &[Lookup[Counts[fired /@ Select[surfFaults, sel]], Range[0, 4], 0]]]},
+  Column[{Grid[{Style[#, Bold] & /@ Join[{"detectors that fire"}, Range[0, 4], {"total"}],
+      row["Pauli error after a CNOT", kind[#] === "TwoQubit" &], row["faulty ancilla measurement", kind[#] === "Measurement" &],
+      row["Pauli error on a waiting qubit", kind[#] === "Idle" &], row["faults that flip the logical qubit", flips]},
+     Alignment -> {{Left, {Center}}, Center}, Dividers -> {{2 -> True, 7 -> True}, {2 -> True}}, Spacings -> {1.6, 0.8}],
+    Row[{"Unseen faults that flip the logical qubit: ", Count[surfFaults, f_ /; fired[f] == 0 && flips[f]]}],
+    Row[{"Detector patterns shared by faults with different logical effect: ", surfShared}]},
+   Spacings -> 1.2, BaseStyle -> {12, FontFamily -> "Helvetica"}]]]
 ```
 
-Two decoders read the detectors. The first knows the pattern of every single fault and undoes that fault, and counts any other pattern as a failure. The second also knows every pair of faults at different locations: for a pattern no single fault makes, it applies the logical correction whose pairs that make it are together most probable when $p_C=p_M$ (ties go to the first class found), and counts only the remaining patterns as failures. The logical error per round, $\varepsilon_L$, is the chance that this one round, run with noisy gates and readouts, fails: the decoder leaves the logical qubit flipped or refuses the detector pattern. Faults at different locations are independent, and their effects $s\in\{0,1\}^{18}$ (16 detectors, $\bar X$, $\bar Z$) add bit by bit, so in the Walsh-Hadamard transform each location $\ell$ contributes one factor:
+Two decoders read the detectors. The first knows the pattern of every single fault and undoes that fault, and counts any other pattern as a failure. The second also knows every pair of faults at different locations: for a pattern no single fault makes, it applies the logical correction whose pairs that make it are together most probable when $p_C=p_M=p_I$ (a tie goes to the smaller logical flip), and counts only the remaining patterns as failures. `QECDecoder` builds both tables from the detector model. Either way of failing counts in $\varepsilon_L$: a correction that leaves the logical qubit flipped, and a refused detector pattern. Faults at different locations are independent, and their effects $s\in\{0,1\}^{18}$ (16 detectors, $\bar X$, $\bar Z$) add bit by bit, so in the Walsh-Hadamard transform each location $\ell$ contributes one factor:
 
 $$
 \varepsilon_L=2^{-18}\sum_{k\in\{0,1\}^{18}}\hat W(k)\prod_{\ell}\Bigl(1-2\sum_{j\in\ell,\ k\cdot s_j\ \mathrm{odd}}p_j\Bigr),
 $$
 
-with $\hat W$ the transform of a decoder's failure indicator and $p_j$ the probability of outcome $j$ at location $\ell$. At a CNOT either none or exactly eight of the fifteen Paulis are odd under $k$, so its factor is $1$ or $1-16p_C/15$; a readout contributes $1$ or $1-2p_M$. For general $p_C$ and $p_M$, plotted at $p_C=p_M=p$:
+with $\hat W(k)=\sum_s(-1)^{k\cdot s}W(s)$ the unnormalized transform of the decoder's failure indicator $W$, which is $1$ on the effects $s$ where the round fails, and $p_j$ the probability of outcome $j$ at location $\ell$. At a CNOT either none or exactly eight of the fifteen Paulis are odd under $k$, so its factor is $1$ or $1-16p_C/15$; a waiting step contributes $1$ or $1-4p_I/3$, and a readout $1$ or $1-2p_M$. `QECLogicalErrorRate[surfCode, surfNoise, "Rounds" -> 1]` returns the same polynomial for the first decoder, and with `"DecoderReach" -> 2` for the second; the cell writes the transform out so that each factor is visible, and it runs much faster. For general $p_C$, $p_M$ and $p_I$, plotted at $p_C=p_M=p_I=p$:
 
 ```wl
-surfIdx = Range[0, 2^18 - 1];
-surfSig = FromDigits[#, 2] & /@ surfFaults[[All, 2]];
+surfNBits = Length[surfFaults[[1, 2]]];
+surfIdx = Range[0, 2^surfNBits - 1];
+surfSig = surfFaults[[All, 2]] . 2^Range[surfNBits - 1, 0, -1];
+(* the last two bits of an effect are the logical flips, the rest its detector pattern *)
 surfSyndrome = BitShiftRight[#, 2] &;
-surfOne = Association[0 -> 0, Thread[surfSyndrome[surfSig] -> BitAnd[surfSig, 3]]];
-surfPairs = Select[Subsets[Range[Length[surfSig]], {2}], surfFaults[[#[[1]], 1]] =!= surfFaults[[#[[2]], 1]] &];
-surfPairSig = BitXor[surfSig[[surfPairs[[All, 1]]]], surfSig[[surfPairs[[All, 2]]]]];
-surfPairWeight = Times @@ (surfFaults[[#, 3]] & /@ Transpose[surfPairs]) /. {pC -> 1, pM -> 1};
-surfTwo = Join[Map[First[Keys[TakeLargest[#, 1]]] &, GroupBy[Transpose[{surfSyndrome[surfPairSig], BitAnd[surfPairSig, 3], surfPairWeight}], First -> Rest, GroupBy[#, First -> Last, Total] &]], surfOne];
-surfBits = IntegerDigits[surfIdx, 2, 18];
-surfLocations = Values[PositionIndex[surfFaults[[All, 1]]]];
-surfOdd = Total[Mod[surfBits . Transpose[surfFaults[[#, 2]]], 2], {2}] & /@ surfLocations;
-surfCNOTQ = Positive[surfFaults[[First[#], 1]]] & /@ surfLocations;
-surfCounts = Transpose[{Total[Unitize[Pick[surfOdd, surfCNOTQ]]], Total[Pick[surfOdd, surfCNOTQ, False]]}];
-surfRateOf[table_] := Expand[2^-18 Total[KeyValueMap[#2 (1 - 16 pC/15)^#1[[1]] (1 - 2 pM)^#1[[2]] &,
-     GroupBy[Transpose[{surfCounts, 2^9 DiscreteHadamardTransform[Unitize[Lookup[table, surfSyndrome[surfIdx], -1] - BitAnd[surfIdx, 3]], Method -> "BitComplement"]}], First -> Last, Total]]]];
-surfRates = surfRateOf /@ {surfOne, surfTwo};
-surfLead = Expand[Normal[Series[# /. {pC -> t pC, pM -> t pM}, {t, 0, 2}]] /. t -> 1] & /@ surfRates;
-surfCross = First[SolveValues[(# /. {pC -> p, pM -> p}) == p && 0 < p < 1/10, p, Reals]] & /@ surfRates;
-surfPlot = LogLogPlot[Evaluate[Append[surfRates /. {pC -> p, pM -> p}, p]], {p, 10^-4, 1/2}, PlotStyle -> {Automatic, Automatic, Dashed},
-   Prolog -> With[{a = Log[10.^-4], b = Log[0.5], lo = Log[10.^-7], hi = Log[3.]},
+surfLogical = BitAnd[#, 3] &;
+(* the two decoders: for each detector pattern, the logical flip that its lightest fault sets make most probable, from single faults alone (reach 1) or also pairs (reach 2); patterns and flips written as integers *)
+{surfOne, surfTwo} = KeyMap[FromDigits[#, 2] &, FromDigits[#, 2] & /@ QECDecoder[surfModel, "DecoderReach" -> #]["Table"]] & /@ {1, 2};
+surfLocId = Lookup[PositionIndex[DeleteDuplicates[surfFaults[[All, 1]]]], surfFaults[[All, 1]]][[All, 1]];
+surfWalsh = Sqrt[2^surfNBits] DiscreteHadamardTransform[#, Method -> "BitComplement"] &;
+(* a location's factor is 1 or 1 - 16 pC/15, 1 - 2 pM, 1 - 4 pI/3 at k; how many locations of each kind are not 1, for every k, from one Walsh-Hadamard transform of their groups of effects *)
+surfGroup[sigs_] := Fold[Union[#1, BitXor[#1, #2]] &, {0}, sigs];
+surfKinds = {"TwoQubit", "Measurement", "Idle"};
+surfLocations = GroupBy[Transpose[{surfFaults[[All, 1]], surfSig}], #[[1, 1]] &, Values[GroupBy[#, First -> Last]] &];
+surfCounts = Transpose[Round[Length[surfLocations[#]] - surfWalsh[Normal[Total[With[{g = surfGroup[#]}, SparseArray[Thread[(g + 1) -> 1./Length[g]], 2^surfNBits]] & /@ surfLocations[#]]]]] & /@ surfKinds];
+Enclose[ConfirmAssert[With[{ks = RandomInteger[2^surfNBits - 1, 2000], kindOf = surfFaults[[First /@ Values[PositionIndex[surfLocId]], 1, 1]]},
+    With[{n = Mod[IntegerDigits[ks, 2, surfNBits] . Transpose[surfFaults[[All, 2]]], 2] . SparseArray[Thread[Transpose[{Range[Length[surfLocId]], surfLocId}] -> 1]]},
+     And @@ MapThread[Function[{kind, allowed}, With[{cols = n[[All, Flatten[Position[kindOf, kind]]]]},
+         SubsetQ[{0, allowed}, Union[Flatten[cols]]] && Total[Unitize[cols], {2}] === surfCounts[[ks + 1, First[FirstPosition[surfKinds, kind]]]]]], {surfKinds, {8, 1, 2}}]]]], Abort[] &];
+(* the exact failure probability: 2^-18 times whole numbers times u^a v^b w^c, u = 1 - 16 pC/15, v = 1 - 2 pM, w = 1 - 4 pI/3, as {a, b, c} -> coefficient *)
+surfTermsOf[indicator_] := DeleteCases[GroupBy[Transpose[{surfCounts, Round[surfWalsh[N[indicator]]]}], First -> Last, Total], 0];
+surfFailure[table_] := Unitize[Lookup[table, surfSyndrome[surfIdx], -1] - surfLogical[surfIdx]];
+surfTerms = surfTermsOf[surfFailure[#]] & /@ {surfOne, surfTwo};
+surfArrays = {Developer`ToPackedArray[Values[#]], Developer`ToPackedArray[Transpose[Keys[#]]]} & /@ surfTerms;
+surfRateAt[{c_, e_}, {pc_, pm_, pi_}] := c . (Times @@ MapThread[If[PossibleZeroQ[#1], UnitStep[-#2], #1^#2] &, {{1 - 16 pc/15, 1 - 2 pm, 1 - 4 pi/3}, e}])/2^surfNBits;
+surfCrossing[terms_, k_] := With[{g = 10.^Range[-7, Log10[0.5], 0.02]}, {ab = Rationalize[g[[# - 1 ;; #]], 0] &[First[FirstPosition[Sign[(surfRateAt[terms, {#, #, k #}] & /@ g) - g], 1]]]},
+   Enclose[ConfirmAssert[(Sign[surfRateAt[terms, {#, #, k #}] - #] & /@ ab) === {-1, 1}], Abort[] &];
+   p /. FindRoot[surfRateAt[terms, {p, p, k p}] == p, {p, ab[[1]], ab[[2]]}, Method -> "Brent", WorkingPrecision -> 30]];
+(* both decoders' pseudothresholds with waiting errors at the gate rate, and with none *)
+surfCross = surfCrossing[#, 1] & /@ surfArrays;
+surfCrossNoWait = surfCrossing[#, 0] & /@ surfArrays;
+surfPlot = LogLogPlot[Evaluate[Join[surfRateAt[#, {x, x, x}] & /@ surfArrays, surfRateAt[#, {x, x, 0}] & /@ surfArrays, {x}]], {x, 10^-5, 1/2},
+   PlotStyle -> {ColorData[97][1], ColorData[97][2], Directive[ColorData[97][1], Dashed], Directive[ColorData[97][2], Dashed], Directive[GrayLevel[0.3], Dotted]},
+   Prolog -> With[{a = Log[10.^-5], b = Log[0.5], lo = Log[10.^-9], hi = Log[3.]},
      {{Opacity[0.12], ColorData[97][3], Polygon[{{a, a}, {b, b}, {b, lo}, {a, lo}}]}, {Opacity[0.12], ColorData[97][4], Polygon[{{a, a}, {b, b}, {b, hi}, {a, hi}}]},
-      Text[Style["error correction helps", 11, ColorData[97][3], FontFamily -> "Helvetica"], {Log[0.05], Log[2. 10^-6]}],
-      Text[Style["error correction hurts", 11, ColorData[97][4], FontFamily -> "Helvetica"], {Log[3. 10^-4], Log[0.3]}]}], Frame -> True, GridLines -> Automatic,
-   GridLinesStyle -> Directive[GrayLevel[0.8], Dashed], FrameLabel -> {Row[{"error probability p of each CNOT and each readout  (", Subscript["p", "C"], " = ", Subscript["p", "M"], " = p)"}], Row[{Subscript["\[CurlyEpsilon]", "L"], ", logical error per round"}]}, ImageSize -> 480,
-   PlotLegends -> {"decoder knows single faults", "decoder knows single faults and pairs", Row[{Subscript["\[CurlyEpsilon]", "L"], " = p"}]},
-   PlotLabel -> Column[MapThread[Row[{#1, ":  ", Subscript["\[CurlyEpsilon]", "L"], " = ", TraditionalForm[#2 /. {pC -> Subscript["p", "C"], pM -> Subscript["p", "M"]}], " + \[Ellipsis],   ", Subscript["\[CurlyEpsilon]", "L"], " < p  for  p < ", NumberForm[N[#3], 3]}] &,
-      {{"single faults", "and pairs"}, surfLead, surfCross}], Alignment -> Center]];
+      Text[Style["error correction helps", 11, ColorData[97][3], FontFamily -> "Helvetica"], {Log[0.02], Log[3. 10^-6]}],
+      Text[Style["error correction hurts", 11, ColorData[97][4], FontFamily -> "Helvetica"], {Log[10.^-4], Log[0.1]}]}], Frame -> True, GridLines -> Automatic,
+   GridLinesStyle -> Directive[GrayLevel[0.8], Dashed], FrameLabel -> {Row[{"error probability p  (", Subscript["p", "C"], " = ", Subscript["p", "M"], " = p,  ", Subscript["p", "I"], " = p or 0)"}], Row[{Subscript["\[CurlyEpsilon]", "L"], ", probability that a round fails"}]}, ImageSize -> 370,
+   PlotLegends -> {"decoder knows single faults", "decoder knows single faults and pairs", "single faults, no waiting errors", "single faults and pairs, no waiting errors", Row[{Subscript["\[CurlyEpsilon]", "L"], " = p"}]},
+   PlotLabel -> Column[{Row[{Subscript["\[CurlyEpsilon]", "L"], " < p  for p below"}], Grid[Prepend[MapThread[{#1, NumberForm[N[#2], 3], NumberForm[N[#3], 3]} &,
+      {{"single faults", "single faults and pairs"}, surfCross, surfCrossNoWait}], {"", "waiting errors", "none"}], Alignment -> {{Left, Center, Center}}, Spacings -> {1.5, 0.3}]}, Alignment -> Center]];
 Legended[First[surfPlot], Placed[Last[surfPlot] /. Placed[\[FormalX]_, ___] :> \[FormalX], Right]]
 ```
 
-Neither decoder's $\varepsilon_L$ has a linear term: every single fault, in a CNOT or in a readout, is corrected. Most of the first decoder's $p^2$ term comes from patterns it refuses, many of which never touched the logical qubit, and with readout errors alone it fails exactly when two or more of the eight readings are wrong, $1-(1-p_M)^8-8p_M(1-p_M)^7$. The second decoder has no $p_M^2$ term, since two wrong readings are always recognized, and with readout errors alone it first fails at three; its rate is several times lower, and the crossing with $\varepsilon_L=p$, below which a round loses the logical qubit less often than a single CNOT fails, moves to the larger value printed above the plot.
+Its leading terms come from `Series`. With $p_C/15$ and $p_I/3$ the chances of one particular Pauli after a CNOT or on a waiting qubit, the two-fault coefficients are whole numbers: each counts the pairs of faults that make the round fail. Here $\lambda$ counts the faults and is set to $1$ to read off $\varepsilon_L$:
+
+```wl
+(* Taylor coefficients of every term u^a v^b w^c from its power sums; \[Lambda] counts the faults *)
+surfTaylor[terms_, x_, n_] := With[{e = Keys[terms], c = Values[terms]},
+   Expand[c . (Normal[Series[Exp[-Sum[t^j P[j]/j, {j, n}]], {t, 0, n}]] /. P[j_] :> e . (x^j))/2^surfNBits]];
+surfPairsSeries[terms_] := With[{r = surfTaylor[terms, {16 q, 2 pM, 4 s}, 2]},
+   Enclose[ConfirmAssert[(r /. t -> 0) === 0 && Coefficient[r, t, 1] === 0], Abort[] &];
+   (\[Lambda]^2 Coefficient[r, t, 2] /. {q -> HoldForm[Subscript["p", "C"]/15], s -> HoldForm[Subscript["p", "I"]/3]} /. pM -> Subscript["p", "M"]) + O[\[Lambda]]^3];
+surfEqualSeries[terms_] := (surfTaylor[terms, p {16/15, 2, 4/3}, 3] /. t -> 1) + O[p]^4;
+(* with readout errors alone (u = w = 1): the first decoder fails exactly when two or more of the eight readings are wrong, the second first at three wrong readings; stop the cell if not *)
+Enclose[ConfirmAssert[With[{readout = Expand[Values[#] . (1 - 2 pM)^Keys[#][[All, 2]]/2^surfNBits] &},
+    Expand[readout[surfTerms[[1]]] - (1 - (1 - pM)^8 - 8 pM (1 - pM)^7)] === 0 && Exponent[readout[surfTerms[[2]]], pM, Min] === 3]], Abort[] &];
+surfRefusal[table_] := 1 - Unitize[Lookup[table, surfSyndrome[surfIdx], -1] + 1];
+surfRefusedTerms = surfTermsOf[surfRefusal[#]] & /@ {surfOne, surfTwo};
+Grid[Prepend[MapThread[{Style[#1, Bold], Column[{Row[{"faults counted by \[Lambda]:  ", TraditionalForm[Subscript["\[CurlyEpsilon]", "L"] == surfPairsSeries[#2]]}],
+       Row[{"of which refused:  ", TraditionalForm[Subscript["\[CurlyEpsilon]", "refused"] == surfPairsSeries[#3]]}],
+       Row[{Subscript["p", "C"], " = ", Subscript["p", "M"], " = ", Subscript["p", "I"], " = p:  ", TraditionalForm[Subscript["\[CurlyEpsilon]", "L"] == surfEqualSeries[#2]]}]}, Spacings -> 1]} &,
+    {{"single faults", "single faults and pairs"}, surfTerms, surfRefusedTerms}], {"decoder knows", Subscript["\[CurlyEpsilon]", "L"]}],
+  Alignment -> {Left, Top}, Spacings -> {3, 1.5}, ItemSize -> {{10, 32}}, Dividers -> {None, {2 -> True}}]
+```
+
+Neither decoder's $\varepsilon_L$ has a linear term: every single fault, in a CNOT, a readout or a wait, is corrected. The largest two-fault coefficients involve $p_I$, since this circuit leaves most qubits waiting for most of the round. The first decoder refuses every pattern it does not know, many of which never touched the logical qubit, and with readout errors alone it fails exactly when two or more of the eight readings are wrong, $1-(1-p_M)^8-8p_M(1-p_M)^7$. The second decoder has no $p_M^2$ term: every pattern that two wrong readings make is recognized and given no logical correction, so with readout errors alone it first fails at three. Most of the first decoder's two-fault failures are refusals, and the second refuses no pair of faults at all, so the whole gap between the two decoders is refusals turned into corrections.
+
+Behind these leading terms sits the whole of $\varepsilon_L$, exact. As a polynomial in $p$ it hides its structure: the coefficients alternate in sign almost throughout and grow by many orders of magnitude before cancelling to a probability. The natural variables are the location factors of the transform, $u=1-16p_C/15$ for a CNOT, $v=1-2p_M$ for a readout and $w=1-4p_I/3$ for a wait. Each is $1$ for a perfect location and $0$ for a fully random one, so all three lie between 0 and 1 unless a location is worse than random. In them $2^{18}\varepsilon_L$ is a polynomial with whole-number coefficients: the term $u^av^bw^c$ collects the patterns $k$ that involve $a$ CNOTs, $b$ readouts and $c$ waits, and the three kinds of error stay apart. With every location fully random, $u=v=w=0$, only the constant term is left, and it is close to 1 rather than 3/4: almost every random detector pattern is one the decoders refuse, and a refusal counts as a failure:
+
+```wl
+(* the exact formula: first three terms, the number left out, the last term *)
+surfShown = KeySortBy[#, {Total[#], #} &] & /@ surfTerms;
+surfMonomial[{a_, b_, c_}, k_] := TraditionalForm[k u^a v^b w^c];
+surfSigned[e_ -> k_] := Row[{If[k < 0, " \[Minus] ", " + "], surfMonomial[e, Abs[k]]}];
+Column[Append[Prepend[MapThread[Column[{Style[#1, 13, Bold], Row[{Subscript["\[CurlyEpsilon]", "L"], " = ", Superscript[2, -surfNBits], "(",
+        surfMonomial @@ First[Normal[#2]], Sequence @@ surfSigned /@ Normal[#2][[2 ;; 3]], " + ", Skeleton[Length[#2] - 4], surfSigned[Last[Normal[#2]]], ")"}]}] &,
+    {{"decoder knows single faults", "decoder knows single faults and pairs"}, surfShown}],
+   Row[{"with  ", TraditionalForm[u == 1 - 16 Subscript[p, "C"]/15], ",   ", TraditionalForm[v == 1 - 2 Subscript[p, "M"]], ",   ", TraditionalForm[w == 1 - 4 Subscript[p, "I"]/3], ",  each 1 when perfect, 0 when fully random"}]],
+   (* every location fully random, u = v = w = 0: only the constant terms are left *)
+   Row[{"every location fully random, u = v = w = 0:  ", Subscript["\[CurlyEpsilon]", "L"], " = ", Row[NumberForm[N[surfRateAt[#, {15/16, 1/2, 3/4}]], 4] & /@ surfArrays, " and "], " for the two decoders"}]],
+  Spacings -> 1.5, BaseStyle -> {14, FontFamily -> "Times"}]
+```
+
+The second decoder keeps every decision of the first and only replaces some refusals, so it can never fail more often; here it fails several times less often, and its crossing with $\varepsilon_L=p$ moves to the larger value printed above the plot. Below a crossing a round fails less often than a single location does, which is what the shading marks; it is not a comparison with an unencoded qubit stored for as long. Both crossings are roots of the exact formula, found to 30 digits, not fits. Both are low because this circuit keeps its qubits waiting: with no waiting errors, the dashed curves, both crossings rise more than tenfold; measuring the checks in four parallel layers, as hardware does, shortens the waits and is the next step for the package.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
 
 &nbsp;
 
-### Continuous syndrome tracking: four numbers follow the records
+### The toric code in a field: four ground states that split only at order $h^L$
 
-Three qubits carry the bit-flip code, and each qubit flips at rate $\gamma$. The stabilizers $\hat S_1=Z_1Z_2$ and $\hat S_2=Z_2Z_3$ are measured weakly and continuously at rate $\kappa$ by detectors of efficiency $\eta$. Can four numbers, fed only these two noisy records, track the syndrome?
+On an $L\times L$ torus the toric code puts a qubit on every edge, $n=2L^2$. Its stars $A_v$, $X$ on the four qubits at a vertex, and its plaquettes $B_p$, $Z$ on the four qubits around a face, all commute, and $H=-J\sum_v A_v-J\sum_p B_p$ has four ground states: the code space of two logical qubits. A uniform field $-h\sum_i Z_i$ does not commute with the stars. How strongly does it split the four ground states?
 
-With $\mathcal D[\hat c]\rho=\hat c\rho\hat c^\dagger-\frac12\{\hat c^\dagger\hat c,\rho\}$, the three-qubit state conditioned on the records $dJ_k=2\sqrt{\eta\kappa}\,\langle\hat S_k\rangle dt+dW_k$ obeys
+WL answers exactly: the four energies agree order by order below $h^L$, and at order $h^L$ they split as $-a_L J(h/J)^L(\bar Z_1+\bar Z_2)$, where $\bar Z_1,\bar Z_2=\pm1$ are the eigenvalues of the two logical $Z$ operators, and $a_L$ has a closed form in $L$.
 
-$$
-d\rho=\gamma\sum_{i=1}^3\mathcal D[X_i]\rho\,dt+\kappa\sum_{k=1}^2\mathcal D[\hat S_k]\rho\,dt+\sqrt{\eta\kappa}\sum_{k=1}^2\left(\hat S_k\rho+\rho\hat S_k-2\langle\hat S_k\rangle\rho\right)dW_k .
-$$
-
-The four syndrome sectors, with projectors $\hat\Pi_{s}=\frac14(1+s_1\hat S_1)(1+s_2\hat S_2)$, have probabilities $p_s$. The filter relaxes them toward $1/4$ under the flips and multiplies each by the likelihood of the new pair of readings:
-
-$$
-p_s\;\to\;\frac{\left(\frac14+e^{-4\gamma dt}(p_s-\frac14)\right)\,e^{2\sqrt{\eta\kappa}\,(s_1dJ_1+s_2dJ_2)}}{\sum_{s'}(\cdots)} .
-$$
-
-The flips are drawn as events at random times, so a true syndrome exists at every moment, and each record is its stabilizer value plus detector noise. The filter starts from the two sectors of $(|000\rangle+i|100\rangle)/\sqrt2$ and sees only the records. The same records also drive the full $8\times8$ equation, integrated with the positivity-preserving step of Rouchon and Ralph at four time steps. For each detector efficiency and flip rate, the left plot shades the true syndrome and draws the probability the filter gives it, with how often the filter's most likely syndrome is the true one; the right plot draws the largest gap between the filter and the sector populations $\mathrm{Tr}[\hat\Pi_s\rho]$ of the full state against the time step. Time is in units of $1/\kappa$:
+`QECCode["Toric"[L]]` gives the code, its checks and its logical operators; the star, the plaquette, the ring and the two logical loops drawn here are checked against it. On the left the stars are points and the qubits are numbered edges between them, an edge that wraps around the torus drawn as two halves with the same number. A $Z$ error on qubit 6 flips the two stars at its ends; the green ring of $L$ stars through it is the path whose $Z$ string is a logical $Z$ operator. On the right the same code sits on the torus, with the $\bar Z$ and $\bar X$ of one logical qubit: they close into loops around the torus's two circles and cross at one qubit, so they anticommute:
 
 ```wl
-qecStabs = Normal[QuantumOperator[#]["Matrix"]] & /@ {"ZZI", "IZZ"};
-qecFlips = Normal[QuantumOperator[#]["Matrix"]] & /@ {"XII", "IXI", "IIX"};
-qecSigns = {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}};
-qecFlipSigns = {{-1, 1}, {-1, -1}, {1, -1}};
-qecTruth[γ_, dt_, n_] := FoldList[#1 (Times @@ Pick[qecFlipSigns, Thread[#2 < γ dt]]) &, RandomChoice[{{1, 1}, {-1, 1}}], RandomReal[1, {n, 3}]];
-qecRecord[η_, dt_, truth_] := 2 Sqrt[η] Most[truth] dt + RandomVariate[NormalDistribution[0, Sqrt[dt]], {Length[truth] - 1, 2}];
-qecFilter[γ_, η_, dt_, record_] := FoldList[#/Total[#] &[(1/4 + Exp[-4 γ dt] (#1 - 1/4)) Exp[2 Sqrt[η] qecSigns . #2]] &, {0.5, 0.5, 0., 0.}, record];
-qecProj = (IdentityMatrix[8] + #[[1]] qecStabs[[1]]) . (IdentityMatrix[8] + #[[2]] qecStabs[[2]])/4 & /@ qecSigns;
-qecStep[γ_, η_, dt_][ρ_, dJ_] := With[{σ = Sqrt[η] dJ . qecStabs},
-   With[{M = (1 - (2 + 3 γ) dt/2 - η dt) IdentityMatrix[8] + σ + σ . σ/2},
-    #/Tr[#] &[M . ρ . M + γ dt Total[# . ρ . # & /@ qecFlips] + (1 - η) dt Total[# . ρ . # & /@ qecStabs]]]];
-qecRho0 = Outer[Times, #, Conjugate[#]] &[(UnitVector[8, 1] + I UnitVector[8, 5])/Sqrt[2.]];
-qecPopulations[γ_, η_, dt_, record_] := Re[Tr /@ (qecProj . #)] & /@ FoldList[qecStep[γ, η, dt], qecRho0, record];
-qecGap[γ_, η_, dt_, record_] := Max[Abs[qecFilter[γ, η, dt, record] - qecPopulations[γ, η, dt, record]]];
-qecColors = ColorData[97] /@ Range[4];
-qecRow[η_, γ_] := With[{dt = 0.005, n = 8000}, With[{truth = qecTruth[γ, dt, n]}, With[{record = qecRecord[η, dt, truth]},
-    With[{filter = qecFilter[γ, η, dt, record], idx = First[FirstPosition[qecSigns, #]] & /@ truth,
-      gaps = Table[{m dt, qecGap[γ, η, m dt, Total /@ Partition[record, m]]}, {m, {1, 2, 4, 8}}]},
-     With[{bands = {qecColors[[First[#]]], Opacity[0.5], Rectangle[{dt (First[Last[#]] - 1), 0}, {dt Last[Last[#]], 1}]} & /@
-         ({#[[1, 1]], #[[All, 2]]} & /@ SplitBy[Transpose[{idx, Range[Length[idx]]}], First]),
-       hit = Mean[Boole[MapThread[First[Ordering[#1, -1]] == #2 &, {filter, idx}]]]},
-      Grid[{{ListLinePlot[MapThread[Part, {filter, idx}], DataRange -> {0, n dt}, PlotRange -> {{0, n dt}, {0, 1}}, PlotStyle -> Directive[Black, AbsoluteThickness[1]],
-          Prolog -> bands, Frame -> True, FrameLabel -> {"κ t", "P(true syndrome)"},
-          PlotLabel -> Row[{"most likely syndrome correct ", Round[100 hit], "% of the time"}], ImageSize -> 400, AspectRatio -> 0.5],
-         ListLogLogPlot[gaps, Joined -> True, PlotMarkers -> Automatic, Frame -> True, FrameLabel -> {"κ dt", "largest gap"},
-          GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.8], Dashed], PlotLabel -> "filter vs 8×8 state, same record", ImageSize -> 300]}},
-       Spacings -> 3, Alignment -> Center]]]]]];
-qecEtas = {1, 0.2};
-qecRates = {0.01, 0.05, 0.2};
-qecRows = BlockRandom[SeedRandom[5]; Association[Flatten[Outer[{#1, #2} -> qecRow[#1, #2] &, qecEtas, qecRates]]]];
-qecLegend = SwatchLegend[Directive[#, Opacity[0.5]] & /@ qecColors, MapThread[Row[{"(", #1[[1]], ", ", #1[[2]], ")  ", #2}] &, {qecSigns, {"no flip", "qubit 1 flipped", "qubit 2 flipped", "qubit 3 flipped"}}], LegendLabel -> "S₁ = Z₁Z₂,   S₂ = Z₂Z₃", LegendLayout -> {"Row", 1}];
-With[{qecRows = qecRows, qecLegend = qecLegend, qecEtas = qecEtas, qecRates = qecRates},
- Manipulate[Legended[qecRows[{qecEta, qecRate}], Placed[qecLegend, Below]],
-  Grid[{{Control[{{qecEta, 1, "detector efficiency η"}, qecEtas, SetterBar}], Control[{{qecRate, 0.05, "flip rate γ/κ"}, qecRates, SetterBar}]}}, Spacings -> 4]]]
+toricL = 4; toricCode = QECCode["Toric"[toricL]];
+(* QECCode numbers the qubits row by row, horizontal edges first: h(r, c) joins vertices (r, c) and (r, c + 1), v(r, c) joins (r, c) and (r + 1, c) *)
+toricH[r_, c_] := toricL Mod[r, toricL] + Mod[c, toricL] + 1;
+toricV[r_, c_] := toricL^2 + toricL Mod[r, toricL] + Mod[c, toricL] + 1;
+toricEnds = Association[Join[Flatten[Table[toricH[r, c] -> {{c, -r}, {c + 1, -r}}, {r, 0, toricL - 1}, {c, 0, toricL - 1}], 1],
+    Flatten[Table[toricV[r, c] -> {{c, -r}, {c, -r - 1}}, {r, 0, toricL - 1}, {c, 0, toricL - 1}], 1]]];
+toricString[p_, qs_] := StringJoin[ReplacePart[ConstantArray["I", toricCode["Qubits"]], (# -> p) & /@ qs]];
+toricStar[{r_, c_}] := {toricH[r, c], toricH[r, c - 1], toricV[r, c], toricV[r - 1, c]};
+toricPlaquette[{r_, c_}] := {toricH[r, c], toricH[r + 1, c], toricV[r, c], toricV[r, c + 1]};
+(* the drawn star and plaquette are the code's own checks, and the two loops are logical operators that anticommute *)
+toricZbar = toricV[#, 0] & /@ Range[0, toricL - 1]; toricXbar = toricV[0, #] & /@ Range[0, toricL - 1];
+toricZerr = {toricH[1, 1]};
+(* the ring the error lies on: the L horizontal qubits of row 1; a Z on all of them is a logical Z *)
+toricRingQubits = toricH[1, #] & /@ Range[0, toricL - 1];
+Enclose[ConfirmAssert[And[SubsetQ[toricRingQubits, toricZerr], toricCode["LogicalPauliQ", toricString["Z", toricRingQubits]], toricCode["StabilizerMemberQ", toricString["X", toricStar[{3, 1}]]], toricCode["StabilizerMemberQ", toricString["Z", toricPlaquette[{2, 2}]]],
+    toricCode["LogicalPauliQ", toricString["Z", toricZbar]], toricCode["LogicalPauliQ", toricString["X", toricXbar]], OddQ[Length[Intersection[toricZbar, toricXbar]]]]], Abort[] &];
+(* the stars a Z error flips: an odd number of its qubits in the star; they sit at the ends of the error string *)
+toricAnyons = Select[Tuples[Range[0, toricL - 1], 2], OddQ[Length[Intersection[toricStar[#], toricZerr]]] &];
+toricBlue = ColorData[97][1]; toricOrange = ColorData[97][2]; toricGreen = ColorData[97][3]; toricRed = RGBColor[0.85, 0.2, 0.15];
+toricPos[{r_, c_}] := {c, -r};
+toricProduct[p_, qs_] := Row[Subscript[p, #] & /@ Sort[qs]];
+(* the stars as points, the qubits as numbered edges; an edge that wraps around the torus is drawn as two half edges with the same number *)
+toricSegments[q_] := With[{e = toricEnds[q]}, Which[
+    e[[2, 1]] == toricL, {{e[[1]], e[[1]] + {0.45, 0}}, {{-0.45, e[[1, 2]]}, {0, e[[1, 2]]}}},
+    e[[2, 2]] == -toricL, {{e[[1]], e[[1]] + {0, -0.45}}, {{e[[1, 1]], 0.45}, {e[[1, 1]], 0}}},
+    True, {e}]];
+toricColor[q_] := Which[MemberQ[toricZerr, q], toricRed, MemberQ[toricRingQubits, q], toricGreen, MemberQ[toricStar[{3, 1}], q], toricOrange, True, GrayLevel[0.6]];
+toricWidth[q_] := If[toricColor[q] === GrayLevel[0.6], 1.2, 4];
+toricGraph = Graphics[{
+    Function[q, {toricColor[q], AbsoluteThickness[toricWidth[q]], Line /@ toricSegments[q],
+       Text[Style[q, 8, If[toricColor[q] === GrayLevel[0.6], GrayLevel[0.4], toricColor[q]]], Mean[#], Background -> White] & /@ toricSegments[q]}] /@ Keys[toricEnds],
+    {Black, PointSize[0.02], Point[toricPos /@ Tuples[Range[0, toricL - 1], 2]]},
+    {EdgeForm[Directive[toricRed, AbsoluteThickness[2]]], White, Disk[toricPos[#], 0.17], Text[Style["e", 11, Bold, toricRed], toricPos[#]]} & /@ toricAnyons,
+    Text[Style[Row[{Subscript["A", "v"], " = ", toricProduct["X", toricStar[{3, 1}]]}], 9, Bold, toricOrange], toricPos[{3, 1}] + {-0.6, -0.78}, {-1, 0}],
+    Text[Style["anyon pair", 10, toricRed], toricPos[{1, 1}] + {0.5, 0.28}],
+    Text[Style[Column[{"ring of " <> ToString[toricL] <> " stars:", "a pair carried around it", "splits the ground states"}, Alignment -> Left, Spacings -> 0.1], 9, toricGreen], {toricL - 0.4, -1.55}, {-1, 0}]},
+   PlotLabel -> Style[Row[{"stars and the qubits between them, ", "[[", Row[toricCode["Parameters"], ", "], "]]"}], 11, Black, FontFamily -> "Helvetica"],
+   ImageSize -> 330, PlotRange -> {{-0.6, toricL + 1.3}, {-toricL - 0.05, 0.6}}];
+(* the same code on the torus: opposite sides of the square are one, so the Z and X of one logical qubit are loops around the torus's two circles, while the anyon pair stays local *)
+(* the torus's parametric equations, looked up once for each tube radius *)
+toricSurface[rad_] := toricSurface[rad] = SurfaceData["Torus", "ParametricEquations"][rad, 3];
+toricT[rad_][{x_, y_}] := toricSurface[rad][Pi x/2 - 3 Pi/2, -Pi y/2 - Pi/8];
+toricCurve[pts_, rad_, w_] := Tube[toricT[rad] /@ Table[pts[[1]] + t (pts[[2]] - pts[[1]]), {t, 0, 1, 1/(24 Ceiling[Norm[pts[[2]] - pts[[1]]]])}], w];
+toricPatch[{x0_, x1_}, {y0_, y1_}, rad_, nx_, ny_] := With[{g = Table[toricT[rad][{x, y}], {x, x0, x1, (x1 - x0)/nx}, {y, y0, y1, (y1 - y0)/ny}]},
+   Polygon[Flatten[Map[{#[[1, 1]], #[[2, 1]], #[[2, 2]], #[[1, 2]]} &, Partition[g, {2, 2}, 1], {2}], 1]]];
+toricTorus = Graphics3D[{
+    {EdgeForm[], Opacity[0.3], GrayLevel[0.85], toricPatch[{0, toricL}, {-toricL, 0}, 1, 48, 24]},
+    {EdgeForm[], Opacity[0.75], toricBlue, toricPatch[{2, 3}, {-3, -2}, 1.01, 12, 12]},
+    {GrayLevel[0.5], toricCurve[#, 1.02, 0.025] & /@ Values[toricEnds]},
+    {toricBlue, toricCurve[toricEnds[#], 1.03, 0.08] & /@ toricZbar},
+    {toricOrange, toricCurve[{{0, -0.5}, {toricL, -0.5}}, 1.03, 0.07]},
+    {toricRed, toricCurve[toricEnds[#], 1.03, 0.08] & /@ toricZerr, Sphere[toricT[1.03][toricPos[#]], 0.16] & /@ toricAnyons},
+    Text[Style[OverBar["Z"], 15, Bold, toricBlue], toricT[1.55][{0, -2}]], Text[Style[OverBar["X"], 15, Bold, toricOrange], toricT[1.5][{2.6, -0.5}]],
+    Text[Style[Row[{Subscript["B", "p"], " = ", toricProduct["Z", toricPlaquette[{2, 2}]]}], 10, Bold, Darker[toricBlue]], toricT[1.75][{3.35, -2.75}]],
+    Text[Style["e", 12, Bold, toricRed], toricT[1.45][toricPos[#]]] & /@ toricAnyons},
+   Boxed -> False, Lighting -> "Neutral", ViewPoint -> {0.6, -2.6, 1.9}, ImageSize -> 320];
+Grid[{{toricGraph, toricTorus}}, Spacings -> 1, Alignment -> Center]
 ```
 
-With a perfect detector and rare flips the filter moves to the new syndrome soon after each flip and its best guess is almost always right. With a poor detector and frequent flips it rarely settles before the next flip arrives. In every case the gap falls in proportion to the time step, so it is the integration's error: the four probabilities follow the full state, coherences included, and need nothing else from it. They close on themselves because both stabilizers are diagonal in the sectors and each flip only moves probability from one sector to another. For the same reason, records drawn from a true flip history have the same statistics as records from the quantum model.
+A $Z$ on one qubit flips the two stars at its ends, and each flipped star, an anyon, costs $2J$. The field commutes with every plaquette and with both $\bar Z$, so these are conserved exactly: each ground state keeps every plaquette at $+1$ and sits in its own sector, labelled by $\bar Z_1,\bar Z_2=\pm1$.
 
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
+Inside a sector a state is then fixed by which stars are flipped. Since the product of all stars is $1$, an even number of them is flipped, so the common eigenstates of the stars give a basis of $2^{L^2-1}$ states. In that basis the star terms are diagonal and the field creates, moves and annihilates pairs of anyons; an anyon crossing a qubit picks up a sign that the sector sets, and around a loop of the torus those signs multiply to that loop's $\bar Z$.
 
-&nbsp;
-
-### Markovian feedback that protects the code space, and what the detector costs
-
-Three qubits carry the bit-flip code, $|0_L\rangle=|000\rangle$, $|1_L\rangle=|111\rangle$, and each qubit flips at rate $\gamma$ through the channel $\hat c_i=\sqrt\gamma X_i$. Each channel is monitored by homodyne detection of efficiency $\eta$, and its current $I_i$ drives the qubits at once through the Hamiltonian $I_i\hat F_i$, with $\hat F_i=i\sqrt\gamma\,{}[\hat\Pi_\mathrm{code},X_i]$ and $\hat\Pi_\mathrm{code}=|000\rangle\langle000|+|111\rangle\langle111|$. How well does this loop hold an encoded state?
-
-With $\hbar=1$ and $\mathcal D[\hat c]\rho=\hat c\rho\hat c^\dagger-\frac12\{\hat c^\dagger\hat c,\rho\}$, the Wiseman-Milburn feedback master equation is
-
-$$
-\dot\rho=-\frac{i}{2}\sum_{i=1}^3\left[\hat c_i^\dagger\hat F_i+\hat F_i\hat c_i,\rho\right]+\sum_{i=1}^3\mathcal D[\hat c_i-i\hat F_i]\rho+\frac{1-\eta}{\eta}\sum_{i=1}^3\mathcal D[\hat F_i]\rho .
-$$
-
-The raw current is fed back as it arrives, with no filtering, no estimate of the state and no delay, which is what keeps this equation closed in $\rho$; the part of the current that is detector noise reaches the qubits too, as the last term. The two identities $\hat c_i\hat F_i+\hat F_i\hat c_i=0$, which removes the Hamiltonian term, and $(\hat c_i-i\hat F_i)\hat\Pi_\mathrm{code}=0$ both hold exactly. The master equation evolves from $|0_L\rangle$ and from $|+_L\rangle=(|000\rangle+|111\rangle)/\sqrt2$, with $\mathcal D[\hat c_i]$ alone as the case without feedback; time is in units of $1/\gamma$:
+The weak field mixes virtual anyon pairs into each ground state, and Rayleigh-Schrödinger perturbation theory in exact rationals gives each sector's ground energy; for $L=2$ the four sectors are checked against the full $2^8$-state Hamiltonian built from `QECPauli`:
 
 ```wl
-fbFlips = Normal[QuantumOperator[#]["Matrix"]] & /@ {"XII", "IXI", "IIX"};
-fbCode = DiagonalMatrix[UnitVector[8, 1] + UnitVector[8, 8]];
-fbF = I (fbCode . # - # . fbCode) & /@ fbFlips;
-fbChecks = {Max[Abs[MapThread[#1 . #2 + #2 . #1 &, {fbFlips, fbF}]]], Max[Abs[(# . fbCode) & /@ (fbFlips - I fbF)]]};
-fbRho[ops_, rates_, ψ_] := Normal[QuantumEvolve[QuantumOperator[ConstantArray[0, {8, 8}]], QuantumOperator /@ ops -> rates, QuantumState[ψ], {t, 0, 2}]["DensityMatrix"]];
-fbEtas = {1, 1/2, 1/10, 1/50};
-fbStarts = {{Row[{"|", Subscript["0", "L"], "⟩"}], UnitVector[8, 1]}, {Row[{"|", Subscript["+", "L"], "⟩"}], (UnitVector[8, 1] + UnitVector[8, 8])/Sqrt[2]}};
-fbCurves[ψ_] := Append[Function[η, fbRho[Join[fbFlips - I fbF, fbF], Join[{1, 1, 1}, ConstantArray[(1 - η)/η, 3]], ψ]] /@ fbEtas, fbRho[fbFlips, {1, 1, 1}, ψ]];
-fbObs = {{Re[Tr[fbCode . #1]] &, "code-space population"}, {Re[Conjugate[#2] . #1 . #2] &, "fidelity with the start"}};
-fbPanel[{name_, ψ_}, ρs_, {obs_, label_}] := With[{tag = Style[Row[{"start ", name}], 13, FontFamily -> "Helvetica"]},
-   Plot[Evaluate[obs[#, ψ] & /@ ρs], {t, 0, 2}, PlotRange -> {0, 1.2}, AspectRatio -> 1/2, Frame -> True, FrameLabel -> {"γ t", label},
-    FrameTicks -> {{Range[0, 1, 0.2], None}, {Automatic, None}}, GridLines -> {Automatic, Range[0, 1, 0.2]}, GridLinesStyle -> Directive[GrayLevel[0.8], Dashed],
-    Epilog -> Inset[tag, Scaled[{0.97, 0.96}], {Right, Top}], PlotStyle -> {Automatic, Automatic, Automatic, Automatic, AbsoluteThickness[3.5]},
-    PlotLegends -> Append[Row[{"η = ", #}] & /@ fbEtas, "no feedback"], ImageSize -> 340]];
-fbPanels = Function[start, With[{ρs = fbCurves[Last[start]]}, fbPanel[start, ρs, #] & /@ fbObs]] /@ fbStarts;
-Labeled[Legended[PlotGrid[Transpose[Map[First, fbPanels, {2}]], ImageSize -> 760], legendBelow[Last[fbPanels[[1, 1]]]]],
-  Style[Row[{Subscript["c", "i"], Subscript["F", "i"], " + ", Subscript["F", "i"], Subscript["c", "i"], " = ", fbChecks[[1]], "   and   (",
-     Subscript["c", "i"], " - i ", Subscript["F", "i"], ")", Subscript["Π", "code"], " = ", fbChecks[[2]], "   for each qubit i = 1, 2, 3"}], 14, FontFamily -> "Helvetica"], Top]
+(* every star of the code, the one QECCode leaves out restored as the product of the others; same for the plaquettes *)
+toricChecks[code_, part_] := With[{n = code["Qubits"]}, {cols = <|"X" -> {n + 1 ;; 2 n, ;; n}, "Z" -> {;; n, n + 1 ;; 2 n}|>[part]},
+   {rows = Select[code["CheckMatrix"], Total[#[[cols[[1]]]]] == 0 &][[All, cols[[2]]]]}, Append[rows, Mod[Total[rows], 2]]];
+(* the field conserves every plaquette and both Z logicals, so in a sector with all plaquettes +1 a state is a set S of flipped stars, a common eigenstate of the stars: the anyons, each costing 2J. A field Z_i on qubit i flips the two stars at its ends,
+   with sign (-1)^(r_i), r the X logical that labels the sector; around a loop of the torus those signs multiply to the loop's Z logical *)
+toricHopping[ends_, r_, nv_] := With[{sets = Pick[Range[0, 2^nv - 1], EvenQ[DigitCount[Range[0, 2^nv - 1], 2, 1]]]},
+   With[{m = Length[sets], index = Normal[SparseArray[sets + 1 -> Range[Length[sets]], 2^nv]]},
+    {2 DigitCount[sets, 2, 1], Total[MapThread[SparseArray[Transpose[{index[[BitXor[sets, #1] + 1]], Range[m]}] -> ConstantArray[-(-1)^#2, m], {m, m}] &, {ends, r}]]}]];
+toricSector[code_, r_] := toricHopping[Transpose[toricChecks[code, "X"]] . 2^Range[0, code["Qubits"]/2 - 1], r, code["Qubits"]/2];
+(* Rayleigh-Schroedinger series of the lowest level, in exact rationals: the anyon energies are diagonal, and S = {} is the unique zero *)
+toricStep[res_, v_][{psis_, es_}, n_] := With[{w = v . Last[psis]}, {Append[psis, res (w - Total[es[[2 ;; n]] psis[[n ;; 2 ;; -1]]])], Append[es, First[w]]}];
+toricSeries[{d_, v_}, order_] := Last[Fold[toricStep[Prepend[-1/Rest[d], 0], v], {{UnitVector[Length[d], 1]}, {0}}, Range[order]]];
+(* the four sectors, labelled by the two Z logicals: X logical j flips Z logical j *)
+toricSectors[code_] := With[{lx = Characters[code["LogicalX"]] /. {"X" -> 1, "I" -> 0}}, AssociationThread[{{1, 1}, {-1, 1}, {1, -1}, {-1, -1}}, Mod[{0 lx[[1]], lx[[1]], lx[[2]], lx[[1]] + lx[[2]]}, 2]]];
+(* H = -J Σ A_v - J Σ B_p - h Σ Z_i with J = 1: the stars and plaquettes give -2L^2 at S = {} *)
+toricEnergy[L_, order_] := With[{code = QECCode["Toric"[L]]}, Map[With[{sector = toricSector[code, #]},
+     -2 L^2 + toricSeries[sector, order] . h^Range[0, order]] &, toricSectors[code]]];
+(* check: for L = 2 the four sector ground states are the four lowest levels of the full Hamiltonian on all 2^8 states *)
+With[{L = 2, hv = 3/10}, {code = QECCode["Toric"[L]]}, {n = code["Qubits"]}, {zOn = QECPauli[Join[ConstantArray[0, n], #, {0}]]["Matrix"] &},
+ {fullH = -Total[QECPauli[Join[#, 0 #, {0}]]["Matrix"] & /@ toricChecks[code, "X"]] - Total[zOn /@ toricChecks[code, "Z"]] - hv Total[zOn /@ IdentityMatrix[n]],
+  zBar = zOn /@ (Characters[code["LogicalZ"]] /. {"Z" -> 1, "I" -> 0})},
+ Enclose[ConfirmAssert[Max[Abs[KeyValueMap[Function[{s, r},
+       Min[Eigenvalues[N[Normal[fullH + 10 (2 IdentityMatrix[2^n] - s . zBar)]]]] - (-2 L^2 + Min[Eigenvalues[N[DiagonalMatrix[#[[1]]] + hv Normal[#[[2]]]]]] &[toricSector[code, r]])], toricSectors[code]]]] < 10^-10], Abort[] &]];
+toricE = AssociationMap[toricEnergy[#, # + 1] &, {2, 3, 4}];
+(* the four energies agree below order h^L; at h^L they split as -a_L h^L (Z1 + Z2) *)
+toricA = AssociationMap[Coefficient[toricE[#][{-1, -1}] - toricE[#][{1, 1}], h, #]/4 &, Keys[toricE]];
+Enclose[ConfirmAssert[AllTrue[Keys[toricE], Function[L, Expand[toricE[L][{1, -1}] - toricE[L][{-1, 1}]] === 0 &&
+      Expand[Normal[Series[toricE[L][{1, 1}] - toricE[L][{-1, -1}], {h, 0, L - 1}]]] === 0 && Expand[Normal[Series[2 toricE[L][{1, -1}] - toricE[L][{1, 1}] - toricE[L][{-1, -1}], {h, 0, L}]]] === 0]]], Abort[] &];
+(* the ground energies written lowest power first, the splitting at its own order in the colour of the ring *)
+toricTerms[L_] := SortBy[Append[{#, Coefficient[Mean[Values[toricE[L]]], h, #], ""} & /@ Range[0, L + 1], {L, -toricA[L], Row[{" (", Subscript[OverBar["Z"], 1], " + ", Subscript[OverBar["Z"], 2], ")"}]}], First];
+toricShow[L_] := Row[Join[MapIndexed[Function[{t, k}, Row[{If[t[[2]] < 0, If[k === {1}, "\[Minus]", " \[Minus] "], If[k === {1}, "", " + "]], If[t[[3]] === "", Identity, Style[#, toricGreen, Bold] &][Row[{TraditionalForm[Abs[t[[2]]] h^t[[1]]], t[[3]]}]]}]], Select[toricTerms[L], #[[2]] =!= 0 &]], {" + ", TraditionalForm[O[h]^(L + 2)]}]];
+Grid[Prepend[{#, QECCode["Toric"[#]]["Distance"], toricShow[#]} & /@ Keys[toricE], {"L", "distance", "the four ground energies / J,  field h in units of J"}],
+  Alignment -> Left, Spacings -> {2.5, 1.2}, Dividers -> {None, {2 -> True}}, BaseStyle -> {13, FontFamily -> "Times"}]
 ```
 
-At $\eta=1$ the two identities make every encoded state a fixed point, for $|0_L\rangle$ and $|+_L\rangle$ alike. Below unit efficiency the $\mathcal D[\hat F_i]$ term feeds detector noise back onto the qubits: the plateau falls with $\eta$, and at low efficiency, with this feedback strength, the loop empties the code space faster than no feedback. From $|0_L\rangle$ the fidelity falls below the code-space population while from $|+_L\rangle$ the two agree: the noisy loop also flips $|0_L\rangle$ into $|1_L\rangle$, which no stabilizer sees.
+The split appears exactly at order $h^L$, the green term in the table: a pair must be created, carried once around the torus and annihilated, which takes $L$ powers of $h$, the same $L$ as the code distance. Only straight loops wind at that order, $L$ of them in each direction, so $a_L$ is $L$ times the contribution of a single ring of $L$ stars, the green ring above; this is checked against the full sectors for $L=2,3,4$.
 
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
+`FindSequenceFunction` finds a closed form that matches every exact value for $L\le14$, and free fermions prove it for every $L$. The ring is a transverse-field Ising chain: each star is a site with field $J$, and the field $h$ couples neighbouring stars. A Jordan-Wigner fermion of momentum $k$ costs $2J\lvert1+(h/J)e^{ik}\rvert$, and in the sector with $\bar Z=s$, where the bond that closes the ring carries the sign $s$ and an even number of stars is flipped, the momenta obey $e^{ikL}=(-1)^{L+1}s$: the two sectors differ only in whether $kL/2\pi$ is an integer or a half-integer. Summed over either set of momenta, only the Fourier components of $\lvert1+(h/J)e^{ik}\rvert$ at multiples of $L$ survive, with opposite signs at odd multiples, so the two ground energies first differ through the components at $e^{\pm iLk}$; their coefficient at order $h^L$ is $\binom{1/2}{L}$, and this is the closed form.
 
-&nbsp;
+The toric code in a field along $Z$ maps to a transverse-field Ising model (Zarei 2017).
 
-### Compiling a rotation from H and T gates: each T gate buys a fixed factor in precision
-
-A fault-tolerant qubit offers only a finite gate set: the Clifford gates generated by $H$ and $S=T^2$, which are cheap, and the $T$ gate, which is expensive. Any target rotation $U$ can only be approximated by a product of them. How many $T$ gates does a given precision cost?
-
-With $T=\mathrm{diag}(1,e^{i\pi/4})$ and $S=T^2$, every product of these gates equals, up to a global phase, a normal form (Matsumoto and Amano)
-
-$$
-W=\left(T\ \text{or}\ 1\right)\,s_1s_2\cdots s_k\,C,\qquad s_i\in\{HT,\ SHT\},\qquad C\in\text{the 24 Cliffords},
-$$
-
-whose $T$ count is $k$ or $k+1$, so from $T$ count 1 on, each extra $T$ gate doubles the number of candidates. The error of $W$ is $\epsilon=1-\frac12|\mathrm{Tr}\,W^\dagger U|$, which ignores the global phase and grows as the square of the rotation angle of $W^\dagger U$. Rotations up to phase fill a three-dimensional space, so $2^T$ circuits cannot come closer to a typical target than a distance $\propto2^{-T/3}$, which sets the floor $\epsilon\propto2^{-2T/3}$; whether the circuits spread evenly enough to reach it is what the enumeration tests.
-
-Every normal form up to $T$ count 16 is enumerated for 200 rotations drawn uniformly at random, and the smallest error so far is kept at each $T$ count; the orange line has the slope $2^{-2T/3}$ and passes through the median at $T$ count 10:
+The points are the splitting from numerical diagonalization of the two sector Hamiltonians, the dashed lines its exact leading term $4a_Lh^L$:
 
 ```wl
-{ctH, ctS, ctT} = N[{HadamardMatrix[2], DiagonalMatrix[{1, I}], DiagonalMatrix[{1, Exp[I π/4]}]}];
-ctMatrix[w_] := Fold[#2 . #1 &, IdentityMatrix[2], w /. {"H" -> ctH, "S" -> ctS}];
-ctCliffords = DeleteDuplicatesBy[Catenate[Table[Tuples[{"H", "S"}, l], {l, 0, 6}]],
-   With[{f = Flatten[ctMatrix[#]]}, Round[f Exp[-I Arg[SelectFirst[f, Abs[#] > 0.1 &]]], 10.^-6]] &];
-ctLevels = NestList[Join[{#[[1]] . ctH . ctT, Join[{"T", "H"}, #[[2]]]} & /@ #, {#[[1]] . ctS . ctH . ctT, Join[{"T", "H", "S"}, #[[2]]]} & /@ #] &, {{IdentityMatrix[2], {}}}, 16];
-ctForms[t_] := If[t == 0, ctLevels[[1]], Join[ctLevels[[t + 1]], {ctT . #[[1]], Append[#[[2]], "T"]} & /@ ctLevels[[t]]]];
-ctOverlaps[t_, u_] := Abs[Flatten[Conjugate[ctForms[t][[All, 1]]], {{1}, {2, 3}}] . Transpose[Flatten[u . ConjugateTranspose[ctMatrix[#]]] & /@ ctCliffords]]/2;
-ctRandomU[] := With[{q = Normalize[RandomVariate[NormalDistribution[], 4]]}, {{q[[1]] + I q[[2]], q[[3]] + I q[[4]]}, {-q[[3]] + I q[[4]], q[[1]] - I q[[2]]}}];
-ctTargets = BlockRandom[SeedRandom[7]; Table[ctRandomU[], 200]];
-ctBest = Transpose[Table[Max[ctOverlaps[t, u]], {t, 0, 16}, {u, ctTargets}]];
-ctRun = 1 - FoldList[Max, #] & /@ ctBest;
-ctQuant = Transpose[Quantile[#, {0.1, 0.5, 0.9}] & /@ Transpose[ctRun]];
-ctLine = ctQuant[[2, 11]] 2^(-2 (Range[0, 16] - 10)/3);
-Legended[Show[ListLogPlot[ctRun, DataRange -> {0, 16}, Joined -> True, PlotStyle -> Directive[GrayLevel[0.6, 0.25], Thin]],
-  ListLogPlot[{ctQuant[[1]], ctQuant[[3]]}, DataRange -> {0, 16}, Joined -> True, PlotStyle -> Directive[ColorData[97][1], Dashed], Filling -> {1 -> {2}}, FillingStyle -> Directive[ColorData[97][1], Opacity[0.12]]],
-  ListLogPlot[{ctQuant[[2]], ctLine}, DataRange -> {0, 16}, Joined -> True, PlotStyle -> {Directive[ColorData[97][1], Thick], Directive[ColorData[97][4], Opacity[.7], Thick]},
-   PlotMarkers -> {{Automatic, 8}, None}],
-  PlotRange -> {{0, 16}, {Log[10^-6], Log[0.3]}}, Frame -> True, FrameLabel -> {"T count", "best error ε"}, GridLines -> {Automatic, Log[10.^Range[-6, -1]]}, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin],
-  PlotLabel -> Row[{Length[ctTargets], " random targets, all normal forms over ", Length[ctCliffords], " Cliffords"}], AspectRatio -> 1/2, ImageSize -> 520],
- Placed[LineLegend[{Directive[GrayLevel[0.6], Thin], Directive[ColorData[97][1], Dashed], Directive[ColorData[97][1], Thick], Directive[ColorData[97][4], Opacity[.7], Thick]},
-   {"one target", "10% and 90% of targets", "median", Row[{"slope ", Superscript[2, "−2T/3"], " from counting circuits"}]}], Right]]
+(* one loop around the torus, alone: a ring of L stars joined by L qubits, with the sector's sign on one qubit. At order h^L only straight loops wind, L of them in each direction *)
+toricRing[L_, s_] := toricSeries[toricHopping[BitOr[2^(# - 1), 2^Mod[#, L]] & /@ Range[L], If[s == 1, ConstantArray[0, L], UnitVector[L, L]], L], L];
+toricRingA[L_] := Last[toricRing[L, -1] - toricRing[L, 1]]/2;
+Enclose[ConfirmAssert[AllTrue[Keys[toricA], toricA[#] == # toricRingA[#] &]], Abort[] &];
+(* the coefficient for every L up to 14, and the closed form that fits all of them *)
+toricAList = Table[L toricRingA[L], {L, 2, 14}];
+toricAFit = FullSimplify[FunctionExpand[FindSequenceFunction[toricAList, L - 1]], Element[L, Integers] && L >= 2];
+Enclose[ConfirmAssert[Table[toricAFit, {L, 2, 14}] === toricAList], Abort[] &];
+(* the ring is a transverse-field Ising chain, solved by free fermions: with z = e^(i k), a fermion of momentum k costs 2 J |1 + (h/J) z| = 2 J Sqrt[(1 + x z)(1 + x/z)],
+   and the ground energy is -J times the sum of Sqrt[(1 + x z)(1 + x/z)] over the momenta. In the sector with ring sign s, with an even number of stars flipped, e^(i k L) = (-1)^(L + 1) s, so the two sectors differ only in whether k L/(2 Pi) is an integer or a half-integer;
+   summed over either set, z^m gives L or L (-1)^(m/L) when L divides m and 0 otherwise, so the two energies differ only through the z^L and z^-L terms, at order h^L *)
+toricFermionGap[L_] := With[{c = CoefficientList[Expand[z^L Normal[Series[Sqrt[(1 + x z) (1 + x/z)], {x, 0, L}]]], z]},
+   -Total[MapIndexed[With[{m = First[#2] - 1 - L}, If[Divisible[m, L], L (1 - (-1)^(m/L)) #1, 0]] &, c]]];
+Enclose[ConfirmAssert[AllTrue[Range[2, 14], With[{g = Expand[toricFermionGap[#]]}, Exponent[g, x, Min] == # && Coefficient[g, x, #] == (-1)^# 2 toricRingA[#]] &]], Abort[] &];
+(* for every L: the momentum sums of the z^L and z^-L terms, done for symbolic L, give the order-x^L gap; a_L = L (-1)^L gap/2 *)
+toricMomentumSum[m_, phi_] := Sum[Exp[I (2 Pi j + phi) m/L], {j, 0, L - 1}];
+toricGapForm = FullSimplify[-SeriesCoefficient[Sqrt[1 + y], {y, 0, L}] Total[(toricMomentumSum[#, 0] - toricMomentumSum[#, Pi]) & /@ {L, -L}], Element[L, Integers] && L >= 2];
+Enclose[ConfirmAssert[AllTrue[Range[2, 14], (toricGapForm /. L -> #) == Coefficient[Expand[toricFermionGap[#]], x, #] &]], Abort[] &];
+toricAForm = Simplify[L (-1)^L toricGapForm/2, Element[L, Integers] && L >= 2];
+Enclose[ConfirmAssert[FullSimplify[toricAForm == toricAFit, Element[L, Integers] && L >= 2] && Table[toricAForm, {L, 2, 14}] === toricAList], Abort[] &];
+toricAsym = Asymptotic[toricAFit, L -> Infinity];
+(* the splitting from the lowest level of each full sector, found numerically, against its exact leading term 4 a_L h^L *)
+toricLowest[m_] := -First[Eigenvalues[-N[m], 1, Method -> {"Arnoldi", "Criteria" -> "RealPart"}]];
+toricPair[L_] := With[{code = QECCode["Toric"[L]]}, {DiagonalMatrix[SparseArray[#[[1]]]], #[[2]]} & /@ (toricSector[code, toricSectors[code][#]] & /@ {{-1, -1}, {1, 1}})];
+toricSplit[pair_, hv_] := Subtract @@ (toricLowest[#[[1]] + hv #[[2]]] & /@ pair);
+toricHs = 10.^Range[-1.3, -0.5, 0.1];
+toricData = AssociationMap[Function[L, With[{pair = toricPair[L]}, Transpose[{toricHs, toricSplit[pair, #] & /@ toricHs}]]], {2, 3, 4}];
+(* check that the computed splitting approaches its leading term 4 a_L h^L as h falls: the ratio's distance from 1 shrinks toward the smallest field and is under 5% there; stop the cell if not *)
+Enclose[ConfirmAssert[AllTrue[Keys[toricData], Function[L, With[{r = Abs[#[[2]]/(4 toricA[L] #[[1]]^L) - 1] & /@ toricData[L]}, OrderedQ[r] && First[r] < 0.05]]]], Abort[] &];
+(* for each L, the field where the leading term is 10% off the computed splitting, interpolated linearly on log-log axes between the two computed points around it *)
+toricOff = AssociationMap[Function[L, With[{r = {Log[#[[1]]], Log[Abs[#[[2]]/(4 toricA[L] #[[1]]^L) - 1]]} & /@ toricData[L]},
+     With[{i = First[FirstPosition[r[[All, 2]], _?(# > Log[0.1] &)]]}, Exp[Rescale[Log[0.1], r[[{i - 1, i}, 2]], r[[{i - 1, i}, 1]]]]]]], Keys[toricData]];
+toricPlot = Show[ListLogLogPlot[Values[toricData], PlotMarkers -> Automatic, PlotStyle -> ColorData[97] /@ {1, 2, 3}],
+   LogLogPlot[Evaluate[4 toricA[#] x^# & /@ Keys[toricData]], {x, 0.04, 0.35}, PlotStyle -> (Directive[Dashed, ColorData[97][#]] & /@ {1, 2, 3})],
+   Frame -> True, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.85], Dashed], PlotRange -> All,
+   FrameLabel -> {"field h / J", "splitting of the four ground states / J"}, ImageSize -> 400, LabelStyle -> Directive[Black, 11], ImagePadding -> {{60, 75}, {45, 10}}, PlotRangeClipping -> False,
+   Epilog -> {MapThread[Text[Style[Row[{"L = ", #1}], 11, ColorData[97][#2]], {Log[0.35], Log[4 toricA[#1] 0.35^#1]}, {-1.3, 0}] &, {{2, 3, 4}, {1, 2, 3}}],
+     MapThread[Text[Style["\[EmptyCircle]", 16, ColorData[97][#2]], {Log[toricOff[#1]], Log[4 toricA[#1] toricOff[#1]^#1]}] &, {{2, 3, 4}, {1, 2, 3}}]}];
+Grid[{{toricPlot, Column[{Style["for every L", 12, Bold],
+      TraditionalForm[Subscript["a", "L"] == toricAForm], Style["at large L", 12, Bold], TraditionalForm[Subscript["a", "L"] \[TildeTilde] toricAsym],
+      Style["so the leading term is", 12, Bold], TraditionalForm[HoldForm[4 Subscript["a", "L"] h^L] \[TildeTilde] 4 toricAsym h^L], Row[{"\[EmptyCircle]  leading term 10% off"}]}, Spacings -> 0.8, BaseStyle -> {13, FontFamily -> "Times"}]}},
+  Spacings -> 3, Alignment -> Center]
 ```
 
-Each target's error falls in irregular steps: a target can sit far from every circuit of one $T$ count and close to one of the next. Across targets the steps average out, and the median follows the counting slope over the range shown, gaining about one decimal digit in $\epsilon$ for every five $T$ gates. The band shows how far luck moves a single target: a few $T$ gates either way.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-## Light
-
-The examples in this section are photons in linear optical networks and light in phase space. QF gives output probabilities from the network's transfer matrix with photon numbers, angles and phases left symbolic, and the Wigner functions of the states.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### A beam splitter with symbolic photon numbers
-
-$n_1$ and $n_2$ photons enter the two ports of a beam splitter with mixing angle $\theta$ and phase $\varphi$. What is the probability of finding $m$ photons in the first output, for every photon number at once?
-
-The splitter rotates the creation operators,
-
-$$
-\hat a_1^\dagger\to\cos\theta\,\hat a_1^\dagger+e^{i\varphi}\sin\theta\,\hat a_2^\dagger,\qquad \hat a_2^\dagger\to-e^{-i\varphi}\sin\theta\,\hat a_1^\dagger+\cos\theta\,\hat a_2^\dagger,
-$$
-
-so it conserves the photon number, and the second output holds $n_1+n_2-m$ photons.
-
-QF returns the amplitude for general $n_1,n_2,m,\theta,\varphi$ as a Wigner D-function, and the probability as its square:
-
-```wl
-splitterAmp = Simplify[QuantumInterferometer[{"BS"[θ, φ]}]["Amplitude", {n1, n2} -> {m, n1 + n2 - m}] /.
-    WignerD[{j_, a_, b_}, ψ_, β_, χ_] :> Exp[I (a ψ + b χ)] WignerD[{j, a, b}, β], Element[{θ, φ, n1, n2, m}, Reals]]
-splitterProb = Simplify[Abs[splitterAmp]^2, Element[{θ, φ, n1, n2, m}, Reals]]
-```
-
-Each panel fixes the input photon numbers:
-
-```wl
-twinPanel[{p_, q_}] := Plot[Evaluate[FullSimplify[Table[splitterProb /. {n1 -> p, n2 -> q, m -> j}, {j, 0, p + q}], Element[{θ, φ}, Reals]]],
-    {θ, 0, π/2}, PlotRange -> {-0.04, 1.04}, PlotStyle -> Table[Directive[If[OddQ[j], Dashed, {}], AbsoluteThickness[If[j < 2, 3, 1.6]]], {j, 0, p + q}],
-    PlotLegends -> Table[Row[{"m = ", j}], {j, 0, p + q}], GridLines -> {{π/4}, None}, Frame -> True,
-    FrameTicks -> {{Automatic, None}, {{#, Style[TraditionalForm[#], FractionBoxOptions -> {Beveled -> True}]} & /@ Range[0, π/2, π/8], None}}, FrameLabel -> {"θ", "P(m)"},
-    PlotLabel -> Row[{"|", p, ", ", q, "⟩  →  |m, ", p + q, " − m⟩"}], ImageSize -> 270];
-twinPanels = twinPanel /@ {{1, 1}, {2, 2}, {1, 3}};
-Legended[PlotGrid[{First /@ twinPanels}, ImageSize -> 810], legendBelow[Last[Last[twinPanels]]]]
-```
-
-The probability is the squared Wigner D-function of a spin $j=(n_1+n_2)/2$ rotated by $2\theta$: two modes holding $N$ photons carry the spin-$N/2$ representation of SU(2), and the splitter rotates it. The phase $\varphi$ enters the D-function only as a phase factor, so it drops out of the probability. At the balanced splitter (vertical line) equal inputs never leave an odd $m$ (dashed), with $n_1=n_2=1$ the Hong-Ou-Mandel zero, while one and three photons never leave two in each output.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### Hong-Ou-Mandel with partially distinguishable photons
-
-Two photons meet at a beam splitter with angle $\theta$ and phase $\varphi$. The first is horizontally polarized, the second is polarized at angle $\chi$, $\cos\chi\,|H\rangle+\sin\chi\,|V\rangle$, and the detectors do not resolve polarization. How does the coincidence probability depend on $\theta$ and $\chi$?
-
-Each port carries two modes, one per polarization, so the network has four wires, ordered $1_H,2_H,2_V,1_V$. The one physical splitter, the transformation of the beam-splitter example, treats both polarizations alike, so it appears twice: once on the $H$ pair and once on the $V$ pair. Both photons enter horizontal, $|1,1,0,0\rangle$, and a waveplate on port 2 turns the second photon's polarization by $\chi$: it mixes $2_H$ and $2_V$ as a beam splitter of angle $\chi$ would. The coincidence sums over the four outputs $T$ with one photon in each port:
-
-$$
-P_\mathrm{coinc}=\sum_T\left|A(1100\to T)\right|^2 .
-$$
-
-The network, each wire labeled by its port and polarization, and $P_\mathrm{coinc}(\theta,\chi)$ for general $\theta,\varphi,\chi$ in closed form; it depends on $\chi$ only through $\cos2\chi$, so it is written as its value at $\chi=0$ times $\cos^2\chi$ plus its value at $\chi=\pi/2$ times $\sin^2\chi$:
-
-```wl
-polarizedHOM = QuantumInterferometer[{"BS"[χ, 0] -> {2, 3}, "BS"[θ, φ] -> {1, 2}, "BS"[θ, φ] -> {4, 3}}, 4];
-homRaw = FullSimplify[ComplexExpand[Total[Abs[polarizedHOM["Amplitude", {1, 1, 0, 0} -> #]]^2 & /@ {{1, 1, 0, 0}, {1, 0, 1, 0}, {0, 1, 0, 1}, {0, 0, 1, 1}}]], Element[{θ, φ, χ}, Reals]];
-partialCoincidence = FullSimplify[homRaw /. χ -> 0] Cos[χ]^2 + FullSimplify[homRaw /. χ -> π/2] Sin[χ]^2;
-homDiagramPol = Show[polarizedHOM["Diagram", "ShowParameters" -> True, "ModeLabels" -> False],
-   Graphics[{MapThread[Text[Column[{Style[#1, 11, FontFamily -> "Helvetica"], Style[#3, 10, Italic, GrayLevel[0.5]]}, Alignment -> Right, Spacings -> 0], {0.12, -#2}, {1, 0}] &,
-       {{"port 1, H", "port 2, H", "port 2, V", "port 1, V"}, Range[4], {"photon a", "photon b", "empty", "empty"}}],
-     Text[Style["waveplate on port 2", 11, GrayLevel[0.4]], {1, -3.3}, {0, 1}],
-     Text[Style["H pair", 11, GrayLevel[0.4]], {2.85, -1.5}, {-1, 0}], Text[Style["V pair", 11, GrayLevel[0.4]], {2.85, -3.5}, {-1, 0}]}],
-   PlotRange -> {{-1.05, 3.4}, {-4.75, -0.3}}, ImageSize -> 300];
-homPlotPol = Plot[Evaluate[Table[partialCoincidence /. χ -> c, {c, {0, π/8, π/4, 3 π/8, π/2}}]], {θ, 0, π/2}, PlotRange -> {0, 1},
-  PlotLegends -> {"χ = 0 (identical)", "χ = π/8", "χ = π/4", "χ = 3π/8", "χ = π/2 (orthogonal)"}, GridLines -> {{π/4}, None},
-  Epilog -> Text[Style["balanced", 10, GrayLevel[0.5]], {π/4, 0.97}, {-1.1, 0}],
-  Frame -> True, FrameTicks -> {{Automatic, None}, {Range[0, π/2, π/8], None}}, FrameLabel -> {"splitter angle θ", "P(one photon in each output port)"},
-  PlotLabel -> Row[{"P = ", TraditionalForm[partialCoincidence]}], ImageSize -> 400];
-Grid[{{homDiagramPol, homPlotPol}}, Spacings -> 3, Alignment -> Center]
-```
-
-The phase $\varphi$ drops out, and $P_\mathrm{coinc}$ is the Hong-Ou-Mandel curve $\cos^22\theta$ of identical photons weighted by the squared polarization overlap $\cos^2\chi$, plus the distinguishable-particle curve $(3+\cos4\theta)/4=\cos^4\theta+\sin^4\theta$ weighted by $\sin^2\chi$. At the balanced splitter only the second term survives, so the depth of the dip measures how indistinguishable the photons are.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### The nonlinear sign gate of Knill, Laflamme and Milburn
-
-A signal mode holds $c_0|0\rangle+c_1|1\rangle+c_2|2\rangle$; two auxiliary modes hold one photon and the vacuum. A three-mode network mixes them, and a run is kept only when the auxiliary detectors count $\{1,0\}$. A phase shifter cannot flip the sign of $c_2$ alone, since it multiplies $|n\rangle$ by $e^{in\alpha}$. What does the kept signal look like?
-
-The network maps $\hat a_k^\dagger\to\sum_j W_{jk}\,\hat a_j^\dagger$ with the real transfer matrix (Knill, Laflamme and Milburn, Nature 409, 46 (2001))
-
-$$
-W=\begin{pmatrix}1-\sqrt2 & 2^{-1/4} & \sqrt{3/\sqrt2-2}\\ 2^{-1/4} & 1/2 & (1-\sqrt2)/2\\ \sqrt{3/\sqrt2-2} & (1-\sqrt2)/2 & \sqrt2-1/2\end{pmatrix},
-$$
-
-so the kept signal is $\sum_m c_m\langle m,1,0|\hat U|m,1,0\rangle\,|m\rangle$.
-
-$W$ factors into beam splitters with angle and phase $(\theta,\varphi)$ and a phase shifter $\phi$; the network gives these amplitudes for $m=0,\dots,5$ (bars), and the first three give the kept signal for general $c_0,c_1,c_2$:
-
-```wl
-nsGate = QuantumInterferometer[{{1 - Sqrt[2], 2^(-1/4), Sqrt[3/Sqrt[2] - 2]}, {2^(-1/4), 1/2, (1 - Sqrt[2])/2},
-    {Sqrt[3/Sqrt[2] - 2], (1 - Sqrt[2])/2, Sqrt[2] - 1/2}}];
-nsAmps = RootReduce[Table[nsGate["Amplitude", {m, 1, 0} -> {m, 1, 0}], {m, 0, 5}]];
-keptSignal = {c0, c1, c2} Take[nsAmps, 3];
-Grid[{{nsGate["Diagram", "ShowParameters" -> True], Labeled[BarChart[nsAmps, PlotLabels -> Range[0, 5],
-    LabelingFunction -> (Placed[TraditionalForm[#1], If[#1 >= 0, Above, Below]] &), PlotRangePadding -> {Automatic, Scaled[0.12]},
-    Frame -> True, FrameLabel -> {"signal photons m", "⟨m,1,0|U|m,1,0⟩"}, ImageSize -> 400],
-  Style[Row[{"kept signal  ", TraditionalForm[keptSignal]}], 13, FontFamily -> "Helvetica"], Top]}}, Spacings -> 3, Alignment -> Center]
-```
-
-For zero, one and two signal photons the amplitudes have the same size and only the two-photon one is negative, so every input comes out with $c_2$ flipped and the same overall factor: the gate works with a probability that does not depend on the input. From three signal photons on the amplitudes differ, so the gate works only on inputs with at most two signal photons.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### A Schrödinger-cat state in phase space
-
-A field mode holds a superposition of two coherent states of real amplitude $\pm\alpha$ with relative phase $\varphi$. What sets the sign of its Wigner function at the origin?
-
-With $\hat x=(\hat a+\hat a^\dagger)/\sqrt2$ and $\hat p=(\hat a-\hat a^\dagger)/i\sqrt2$, the state and its Wigner function are
-
-$$
-|\psi\rangle=\mathcal N\left(|\alpha\rangle+e^{i\varphi}|{-\alpha}\rangle\right),\qquad W(x,p)=\frac1\pi\int\langle x-y|\rho|x+y\rangle\,e^{2ipy}\,dy,
-$$
-
-and the photon-number parity $\hat\Pi=(-1)^{\hat a^\dagger\hat a}$ maps $|\alpha\rangle$ to $|{-\alpha}\rangle$. Since $\pi W(0,0)=\langle\hat\Pi\rangle$ for every state, the overlap $\langle\alpha|{-\alpha}\rangle=e^{-2\alpha^2}$ fixes the value at the origin in closed form.
-
-$\pi W$ comes from the state on a Fock space cut at 40 levels. Each panel draws $\pi W$ as a surface over phase space, prints the computed $\pi W(0,0)$, marks $W=0$ with a white line, and all panels share one color scale:
-
-```wl
-catColors = ColorData["Rainbow"][(1 + #)/2] &;
-catParity = (Exp[-2 α^2] + Cos[φ])/(1 + Exp[-2 α^2] Cos[φ]);
-catPanel[amp_, phase_] := With[{w = WignerRepresentation[CatState[40][N[amp], N[phase]], {-6, 6}, {-3, 3}, "GridSize" -> 61]},
-  Plot3D[π w[x, p], {x, -6, 6}, {p, -3, 3}, PlotRange -> {-1, 1}, ColorFunction -> (catColors[#3] &), ColorFunctionScaling -> False, PlotPoints -> 40, MaxRecursion -> 0,
-   MeshFunctions -> {#3 &}, Mesh -> {{0}}, MeshStyle -> Directive[GrayLevel[1, 0.4], Thin], BoxRatios -> {2, 1, 0.6}, AxesLabel -> {"x", "p", "πW"}, ImageSize -> 250, PlotStyle -> Opacity[0.6], ViewPoint -> {1.2, -2.8, 0.55},
-   PlotLabel -> Column[{Row[{"α = ", amp, ",   φ = ", StringReplace[ToString[phase, InputForm], "Pi" -> "π"]}], Row[{"computed πW(0,0) = ", NumberForm[π w[0, 0], {4, 3}, ExponentFunction -> (Null &)]}]}, Alignment -> Center]]];
-catPanels = AssociationThread[{0.5, 1, 1.5, 2, 3}, Outer[catPanel, {0.5, 1, 1.5, 2, 3}, {0, π/2, π}]];
-With[{controlNotes = controlNotes, catPanels = catPanels, catColors = catColors, catParity = catParity},
- Manipulate[Labeled[Legended[Grid[{catPanels[amp]}], Placed[BarLegend[{catColors, {-1, 1}}, LegendLabel -> "πW", LegendLayout -> "Row"], Below]],
-  Style[Row[{"πW(0,0) = ⟨Π⟩ = ", TraditionalForm[catParity]}], 15, FontFamily -> "Helvetica"], Top], Row[{Control[{{amp, 2, "α"}, Keys[catPanels], SetterBar}], Spacer[20], Dynamic[controlNotes[{
-      {Row[{"α = ", amp}], <|0.5 -> "The lobes merge: the even cat looks like the vacuum, the odd cat like one photon, with πW = −1 at the origin.",
-        1 -> "The lobes still overlap, yet W already goes negative.",
-        1.5 -> "The lobes separate; fringes form between them.",
-        2 -> "The lobes pull apart; fringes between them dip below zero.",
-        3 -> "The fringes crowd together; at φ = π/2 the origin sits near zero."|>[amp]}}]]}]]]
-```
-
-As $\alpha$ grows the two coherent lobes, at $x=\pm\sqrt2\,\alpha$, pull apart, and the fringes along $p$ between them dip below zero and crowd together; at $\alpha=1$ the lobes still overlap, yet $W$ already goes negative. In every panel the origin takes the closed-form parity: $\varphi=0$ and $\varphi=\pi$ give parity eigenstates at $\pm1$ for every $\alpha$, while at $\varphi=\pi/2$ the parity is $e^{-2\alpha^2}$, so the origin falls toward zero, between a positive and a negative fringe.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-## Entanglement and many-body states
-
-The examples in this section treat entanglement as a resource and as a property of many-body states. QF builds the states, and TensorNetworks contracts the matrix-product states without writing out their amplitudes.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### GHZ and W: arbitrarily close, never connected
-
-Three qubits share $|\mathrm{GHZ}\rangle=(|000\rangle+|111\rangle)/\sqrt2$ or $|W\rangle=(|001\rangle+|010\rangle+|100\rangle)/\sqrt3$. Each party may apply any invertible local map $A$, $B$, $C$, even one that succeeds only with some probability. Can such maps turn GHZ into W?
-
-The maps act as $|\psi\rangle\mapsto(A\otimes B\otimes C)|\psi\rangle$, followed by normalization. Cut the amplitudes $\psi_{ijk}$ into the two $2\times2$ slices $M_i=(\psi_{ijk})_{jk}$; the Cayley hyperdeterminant $\operatorname{Det}\psi$ is the discriminant of the quadratic $\det(M_0+xM_1)$, and the three-tangle of a normalized state is $\tau_3=4|\operatorname{Det}\psi|$. It is the part of qubit 1's entanglement that no single pair carries, $\tau_3=\mathcal C_{1|23}^2-\mathcal C_{12}^2-\mathcal C_{13}^2$ (Coffman, Kundu and Wootters), with $\mathcal C$ the concurrence: $1$ for GHZ and $\frac89-\frac49-\frac49=0$ for W. The family
-
-$$
-|\psi_\varepsilon\rangle\propto A_\varepsilon^{\otimes3}|\mathrm{GHZ}\rangle\propto(|0\rangle+\varepsilon|1\rangle)^{\otimes3}-|000\rangle,\qquad A_\varepsilon=\begin{pmatrix}1&-1\\ \varepsilon&0\end{pmatrix},\quad\det A_\varepsilon=\varepsilon,
-$$
-
-is GHZ moved by an invertible map for every $\varepsilon>0$.
-
-With all twelve entries of $A$, $B$, $C$ left as symbols, both states are transformed and their hyperdeterminants compared with $(\det A\det B\det C)^2$; the family $\psi_\varepsilon$ gives $\tau_3$ and the infidelity with W in closed form:
-
-```wl
-hyperdetSLOCC[v_] := With[{m = ArrayReshape[Normal[v], {2, 2, 2}]}, With[{c = CoefficientList[Det[m[[1]] + \[FormalX] m[[2]]], \[FormalX], 3]}, c[[2]]^2 - 4 c[[1]] c[[3]]]];
-{ghzSLOCC, wSLOCC} = QuantumState[#[3]] & /@ {"GHZ", "W"};
-mapSLOCC = QuantumTensorProduct @@ (QuantumOperator[Array[#, {2, 2}]] & /@ {slA, slB, slC});
-detsSLOCC = Times @@ (Det[Array[#, {2, 2}]] & /@ {slA, slB, slC});
-{ghzMapSLOCC, wMapSLOCC} = Normal[mapSLOCC[#]["StateVector"]] & /@ {ghzSLOCC, wSLOCC};
-{ghzRuleQ, wRuleQ} = {Expand[hyperdetSLOCC[ghzMapSLOCC] - detsSLOCC^2/4] === 0, Expand[hyperdetSLOCC[wMapSLOCC]] === 0};
-vecSLOCC = ghzMapSLOCC /. Flatten[Thread[Flatten[Array[#, {2, 2}]] -> {1, -1, \[Epsilon], 0}] & /@ {slA, slB, slC}];
-{tau3SLOCC, infidSLOCC} = Simplify[{4 Abs[hyperdetSLOCC[vecSLOCC]]/(vecSLOCC . vecSLOCC)^2, 1 - (Normal[wSLOCC["StateVector"]] . vecSLOCC)^2/(vecSLOCC . vecSLOCC)}, \[Epsilon] > 0];
-Grid[{{Subscript["\[Tau]", 3], "=", TraditionalForm[tau3SLOCC]}, {Row[{"1 - |\[LeftAngleBracket]W|", Subscript["A", "\[Epsilon]"], Subscript["A", "\[Epsilon]"], Subscript["A", "\[Epsilon]"], "|GHZ\[RightAngleBracket]|²"}], "=", TraditionalForm[infidSLOCC]},
-  {Row[{"Det((A\[CircleTimes]B\[CircleTimes]C)GHZ) = (det A det B det C", Superscript[")", 2], "/4"}], "", ghzRuleQ}, {"Det((A\[CircleTimes]B\[CircleTimes]C)W) = 0", "", wRuleQ}},
-  Alignment -> {{Right, Center, Left}}, Spacings -> {1, 1.2}, BaseStyle -> {13, FontFamily -> "Helvetica"}]
-```
-
-The same rule for 300 invertible maps with random complex integer entries (left), and the family $\psi_\varepsilon$ as $\varepsilon$ shrinks (right):
-
-```wl
-(* 300 invertible maps with random Gaussian-integer entries, exact arithmetic *)
-entriesSLOCC = Flatten[Array[#, {2, 2}] & /@ {slA, slB, slC}];
-samplesSLOCC = BlockRandom[SeedRandom[3]; Select[Table[Thread[entriesSLOCC -> RandomInteger[{-9, 9}, 12] + I RandomInteger[{-9, 9}, 12]], 400], (detsSLOCC /. #) =!= 0 &][[;; 300]]];
-pointsSLOCC = {Abs[detsSLOCC^2/4], Abs[hyperdetSLOCC[ghzMapSLOCC]], Abs[hyperdetSLOCC[wMapSLOCC]]} /. # & /@ samplesSLOCC;
-sampledSLOCC = ListLogLogPlot[{pointsSLOCC[[All, {1, 2}]], {#, 10^3} & /@ pointsSLOCC[[All, 1]]},
- PlotRange -> {{10^5, 10^13}, {10^2.5, 10^13}}, Frame -> True,
- FrameLabel -> {Row[{"(det A det B det C", Superscript[")", 2], "/4"}], Row[{"hyperdeterminant of A\[CircleTimes]B\[CircleTimes]C|\[Psi]\[RightAngleBracket]"}]},
- FrameTicks -> {{{{10^3, 0}, {10^6, Superscript[10, 6]}, {10^9, Superscript[10, 9]}, {10^12, Superscript[10, 12]}}, None}, {Automatic, None}},
- Epilog -> {Directive[GrayLevel[0.5], Thin], Line[{{Log[10^5], Log[10^5]}, {Log[10^13], Log[10^13]}}]},
- PlotLegends -> Placed[{"|\[Psi]\[RightAngleBracket] = |GHZ\[RightAngleBracket]", "|\[Psi]\[RightAngleBracket] = |W\[RightAngleBracket]"}, {Left, Top}], PlotLabel -> "300 random invertible local maps", AspectRatio -> 0.75, ImageSize -> 400];
-labelSLOCC = Style[Column[{Row[{Subscript["\[Tau]", 3], " = ", RawBoxes[ToBoxes[TraditionalForm[tau3SLOCC]]]}], Row[{"1 - |\[LeftAngleBracket]W|", Subscript["A", "\[Epsilon]"], Subscript["A", "\[Epsilon]"], Subscript["A", "\[Epsilon]"], "|GHZ\[RightAngleBracket]|²", " = ", RawBoxes[ToBoxes[TraditionalForm[infidSLOCC]]]}]}, Spacings -> 1], 12];
-limitSLOCC = LogLogPlot[{tau3SLOCC, infidSLOCC}, {\[Epsilon], 10^-3, 1}, PlotRange -> All, PlotStyle -> {Automatic, Dashed},
- PlotLegends -> Placed[{Subscript["\[Tau]", 3], Row[{"1 - |\[LeftAngleBracket]W|", Subscript["A", "\[Epsilon]"], Subscript["A", "\[Epsilon]"], Subscript["A", "\[Epsilon]"], "|GHZ\[RightAngleBracket]|²"}]}, {Right, Bottom}], Frame -> True, FrameLabel -> {Row[{"\[Epsilon],  the determinant of each local map ", Subscript["A", "\[Epsilon]"]}], None}, AspectRatio -> 0.75, ImageSize -> 400, PlotLabel -> Row[{"GHZ moved toward W by ", Subscript["A", "\[Epsilon]"], " on every qubit"}],
- Epilog -> Inset[labelSLOCC, Scaled[{0.04, 0.96}], {Left, Top}]];
-Grid[{{sampledSLOCC, limitSLOCC}}, Spacings -> 4, Alignment -> Top]
-```
-
-Every map puts GHZ on the diagonal: its hyperdeterminant after the map is exactly $(\det A\det B\det C)^2/4$, never zero, while W stays at zero. An invertible local map can only rescale the hyperdeterminant, so no such map turns GHZ into W or W into GHZ. Yet $\psi_\varepsilon$ stays in the GHZ class for every $\varepsilon>0$ while its $\tau_3$ and its infidelity with W both vanish as $\varepsilon^2$: W sits on the boundary of the GHZ class, reached only in the limit $\varepsilon\to0$, where the map stops being invertible.
+The leading term of the splitting falls exponentially with the lattice size, as $4\sqrt{L/\pi}\,J\,(h/J)^L$ at large $L$; at fixed $h$ the higher orders also grow with $L$, so this is the weak-field behaviour: the open circles mark where the leading term is 10% off the computed splitting, at a smaller field for a larger torus. A local field cannot tell the four ground states apart until it acts around the whole torus. The code distance $L$ is also the order at which a field first splits them, which is the sense in which the toric code protects its two logical qubits.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
@@ -1454,7 +1281,7 @@ Every map puts GHZ on the diagonal: its hyperdeterminant after the map is exactl
 
 ### The AKLT ring: from a matrix-product state to an exact ground state
 
-A ring of $n$ spin-1 sites is given as a matrix-product state whose bonds carry only two states: one $2\times2\times3$ tensor, repeated on every site, fixes all $3^n$ amplitudes. Without ever writing those amplitudes out, is it an exact ground state of the AKLT Hamiltonian, and how fast do the spin correlations $C(r)=\langle S^z_1S^z_{1+r}\rangle$ decay with the distance $r$?
+A ring of $n$ spin-1 sites is given as a matrix-product state whose bonds carry only two states: one $2\times2\times3$ tensor, repeated on every site, fixes all $3^n$ amplitudes. Without ever writing those amplitudes out, is it an exact ground state of the Affleck-Kennedy-Lieb-Tasaki (AKLT) Hamiltonian, and how fast do the spin correlations $C(r)=\langle S^z_1S^z_{1+r}\rangle$ decay with the distance $r$?
 
 With $\mathbf S_i$ the spin-1 operators of site $i$ and $P_2^{(i,i+1)}$ the projector of two neighbors onto total spin 2, the Hamiltonian on the ring ($n+1\equiv1$) and the state, with $m_i\in\{1,0,-1\}$ and $\sigma^\pm$, $\sigma^z$ the $2\times2$ Pauli matrices, are
 
@@ -1467,24 +1294,38 @@ $$
 A^{1}=\sqrt{\frac23}\,\sigma^+,\qquad A^{0}=-\sqrt{\frac13}\,\sigma^z,\qquad A^{-1}=-\sqrt{\frac23}\,\sigma^- .
 $$
 
-$\hat H$ is a sum of projectors, so $\langle\hat H\rangle\ge0$ and any state with $\langle\hat H\rangle=0$ is a ground state. The transfer matrix $\sum_mA^m\otimes\overline{A^m}$ has eigenvalues $1$ and $-\frac13$ (three times), which gives on the ring
+$\hat H$ is a sum of projectors, so $\langle\hat H\rangle\ge0$ and any state with $\langle\hat H\rangle=0$ is a ground state. The transfer matrix $\sum_mA^m\otimes\overline{A^m}$, with $S^z$ weighting it on the two chosen sites, gives $C(r)$ in closed form with the ring size $n$ and the distance $r$ left as symbols, and its limit $n\to\infty$ gives the infinite chain:
 
-$$
-C(r)=\frac43\,\frac{(-1/3)^r+(-1/3)^{n-r}}{1+3\,(-1/3)^n}.
-$$
+```wl
+akltAm = {Sqrt[2/3] {{0, 1}, {0, 0}}, -Sqrt[1/3] {{1, 0}, {0, -1}}, -Sqrt[2/3] {{0, 0}, {1, 0}}};
+akltA = Transpose[akltAm, {3, 1, 2}];
+(* transfer matrices of one site: plain, and weighted by the S^z values 1, 0, -1 *)
+akltE[w_] := w . (KroneckerProduct[#, Conjugate[#]] & /@ akltAm);
+akltC = Simplify[Tr[akltE[{1, 0, -1}] . MatrixPower[akltE[{1, 1, 1}], r - 1] . akltE[{1, 0, -1}] . MatrixPower[akltE[{1, 1, 1}], n - r - 1]]/Tr[MatrixPower[akltE[{1, 1, 1}], n]],
+   Element[{r, n}, Integers] && 1 <= r < n];
+akltCInfinite = Limit[akltC /. n -> 2 m, m -> Infinity, Assumptions -> Element[r, Integers] && r >= 1];
+(* as functions, so plotting loops over n and r leave them intact *)
+akltCAt = Function[{nn, x}, Evaluate[akltC /. {n -> nn, r -> x}]];
+akltCInfiniteAt = Function[x, Evaluate[akltCInfinite /. r -> x]];
+akltCInfiniteAbs = Simplify[Abs[akltCInfinite], Element[r, Integers] && r >= 1];
+Column[{Row[{"transfer-matrix eigenvalues: ", TraditionalForm[Eigenvalues[akltE[{1, 1, 1}]]]}],
+  Row[{Style["C(r) = ", Italic], TraditionalForm[akltC]}], Row[{"infinite chain:  ", Style["C(r) = ", Italic], TraditionalForm[akltCInfinite]}]}, Spacings -> 1.2]
+```
 
 Every quantity is a closed network: the ring of $A$ joined to its mirror ring of $\overline{A}$ at every spin-1 leg gives $\langle\psi|\psi\rangle$, and inserting $P_2$ on one bond, or $S^z$ on two sites, gives the energy and $C(r)$. Each network contracts exactly to one number at a cost that grows only linearly with $n$, so the control offers rings of $n=6$, $12$ and $24$ sites, and the same contraction stays exact for rings of hundreds of sites. The drawings show the energy network, with $P_2$ joining sites 1 and 2, and the correlation network for the chosen $r$, with $S^z$ on sites 1 and $1+r$; that $r$ is marked in red on the plot. In the plot the markers are $|C(r)|$ for $r\le n/2$, the dashed line is the ring formula and the dotted line the infinite-chain law $\frac43\,3^{-r}$, and the energy is in the plot label:
 
 ```wl
-PacletDirectoryLoad["/Users/mohammadb/Documents/GitHub/TensorNetworks/TensorNetworks"]; Needs["Wolfram`TensorNetworks`"];
-akltA = Transpose[{Sqrt[2/3] {{0, 1}, {0, 0}}, -Sqrt[1/3] {{1, 0}, {0, -1}}, -Sqrt[2/3] {{0, 0}, {1, 0}}}, {3, 1, 2}];
-akltSS = Total[KroneckerProduct[#, #] & /@ {{{0, 1, 0}, {1, 0, 1}, {0, 1, 0}}/Sqrt[2], {{0, -I, 0}, {I, 0, -I}, {0, I, 0}}/Sqrt[2], DiagonalMatrix[{1, 0, -1}]}];
+Needs["Wolfram`TensorNetworks`"];
+(* the spin-1 operators S^x, S^y, S^z of one site *)
+akltS = Normal[QuantumOperator[#[1]]["MatrixRepresentation"]] & /@ {"JX", "JY", "JZ"};
+akltSz = Last[akltS];
+akltSS = Total[KroneckerProduct[#, #] & /@ akltS];
 akltP2 = (akltSS + IdentityMatrix[9]) . (akltSS + 2 IdentityMatrix[9])/6;
 akltClosed[n_, ops_] := With[{opSites = Flatten[Last /@ ops]}, TensorNetwork[Join[ConstantArray[akltA, n], ConstantArray[Conjugate[akltA], n], First /@ ops],
     Join[Table[{i, Mod[i, n] + 1, 2 n + i}, {i, n}], Table[{n + i, n + Mod[i, n] + 1, If[MemberQ[opSites, i], 3 n + i, 2 n + i]}, {i, n}], Join[3 n + #, 2 n + #] & /@ (Last /@ ops)]]];
 akltData[n_] := With[{norm = TensorNetworkContract[akltClosed[n, {}]]},
    {Simplify[n TensorNetworkContract[akltClosed[n, {{ArrayReshape[akltP2, {3, 3, 3, 3}], {1, 2}}}]]/norm],
-    Table[{r, Abs[Simplify[TensorNetworkContract[akltClosed[n, {{DiagonalMatrix[{1, 0, -1}], {1}}, {DiagonalMatrix[{1, 0, -1}], {1 + r}}}]]/norm]]}, {r, n/2}]}];
+    Table[{r, Abs[Simplify[TensorNetworkContract[akltClosed[n, {{akltSz, {1}}, {akltSz, {1 + r}}}]]/norm]]}, {r, n/2}]}];
 akltAngle[n_, i_] := 2 Pi i/n;
 akltDraw[n_, ops_, size_] := With[{opSites = Flatten[Last /@ ops], net = akltClosed[n, ops]},
    With[{opEdges = Join[3 n + #, 2 n + #] & /@ (Last /@ ops)},
@@ -1496,164 +1337,30 @@ akltDraw[n_, ops_, size_] := With[{opSites = Flatten[Last /@ ops], net = akltClo
         Table[2 n + i -> If[MemberQ[opSites, i], 1.15, 1] {Cos[akltAngle[n, i]], Sin[akltAngle[n, i]]}, {i, n}],
         Table[3 n + i -> 0.85 {Cos[akltAngle[n, i]], Sin[akltAngle[n, i]]}, {i, opSites}]]]]]]];
 akltP2Op = {{ArrayReshape[akltP2, {3, 3, 3, 3}], {1, 2}}};
-akltSzOps[r_] := {{DiagonalMatrix[{1, 0, -1}], {1}}, {DiagonalMatrix[{1, 0, -1}], {1 + r}}};
+akltSzOps[r_] := {{akltSz, {1}}, {akltSz, {1 + r}}};
 akltView[n_, akltR_] := With[{res = akltResults[n]}, Grid[{{
-    Labeled[akltDraw[n, akltP2Op, 200], Style[Column[{Row[{"\[LeftAngleBracket]\[Psi]|", OverHat["H"], "|\[Psi]\[RightAngleBracket] = n \[LeftAngleBracket]\[Psi]|", Subsuperscript["P", 2, "(1,2)"], "|\[Psi]\[RightAngleBracket]"}],
+    Labeled[akltEnergyDraw[n], Style[Column[{Row[{"\[LeftAngleBracket]\[Psi]|", OverHat["H"], "|\[Psi]\[RightAngleBracket] = n \[LeftAngleBracket]\[Psi]|", Subsuperscript["P", 2, "(1,2)"], "|\[Psi]\[RightAngleBracket]"}],
         "red: the projector on one bond"}, Alignment -> Center], 12, FontFamily -> "Helvetica"], Top],
-    Labeled[akltDraw[n, akltSzOps[akltR], 200], Style[Column[{Row[{"\[LeftAngleBracket]\[Psi]|", Subsuperscript["S", 1, "z"], Subsuperscript["S", 1 + akltR, "z"], "|\[Psi]\[RightAngleBracket],  r = ", akltR}],
+    Labeled[akltDraw[n, akltSzOps[akltR], 150], Style[Column[{Row[{"\[LeftAngleBracket]\[Psi]|", Subsuperscript["S", 1, "z"], Subsuperscript["S", 1 + akltR, "z"], "|\[Psi]\[RightAngleBracket],  r = ", akltR}],
         Row[{"red: ", Superscript["S", "z"], " on two sites"}]}, Alignment -> Center], 12, FontFamily -> "Helvetica"], Top],
-    ListLogPlot[{res[[2]], Table[{r, 4/3 (3^-r + 3^(r - n))/(1 + 3^(1 - n))}, {r, 1, n/2, 1/20}], Table[{r, 4/3 3^-r}, {r, 1, 12, 1/20}]}, Joined -> {False, True, True},
+    ListLogPlot[{res[[2]], Table[{x, Abs[akltCAt[n, x]]}, {x, 1, n/2, 1/20}], Table[{x, Abs[akltCInfiniteAt[x]]}, {x, 1, Max[akltRings]/2, 1/20}]}, Joined -> {False, True, True},
      PlotStyle -> {ColorData[97][1], Directive[ColorData[97][1], Dashed], Directive[Gray, Dotted]}, PlotMarkers -> {Automatic, None, None},
-     PlotLegends -> Placed[{Row[{"contracted, ring of n = ", n}], "ring formula |C(r)|", Row[{"infinite chain  ", TraditionalForm[4/3], " ", TraditionalForm[HoldForm[3^-r]]}]}, {Right, Top}],
-     PlotRange -> {{0.5, 12.5}, {10^-6, 1}}, Frame -> True, Epilog -> {Red, PointSize[0.025], Point[{akltR, Log[res[[2, akltR, 2]]]}]},
+     PlotLegends -> Placed[{Row[{"contracted, ring of n = ", n}], "ring formula |C(r)|", Row[{"infinite chain  ", TraditionalForm[akltCInfiniteAbs]}]}, {Left, Bottom}],
+     PlotRange -> {{1/2, Max[akltRings]/2 + 1/2}, {akltFloor, 1}}, Frame -> True, Epilog -> {Red, PointSize[0.025], Point[{akltR, Log[res[[2, akltR, 2]]]}]},
      FrameLabel -> {"distance r between the two sites", Row[{"spin correlation  |\[LeftAngleBracket]", Subsuperscript["S", 1, "z"], Subsuperscript["S", "1+r", "z"], "\[RightAngleBracket]|"}]},
-     PlotLabel -> Row[{"\[LeftAngleBracket]", OverHat["H"], "\[RightAngleBracket] = ", res[[1]]}], ImageSize -> 400]}}, Spacings -> 2, Alignment -> Center]];
-akltResults = AssociationMap[akltData, {6, 12, 24}];
-akltViews = Association[Flatten[Table[{n, r} -> akltView[n, r], {n, {6, 12, 24}}, {r, n/2}]]];
+     PlotLabel -> Row[{"\[LeftAngleBracket]", OverHat["H"], "\[RightAngleBracket] = ", res[[1]]}], ImageSize -> 300]}}, Spacings -> 2, Alignment -> Center]];
+akltRings = {6, 12, 24};
+akltResults = AssociationMap[akltData, akltRings];
+(* the plot reaches down to the smallest contracted correlation, on the largest ring *)
+akltFloor = Min[akltResults[Max[akltRings]][[2, All, 2]]]/2;
+akltEnergyDraw = AssociationMap[akltDraw[#, akltP2Op, 150] &, akltRings];
+akltViews = Association[Flatten[Table[{n, r} -> akltView[n, r], {n, akltRings}, {r, n/2}]]];
 With[{akltViews = akltViews}, Manipulate[akltViews[{akltN, Min[akltRr, akltN/2]}],
-  Grid[{{"ring size n", Control[{{akltN, 6, ""}, {6, 12, 24}, SetterBar}]}, {"distance r", Dynamic[SetterBar[Dynamic[akltRr], Range[akltN/2]]]}}, Alignment -> {{Right, Left}, Center}],
+  Grid[{{"ring size n", Control[{{akltN, First[akltRings], ""}, akltRings, SetterBar}]}, {"distance r", Dynamic[SetterBar[Dynamic[akltRr], Range[akltN/2]]]}}, Alignment -> {{Right, Left}, Center}],
   {{akltRr, 2}, ControlType -> None}]]
 ```
 
 Contracting the ring with its mirror image gives an energy of exactly zero for each ring offered, so the two-state bonds hold an exact ground state of the AKLT chain, and the state's $3^n$ amplitudes are never written out. The correlations fall by a factor of three per site with alternating sign, a correlation length of $1/\ln3$ sites. The contracted values sit on the ring formula, which follows the infinite-chain line until near $r=n/2$. There the correlation reaching the other way round the ring, the term $(-1/3)^{n-r}$, has the same sign on an even ring, adds to it, and bends the curve up; on a larger ring the bend moves out to larger $r$.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### The entanglement profile of an Ising ring, and the bond dimension it needs
-
-A ring of $n$ spins in its ground state is cut into a block of $\ell$ neighboring sites and the rest. How does the entanglement entropy $S(\ell)$ of the block depend on $\ell$, in the ordered phase, at the critical point and in the paramagnet, and what bond dimension $\chi$ does a matrix-product state of the ground state need? Keeping the $\chi$ largest Schmidt values at a cut discards the weight of the rest, and $\chi$ needed is the smallest number that keeps the discarded weight below $10^{-6}$.
-
-With $Z_i$, $X_i$ the Pauli operators of site $i$ and $Z_{n+1}\equiv Z_1$, the transverse-field Ising ring is
-
-$$
-\hat H=-J\sum_{i=1}^{n}Z_iZ_{i+1}-h\sum_{i=1}^{n}X_i ,\qquad S(\ell)=-\operatorname{Tr}\rho_\ell\ln\rho_\ell ,
-$$
-
-with $\rho_\ell$ the reduced state of sites $1,\dots,\ell$. At the critical point $h=J$ conformal field theory predicts (Calabrese and Cardy 2004)
-
-$$
-S(\ell)=\frac c3\,\ln\!\Big[\frac n\pi\sin\frac{\pi\ell}{n}\Big]+s_1 ,
-$$
-
-with central charge $c$ and a constant $s_1$.
-
-The ground state is found by exact diagonalization at $h/J=\frac12$, $1$ and $2$ and written as a matrix-product state with no truncation, and the Schmidt values at each bond give $S(\ell)$ and $\chi$. Top: the state for $n=16$, each bond drawn as thick as the $\chi$ it needs; bottom left: $S(\ell)$, with the critical profile fitted to the formula above; bottom right: $\chi$ at the middle cut for rings of $n=8$ to $18$:
-
-```wl
-PacletDirectoryLoad["/Users/mohammadb/Documents/GitHub/TensorNetworks/TensorNetworks"]; Needs["Wolfram`TensorNetworks`"];
-epSite[n_, ops_Association] := KroneckerProduct @@ Table[Lookup[ops, k, IdentityMatrix[2, SparseArray]], {k, n}];
-epH[n_, hJ_] := -Sum[epSite[n, <|i -> SparseArray[{{1, 0}, {0, -1}}], Mod[i, n] + 1 -> SparseArray[{{1, 0}, {0, -1}}]|>], {i, n}] - hJ Sum[epSite[n, <|i -> SparseArray[{{0, 1}, {1, 0}}]|>], {i, n}];
-epGround[n_, hJ_] := First[Eigenvectors[-N[epH[n, hJ]], 1, Method -> {"Arnoldi", "Criteria" -> "RealPart"}]];
-epStep[{_, r_}, _] := With[{m = ArrayReshape[r, {2 Length[r], Length[First[r]]/2}]},
-   With[{svd = SingularValueDecomposition[m, Min[Dimensions[m]]]}, {svd[[1]], svd[[2]] . ConjugateTranspose[svd[[3]]]}]];
-epMPS[n_, psi_] := With[{steps = Rest[FoldList[epStep, {None, {psi}}, Range[n - 1]]]},
-   TensorNetwork[Join[{Transpose[steps[[1, 1]]]}, Transpose[ArrayReshape[#, {Length[#]/2, 2, Last[Dimensions[#]]}], {1, 3, 2}] & /@ steps[[2 ;;, 1]], {steps[[-1, 2]]}],
-    Join[{{1, n + 1}}, Table[{i - 1, i, n + i}, {i, 2, n - 1}], {{n - 1, 2 n}}]]];
-chiNeeded[s_, tol_] := Count[Reverse[Accumulate[Reverse[s^2]]], _?(# > tol &)];
-epHs = {1/2, 1, 2}; epNames = {"ordered", "critical", "paramagnet"};
-epMPS16 = epMPS[16, epGround[16, #]] & /@ epHs;
-epChi = Table[chiNeeded[MPSSchmidtValues[mps, l], 10^-6], {mps, epMPS16}, {l, 15}];
-epS = Table[MPSEntanglementEntropy[mps, l], {mps, epMPS16}, {l, 15}];
-epFit = Fit[Transpose[{Log[(16/Pi) Sin[Pi Range[15]/16]], epS[[2]]}], {1, x}, x];
-epDraw[k_] := Graphics[{
-    MapIndexed[{ColorData[97][k], AbsoluteThickness[1 + 1.2 #1], Line[{{First[#2], 0}, {First[#2] + 1, 0}}], Black, Text[Style[#1, 9], {First[#2] + 0.5, 0.45}]} &, epChi[[k]]],
-    Table[{GrayLevel[0.5], Line[{{i, 0}, {i, -0.6}}], EdgeForm[GrayLevel[0.3]], White, Disk[{i, 0}, 0.22]}, {i, 16}]},
-   PlotLabel -> Row[{epNames[[k]], ",  h/J = ", epHs[[k]]}], ImageSize -> 560, PlotRange -> {{0.4, 16.6}, {-0.8, 0.8}}];
-epChain = Labeled[Column[epDraw /@ Range[3], Spacings -> 1], Style[Row[{"n = 16: each bond drawn as thick as the bond dimension that keeps the discarded weight below ", Superscript[10, -6]}], 12, FontFamily -> "Helvetica"], Top];
-epProfile = Legended[ListPlot[Append[Transpose[{Range[15], #}] & /@ epS, Table[{l, epFit /. x -> Log[(16/Pi) Sin[Pi l/16]]}, {l, 1, 15, 0.1}]],
-   Joined -> {False, False, False, True}, PlotMarkers -> {Automatic, Automatic, Automatic, None}, PlotStyle -> {Automatic, Automatic, Automatic, Dashed},
-   
-   GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin], Frame -> True, FrameLabel -> {Row[{"block size ", Style["\[ScriptL]", FontFamily -> "Times"]}], Row[{"entanglement entropy S(", Style["\[ScriptL]", FontFamily -> "Times"], ")"}]}, PlotRange -> {0, 0.85}, PlotLabel -> "n = 16", ImageSize -> 330], Placed[LineLegend[{Directive[ColorData[97][4], Dashed]}, {Row[{"(c/3) ln[(n/\[Pi]) sin(\[Pi]", Style["\[ScriptL]", FontFamily -> "Times"], "/n)] + ", Subscript["s", 1], ", c = ", NumberForm[3 Coefficient[epFit, x], 2]}]}], Below]];
-epNs = {8, 10, 12, 14, 16, 18};
-epGrowth = Table[chiNeeded[MPSSchmidtValues[epMPS[n, epGround[n, hJ]], n/2], 10^-6], {hJ, epHs}, {n, epNs}];
-epScale = ListPlot[Transpose[{epNs, #}] & /@ epGrowth, Joined -> True, PlotMarkers -> Automatic, PlotRange -> {0, 15},
-   GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin], Frame -> True, FrameLabel -> {"ring size n", "bond dimension at the middle cut"}, PlotLabel -> Row[{"bond dimension needed (discarded weight < ", Superscript[10, -6], ")"}], ImageSize -> 330];
-Column[{epChain, Row[{epProfile, Spacer[30], epScale}]}, Alignment -> Center, Spacings -> 2]
-```
-
-In the ordered phase and in the paramagnet the entropy hardly depends on $\ell$, so the bonds stop thickening a few sites in from the ends and $\chi$ at the middle cut stays the same as the ring grows. At $h/J=\frac12$ the entropy sits near $\ln2$, the one bit of a state close to the cat state $\frac1{\sqrt2}(|{\uparrow\cdots\uparrow}\rangle+|{\downarrow\cdots\downarrow}\rangle)$ that the symmetric ground state of a finite ring forms; at $h/J=2$ it stays small. At the critical point the entropy follows the conformal profile with $c$ close to $\frac12$, the central charge of the Ising critical point, and the bonds keep thickening toward the middle: over the sizes shown, the bond dimension a critical chain needs grows with the system, while that of a gapped chain does not.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-## Hardware and beyond
-
-The examples in this section reach hardware and geometry: a transmon driven by a fast pulse, an entanglement pump run on an IBM processor, and the symmetry of the Riemann tensor. QF evolves the pulse Hamiltonian and models the processor gate by gate with noise channels, TransmonLab gives the transmon's circuit and spectrum, and the TensorNetworks Young projectors carry the tensor symmetry.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### Leakage of a fast π pulse on a transmon
-
-A transmon is an anharmonic oscillator, frequency $\omega_q$ and anharmonicity $\alpha<0$, so its $|1\rangle\to|2\rangle$ transition sits only $|\alpha|$ below the qubit transition. A π pulse of length $\tau$, detuned by $\delta$ from the qubit, is meant to flip $|0\rangle$ to $|1\rangle$, and a DRAG term of strength $\lambda$ adds a second quadrature that follows the slope of the envelope. Where does the population end up after the pulse: outside the qubit, or left in $|0\rangle$?
-
-For a typical transmon, $E_J/E_C=50$ and $E_C/h=250$ MHz, TransmonLab draws the circuit and gives its lowest levels, drawn in the cosine potential of the junction:
-
-```wl
-PacletDirectoryLoad["/Users/mohammadb/Documents/GitHub/mbahram/TransmonLab/TransmonLab"]; Needs["TransmonLab`"];
-(* E_J/E_C = 50 and E_C/h = 250 MHz, a typical transmon; energies in units of E_C *)
-{tmRatio, tmEC} = {50, 0.25};
-tmSpec = TransmonSpectrum[tmRatio, 4];
-tmLevels = Min[Eigenvalues[N[CPBHamiltonian[tmRatio, 0, 20]]]] + tmSpec["Eigenvalues"];
-tmCross[e_] := ArcCos[-e/tmRatio];
-tmGHz[x_] := Row[{NumberForm[tmEC x, 3], " GHz"}];
-tmLevelPlot = Show[Plot[-tmRatio Cos[φ], {φ, -2.2, 2.2}, PlotStyle -> GrayLevel[0.6]],
-   Graphics[{MapIndexed[{ColorData[97][1], AbsoluteThickness[2], Line[{{-tmCross[#1], #1}, {tmCross[#1], #1}}],
-        GrayLevel[0.5], Text[Style[Row[{"|", First[#2] - 1, "\[RightAngleBracket]"}], 12], {tmCross[#1] + 0.06, #1}, {-1, 0}]} &, tmLevels],
-     Arrowheads[0.04], ColorData[97][2], Arrow[{{-0.12, tmLevels[[1]]}, {-0.12, tmLevels[[2]]}}], ColorData[97][4], Arrow[{{0.12, tmLevels[[2]]}, {0.12, tmLevels[[3]]}}],
-     GrayLevel[0.5], Text[Style[Row[{Subscript["\[Omega]", "01"], "/2\[Pi] = ", tmGHz[tmSpec["Frequency"]]}], 11], {-0.3, Mean[tmLevels[[;; 2]]]}, {1, 0}],
-     Text[Style[Row[{Subscript["\[Omega]", "12"], "/2\[Pi] = ", tmGHz[tmSpec["Frequency"] + tmSpec["Anharmonicity"]]}], 11], {0.3, Mean[tmLevels[[2 ;; 3]]]}, {-1, 0}]}],
-   PlotRange -> {{-2.2, 2.2}, {-52, tmLevels[[4]] + 6}}, Axes -> False, Frame -> True, FrameLabel -> {"phase \[CurlyPhi] across the junction", Row[{"energy / ", Subscript["E", "C"]}]},
-   PlotLabel -> Row[{Subscript["E", "J"], "/", Subscript["E", "C"], " = ", tmRatio, ",  \[Alpha]/2\[Pi] = ", tmGHz[tmSpec["Anharmonicity"]]}], ImageSize -> 250];
-Grid[{{TransmonCircuitPlot["Circuit", Background -> White, ImageSize -> 550], tmLevelPlot}}, Spacings -> 2, Alignment -> Center]
-```
-
-The model below keeps only the lowest levels of this spectrum, through the qubit frequency $\omega_q$ and the anharmonicity $\alpha$, which is close to $-E_C$. With $\hbar=1$, the driven transmon and its form in the frame rotating at the drive frequency $\omega_d=\omega_q-\delta$, after the rotating-wave approximation, are
-
-$$
-\hat H=\omega_q \hat b^\dagger \hat b+\frac{\alpha}{2}\hat b^{\dagger2}\hat b^2+\left[\Omega(t)\cos\omega_d t-\frac{\lambda\dot\Omega(t)}{\alpha}\sin\omega_d t\right](\hat b+\hat b^\dagger)\;\longrightarrow\;\frac{\alpha}{2}\hat b^{\dagger2}\hat b^2+\delta\,\hat b^\dagger \hat b+\frac{\Omega(t)}{2}(\hat b+\hat b^\dagger)-\frac{\lambda\dot\Omega(t)}{2\alpha}\,i(\hat b^\dagger-\hat b),
-$$
-
-with the raised-cosine envelope $\Omega(t)=\frac{\pi}{\tau}\left(1-\cos\frac{2\pi t}{\tau}\right)$, whose area is $\pi$, and the oscillator kept to its five lowest levels.
-
-Starting from $|0\rangle$, the figure plots the leakage $P(n\ge2)$ (solid) and the population left in $|0\rangle$, $P(0)$ (dashed), during the pulse, whose envelope is drawn in gray, and lists the leakage left at the end; times and frequencies are in units of $|\alpha|$:
-
-```wl
-dragB = AnnihilationOperator[5]; dragN = SuperDagger[dragB] @ dragB;
-dragEnvelope[τ_] := Pi/τ (1 - Cos[2 Pi t/τ]);
-dragH[α_, τ_, λ_, δ_] := α/2 (dragN @ dragN - dragN) + δ dragN + dragEnvelope[τ]/2 (dragB + SuperDagger[dragB]) -
-    λ D[dragEnvelope[τ], t]/(2 α) I (SuperDagger[dragB] - dragB);
-dragB2 = AnnihilationOperator[2];
-dragPops[τ_, λ_, δ_] := QuantumEvolve[dragH[-1, τ, λ, δ], FockState[0, 5], {t, 0, τ}][t]["ProbabilitiesList"];
-dragλs = {0, 0.5, 1};
-dragPercent[x_] := If[x >= 10^-4, Row[{NumberForm[100 x, 2], "%"}], Row[{NumberForm[ScientificForm[100 x, 1]], "%"}]];
-dragPanel[τ_, δ_] := With[{pops = dragPops[τ, #, δ] & /@ dragλs},
-   Show[LogPlot[Evaluate[Total[#[[3 ;;]]] & /@ pops], {t, 0, τ}, PlotRange -> All, PlotLegends -> (Row[{"λ = ", #}] & /@ dragλs)],
-    LogPlot[Evaluate[First /@ pops], {t, 0, τ}, PlotRange -> All, PlotStyle -> Dashed],
-    PlotRange -> {Log[10^-9], Log[2]}, Frame -> True, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin],
-    Prolog -> With[{pts = Table[{s, Log[10^-9] - Log[10^-9] (1 - Cos[2 Pi s/τ])/2}, {s, 0, τ, τ/200}]},
-      {{Opacity[0.12], GrayLevel[0.5], Polygon[Join[{{0, Log[10^-9]}}, pts, {{τ, Log[10^-9]}}]]}, {GrayLevel[0.5, 0.6], AbsoluteThickness[0.8], Line[pts]}}],
-    FrameLabel -> {"|α| t", "population"},
-    Epilog -> Inset[Style[Column[Prepend[MapThread[Style[Row[{"λ = ", #1, ":  ", dragPercent[Total[#2[[3 ;;]]] /. t -> τ]}], #3] &,
-         {dragλs, pops, ColorData[97] /@ Range[3]}], "leaked at the end"], Alignment -> Center, Spacings -> 0.2], 10, FontFamily -> "Helvetica"],
-      Scaled[{0.5, 0.04}], {Center, Bottom}], PlotLabel -> Row[{"δ/|α| = ", δ}], ImageSize -> 300]];
-dragPanels = AssociationThread[{5, 10, 20}, Outer[dragPanel, {5, 10, 20}, {-0.05, 0, 0.05}]];
-With[{legendBelow = legendBelow, controlNotes = controlNotes, dragPanels = dragPanels},
- Manipulate[Legended[PlotGrid[{First /@ dragPanels[τv]}, ImageSize -> 700], Placed[Row[{First[legendBelow[Last[dragPanels[5][[1]]]]], Spacer[30],
-     LineLegend[{Directive[Gray], Directive[Gray, Dashed], Directive[GrayLevel[0.5, 0.6], AbsoluteThickness[0.8]]}, {"leakage P(n \[GreaterEqual] 2)", "left in |0\[RightAngleBracket]", "pulse envelope \[CapitalOmega](t) (shape)"}, LegendLayout -> {"Row", 1}]}], Below]], Row[{Control[{{τv, 10, Column[{"pulse length |α|τ", Style["α: anharmonicity", 10]}, Alignment -> Right, Spacings -> 0]}, Keys[dragPanels], SetterBar}], Spacer[20], Dynamic[controlNotes[{
-      {"", <|5 -> "Shortest pulse: without DRAG, leakage grows to the end.",
-        10 -> "Leakage peaks and partly returns; the two shifts nearly cancel at λ = 1/2.",
-        20 -> "The lowest leakage; the shifts nearly cancel at λ = 1/2."|>[τv]}}]]}]]]
-```
-
-The drive couples only neighboring levels, so leakage builds up through $|1\rangle$ during the pulse; only the shortest pulse without DRAG keeps leaking to the end, and otherwise it peaks and partly returns. At $\lambda=1$ the population left outside the qubit drops by orders of magnitude, and a longer pulse lowers it further. Most of the remaining error is population left in $|0\rangle$: a resonant π pulse on a two-level qubit would empty it, so what stays there mostly reflects how far the qubit transition has moved. The qubit transition is shifted by the $|2\rangle$ level and, in the opposite direction, by the DRAG quadrature itself; for the longer pulses the two shifts nearly cancel at $\lambda=1/2$, and a detuning partly undoes what is left, a negative one without DRAG and a positive one at $\lambda=1$.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
@@ -1690,20 +1397,42 @@ Column[{Grid[{{Show[QuantumCircuitOperator[MapThread[QuantumCircuitOperator, {pu
     pumpJobsShown["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, "Expand" -> 0, "RotateGateLabel" -> False, ImageSize -> 450]}}, Spacings -> 3, Alignment -> Center], pumpJobKey}, Spacings -> 2, Alignment -> Center]
 ```
 
-The pump runs three cycles on ibm_fez qubits 123, 122 and 121, with the ancilla 122 in the middle; among the ten best-calibrated lines of three neighbors, this one had the highest predicted fidelity in the calibration of 11 November 2026. The three circuits go to ibm_fez for 4096 shots each, on the chosen qubits; this needs an IBM Quantum account, with its API key in place of "xxx":
+We ran the pump on 11 November 2026 on ibm_fez qubits 123, 122 and 121, with the ancilla 122 in the middle; among the ten best-calibrated lines of three neighbors, this one had the highest predicted fidelity in that day's calibration. The cell below repeats the run on your own account: it reads the processor's calibration for the chosen qubits, sends the three circuits for 4096 shots each, waits for them, and collects the counts and the calibration into `pumpMine`, in the form of our saved run. It needs an IBM Quantum account: copy your API key and your instance's CRN from the IBM Quantum Platform dashboard and paste them in place of the two "xxx"; until then the cell sends nothing. `IBMJobSubmit` compiles and sends the circuits through qiskit, and QuantumFramework sets up a Python with qiskit the first time it runs. A job that is still queued when the wait ends, after about an hour, is collected by evaluating the last line again later. To analyse your run instead of ours, change `pumpSaved` to `pumpMine` where the saved run is read below:
 
 ```wl
 #| eval: false
-ServiceConnect["IBMQuantumPlatform", "New", Authentication -> {"apikey" -> "xxx"}];
-pumpJobs = IBMJobSubmit[QuantumCircuitOperator[Join[Most[Catenate[ConstantArray[pumpCycle, 3]]], #, {"M" -> 1, "M" -> 3}]], "ibm_fez",
-     "Shots" -> 4096, "InitialLayout" -> {123, 122, 121}, "OptimizationLevel" -> 1] & /@ pumpBasis
+(* your IBM Quantum instance CRN and API key in place of the two "xxx"; until then the cell sends nothing *)
+pumpCRN = "xxx"; pumpKey = "xxx";
+If[pumpCRN =!= "xxx" && pumpKey =!= "xxx",
+  LocalSymbol["ibm_crn"] = pumpCRN;
+  pumpService = ServiceConnect["IBMQuantumPlatform", "New", Authentication -> {"apikey" -> pumpKey}];
+  pumpLine = {123, 122, 121};   (* left qubit, ancilla, right qubit *)
+  (* the day's calibration of the three qubits and their two pairs, keyed by wire 1, 2, 3; times in μs *)
+  pumpModel = pumpService["DeviceModel", "Backend" -> "ibm_fez"];
+  pumpProps = pumpService["RawBackendProperties", "BackendID" -> "ibm_fez"];
+  pumpLength[gate_, qs_, default_] := Replace[FirstCase[pumpProps["gates"], g_ /; g["gate"] === gate && g["qubits"] === qs :>
+        FirstCase[g["parameters"], p_ /; p["name"] === "gate_length" :> p["value"], Missing[]], Missing[]], _Missing -> default]/1000.;
+  pumpWires = AssociationThread[{1, 2, 3}, pumpLine];
+  pumpPairs = <|{1, 2} -> Sort[pumpLine[[{1, 2}]]], {2, 3} -> Sort[pumpLine[[{2, 3}]]]|>;
+  pumpQubit[key_] := pumpModel["Qubits"][#][key] & /@ pumpWires;
+  pumpCalibration = <|"Line" -> pumpLine, "T1" -> pumpQubit["T1"], "T2" -> pumpQubit["T2"], "P10" -> pumpQubit["ProbMeas1Prep0"], "P01" -> pumpQubit["ProbMeas0Prep1"],
+     "Readout" -> pumpQubit["ReadoutError"], "SX" -> (pumpModel["SXErrors"][#] & /@ pumpWires), "SXLength" -> (pumpLength["sx", {#}, 32] & /@ pumpWires),
+     "ResetLength" -> pumpLength["reset", {pumpLine[[2]]}, 1684], "CZ" -> (pumpModel["CZ"][#]["Error"] & /@ pumpPairs), "CZLength" -> (pumpModel["CZ"][#]["Duration"]/1000. & /@ pumpPairs)|>;
+  (* the three circuits, sent and waited for *)
+  pumpJobs = IBMJobSubmit[QuantumCircuitOperator[Join[Most[Catenate[ConstantArray[pumpCycle, 3]]], #, {"M" -> 1, "M" -> 3}]], "ibm_fez",
+       "Shots" -> 4096, "InitialLayout" -> pumpLine, "OptimizationLevel" -> 1, "Wait" -> True] & /@ pumpBasis];
+(* once all three have finished: each job's counts of the two measured qubits, keyed by bit list *)
+pumpMine = If[AssociationQ[pumpJobs], Enclose[With[{jobs = #["Refresh"] & /@ pumpJobs}, ConfirmAssert[AllTrue[jobs, #["Status"] === "Completed" &]];
+      <|"Date" -> DateString[{"Year", "-", "Month", "-", "Day"}], "Backend" -> "ibm_fez", "Line" -> pumpLine, "Rates" -> pumpCalibration, "Counts" -> (KeySort[#["Counts"]] & /@ jobs)|>]], Missing["NotRun"]]
 ```
 
-The prediction runs the same circuits in QF as IBM compiles them, gate by gate, with QF channels for the noise the calibration lists: each gate's error as depolarizing noise, amplitude and phase damping from $T_1$ and $T_2$ while a qubit waits (the pair waits through every reset of the ancilla), a reset that leaves the ancilla excited with probability equal to its readout error, and each qubit's readout error on the counts. It was recorded before the jobs were submitted. One cycle as the model simulates it, with the channels named and their calibrated strengths left out:
+The prediction builds the same circuits as IBM compiles them, gate by gate, with QF channels for the noise the calibration lists: each gate's error as depolarizing noise, amplitude and phase damping from $T_1$ and $T_2$ while a qubit waits (the pair waits through every reset of the ancilla), a reset that leaves the ancilla excited with probability equal to its readout error, and each qubit's readout error on the counts. It was recorded before the jobs were submitted, together with the calibration it used, so the cells below recompute it from that calibration. One cycle as the model simulates it, its two halves one above the other, each noise channel marked by a letter and its calibrated strength left out:
 
 ```wl
 pumpIdle[r_, t_, w_] := If[t <= 0, {}, With[{g = 1 - Exp[-t/r["T1"][w]], c = Min[1, Exp[-t/r["T2"][w] + t/(2 r["T1"][w])]]},
     {QuantumChannel["AmplitudeDamping"[g] -> {w}], QuantumChannel["PhaseDamping"[1 - c^2] -> {w}]}]];
+(* two-qubit depolarizing noise on the pair jointly: each of the 15 two-qubit Paulis with probability lam/16;
+   QF's "Depolarizing" on two wires is the product of two one-qubit channels, a different channel *)
 pumpPaulis2 = Catenate[Outer[KroneckerProduct, #, #, 1]] &[{IdentityMatrix[2], PauliMatrix[1], PauliMatrix[2], PauliMatrix[3]}];
 pumpDep2[lam_, ws_] := QuantumChannel[Prepend[Sqrt[lam/16] Rest[pumpPaulis2], Sqrt[1 - 15 lam/16] IdentityMatrix[4]], ws];
 pumpGate[r_, {"rz", {t_}, {w_}}] := {QuantumOperator["RZ"[t], {w}]};
@@ -1722,113 +1451,367 @@ pumpElements[r_, ins_] := With[{s = Fold[pumpStep[r], {{}, <|1 -> 0., 2 -> 0., 3
    With[{tEnd = Max[s[[2]] /@ {1, 3}]}, Join[s[[1]], Catenate[pumpIdle[r, tEnd - s[[2]][#], #] & /@ {1, 3}]]]];
 pumpH[w_] := {{"rz", {Pi/2}, {w}}, {"sx", {}, {w}}, {"rz", {Pi/2}, {w}}};
 pumpCNOT[c_, t_] := Join[pumpH[t], {{"cz", {}, {c, t}}}, pumpH[t]];
-pumpNative[b_] := Join[Most[Catenate[ConstantArray[Join[pumpH[2], pumpCNOT[2, 1], {{"cz", {}, {2, 3}}}, pumpH[2], {{"cz", {}, {2, 1}}}, {{"reset", {}, {2}}},
-       pumpH[2], {{"cz", {}, {2, 1}}}, pumpCNOT[2, 3], pumpH[2], {{"cz", {}, {2, 3}}}, {{"reset", {}, {2}}}], 3]]],
-   <|"X1Z2" -> pumpH[1], "Z1X2" -> pumpH[3], "Y1Y2" -> Join[{{"rz", {-Pi/2}, {1}}}, pumpH[1], {{"rz", {-Pi/2}, {3}}}, pumpH[3]]|>[b]];
-pumpShapeOnly = <|"T1" -> <|1 -> 100., 2 -> 100., 3 -> 100.|>, "T2" -> <|1 -> 80., 2 -> 80., 3 -> 80.|>, "SX" -> <|1 -> 0.001, 2 -> 0.001, 3 -> 0.001|>,
-   "CZ" -> <|{1, 2} -> 0.005, {2, 3} -> 0.005|>, "Readout" -> <|1 -> 0.01, 2 -> 0.01, 3 -> 0.01|>,
-   "SXLength" -> <|1 -> 0.03, 2 -> 0.03, 3 -> 0.03|>, "CZLength" -> <|{1, 2} -> 0.07, {2, 3} -> 0.07|>, "ResetLength" -> 1.5|>;
 pumpCycleNative = Join[pumpH[2], pumpCNOT[2, 1], {{"cz", {}, {2, 3}}}, pumpH[2], {{"cz", {}, {2, 1}}}, {{"reset", {}, {2}}},
    pumpH[2], {{"cz", {}, {2, 1}}}, pumpCNOT[2, 3], pumpH[2], {{"cz", {}, {2, 3}}}, {{"reset", {}, {2}}}];
-pumpModelEls = pumpElements[pumpShapeOnly, pumpCycleNative];
-pumpTwoLine[a_, b_] := Column[{a, b}, Alignment -> Center, Spacings -> 0];
-pumpChannelName[e_] := Which[MatchQ[e["Label"], "AmplitudeDamping"[___]], pumpTwoLine["Amplitude", "Damping"],
-   MatchQ[e["Label"], "PhaseDamping"[___]], pumpTwoLine["Phase", "Damping"], MatchQ[e["Label"], "ResetError"[___]], pumpTwoLine["Reset", "Error"], True, "Depolarizing"];
+(* three cycles, the last reset dropped, then the rotation into each job's basis *)
+pumpPrefix = Most[Catenate[ConstantArray[pumpCycleNative, 3]]];
+pumpNative[b_] := Join[pumpPrefix, <|"X1Z2" -> pumpH[1], "Z1X2" -> pumpH[3], "Y1Y2" -> Join[{{"rz", {-Pi/2}, {1}}}, pumpH[1], {{"rz", {-Pi/2}, {3}}}, pumpH[3]]|>[b]];
+(* our run of 11 November 2026 on qubits 123, 122, 121, with the calibration its prediction was recorded from *)
+pumpSaved = Import["https://www.wolframcloud.com/obj/mohammadb/EU-Tour-2026/ibm-fez-pump-2026-11-11.wxf"];
+pumpMeasured = pumpSaved;   (* pumpMine for your own run *)
+pumpRates = pumpMeasured["Rates"];
+pumpModelEls = pumpElements[pumpRates, pumpCycleNative];
+(* one letter per channel, so the two halves fit one above the other; the key under the diagrams names them *)
+pumpChannelName[e_] := Which[MatchQ[e["Label"], "AmplitudeDamping"[___]], "\[ScriptCapitalA]",
+   MatchQ[e["Label"], "PhaseDamping"[___]], "\[ScriptCapitalP]", MatchQ[e["Label"], "ResetError"[___]], "\[ScriptCapitalR]", True, "\[ScriptCapitalD]"];
 pumpNamed = Which[MatchQ[#, _QuantumChannel], QuantumChannel[#, "Label" -> pumpChannelName[#]],
     MatchQ[#, _QuantumOperator] && #["Label"] === "V", QuantumOperator[#, "Label" -> Sqrt["X"]], True, #] & /@ pumpModelEls;
 pumpHalfEnd = First[FirstPosition[pumpModelEls, e_ /; MatchQ[e, _QuantumChannel] && MatchQ[e["Label"], "ResetError"[___]], Missing[], {1}, Heads -> False]];
-Show[QuantumCircuitOperator[MapThread[QuantumCircuitOperator, {{Take[pumpNamed, pumpHalfEnd], Drop[pumpNamed, pumpHalfEnd]}, pumpLabels}]]["Diagram",
-   "WireLabels" -> {"1", "ancilla", "2"}, "RotateGateLabel" -> False], PlotRangeClipping -> False, ImagePadding -> {{50, 10}, {10, 40}}, ImageSize -> 1700]
+(* each half of the cycle as its own diagram, one above the other *)
+Column[Append[MapThread[Show[QuantumCircuitOperator[{QuantumCircuitOperator[#1, #2]}]["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, "RotateGateLabel" -> False],
+      PlotRangeClipping -> False, ImagePadding -> {{50, 10}, {4, 22}}, ImageSize -> 630] &, {{Take[pumpNamed, pumpHalfEnd], Drop[pumpNamed, pumpHalfEnd]}, pumpLabels}],
+   Style["\[ScriptCapitalD]  depolarizing     \[ScriptCapitalA]  amplitude damping     \[ScriptCapitalP]  phase damping     \[ScriptCapitalR]  reset error", 11, FontFamily -> "Helvetica"]],
+  Spacings -> 0.4, Alignment -> Center]
 ```
 
-Every step from the calibration to the counts, with the IBM queries written out, is in [pinned-pump-chain.md](/Users/mohammadb/Documents/GitHub/mbahram/qf-paclet-studies/IBM%20Heron%20Device/backbone/nov-pinned/pinned-pump-chain.md). The results saved from one such run (jobs dbqfceujjaos73ah7meg, dbqfcf8k09pc73at6h20 and dbqfcfok09pc73at6h30, 11 November 2026) are decoded by `IBMJob` and set against the exact cluster state and the recorded prediction:
+Our counts of 11 November 2026 are saved at a public address, together with the calibration they were predicted from. The cell below reads them, or your own counts after the cell above has run, and sets them against the exact cluster state and the prediction, recomputed from the same calibration; for our run it also checks the prediction against the numbers recorded before the jobs were submitted:
 
 ```wl
-pumpDir = "/Users/mohammadb/Documents/GitHub/mbahram/qf-paclet-studies/IBM Heron Device/backbone/nov-pinned";
-pumpCounts = KeySort[IBMJob[<|"ID" -> "saved", "Status" -> "Completed", "Primitive" -> "sampler", "MeasuredQubits" -> {0, 1},
-       "Raw" -> <|"Results" -> #|>|>]["Counts"]] & /@ Get[FileNameJoin[{pumpDir, "pinned_raw_results.m"}]]["raw"];
-pumpPredicted = Get[FileNameJoin[{pumpDir, "prediction_recorded.m"}]]["Prediction"]["Parities"];
+pumpCounts = pumpMeasured["Counts"];
+(* the prediction: the three cycles simulated once from |000>, then each basis rotation, the ancilla traced out,
+   and each qubit's readout confusion applied to the two-bit probabilities *)
+pumpConf[w_] := {{1 - pumpRates["P10"][w], pumpRates["P01"][w]}, {pumpRates["P10"][w], 1 - pumpRates["P01"][w]}};
+pumpApply[s_, els_] := QuantumCircuitOperator[els][s, Method -> "Schrodinger"];
+pumpReadParity[s_] := {1, -1, -1, 1} . KroneckerProduct[pumpConf[1], pumpConf[3]] . QuantumPartialTrace[s, {2}]["ProbabilitiesList"];
+pumpPredicted = With[{s = Fold[pumpStep[pumpRates], {{}, <|1 -> 0., 2 -> 0., 3 -> 0.|>}, pumpPrefix]},
+   With[{rho = pumpApply[QuantumState["000"], s[[1]]]},
+    AssociationMap[Function[b, With[{t = Fold[pumpStep[pumpRates], {{}, s[[2]]}, Drop[pumpNative[b], Length[pumpPrefix]]]},
+       With[{tEnd = Max[t[[2]] /@ {1, 3}]}, pumpReadParity[pumpApply[rho, Join[t[[1]], Catenate[pumpIdle[pumpRates, tEnd - t[[2]][#], #] & /@ {1, 3}]]]]]]], Keys[pumpBasis]]]];
+(* for our run, the same numbers as the prediction recorded before the jobs were submitted *)
+If[KeyExistsQ[pumpMeasured, "RecordedParities"], Enclose[ConfirmAssert[Max[Abs[Values[pumpPredicted] - Values[pumpMeasured["RecordedParities"]]]] < 10^-10], Abort[] &]];
 pumpCluster = QuantumState["Graph"[Graph[{1 <-> 2}]]];
 pumpExact = AssociationThread[Keys[pumpCounts], Re[pumpCluster["Dagger"][QuantumOperator[#][pumpCluster]]["Scalar"]] & /@ {"XZ", "ZX", "YY"}];
 pumpParity = Function[c, N[Total[KeyValueMap[(-1)^Total[#1] #2 &, c]]/Total[c]]];
-pumpMeasured = pumpParity /@ pumpCounts;
+pumpParities = pumpParity /@ pumpCounts;
 pumpF = Function[p, (1 + Total[p])/4];
-pumpFError = Sqrt[Total[(1 - Values[pumpMeasured]^2)/(Total /@ Values[pumpCounts])]]/4;
+pumpFError = Sqrt[Total[(1 - Values[pumpParities]^2)/(Total /@ Values[pumpCounts])]]/4;
 pumpColors = ColorData[97] /@ {1, 2, 3};
-pumpLabelStyle = Sequence[13, FontFamily -> "Helvetica"];
+pumpLabelStyle = Sequence[11, FontFamily -> "Helvetica"];
 Column[{Grid[{{
-    BarChart[Transpose[Values[{pumpExact, pumpPredicted, pumpMeasured}]], ChartStyle -> pumpColors, ChartLabels -> {{"X\:2081Z\:2082", "Z\:2081X\:2082", "Y\:2081Y\:2082"}, None}, ImagePadding -> {{55, 10}, {30, 30}},
-     Frame -> True, FrameLabel -> {None, "parity"}, PlotRange -> {0.7, 1.02}, PlotRangeClipping -> True, AspectRatio -> Full, ImageSize -> {440, 280},
+    BarChart[Transpose[Values[{pumpExact, pumpPredicted, pumpParities}]], ChartStyle -> pumpColors, ChartLabels -> {{"X\:2081Z\:2082", "Z\:2081X\:2082", "Y\:2081Y\:2082"}, None}, ImagePadding -> {{55, 10}, {30, 30}},
+     Frame -> True, FrameLabel -> {None, "parity"}, PlotRange -> {Floor[Min[Values[{pumpPredicted, pumpParities}]], 0.1] - 0.1, 1.02}, PlotRangeClipping -> True, AspectRatio -> 0.45, ImageSize -> 300,
      PlotLabel -> Style["the three stabilizers", pumpLabelStyle]],
-    BarChart[{pumpF[pumpExact], pumpF[pumpPredicted], pumpF[pumpMeasured]}, ChartStyle -> pumpColors, Epilog -> {Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]], Line[{{0.4, 1/2}, {3.6, 1/2}}]}, ImagePadding -> {{55, 10}, {30, 30}}, Frame -> True, FrameLabel -> {None, "fidelity F"}, FrameTicks -> {{Automatic, None}, {None, None}},
-     PlotRange -> {{0.4, 3.6}, {0, 1.05}}, AspectRatio -> Full, ImageSize -> {240, 280},
-     PlotLabel -> Style[Row[{"ibm_fez: F = ", NumberForm[pumpF[pumpMeasured], {3, 3}], " \[PlusMinus] ", NumberForm[pumpFError, 1]}], pumpLabelStyle]]}},
-   Spacings -> 4, Alignment -> {Center, Top}],
-  Row[{SwatchLegend[pumpColors, {"exact cluster state", "predicted before the run", "ibm_fez"}, LegendLayout -> "Row", LabelStyle -> {pumpLabelStyle}],
-    Spacer[30], LineLegend[{Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]]}, {"separable states: F \[LessEqual] 1/2"}, LabelStyle -> {pumpLabelStyle}]}]}, Spacings -> 1.5, Alignment -> Center]
+    BarChart[{pumpF[pumpExact], pumpF[pumpPredicted], pumpF[pumpParities]}, ChartStyle -> pumpColors, Epilog -> {Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]], Line[{{0.4, 1/2}, {3.6, 1/2}}]}, ImagePadding -> {{55, 10}, {30, 30}}, Frame -> True, FrameLabel -> {None, "fidelity F"}, FrameTicks -> {{Automatic, None}, {None, None}},
+     PlotRange -> {{0.4, 3.6}, {0, 1.05}}, AspectRatio -> 0.45, ImageSize -> 300,
+     PlotLabel -> Style[Row[{pumpMeasured["Backend"], ", ", pumpMeasured["Date"], ": F = ", NumberForm[pumpF[pumpParities], {3, 3}], " \[PlusMinus] ", NumberForm[pumpFError, 1]}], pumpLabelStyle]]}},
+   Spacings -> 1.5, Alignment -> {Center, Top}],
+  Row[{SwatchLegend[pumpColors, {"exact cluster state", "predicted from the calibration", pumpMeasured["Backend"]}, LegendLayout -> "Row", LabelStyle -> {pumpLabelStyle}],
+    Spacer[15], LineLegend[{Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]]}, {"separable states: F \[LessEqual] 1/2"}, LabelStyle -> {pumpLabelStyle}]}]}, Spacings -> 1, Alignment -> Center]
 ```
 
-Prediction and measurement both sit far above the line $F=\frac{1}{2}$, so the pair ends entangled after three pumped rounds of resets that nobody reads. The model gets the order of the three parities right: $Z_1X_2$, pumped last in each cycle, holds best, while $X_1Z_2$ and $Y_1Y_2$ lose more. It is optimistic by far more than the shot noise, so the run loses something the calibration-based model does not capture.
+In our run of 11 November 2026, prediction and measurement both sit far above the line $F=\frac{1}{2}$, so the pair ends entangled after three pumped rounds of resets that nobody reads. The model gets the order of the three parities right: $Z_1X_2$, pumped last in each cycle, holds best, while $X_1Z_2$ and $Y_1Y_2$ lose more. It is optimistic by far more than the shot noise, so the run loses something the calibration-based model does not capture.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
 
 &nbsp;
 
-### The first Bianchi identity from the Riemann tensor's Young diagram
+### A parametric amplifier across threshold, with no photon cutoff
 
-The Riemann tensor $R_{abcd}$ in $d$ dimensions has the pair symmetries $R_{abcd}=-R_{bacd}=-R_{abdc}=R_{cdab}$ and the first Bianchi identity $R_{abcd}+R_{acdb}+R_{adbc}=0$. Suppose only that $R$ lies in the image of the Young projector of shape $\{2,2\}$, which is one irreducible representation of $GL(d)$ inside the $\{2,2\}$ sector of $S_4$ acting on the four slots. Does that projector alone impose the first Bianchi identity?
+A single mode with annihilation operator $\hat a$ is pumped at twice its frequency, so in the frame of the pump it evolves under $\hat H=\Delta\,\hat a^\dagger\hat a+\frac g2\left(\hat a^{\dagger2}+\hat a^2\right)$, with detuning $\Delta$ and pump strength $g$. Below threshold, $|g|<\Delta$, the pump creates photon pairs and takes them back, and the state returns to the vacuum periodically. Above threshold, $|g|>\Delta$, the pairs accumulate and the photon number grows without bound, so a truncated Fock space must fail sooner or later. Starting from the vacuum, what is the exact amplitude $\langle 2k|\,\mathcal U\,|0\rangle$, with $\mathcal U=e^{-i\hat Ht}$, of finding $2k$ photons at time $t$, below threshold, at threshold and above it?
 
-For the tableau with rows $\{1,3\},\{2,4\}$ the projector is
-
-$$
-P_{\{2,2\}}\,T=\frac{2}{4!}\;\mathcal A_{\{1,2\}}\mathcal A_{\{3,4\}}\,\mathcal S_{\{1,3\}}\mathcal S_{\{2,4\}}\,T,
-$$
-
-where $\mathcal S$ sums over the permutations of a row of slots, $\mathcal A$ sums over the permutations of a column with their signs, and $2$ is the dimension of the $S_4$ representation $\{2,2\}$.
-
-Each relation is a linear map on four-index tensors, and every tensor in the projector's image obeys it exactly when the map times the projector is zero. On four-index tensors in $d=4$ the 24 slot permutations act faithfully (Schur–Weyl duality), so an identity between such maps that holds there holds in the group algebra of the permutations, and so in every dimension. The cell builds the projector and each relation as exact $256\times256$ matrices and multiplies them, with a control relation that is not a Riemann symmetry. It then compares, for symbolic $d$, the projector's rank, the dimension $s_{\{2,2\}}(d)$ of its $GL(d)$ representation from TensorNetworks' `SchurDimension`, with the number of components the pair symmetries and Bianchi leave: the pair symmetries make $R$ a symmetric matrix on the $N=d(d-1)/2$ antisymmetric pairs, and Bianchi then only sets the totally antisymmetric part $R_{[abcd]}$ to zero, which removes $\binom d4$ more:
+The Hamiltonian is a combination of $\hat K_+=\hat a^{\dagger2}/2$, $\hat K_-=\hat a^2/2$ and $\hat K_0=(\hat a^\dagger\hat a+\frac12)/2$, which close into the su(1,1) algebra, so the SU(1,1) disentangling theorem brings $\mathcal U$ exactly into normal order, $\mathcal U=e^{\alpha_+\hat K_+}e^{\alpha_0\hat K_0}e^{\alpha_-\hat K_-}$. On the vacuum only its $\hat a^{\dagger2}$ exponential acts, so each $\langle 2k|\mathcal U|0\rangle$ is a single term. The first cell orders $\mathcal U$ with `BosonicExpOrder` and takes $\langle 2k|\mathcal U|0\rangle$ for symbolic $\Delta$, $g$ and $t$ with `BosonicMatrixElement`; at threshold it sets $g=\Delta$ before ordering. It checks the ordered factors against the same factors read off the $2\times2$ matrix of $e^{-i\hat Ht}$ in the representation $\hat K_0=\sigma_z/2$, $\hat K_+=\sigma_+$, $\hat K_-=-\sigma_-$, which multiplies like the operators themselves. It then simplifies $\mathcal U$, the vacuum probability and the ratios $\langle 2k|\mathcal U|0\rangle/\langle 0|\mathcal U|0\rangle$ below, at and above threshold, with $\lambda=\sqrt{\Delta^2-g^2}$ below threshold and $\kappa=\sqrt{g^2-\Delta^2}$ above it:
 
 ```wl
-PacletDirectoryLoad["/Users/mohammadb/Documents/GitHub/TensorNetworks/TensorNetworks"]; Needs["Wolfram`TensorNetworks`Symmetry`"];
-riemannTableau = YoungTableau[{{1, 3}, {2, 4}}];
-(* every operator as an exact 256 x 256 matrix on 4-index tensors in d = 4 *)
-slotOperator[f_] := Transpose[Flatten[f[ArrayReshape[#, {4, 4, 4, 4}]]] & /@ IdentityMatrix[256]];
-projectorM = slotOperator[YoungProject[#, riemannTableau] &];
-relationM = <|
-   Row[{Subscript["R", "abcd"], " + ", Subscript["R", "acdb"], " + ", Subscript["R", "adbc"]}] -> slotOperator[Function[T, Table[T[[a, b, c, e]] + T[[a, c, e, b]] + T[[a, e, b, c]], {a, 4}, {b, 4}, {c, 4}, {e, 4}]]],
-   Row[{Subscript["R", "abcd"], " + ", Subscript["R", "bacd"]}] -> slotOperator[Function[T, T + Transpose[T, {2, 1, 3, 4}]]],
-   Row[{Subscript["R", "abcd"], " + ", Subscript["R", "abdc"]}] -> slotOperator[Function[T, T + Transpose[T, {1, 2, 4, 3}]]],
-   Row[{Subscript["R", "abcd"], " \[Minus] ", Subscript["R", "cdab"]}] -> slotOperator[Function[T, T - Transpose[T, {3, 4, 1, 2}]]]|>;
-relationHolds = (Max[Abs[# . projectorM]] == 0) & /@ relationM;
-controlM = slotOperator[Function[T, T + Transpose[T, {1, 3, 2, 4}]]];
-controlNonzero = Count[Flatten[controlM . projectorM], x_ /; x != 0];
-dimRiemann = With[{np = d (d - 1)/2}, np (np + 1)/2] - Binomial[d, 4];
-dimImage = SchurDimension[{2, 2}, d];
-Grid[Join[
-   {{Item[Style["on every tensor in the image of the projector, exactly:", Bold], Alignment -> Left], SpanFromLeft}},
-   KeyValueMap[{Row[{#1, " = 0"}], #2} &, relationHolds],
-   {{Row[{"control:  ", Subscript["R", "abcd"], " + ", Subscript["R", "acbd"], " = 0"}], Row[{"False  (", controlNonzero, " of the 65536 entries are nonzero)"}]}},
-   {{Item[Style["dimensions, for symbolic d:", Bold], Alignment -> Left], SpanFromLeft},
-    {Row[{"rank of ", Subscript["P", "{2,2}"], " = ", Subscript["s", "{2,2}"], "(d)"}], TraditionalForm[Factor[dimImage]]},
-    {Row[{"pair symmetries and Bianchi:  N(N+1)/2 \[Minus] ", TraditionalForm[HoldForm[Binomial[d, 4]]]}], TraditionalForm[Factor[FunctionExpand[dimRiemann]]]},
-    {"equal for every d", Simplify[FunctionExpand[dimRiemann - dimImage] == 0]}}],
-  Alignment -> {{Right, Left}, Center}, Spacings -> {2, 0.9}, BaseStyle -> {13, FontFamily -> "Helvetica"}]
+Needs["Wolfram`QuantumFramework`SecondQuantization`"];
+paVars = FieldVariables[];
+{paAd, paA} = Flatten[paVars];
+paH[gg_] := Δ paAd ** paA + gg/2 (paAd ** paAd + paA ** paA);
+(* <2k|e^(-i H t)|0> for k = 0, 1, 2, symbolic in Δ, g and t; at threshold g = Δ is set before ordering *)
+paAmp = Table[BosonicMatrixElement[{2 k, 0}, Exp[-I t paH[g]], paVars], {k, 0, 2}];
+paThreshold = FullSimplify[Table[BosonicMatrixElement[{2 k, 0}, Exp[-I t paH[Δ]], paVars], {k, 0, 2}], Δ > 0 && t > 0];
+paOrdered = BosonicExpOrder[Exp[-I t paH[g]], paVars];
+(* the coefficient of op^2 in the exponent that holds it, and the base of the number-operator power *)
+paSquare[op_] := With[{sq = GeneralizedPower[NonCommutativeMultiply, op, 2]}, First @ Cases[paOrdered, Power[E, x_] /; ! FreeQ[x, sq] :> Coefficient[x, sq], Infinity]];
+paFactors = {paSquare[paAd], First @ Cases[paOrdered, Power[b_, paAd ** paA] :> b, Infinity], paSquare[paA]};
+(* the same factors from the 2x2 representation K0 = σz/2, K+ = σ+, K- = -σ-, and <0|U|0>^2 = e^(i Δ t) / M22 *)
+paFormula = With[{M = MatrixExp[-I t {{Δ, g}, {-g, -Δ}}]}, {M[[1, 2]], 2, -M[[2, 1]], 2 E^(I Δ t)}/(2 M[[2, 2]])];
+paPoints = RandomReal[{0, 2}, {40, 2}] . {{1, 0}, {0, 10}};
+paFormulaCheck = Max[Abs[(Append[paFactors, paAmp[[1]]^2] - paFormula) /. {Δ -> 1., g -> #1, t -> #2}] & @@@ paPoints] < 10^-10;
+paRegime[amps_, as_, back_] := Simplify[FullSimplify[{ComplexExpand[Abs[amps[[1]]]^2] /. Sinc[x_] :> Sin[x]/x, amps[[2]]/amps[[1]], amps[[3]]/amps[[1]]}, as] //. back, as] //. back;
+paTable = {
+   paRegime[paAmp /. g -> Sqrt[Δ^2 - λ^2], 0 < λ < Δ && t > 0, {Sqrt[Δ^2 - λ^2] -> g, Sqrt[(Δ - λ) (Δ + λ)] -> g, λ^2 - Δ^2 -> -g^2, Δ^2 - λ^2 -> g^2}],
+   paRegime[paThreshold, Δ > 0 && t > 0, {}],
+   paRegime[paAmp /. g -> Sqrt[Δ^2 + κ^2], κ > 0 && Δ > 0 && t > 0, {Sqrt[Δ^2 + κ^2] -> g, Δ^2 + κ^2 -> g^2}]};
+paUnit[gg_, as_, back_] := Simplify[Simplify[BosonicExpOrder[Exp[-I t paH[gg]], paVars, Assumptions -> as], as] /. Sinc[x_] :> Sin[x]/x, as] /. back;
+paU = {
+   paUnit[Sqrt[Δ^2 - λ^2], 0 < λ < Δ && t > 0, Sqrt[Δ^2 - λ^2] -> g],
+   paUnit[Δ, Δ > 0 && t > 0, {}],
+   paUnit[Sqrt[Δ^2 + κ^2], κ > 0 && Δ > 0 && t > 0, Sqrt[Δ^2 + κ^2] -> g]};
+Column[{
+  Grid[MapThread[{#1, Row[{Style["𝒰", Italic], " = "}], TraditionalForm[#2]} &, {{"below threshold", "at threshold", "above threshold"}, paU}], Alignment -> Left, Spacings -> {1, 1.6}],
+  Row[{"normal order from BosonicExpOrder matches the 2×2 representation on both sides of threshold: ", paFormulaCheck}],
+  Grid[Prepend[MapThread[Prepend, {Map[TraditionalForm, Transpose[paTable], {2}],
+      {Row[{"|⟨0|", Style["𝒰", Italic], "|0⟩|²"}],
+       Row[{"⟨2|", Style["𝒰", Italic], "|0⟩ / ⟨0|", Style["𝒰", Italic], "|0⟩"}],
+       Row[{"⟨4|", Style["𝒰", Italic], "|0⟩ / ⟨0|", Style["𝒰", Italic], "|0⟩"}]}}],
+     {"", Row[{"below threshold, ", TraditionalForm[HoldForm[λ == Sqrt[Δ^2 - g^2]]]}], Row[{"at threshold, ", TraditionalForm[HoldForm[g == Δ]]}], Row[{"above threshold, ", TraditionalForm[HoldForm[κ == Sqrt[g^2 - Δ^2]]]}]}],
+   Dividers -> {{False, True}, {False, True}}, Spacings -> {2, 1.4}, Alignment -> Left]},
+  Spacings -> 1.5, BaseStyle -> {13, FontFamily -> "Helvetica"}]
 ```
 
-The two counts and their difference against $d$, the closed forms as lines and, as dots, the counts for $d=2,\dots,6$ taken directly from `SymmetrizedIndependentComponents` and the projector's rank:
+The second cell plots these exact probabilities against the same evolution in a Fock space truncated at 3000 photons. The vacuum reaches only even photon numbers, so the cell diagonalizes the truncated Hamiltonian once in that sector for each pump strength, and every time is then a phase on each eigenvector. Above threshold it also finds when the truncated evolution first leaves the exact lines by more than $10^{-3}$, for cutoffs of 300 and 3000 photons:
 
 ```wl
-pairCount[dd_] := Length[SymmetrizedIndependentComponents[{dd, dd, dd, dd}, {{Cycles[{{1, 2}}], -1}, {Cycles[{{3, 4}}], -1}, {Cycles[{{1, 3}, {2, 4}}], 1}}]];
-projectorRank[dd_] := MatrixRank[Flatten[YoungProject[ArrayReshape[#, {dd, dd, dd, dd}], riemannTableau]] & /@ IdentityMatrix[dd^4]];
-countTable = Table[{dd, pairCount[dd], projectorRank[dd]}, {dd, 2, 6}];
-Show[Plot[Evaluate[{dimRiemann + Binomial[d, 4], dimImage, Binomial[d, 4]} /. d -> x], {x, 2, 6.2}, PlotStyle -> (Directive[ColorData[97][#], Opacity[0.6]] & /@ {1, 2, 3}),
-   PlotLegends -> Placed[{"pair symmetries only, N(N+1)/2", Row[{"rank of ", Subscript["P", "{2,2}"], ", the Riemann count"}], Row[{"difference, ", TraditionalForm[HoldForm[Binomial[d, 4]]]}]}, {Left, Top}]],
- ListPlot[{countTable[[All, {1, 2}]], countTable[[All, {1, 3}]], {#1, #2 - #3} & @@@ countTable}, PlotMarkers -> {Automatic, 9}, PlotStyle -> (ColorData[97] /@ {1, 2, 3})],
- PlotRange -> {{1.8, 6.3}, {-5, 125}}, Frame -> True, FrameTicks -> {{Automatic, None}, {Range[2, 6], None}}, Axes -> False,
- FrameLabel -> {"dimension d", "independent components"}, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin],
- PlotLabel -> "dots: counted directly;  lines: closed forms", ImageSize -> 420]
+paExact[r_] := If[r == 1, paThreshold /. Δ -> 1, paAmp /. {Δ -> 1, g -> r}];
+paCut = 3000;
+(* truncated H in the even sector |2j>, j = 0..cut/2, diagonalized once: |<0|U|0>|^2, |<2|U|0>|^2, |<4|U|0>|^2 at every time *)
+paTrunc[cut_, r_, τs_] := With[{j = Range[0, cut/2]}, With[{off = r/2 Sqrt[(2 Most[j] + 1) (2 Most[j] + 2)]},
+   With[{es = Eigensystem[N[Normal[SparseArray[{Band[{1, 1}] -> 2 j, Band[{1, 2}] -> off, Band[{2, 1}] -> off}]]]]},
+    Abs[Transpose[es[[2, All, 1 ;; 3]]] . (Exp[-I es[[1]] #] es[[2, All, 1]])]^2 & /@ τs]]];
+(* first time the truncated evolution departs from the exact lines by more than 10^-3, above threshold *)
+paLeave[cut_] := With[{τs = Range[0.05, 8, 0.05]}, With[{gap = Max /@ Abs[paTrunc[cut, 3/2, τs] - Table[Abs[paExact[3/2] /. t -> τ]^2, {τ, τs}]]},
+    N[Round[100 τs[[First[FirstPosition[gap, _?(# > 10^-3 &)]]]]]/100]]];
+paPanel[r_] := With[{ex = paExact[r], τs = Range[0.25, 8, 0.25]},
+   Show[Plot[Evaluate[Abs[ex /. t -> τ]^2], {τ, 0, 8}, PlotRange -> {0, 1.02},
+     PlotLegends -> (Row[{"|⟨", #, "|", Style["𝒰", Italic], "|0⟩|²"}] & /@ {0, 2, 4})],
+    ListPlot[Transpose[MapThread[Function[{τ, ps}, {τ, #} & /@ ps], {τs, paTrunc[paCut, r, τs]}]], PlotMarkers -> {Automatic, 6}],
+    Frame -> True, FrameLabel -> {"Δ t", "probability"}, GridLines -> Automatic, GridLinesStyle -> Directive[GrayLevel[0.5, 0.35], Thin], AspectRatio -> 1/2,
+    PlotLabel -> Row[{"g/Δ = ", Style[TraditionalForm[r], FractionBoxOptions -> {Beveled -> True}], Switch[Sign[r - 1], -1, ", below threshold", 0, ", at threshold", 1, ", above threshold"]}], ImageSize -> 300]];
+paPanels = paPanel /@ {1/2, 1, 3/2};
+Labeled[Legended[PlotGrid[{First /@ paPanels}, ImageSize -> 750], legendBelow[Last[Last[paPanels]]]],
+  Column[{Style["lines: exact amplitudes, no cutoff;   markers: truncated at 3000 photons", 13, FontFamily -> "Helvetica"],
+    Style[Row[{"at g/Δ = 3/2 the truncated evolution leaves the exact lines at Δ t = ", paLeave[300], " with 300 photons and at Δ t = ", paLeave[paCut], " with 3000"}], 12, FontFamily -> "Helvetica"]}, Alignment -> Center], Top]
 ```
 
-The projector alone makes every tensor in its image antisymmetric in each pair, symmetric under exchanging the pairs, and obey the first Bianchi identity. Its rank equals the number of components those relations leave, for every $d$, so it imposes nothing else: the Riemann symmetries are exactly the statement that $R$ lies in the image of this tableau's Young projector of shape $\{2,2\}$, with Bianchi included rather than added. The identity removes no component for $d\le3$, one in four dimensions and $\binom d4$ in general.
+Below threshold $\lambda$ is real: every probability is periodic, and the state returns to the vacuum, up to a phase, whenever $\lambda t$ is a multiple of $\pi$. The photon number stays bounded there, so the truncated evolution sits on the exact lines. At threshold $\lambda=0$ and the vacuum probability falls only algebraically, as $1/\sqrt{1+\Delta^2t^2}$. The mean photon number there grows only as $\Delta^2t^2$, so even the truncated evolution holds over the times shown. Above threshold the oscillation in $\lambda t$ becomes growth in $\kappa t$, and the vacuum probability falls exponentially as pairs pile up. The mean photon number, $(g/\kappa)^2\sinh^2\kappa t$ with $\kappa=\sqrt{g^2-\Delta^2}$, grows exponentially too, so even 3000 photons leave the exact lines within the times shown. Ten times as many photons hold only a little longer, as the times above the panels show, because a cutoff that grows tenfold is passed after a fixed extra stretch of exponential growth. The exact amplitudes need no cutoff at all.
 
+#| style: SlideShowNavigationBar
+#| tags: SlideShowHeader
+
+&nbsp;
+
+### A heralded two-photon phase gate: its best success for every phase
+
+The goal is a nonlinear phase gate on one light mode, which multiplies only the two-photon term by a phase:
+
+$$
+c_0|0\rangle+c_1|1\rangle+c_2|2\rangle\;\longmapsto\;c_0|0\rangle+c_1|1\rangle+e^{i\phi}c_2|2\rangle .
+$$
+
+Photons do not interact, and a phase shifter multiplies $|n\rangle$ by $e^{in\alpha}$, rotating every term together. One auxiliary photon and a detector that must count it again can fake the interaction (Knill, Laflamme and Milburn). The signal enters wire 1 of the network below, the auxiliary photon wire 2, and wire 3 is empty, and we keep only the runs in which wires 2 and 3 read 1 and 0 again. We want, for every input,
+
+$$
+\left(\mathbb 1\otimes\langle1\rvert\otimes\langle0\rvert\right)\hat U\left(c_0|0\rangle+c_1|1\rangle+c_2|2\rangle\right)|1\rangle|0\rangle
+= A_0\left(c_0|0\rangle+c_1|1\rangle+e^{i\phi}c_2|2\rangle\right),
+$$
+
+so that the gate succeeds with probability $p=|A_0|^2$, whatever $c_0$, $c_1$, $c_2$ are. How large can $p$ be for a given $\phi$?
+
+With every setting symbolic, `QuantumInterferometer` gives the left side in the network's own angles and phases:
+
+```wl
+pgGate = QuantumInterferometer[{"BS"[θ1, β1] -> {2, 3}, "BS"[θ2, β2] -> {1, 2}, "BS"[θ3, β3] -> {2, 3}, "PS"[α] -> 1}, 3];
+pgReals = Element[{θ1, θ2, θ3, β1, β2, β3, α}, Reals];
+With[{x1 = Max[pgGate["Layers"]] + 0.75, ket = TraditionalForm[Ket[{#}]] &, cf = TraditionalForm[Subscript[c, #]] &},
+   pgGate["Diagram", "ShowParameters" -> True, "ModeLabels" -> False, PlotRange -> {{-2.3, x1 + 3.3}, {-3.5, -0.4}},
+    Epilog -> {MapThread[Text[Style[#2, 13], {0.1, -#1}, {1, 0}] &, {{1, 2, 3},
+       {Row[{cf[0], ket[0], " + ", cf[1], ket[1], " + ", cf[2], ket[2]}], ket[1], ket[0]}}],
+      MapThread[Text[Style[#2, 13], {x1 + 0.1, -#1}, {-1, 0}] &, {{1, 2, 3},
+       {Row[{TraditionalForm[Subscript[A, 0]], "(", cf[0], ket[0], " + ", cf[1], ket[1], " + ", TraditionalForm[E^(I ϕ)], cf[2], ket[2], ")"}], ket[1], ket[0]}}]},
+    ImageSize -> 760]]
+```
+
+The network takes the input $|m,1,0\rangle$, $m$ signal photons on wire 1 and the auxiliary photon on wire 2, to every detector reading $|n_1,n_2,n_3\rangle$ with $n_1+n_2+n_3=m+1$:
+
+$$
+|m,1,0\rangle\;\longmapsto\;\sum_{n_1+n_2+n_3=m+1}A_m(n_1,n_2,n_3)\,|n_1,n_2,n_3\rangle .
+$$
+
+Each amplitude $A_m(n_1,n_2,n_3)$ is a permanent of the network's $3\times3$ unitary $U$. With one auxiliary photon it is a sum with one term for each wire $k$ the auxiliary photon can leave by, weighted by $U_{k2}$, while the $m$ signal photons supply the powers of the first column. The cell builds that sum from the unitary `QuantumInterferometer` returns and checks it against every amplitude up to three signal photons:
+
+```wl
+(* every outcome |m,1,0⟩ → |n1,n2,n3⟩ from a unitary u: one term for each wire k the auxiliary photon leaves by *)
+pgAmp[u_][m_, n_List] := Sqrt[m!/Times @@ (n!)] Sum[n[[k]] u[[k, 2]] Times @@ (u[[All, 1]]^(n - UnitVector[3, k])), {k, 3}];
+pgAll = pgAmp[pgGate["Unitary"]];
+(* the sum against QuantumInterferometer: every outcome, up to three signal photons *)
+Enclose[ConfirmAssert[AllTrue[Flatten[Table[FullSimplify[pgGate["Amplitude", {m, 1, 0} -> n] - pgAll[m, n], pgReals],
+      {m, 0, 3}, {n, Select[Tuples[Range[0, m + 1], 3], Total[#] == m + 1 &]}]], # === 0 &]], Abort[] &];
+(* the splitter angles written with subscripts, as the formulas print them *)
+pgSub = Thread[{θ1, θ2, θ3, β1, β2, β3} -> (Subscript @@@ {{θ, 1}, {θ, 2}, {θ, 3}, {β, 1}, {β, 2}, {β, 3}})];
+With[{sub = pgSub, ns = Subscript[n, #] & /@ Range[3]},
+ Column[{TraditionalForm[(Subscript[A, m] @@ ns) == pgAmp[Array[Subscript[U, ##] &, {3, 3}]][m, ns]],
+   TraditionalForm[HoldForm[U] == MatrixForm[pgGate["Unitary"] /. sub]]}, Spacings -> 1.5]]
+```
+
+The heralded reading keeps only $(n_1,n_2,n_3)=(m,1,0)$: the signal stays on wire 1 and wires 2 and 3 read 1 and 0 again. For $m=0,1,2$ its amplitudes multiply $c_0|0\rangle$, $c_1|1\rangle$ and $c_2|2\rangle$:
+
+```wl
+(* the heralded reading keeps n = (m, 1, 0): one bracket for each signal photon number m *)
+pgCoef = Table[FullSimplify[pgGate["Amplitude", {m, 1, 0} -> {m, 1, 0}], pgReals], {m, 0, 2}];
+Enclose[ConfirmAssert[AllTrue[Range[0, 2], FullSimplify[pgCoef[[# + 1]] - pgAll[#, {#, 1, 0}], pgReals] === 0 &]], Abort[] &];
+With[{sub = pgSub},
+ Grid[MapThread[{TraditionalForm[Subscript[c, #1] Ket[{#1}]], ":", TraditionalForm[Subscript[A, #1][#1, 1, 0]], "=", TraditionalForm[#2 /. sub]} &, {Range[0, 2], pgCoef}],
+  Alignment -> Left, Spacings -> {0.8, 1.2}, BaseStyle -> 12]]
+```
+
+For every input, $A_1(1,1,0)$ must equal $A_0(0,1,0)$, which is the success amplitude $A_0$, and $A_2(2,1,0)$ must equal $e^{i\phi}A_0$. Only $\beta_1-\beta_3$ enters and $\beta_2$ not at all; the requirements fix the signal's own path through the network and tie the two outer splitters together, which leaves the success probability:
+
+```wl
+(* only beta1 - beta3 enters, and beta2 not at all *)
+Enclose[ConfirmAssert[Simplify[D[pgCoef, β2]] === {0, 0, 0} && Simplify[D[pgCoef, β1] + D[pgCoef, β3]] === {0, 0, 0}], Abort[] &];
+(* bracket m = path^m A0 + m path^(m-1) swap, path = U11, swap = U12 U21, A0 = U22: the signal stays on its own path, or one signal photon swaps with the auxiliary one *)
+pgU = pgGate["Unitary"];
+pgPath = pgU[[1, 1]];
+pgSwap = pgU[[1, 2]] pgU[[2, 1]];
+Enclose[ConfirmAssert[Simplify[pgU[[2, 2]] - pgCoef[[1]], pgReals] === 0], Abort[] &];
+Enclose[ConfirmAssert[AllTrue[Range[0, 2], Simplify[pgCoef[[# + 1]] - (pgPath^# pgCoef[[1]] + # pgPath^(# - 1) pgSwap), pgReals] === 0 &]], Abort[] &];
+(* second bracket = first and third = e^(i phi) times first, for every input *)
+pgRoots = Solve[{\[FormalP] \[FormalA] + \[FormalS] == \[FormalA], \[FormalP]^2 \[FormalA] + 2 \[FormalP] \[FormalS] == E^(I ϕ) \[FormalA]}, {\[FormalP], \[FormalS]}];
+Enclose[ConfirmAssert[AllTrue[pgRoots, Simplify[\[FormalS] - (1 - \[FormalP]) \[FormalA] /. #] === 0 &]], Abort[] &];
+(* path is an entry of a unitary, so |path| <= 1: keep the root inside the unit disk for every phase *)
+pgPathValue = SelectFirst[\[FormalP] /. pgRoots, Function[root, AllTrue[Range[0.05, 2 Pi - 0.05, 0.05], Abs[root /. ϕ -> #] <= 1 &]]];
+(* swap = (1 - path) A0 fixes A0 = U22; solving for e^(i (beta1 - beta3)) and asking it to have size 1 ties the outer splitters *)
+pgSuccess = FullSimplify[ComplexExpand[Abs[pgSwap/(1 - pgPath)]^2], pgReals];
+pgPhase = \[FormalX] /. First[Solve[(pgU[[2, 2]] /. E^(I β1 - I β3) -> \[FormalX]) == pgSwap/(1 - pgPath), \[FormalX]]];
+pgTie = FullSimplify[ComplexExpand[Abs[Apart[Simplify[pgPhase Tan[θ1] Tan[θ3]], E^(I α)]]], pgReals];
+(* the settings these conditions give, at three numeric phases: the brackets come out as A0 (1, 1, e^(i phi)) *)
+pgSettings[phase_] := With[{t = pgPathValue /. ϕ -> phase}, With[{set = {θ2 -> ArcCos[Abs[t]], α -> Arg[t], β2 -> 0, β3 -> 0}},
+    With[{set2 = Join[set, {θ1 -> ArcTan[Sqrt[pgTie /. set]], θ3 -> ArcTan[Sqrt[pgTie /. set]]}]}, Append[set2, β1 -> Arg[pgPhase /. set2]]]]];
+Enclose[ConfirmAssert[AllTrue[N[{Pi/3, Pi, 5}], Max[Abs[(pgCoef/First[pgCoef] /. pgSettings[#]) - {1, 1, E^(I #)}]] < 10^-8 &]], Abort[] &];
+Grid[{{Row[{"condition: ", Ket[{2}], " gains the phase ", TraditionalForm[Exp[I ϕ]]}], TraditionalForm[pgPath == pgPathValue]},
+   {Row[{"condition: ", Ket[{1}], " is left unchanged"}], TraditionalForm[Tan[θ1] Tan[θ3] == pgTie]},
+   {"result: success probability", TraditionalForm[HoldForm[Abs[Subscript[A, 0]]^2] == pgSuccess]}},
+  Alignment -> {{Left, Left}, Center}, Spacings -> {2, 1.5}, Dividers -> {{2 -> True}, None}, BaseStyle -> 14]
+```
+
+With the product $\tan\theta_1\tan\theta_3$ fixed, $\cos^2\theta_1\cos^2\theta_3$ is largest for equal outer splitters, $\theta_1=\theta_3$. The best success for every phase, with KLM's own network run through `QuantumInterferometer` for comparison:
+
+```wl
+(* largest cos^2 th1 cos^2 th3 when tan th1 tan th3 is fixed *)
+pgSym = Maximize[{\[FormalU] \[FormalV], (1 - \[FormalU]) (1 - \[FormalV]) == \[FormalK]^2 \[FormalU] \[FormalV] && 0 < \[FormalU] <= 1 && 0 < \[FormalV] <= 1}, {\[FormalU], \[FormalV]}];
+Enclose[ConfirmAssert[Simplify[Last[pgSym] == {\[FormalU] -> 1/(1 + \[FormalK]), \[FormalV] -> 1/(1 + \[FormalK])}, \[FormalK] > 0]], Abort[] &];
+pgBest[phase_?NumericQ] := With[{t = pgPathValue /. ϕ -> phase}, With[{set = {θ2 -> ArcCos[Abs[t]], α -> Arg[t]}},
+    (Simplify[pgSuccess/(Cos[θ1]^2 Cos[θ3]^2)] /. set) Refine[First[pgSym], \[FormalK] > 0] /. \[FormalK] -> (pgTie /. set)]];
+(* KLM's published network: its brackets are A0 (1, 1, -1) with |A0|^2 = 1/4 *)
+pgKLM = QuantumInterferometer[{{1 - Sqrt[2], 2^(-1/4), Sqrt[3/Sqrt[2] - 2]}, {2^(-1/4), 1/2, (1 - Sqrt[2])/2}, {Sqrt[3/Sqrt[2] - 2], (1 - Sqrt[2])/2, Sqrt[2] - 1/2}}];
+pgKLMCoef = RootReduce[Table[pgKLM["Amplitude", {m, 1, 0} -> {m, 1, 0}], {m, 0, 2}]];
+Enclose[ConfirmAssert[RootReduce[pgKLMCoef/First[pgKLMCoef]] === {1, 1, -1}], Abort[] &];
+pgKLMp = RootReduce[Abs[First[pgKLMCoef]]^2];
+(* the best success at the settings the conditions give, against the success those settings reach *)
+Enclose[ConfirmAssert[AllTrue[N[{Pi/3, Pi, 5}], Abs[pgBest[#] - (Abs[First[pgCoef]]^2 /. pgSettings[#])] < 10^-8 &]], Abort[] &];
+Plot[pgBest[ϕ], {ϕ, 0.02, 2 Pi - 0.02}, PlotRange -> {{0, 2 Pi}, {0, 4/3 pgKLMp}}, Frame -> True, AspectRatio -> 1/3,
+  FrameTicks -> {{Automatic, None}, {{0, Pi/2, Pi, 3 Pi/2, 2 Pi}, None}}, FrameLabel -> {"phase ϕ on the two-photon term", Row[{"best success ", TraditionalForm[Abs[Subscript[A, 0]]^2]}]},
+  Epilog -> {PointSize[0.02], Red, Point[{Pi, pgKLMp}], Black,
+    Text[Style[Row[{"KLM (2001): sign gate, ", TraditionalForm[Abs[Subscript[A, 0]]^2], " = ", pgKLMp}], 12], {Pi, pgKLMp}, {1.05, -1.6}]},
+  GridLines -> {None, {pgKLMp}}, GridLinesStyle -> Directive[GrayLevel[0.6], Dashed], ImageSize -> 480]
+```
+
+One extra photon reaches the KLM value $1/4$ only for the sign flip $\phi=\pi$, so KLM's network is optimal; for every other phase the best success is lower, and small phases are no easier: as $\phi\to0$ it stays well below 1. The bound for any number of auxiliary photons (Eisert 2005) rises to 1 as $\phi\to0$, so either more photons help a lot at small phases or that bound is loose.
+
+#| style: SlideShowNavigationBar
+#| tags: SlideShowHeader
+
+&nbsp;
+
+### Continuous syndrome tracking: four numbers are the whole quantum answer
+
+Three qubits carry the bit-flip code, and each qubit flips at rate $\gamma$. The stabilizers $\hat S_1=Z_1Z_2$ and $\hat S_2=Z_2Z_3$ are measured weakly and continuously at rate $\kappa$ by detectors of efficiency $\eta$. Do four numbers, the probabilities of the four syndromes, follow the two noisy records exactly, whatever coherences the three-qubit state carries?
+
+With $\mathcal D[\hat c]\rho=\hat c\rho\hat c^\dagger-\frac12\{\hat c^\dagger\hat c,\rho\}$, the three-qubit state conditioned on the records $dJ_k=2\sqrt{\eta\kappa}\,\langle\hat S_k\rangle dt+dW_k$ obeys
+
+$$
+d\rho=\gamma\sum_{i=1}^3\mathcal D[X_i]\rho\,dt+\kappa\sum_{k=1}^2\mathcal D[\hat S_k]\rho\,dt+\sqrt{\eta\kappa}\sum_{k=1}^2\left(\hat S_k\rho+\rho\hat S_k-2\langle\hat S_k\rangle\rho\right)dW_k .
+$$
+
+The four syndrome sectors, with projectors $\hat\Pi_{s}=\frac14(1+s_1\hat S_1)(1+s_2\hat S_2)$, have probabilities $p_s=\mathrm{Tr}[\hat\Pi_s\rho]$. They obey an equation of their own for every state exactly when the adjoint of each term maps the four projectors onto combinations of themselves; the cell applies each adjoint, checks that nothing is left over, and reads off the equation:
+
+```wl
+qcsStabs = Normal[QuantumOperator[#]["Matrix"]] & /@ {"ZZI", "IZZ"};
+qcsFlips = Normal[QuantumOperator[#]["Matrix"]] & /@ {"XII", "IXI", "IIX"};
+(* syndrome of no flip and of each single flip: the sign each stabilizer takes, Tr[x s x s]/8 *)
+qcsSigns = Outer[Tr[#1 . #2 . #1 . #2]/8 &, Prepend[qcsFlips, IdentityMatrix[8]], qcsStabs, 1];
+qcsProj = (IdentityMatrix[8] + #[[1]] qcsStabs[[1]]) . (IdentityMatrix[8] + #[[2]] qcsStabs[[2]])/4 & /@ qcsSigns;
+(* coefficients of an operator list in the projectors, and what is left over *)
+qcsCoeffs[ops_] := Outer[Tr[#1 . #2]/Tr[#2] &, ops, qcsProj, 1];
+qcsRest[ops_] := Simplify[ops - qcsCoeffs[ops] . qcsProj];
+(* adjoint of each term of the stochastic master equation, applied to the four projectors *)
+qcsFlipImg = Total[Function[x, x . # . x - # & /@ qcsProj] /@ qcsFlips];
+qcsDephImg = Total[Function[s, s . # . s - # & /@ qcsProj] /@ qcsStabs];
+qcsKickImg = Function[s, # . s + s . # & /@ qcsProj] /@ qcsStabs;
+Enclose[ConfirmAssert[AllTrue[Flatten[{qcsRest[qcsFlipImg], qcsRest[qcsDephImg], qcsRest /@ qcsKickImg}], # === 0 &]], Abort[] &];
+qcsP = Subscript[p, #] & /@ Range[4];
+qcsMeanSym = {Subscript[HoldForm[\[LeftAngleBracket]S\[RightAngleBracket]], 1], Subscript[HoldForm[\[LeftAngleBracket]S\[RightAngleBracket]], 2]};
+qcsDriftRaw = γ qcsCoeffs[qcsFlipImg] . qcsP + κ qcsCoeffs[qcsDephImg] . qcsP;
+(* Σp = 1, so adding γ (1 - Σp) changes nothing *)
+qcsDrift = Collect[qcsDriftRaw + γ (1 - Total[qcsP]), γ, Simplify];
+qcsNoise = Table[Factor[Sqrt[η κ] ((qcsCoeffs[qcsKickImg[[k]]] . qcsP)[[i]] - 2 qcsMeanSym[[k]] qcsP[[i]])], {i, 4}, {k, 2}];
+Column[Join[
+   MapThread[TraditionalForm[HoldForm[d #1] == #2 HoldForm[dt] + Total[MapThread[#1 HoldForm[Subscript[dW, #2]] &, {#3, {1, 2}}]]] &, {qcsP, qcsDrift, qcsNoise}],
+   {Row[{TraditionalForm[qcsMeanSym[[1]] == (qcsP . qcsSigns)[[1]]], ",   ", TraditionalForm[qcsMeanSym[[2]] == (qcsP . qcsSigns)[[2]]]}]}],
+  Spacings -> 0.8, BaseStyle -> 15]
+```
+
+Stepped over a short time, that equation is a filter: in each step the four probabilities relax toward $1/4$ at the flip rate, each is then weighted by how likely the new pair of readings is if that syndrome is the true one, and the four are renormalized to sum to 1.
+
+The flips are drawn at random times, so a true syndrome exists at every moment, and each record is its stabilizer value plus detector noise. The filter starts from $(|000\rangle+i|100\rangle)/\sqrt2$ and sees only the records; the same records also drive the full $8\times8$ equation. The top panel shades the true syndrome and draws the probability the filter gives it; the middle panel draws all four filter probabilities in the sector colors, each as opaque as it is large; the bottom panel draws, at each moment, the largest gap between the filter and the full state's sector populations, for a time step $dt$ and for four times that step. Time is in units of $1/\kappa$:
+
+```wl
+(* the flips and stabilizers, signs and projectors of the cell above *)
+qecFlipSigns = Rest[qcsSigns];
+qecRho0 = Outer[Times, #, Conjugate[#]] &[(UnitVector[8, 1] + I UnitVector[8, 5])/Sqrt[2.]];
+qecP0 = Re[Tr /@ (qcsProj . qecRho0)];
+(* between readings each probability relaxes as the drift dp = γ (1 - 4 p) dt says *)
+Enclose[ConfirmAssert[SameQ @@ MapThread[ReplaceAll, {qcsDrift, Thread[qcsP -> \[FormalY]]}]], Abort[] &];
+qecRelax = With[{x = Module[{y, s}, DSolveValue[{y'[s] == (qcsDrift[[1]] /. qcsP[[1]] -> y[s]), y[0] == \[FormalY]}, y[\[FormalT]], s]]},
+   Function[{gg, tt, pp}, Evaluate[x /. {γ -> gg, \[FormalT] -> tt, \[FormalY] -> pp}]]];
+qecTruth[γ_, dt_, n_] := FoldList[#1 (Times @@ Pick[qecFlipSigns, Thread[#2 < γ dt]]) &, RandomChoice[qecP0 -> qcsSigns], RandomReal[1, {n, 3}]];
+qecRecord[η_, dt_, truth_] := 2 Sqrt[η] Most[truth] dt + RandomVariate[NormalDistribution[0, Sqrt[dt]], {Length[truth] - 1, 2}];
+qecFilter[γ_, η_, dt_, record_] := FoldList[#/Total[#] &[qecRelax[γ, dt, #1] Exp[2 Sqrt[η] qcsSigns . #2]] &, qecP0, record];
+qecStep[γ_, η_, dt_][ρ_, dJ_] := With[{σ = Sqrt[η] dJ . qcsStabs},
+   With[{M = (1 - (2 + 3 γ) dt/2 - η dt) IdentityMatrix[8] + σ + σ . σ/2},
+    #/Tr[#] &[M . ρ . M + γ dt Total[# . ρ . # & /@ qcsFlips] + (1 - η) dt Total[# . ρ . # & /@ qcsStabs]]]];
+qecPopulations[γ_, η_, dt_, record_] := Re[Tr /@ (qcsProj . #)] & /@ FoldList[qecStep[γ, η, dt], qecRho0, record];
+qecColors = ColorData[97] /@ Range[4];
+qecRow[η_, γ_] := With[{dt = 0.005, n = 8000}, With[{truth = qecTruth[γ, dt, n]}, With[{record = qecRecord[η, dt, truth]},
+    With[{filter = qecFilter[γ, η, dt, record], idx = First[FirstPosition[qcsSigns, #]] & /@ truth,
+      gap = Function[m, With[{rec = Total /@ Partition[record, m]}, Max /@ Rest[Abs[qecFilter[γ, η, m dt, rec] - qecPopulations[γ, η, m dt, rec]]]]]},
+     With[{bands = {qecColors[[First[#]]], Opacity[0.5], Rectangle[{dt (First[Last[#]] - 1), 0}, {dt Last[Last[#]], 1}]} & /@
+         ({#[[1, 1]], #[[All, 2]]} & /@ SplitBy[Transpose[{idx, Range[Length[idx]]}], First]),
+       hit = Mean[Boole[MapThread[First[Ordering[#1, -1]] == #2 &, {filter, idx}]]]},
+      Column[{Grid[{{Column[{
+        ListLinePlot[MapThread[Part, {filter, idx}], DataRange -> {0, n dt}, PlotRange -> {{0, n dt}, {0, 1}}, PlotStyle -> Directive[Black, AbsoluteThickness[1]],
+         Prolog -> bands, Frame -> True, FrameLabel -> {None, "P(true syndrome)"},
+         PlotLabel -> Row[{"most likely syndrome correct ", Round[100 hit], "% of the time"}], AspectRatio -> 1/4, ImageSize -> 600],
+        Show[MapThread[ListLinePlot[#1, DataRange -> {0, n dt}, PlotRange -> {{0, n dt}, {0, 1}}, ColorFunctionScaling -> False,
+             ColorFunction -> Function[{x, y}, Directive[Darker[#2, 0.2], Opacity[y]]], PlotStyle -> AbsoluteThickness[1.4]] &, {Transpose[filter], qecColors}],
+         PlotRange -> {{0, n dt}, {0, 1}}, Frame -> True, FrameLabel -> {None, "filter probabilities"}, AspectRatio -> 1/4, ImageSize -> 600]}, Spacings -> 1], qecLegend}}, Alignment -> {Left, Center}, Spacings -> 2],
+        ListLogPlot[{Transpose[{Range[4 dt, n dt, 4 dt], gap[4]}], Transpose[{Range[dt, n dt, dt], gap[1]}]} /. 0. -> 10.^-12, Joined -> True, PlotStyle -> {ColorData[97][5], ColorData[97][6]},
+         PlotRange -> {{0, n dt}, {10^-5, 0.3}}, Frame -> True, FrameLabel -> {"κ t", "largest gap over j"}, AspectRatio -> 1/4, ImageSize -> 600,
+         PlotLegends -> Placed[LineLegend[Automatic, {Row[{"κ dt = ", 4 dt}], Row[{"κ dt = ", dt}]}, LegendLayout -> "Row"], {0.8, 0.88}]]},
+       Spacings -> 3]]]]]];
+qecEtas = {1, 0.2};
+qecRates = {0.01, 0.05, 0.2};
+qecLegend = SwatchLegend[Directive[#, Opacity[0.5]] & /@ qecColors, MapThread[Row[{"(", #1[[1]], ", ", #1[[2]], ")  ", #2}] &, {qcsSigns, {"no flip", "qubit 1 flipped", "qubit 2 flipped", "qubit 3 flipped"}}], LegendLabel -> "S₁ = Z₁Z₂,   S₂ = Z₂Z₃", LegendLayout -> "Column"];
+qecRows = BlockRandom[SeedRandom[5]; Association[Flatten[Outer[{#1, #2} -> qecRow[#1, #2] &, qecEtas, qecRates]]]];
+With[{qecRows = qecRows, qecLegend = qecLegend, qecEtas = qecEtas, qecRates = qecRates},
+ Manipulate[qecRows[{qecEta, qecRate}],
+  Grid[{{Control[{{qecEta, 1, "detector efficiency η"}, qecEtas, SetterBar}], Control[{{qecRate, 0.05, "flip rate γ/κ"}, qecRates, SetterBar}]}}, Spacings -> 4]]]
+```
+
+With a perfect detector and rare flips the filter moves to the new syndrome soon after each flip and its best guess is almost always right; with a poor detector and frequent flips it rarely settles before the next flip arrives. Every term of the stochastic master equation maps the sector projectors onto themselves, so the four probabilities obey a closed equation for any flip rate, measurement rate and detector efficiency, coherences included: the filter is the full quantum answer to which syndrome the code is in, and its gap to the $8\times8$ state falls in proportion to the time step, which makes it integration error, not approximation.
+
+#| style: SlideShowNavigationBar
+#| tags: SlideShowHeader
+
+&nbsp;
+
+### Model, compute, verify
+
+A computation must be checked twice: is the answer right, and is it the answer to the question we meant? Each of the thirteen examples kept that line visible:
+
+- **Model:** the physics written as states, operators, channels and circuits that a person can read.
+- **Compute:** exact wherever it can be: closed forms, certified optima, proofs for every input, results at a thousand qubits without a state vector.
+- **Verify:** each answer checked against a closed form, a proof, a second method or a measurement on real hardware.
+
+For any questions, contact your Wolfram representative, David Phillips (davidp@wolfram.com).
