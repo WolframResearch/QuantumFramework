@@ -50,27 +50,41 @@ PackageScope[blockTables]
 (* ---- bits and tables ---- *)
 
 bitsToInt[bits_List] := FromDigits[Reverse[bits], 2]
-intParity[x_Integer] := Mod[DigitCount[x, 2, 1], 2]
+
+(* The syndrome key of every frame row: bit i is check i, the lowest bit first. *)
+syndromeKeys[frames_List, {}] := ConstantArray[0, Length[frames]]
+syndromeKeys[frames_List, h_List] := Mod[frames . Transpose[h], 2] . 2^Range[0, Length[h] - 1]
+
+(* All 2^Length[bv] XORs of the rows of bv, indexed by the integer whose set bits
+   pick the rows (bit 0 picks row 1).  Doubling: the second half of every stage is
+   the first half XORed with the next row. *)
+xorSpan[bv_List] := Fold[
+    Join[#1, BitXor[#1, ConstantArray[#2, Length[#1]]]] &,
+    {ConstantArray[0, Length[First[bv]]]},
+    bv
+]
 
 (* The per-block tables, over all 2^n frames: the syndrome a frame gives, the
    lightest correction of a syndrome, and the logical bit of the decoded frame. *)
 blockTables[a_Association] := qecMemoKey[blockTables[a]] = Module[
-    {n = a["Qubits"], hz, hx, zbar, xbar, corrX, corrZ, synZ, synX},
+    {n = a["Qubits"], hz, hx, zbar, xbar, corrX, corrZ, synZ, synX, frames},
     hz = verificationChecks[a, "Z"][[1 ;; -1 - codeLogicalQubits[a]]];
     hx = verificationChecks[a, "X"][[1 ;; -1 - codeLogicalQubits[a]]];
     zbar = First[codeLogicalVectors[a]["Z"]][[n + 1 ;; 2 n]];
     xbar = First[codeLogicalVectors[a]["X"]][[1 ;; n]];
-    synZ = Table[bitsToInt[Mod[hz . IntegerDigits[x, 2, n][[-1 ;; 1 ;; -1]], 2]], {x, 0, 2^n - 1}];
-    synX = Table[bitsToInt[Mod[hx . IntegerDigits[z, 2, n][[-1 ;; 1 ;; -1]], 2]], {z, 0, 2^n - 1}];
-    corrX = Table[bitsToInt[cssCorrection[a, "X", IntegerDigits[s, 2, Length[hz]][[-1 ;; 1 ;; -1]]]], {s, 0, 2^Length[hz] - 1}];
-    corrZ = Table[bitsToInt[cssCorrection[a, "Z", IntegerDigits[s, 2, Length[hx]][[-1 ;; 1 ;; -1]]]], {s, 0, 2^Length[hx] - 1}];
+    (* every frame on n qubits as a 0/1 row, qubit 1 in column 1 = the lowest bit *)
+    frames = integersToBitRows[Range[0, 2^n - 1], n];
+    synZ = syndromeKeys[frames, hz];
+    synX = syndromeKeys[frames, hx];
+    corrX = bitsToInt[cssCorrection[a, "X", #]] & /@ integersToBitRows[Range[0, 2^Length[hz] - 1], Length[hz]];
+    corrZ = bitsToInt[cssCorrection[a, "Z", #]] & /@ integersToBitRows[Range[0, 2^Length[hx] - 1], Length[hx]];
     <|
         "n" -> n, "mz" -> Length[hz], "mx" -> Length[hx],
         "SynZ" -> synZ, "SynX" -> synX, "CorrX" -> corrX, "CorrZ" -> corrZ,
         (* the logical X-type bit (anticommutes with Zbar) of the decoded X frame,
            and the logical Z-type bit of the decoded Z frame *)
-        "ClassX" -> Table[intParity[BitAnd[BitXor[x, corrX[[synZ[[x + 1]] + 1]]], bitsToInt[zbar]]], {x, 0, 2^n - 1}],
-        "ClassZ" -> Table[intParity[BitAnd[BitXor[z, corrZ[[synX[[z + 1]] + 1]]], bitsToInt[xbar]]], {z, 0, 2^n - 1}]
+        "ClassX" -> bitParity[BitAnd[BitXor[Range[0, 2^n - 1], corrX[[synZ + 1]]], bitsToInt[zbar]]],
+        "ClassZ" -> bitParity[BitAnd[BitXor[Range[0, 2^n - 1], corrZ[[synX + 1]]], bitsToInt[xbar]]]
     |>
 ]
 
@@ -172,32 +186,30 @@ exRecMalignantCounts[d_Association] := qecMemoKey[exRecMalignantCounts[d]] = Mod
     faults = Table[faultVec[loc, ch], {loc, locs}, {ch, loc["Faults"]}];   (* loc -> choice -> 10 ints *)
 
     (* packed tables over the blocks *)
-    corrXP = Table[Total[Table[tb["CorrX"][[BitAnd[BitShiftRight[s, (b - 1) tb["mz"]], 2^tb["mz"] - 1] + 1]] 2^((b - 1) n), {b, B}]], {s, 0, 2^(tb["mz"] B) - 1}];
-    corrZP = Table[Total[Table[tb["CorrZ"][[BitAnd[BitShiftRight[s, (b - 1) tb["mx"]], 2^tb["mx"] - 1] + 1]] 2^((b - 1) n), {b, B}]], {s, 0, 2^(tb["mx"] B) - 1}];
-    classXP = Table[Total[Table[tb["ClassX"][[BitAnd[BitShiftRight[x, (b - 1) n], 2^n - 1] + 1]] 2^(b - 1), {b, B}]], {x, 0, size - 1}];
-    classZP = Table[Total[Table[tb["ClassZ"][[BitAnd[BitShiftRight[z, (b - 1) n], 2^n - 1] + 1]] 2^(b - 1), {b, B}]], {z, 0, size - 1}];
+    corrXP = With[{s = Range[0, 2^(tb["mz"] B) - 1]}, Total[Table[tb["CorrX"][[BitAnd[BitShiftRight[s, (b - 1) tb["mz"]], 2^tb["mz"] - 1] + 1]] 2^((b - 1) n), {b, B}]]];
+    corrZP = With[{s = Range[0, 2^(tb["mx"] B) - 1]}, Total[Table[tb["CorrZ"][[BitAnd[BitShiftRight[s, (b - 1) tb["mx"]], 2^tb["mx"] - 1] + 1]] 2^((b - 1) n), {b, B}]]];
+    classXP = With[{x = Range[0, size - 1]}, Total[Table[tb["ClassX"][[BitAnd[BitShiftRight[x, (b - 1) n], 2^n - 1] + 1]] 2^(b - 1), {b, B}]]];
+    classZP = With[{z = Range[0, size - 1]}, Total[Table[tb["ClassZ"][[BitAnd[BitShiftRight[z, (b - 1) n], 2^n - 1] + 1]] 2^(b - 1), {b, B}]]];
 
     (* the leading correction's own effect downstream: a data Pauli placed at the
        seam, propagated through the rest -- linear, so tabulated over all values *)
     {c1x, c1z} = If[ seam === 0, {ConstantArray[{0, 0, 0, 0}, size], ConstantArray[{0, 0, 0, 0}, size]},
-        Module[{basis = exRecAtomEffects[d, Catenate @ Table[{seam, q, p, True}, {p, {{1, 0}, {0, 1}}}, {q, n B}]], bx, bz, span},
+        Module[{basis = exRecAtomEffects[d, Catenate @ Table[{seam, q, p, True}, {p, {{1, 0}, {0, 1}}}, {q, n B}]], bx, bz},
             bx = Lookup[basis[[1 ;; n B]], {"S2x", "S2z", "Fx", "Fz"}];
             bz = Lookup[basis[[n B + 1 ;;]], {"S2x", "S2z", "Fx", "Fz"}];
-            span[bv_] := Table[With[{on = Flatten @ Position[Reverse[IntegerDigits[v, 2, n B]], 1]}, If[on === {}, {0, 0, 0, 0}, BitXor @@ bv[[on]]]], {v, 0, size - 1}];
-            {span[bx], span[bz]}
+            {xorSpan[bx], xorSpan[bz]}
         ]
     ];
 
     (* the reference: E_mid through the gate gadget alone *)
     gadget = Lookup[d["Parts"], "Gate", {}];
     refTables = If[ gadget === {}, None,
-        Module[{gq = d["Qubits"], basis, bx, bz, span},
+        Module[{gq = d["Qubits"], basis, bx, bz},
             basis = Table[With[{fr = framePropagate[gadget, gq, {{0, q, p}}]["Frame"]},
                     {Total[Table[bitsToInt[fr[[1, (b - 1) n + 1 ;; b n]]] 2^((b - 1) n), {b, B}]],
                      Total[Table[bitsToInt[fr[[2, (b - 1) n + 1 ;; b n]]] 2^((b - 1) n), {b, B}]]}],
                 {p, {{1, 0}, {0, 1}}}, {q, n B}];
-            span[bv_] := Table[With[{on = Flatten @ Position[Reverse[IntegerDigits[v, 2, n B]], 1]}, If[on === {}, {0, 0}, BitXor @@ bv[[on]]]], {v, 0, size - 1}];
-            {span[basis[[1]]], span[basis[[2]]]}
+            {xorSpan[basis[[1]]], xorSpan[basis[[2]]]}
         ]
     ];
 

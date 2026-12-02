@@ -17,6 +17,8 @@ PackageScope[codeMinimumWeightDecoder]
 PackageScope[decoderFor]
 PackageScope[decoderReachFor]
 PackageScope[exactLogicalErrorRate]
+PackageScope[codeCapacityTransformQ]
+PackageScope[codeCapacityModel]
 PackageScope[sampledLogicalErrorRate]
 PackageScope[$QECDecoderProbeRate]
 PackageScope[rateReport]
@@ -91,7 +93,7 @@ codeErrorLabels[a_Association, rows_List] :=
    Computing them together matters -- the sampled route calls this on every draw. *)
 codeLabelKeys[a_Association, rows_List] := With[
     {m = codeStabilizerCount[a], labels = codeErrorLabels[a, rows]},
-    {FromDigits[#, 2] & /@ labels[[All, 1 ;; m]], FromDigits[#, 2] & /@ labels[[All, m + 1 ;; -1]]}
+    {bitRowsToIntegers[labels[[All, 1 ;; m]]], bitRowsToIntegers[labels[[All, m + 1 ;; -1]]]}
 ]
 
 (* All 4^n Pauli rows on n qubits, phase 0. *)
@@ -112,8 +114,8 @@ codeErrorTally[a_Association] := qecMemoKey[codeErrorTally[a]] = Module[
     rows = allPauliRows[n];
     labels = codeErrorLabels[a, rows];
 
-    synKeys = FromDigits[#, 2] & /@ labels[[All, 1 ;; m]];
-    classKeys = If[m === Length[First[labels]], ConstantArray[0, Length[labels]], FromDigits[#, 2] & /@ labels[[All, m + 1 ;; -1]]];
+    synKeys = bitRowsToIntegers[labels[[All, 1 ;; m]]];
+    classKeys = If[m === Length[First[labels]], ConstantArray[0, Length[labels]], bitRowsToIntegers[labels[[All, m + 1 ;; -1]]]];
 
     x = rows[[All, 1 ;; n]];
     z = rows[[All, n + 1 ;; 2 n]];
@@ -139,6 +141,38 @@ codeErrorTally[a_Association] := qecMemoKey[codeErrorTally[a]] = Module[
 exactEnumerableQ[a_Association] := 4^a["Qubits"] <= $QECExactEnumerationLimit
 
 
+(* ---- code capacity as a fault model ---- *)
+
+(* Each qubit is one location whose X, Y and Z are exclusive outcomes; an outcome's
+   effect is its label, the syndrome bits and the logical-class bits.  The
+   distribution over labels is then the XOR convolution of the qubits, which the
+   Walsh-Hadamard route of a detector model computes over the 2^(m + 2k) labels
+   instead of the 4^n errors.  It serves the codes too large to enumerate; below
+   that limit the enumeration stays, since it also gives the coset representatives
+   and its own order among equally likely classes. *)
+codeCapacityModel[a_Association, noise_Association] := qecMemoKey[codeCapacityModel[a, noise]] = Module[
+    {n = a["Qubits"], m = codeStabilizerCount[a], rows, labels},
+    rows = Catenate @ Table[
+        Join[xz[[1]] UnitVector[n, q], xz[[2]] UnitVector[n, q], {0}],
+        {q, n}, {xz, {{1, 0}, {1, 1}, {0, 1}}}
+    ];
+    labels = codeErrorLabels[a, rows];
+    <|
+        "DetectorMatrix" -> labels[[All, 1 ;; m]],
+        "ObservableMatrix" -> labels[[All, m + 1 ;; -1]],
+        "HeraldMatrix" -> ConstantArray[{}, 3 n],
+        "Heralds" -> 0,
+        "Probabilities" -> Catenate[ConstantArray[noise["Probabilities"][[2 ;; 4]], n]],
+        "Locations" -> Catenate[Table[{q, q, q}, {q, n}]],
+        "Detectors" -> m,
+        "Observables" -> Length[First[labels]] - m
+    |>
+]
+
+codeCapacityTransformQ[a_Association] :=
+    2^(codeStabilizerCount[a] + 2 codeLogicalQubits[a]) <= $QECExactDetectorLimit
+
+
 (* ---- maximum-likelihood decoding ---- *)
 
 (* Probability of each (syndrome, class) under the noise, as an exact expression. *)
@@ -156,6 +190,12 @@ cosetProbabilities[a_Association, noise_Association] := qecMemoKey[cosetProbabil
 
 (* syndrome -> the class carrying the most probability.  With a symbolic rate the
    comparison is made at $QECDecoderProbeRate; see the note above. *)
+codeMaximumLikelihoodDecoder[a_Association, noise_Association] /; ! exactEnumerableQ[a] && codeCapacityTransformQ[a] :=
+    qecMemoKey[codeMaximumLikelihoodDecoder[a, noise]] = Replace[
+        demMaximumLikelihoodTable[codeCapacityModel[a, noise]],
+        syndromeVector[v_List] :> AssociationThread[Range[0, Length[v] - 1] -> v]
+    ]
+
 codeMaximumLikelihoodDecoder[a_Association, noise_Association] := qecMemoKey[codeMaximumLikelihoodDecoder[a, noise]] = Module[
     {probs = cosetProbabilities[a, noise], concrete, grouped},
 
@@ -216,14 +256,14 @@ decoderFor[a_Association, noise_Association, spec_, reach_] := Switch[spec,
     "Matching",
         Replace[codeMatching[a, noise], m_Association :> matchingLookup[m]],
     "MaximumLikelihood",
-        If[ exactEnumerableQ[a],
+        If[ exactEnumerableQ[a] || codeCapacityTransformQ[a],
             codeMaximumLikelihoodDecoder[a, noise],
             qecMessageFailure[QECLogicalErrorRate::mlneedsall, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit]
         ],
     "MinimumWeight",
         codeMinimumWeightDecoder[a, reach],
     _,
-        If[ exactEnumerableQ[a],
+        If[ exactEnumerableQ[a] || codeCapacityTransformQ[a],
             codeMaximumLikelihoodDecoder[a, noise],
             Message[QECLogicalErrorRate::mwdecoder, a["Qubits"]];
             codeMinimumWeightDecoder[a, reach]
@@ -242,9 +282,22 @@ codeCosetRepresentatives[a_Association, noise_Association] := qecMemoKey[codeCos
 
 (* Exact: sum, over syndromes, of the probability the decoder guessed the class
    wrong.  Every term is exact, so a symbolic rate gives a polynomial. *)
-exactLogicalErrorRate[a_Association, noise_Association, decoder_] := With[
+exactLogicalErrorRate[a_Association, noise_Association, decoder_] /; ! exactEnumerableQ[a] && codeCapacityTransformQ[a] := With[
+    {r = demTransformFailure[
+        codeCapacityModel[a, noise],
+        decoderLookup[decoder, Range[0, 2^codeStabilizerCount[a] - 1]]
+    ]},
+    If[ FailureQ[r],
+        qecMessageFailure[QECLogicalErrorRate::toobig, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
+        Expand[First[r]]
+    ]
+]
+
+exactLogicalErrorRate[a_Association, noise_Association, decoder_] := exactEnumeratedRate[a, noise, decoder]
+
+exactEnumeratedRate[a_Association, noise_Association, decoder_] := With[
     {table = decoderLookup[decoder, Keys[cosetProbabilities[a, noise]][[All, 1]]]},
-    Simplify @ Total @ KeyValueMap[
+    Expand @ Total @ KeyValueMap[
         If[#1[[2]] === Lookup[table, #1[[1]], -1], 0, #2] &,
         cosetProbabilities[a, noise]
     ]
@@ -344,13 +397,19 @@ logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, _,
             Return[qecMessageFailure[QECLogicalErrorRate::nological]],
         (* the exact route sums over every coset, so it needs the enumeration whatever
            decoder it is describing *)
-        count === None && ! exactEnumerableQ[a],
+        count === None && ! exactEnumerableQ[a] && ! codeCapacityTransformQ[a],
             Return[qecMessageFailure[QECLogicalErrorRate::toobig, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit]],
         IntegerQ[count] && noiseSymbolicQ[noise],
             Return[qecMessageFailure[QECNoiseModel::rates, noise["Probabilities"]]]
     ];
 
-    reach = If[matchingSpecQ[spec], 1, decoderReachFor[a, reachSpec]];
+    (* maximum likelihood, asked for or the default, needs no table of lightest
+       errors, so no reach and no message about one *)
+    reach = If[
+        matchingSpecQ[spec] || (MatchQ[spec, Automatic | "MaximumLikelihood"] && ! exactEnumerableQ[a] && codeCapacityTransformQ[a]),
+        1,
+        decoderReachFor[a, reachSpec]
+    ];
     decoder = decoderFor[a, noise, spec, reach];
     If[FailureQ[decoder], Return[decoder]];
 

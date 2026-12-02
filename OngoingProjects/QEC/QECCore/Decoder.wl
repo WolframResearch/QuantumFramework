@@ -84,7 +84,7 @@ QECDecoder[QECCode[a_Association], QECNoiseModel[noise_Association], opts : Opti
                 "Method" -> OptionValue[QECDecoder, {opts}, "Method"]
             ]
         ],
-    ! exactEnumerableQ[a],
+    ! exactEnumerableQ[a] && ! codeCapacityTransformQ[a],
         qecMessageFailure[QECLogicalErrorRate::mlneedsall, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
     True,
         QECDecoder[<|"Method" -> "MaximumLikelihood", "Code" -> a, "Noise" -> noise|>]
@@ -213,7 +213,7 @@ decoderClassTable[d_Association] := Switch[d["Method"],
     _, With[{table = decoderTable[d]},
         If[ table === <||>, <||>,
             With[{keys = codeLabelKeys[d["Code"], pauliVector /@ Values[table]]},
-                AssociationThread[FromDigits[#, 2] & /@ Keys[table] -> Last[keys]]
+                AssociationThread[bitRowsToIntegers[Keys[table]] -> Last[keys]]
             ]
         ]
     ]

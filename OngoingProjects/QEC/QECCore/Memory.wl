@@ -82,12 +82,11 @@ QECLogicalErrorRate::noacceptance = "The heralds reject with certainty, so the a
 
 (* Detector and observable patterns are bit vectors that are only ever XORed and
    compared, so they are carried as integers: one BitXor replaces a vector Mod. *)
-bitsToInteger[bits_List] := If[bits === {}, 0, FromDigits[bits, 2]]
 
 demRowKeys[a_Association] := qecMemoKey[demRowKeys[a]] = {
-    bitsToInteger /@ a["DetectorMatrix"],
-    bitsToInteger /@ a["ObservableMatrix"],
-    bitsToInteger /@ Lookup[a, "HeraldMatrix", ConstantArray[{}, Length[a["Probabilities"]]]]
+    bitRowsToIntegers[a["DetectorMatrix"]],
+    bitRowsToIntegers[a["ObservableMatrix"]],
+    bitRowsToIntegers[Lookup[a, "HeraldMatrix", ConstantArray[{}, Length[a["Probabilities"]]]]]
 }
 
 (* Mechanisms that belong to the same physical location are alternatives, not
@@ -331,7 +330,7 @@ demExactFailure[a_Association, reach_Integer, dec_ : Automatic] := Module[
         Return[<|"Rate" -> Indeterminate, "Acceptance" -> den, "Failure" -> num|>]
     ];
     <|
-        "Rate" -> Simplify[num / den],
+        "Rate" -> Together[num / den],
         "Acceptance" -> den,
         "Failure" -> num
     |>
@@ -374,19 +373,13 @@ demExactFailureFold[a_Association, reach_Integer, dec_ : Automatic] := Module[
     (* 1 on the states the decoder gets wrong, and 1 on the states that survive
        post-selection.  With no heralds every state is accepted and this reduces to
        what it was before. *)
-    wrong = Table[
-        Boole[
-            Lookup[table, Key[BitShiftRight[s, no + nh]], -1] =!=
-                BitAnd[BitShiftRight[s, nh], 2^no - 1]
-        ],
-        {s, idx}
-    ];
-    accept = Table[Boole[BitAnd[s, 2^nh - 1] === 0], {s, idx}];
+    wrong = Unitize[Lookup[table, BitShiftRight[idx, no + nh], -1] - BitAnd[BitShiftRight[idx, nh], 2^no - 1]];
+    accept = 1 - Unitize[BitAnd[idx, 2^nh - 1]];
 
-    If[ nh === 0, Return[Simplify[wrong . dist]] ];
+    If[ nh === 0, Return[Expand[wrong . dist]] ];
 
-    num = Simplify[(wrong accept) . dist];
-    den = Simplify[accept . dist];
+    num = Expand[(wrong accept) . dist];
+    den = Expand[accept . dist];
 
     (* Acceptance can be exactly zero -- a herald that fires with certainty -- and then
        there is no conditional rate to report.  The guard has to come before the division
@@ -399,7 +392,7 @@ demExactFailureFold[a_Association, reach_Integer, dec_ : Automatic] := Module[
     ];
 
     <|
-        "Rate" -> Simplify[num / den],
+        "Rate" -> Together[num / den],
         "Acceptance" -> den,
         "Failure" -> num
     |>

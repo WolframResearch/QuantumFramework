@@ -110,7 +110,7 @@ instructionStateVector[instr_List, nq_Integer] := Module[
     {v = UnitVector[2^nq, 1] + 0. I, one, bit, idx0, idx1, apply1},
     bit[q_] := 2^(nq - q);
     apply1[m_, q_] := (
-        idx0 = Select[Range[0, 2^nq - 1], BitAnd[#, bit[q]] === 0 &] + 1;
+        idx0 = Pick[Range[0, 2^nq - 1], BitAnd[Range[0, 2^nq - 1], bit[q]], 0] + 1;
         idx1 = idx0 + bit[q];
         {v[[idx0]], v[[idx1]]} = {m[[1, 1]] v[[idx0]] + m[[1, 2]] v[[idx1]], m[[2, 1]] v[[idx0]] + m[[2, 2]] v[[idx1]]}
     );
@@ -123,9 +123,9 @@ instructionStateVector[instr_List, nq_Integer] := Module[
         Switch[First[g],
             "R", Null,
             "CNOT", With[{c = bit[g[[2]]], t = bit[g[[3]]]},
-                v = v[[Table[If[BitAnd[i, c] =!= 0, BitXor[i, t], i], {i, 0, 2^nq - 1}] + 1]]],
+                v = v[[With[{r = Range[0, 2^nq - 1]}, BitXor[r, t Unitize[BitAnd[r, c]]]] + 1]]],
             "CZ", With[{c = bit[g[[2]]], t = bit[g[[3]]]},
-                v = v Table[If[BitAnd[i, c] =!= 0 && BitAnd[i, t] =!= 0, -1, 1], {i, 0, 2^nq - 1}]],
+                v = v With[{r = Range[0, 2^nq - 1]}, 1 - 2 Unitize[BitAnd[r, c]] Unitize[BitAnd[r, t]]]],
             _, apply1[one[First[g]], g[[2]]]
         ],
         {g, instr}

@@ -42,7 +42,7 @@ $QECMemoisedFunctions := {
     codeDecoderToWeight, codeDecoder, codeEncodingGates, codeCircuitInstructions,
     codeLabelMatrix, codeDetectorModel, demRowKeys, demGroups, demTableUpTo,
     codeErrorTally, codeMaximumLikelihoodDecoder, codeCosetRepresentatives,
-    cosetProbabilities, codeMinimumWeightDecoder, codeLogicalWires,
+    cosetProbabilities, codeMinimumWeightDecoder, codeLogicalWires, codeCapacityModel,
     transversalAction, transversalPairCode, transversalPairLogicals,
     transversalCliffordWords, transversalGateNames, transversalPatterns,
     ftGateWord, codeExtraction, magicWire, registerLabelMatrix, registerLogicalVectors,

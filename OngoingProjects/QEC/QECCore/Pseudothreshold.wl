@@ -52,7 +52,7 @@ QECPseudothreshold[code : QECCode[a_Association], noise : QECNoiseModel[n_Associ
 
     report = QECLogicalErrorRate[code, noise, All, opts];
     If[ ! AssociationQ[report], Return[qecMessageFailure[QECPseudothreshold::rate]]];
-    rate = Simplify[report["Rate"]];
+    rate = Together[report["Rate"]];
 
     params = DeleteDuplicates @ Cases[rate, s_Symbol /; ! NumericQ[s] && Context[s] =!= "System`", {0, Infinity}];
     If[ Length[params] =!= 1, Return[qecMessageFailure[QECPseudothreshold::params, params]]];

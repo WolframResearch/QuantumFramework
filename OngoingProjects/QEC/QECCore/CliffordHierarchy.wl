@@ -86,7 +86,7 @@ proportionalToPauliQ[m_List] := Module[{d = Length[m], n, x, c, xm, diag, z, bit
     diag = Diagonal[xm] / xm[[1, 1]];
     (* qubit 1 is the most significant bit, so qubit j sits at 2^(n - j) *)
     z = Table[If[zeroQ[diag[[2^(n - j) + 1]] - 1], 0, 1], {j, n}];
-    bits = IntegerDigits[Range[0, d - 1], 2, n];
+    bits = If[IntegerQ[n], Tuples[{0, 1}, n], IntegerDigits[Range[0, d - 1], 2, n]];
     AllTrue[diag - (-1)^(bits . z), zeroQ]
 ]
 

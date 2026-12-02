@@ -78,11 +78,22 @@ $whtBatchBits = 10;
 
 (* ---- the transform ---- *)
 
-(* Natural (Hadamard) ordering: entry k pairs with x through (-1)^popcount(k & x).
-   DiscreteHadamardTransform normalises by 2^(-N/2); undoing that leaves integers
-   for an integer input, exact in machine arithmetic below 2^53. *)
-whtTransform[v_List, n_Integer] :=
-    Round[2.^(n/2) DiscreteHadamardTransform[Developer`ToPackedArray[N[v]], Method -> "BitComplement"]]
+(* Natural (Hadamard) ordering: entry k pairs with x through (-1)^popcount(k & x),
+   unnormalised.  The 2^n vector is read as a 2^b x 2^(n-b) matrix and multiplied by
+   the 2^b x 2^b Hadamard matrix, which transforms b bits at once; the transpose then
+   brings the next b bits to the front, and after all the blocks every bit is back in
+   place.  Blocks of 6 bits keep each pass a dense matrix product.  For a 0/1 input
+   every partial sum is an integer of size at most 2^n, exact in machine arithmetic
+   below 2^53, so rounding returns the exact integers. *)
+whtHadamardBlock[b_Integer] := whtHadamardBlock[b] = Nest[KroneckerProduct[#, {{1., 1.}, {1., -1.}}] &, {{1.}}, b]
+
+whtUnnormalised[x_List, n_Integer] := Fold[
+    Flatten[Transpose[whtHadamardBlock[#2] . ArrayReshape[#1, {2^#2, Length[#1] / 2^#2}]]] &,
+    Developer`ToPackedArray[N[x]],
+    DeleteCases[Append[ConstantArray[6, Quotient[n, 6]], Mod[n, 6]], 0]
+]
+
+whtTransform[v_List, n_Integer] := Round[whtUnnormalised[v, n]]
 
 
 (* ---- one location ---- *)
@@ -119,7 +130,7 @@ whtLocationTables[sigs_List, probs_List, groups_List] := Function[rows,
         {
             basis,
             Table[
-                Expand[1 - 2 Total[Pick[probs[[rows]], BitAnd[DigitCount[BitAnd[coords, c], 2, 1], 1], 1]]],
+                Expand[1 - 2 Total[Pick[probs[[rows]], bitParity[BitAnd[coords, c]], 1]]],
                 {c, 0, 2^Length[basis] - 1}
             ]
         }
@@ -132,7 +143,7 @@ whtLocationTables[sigs_List, probs_List, groups_List] := Function[rows,
 (* The code of one location on one half of k. *)
 whtHalfCode[basis_List, shift_Integer, bits_Integer] := With[{ks = Range[0, 2^bits - 1]},
     Total[MapIndexed[
-        2^(First[#2] - 1) BitAnd[DigitCount[BitAnd[ks, BitAnd[BitShiftRight[#1, shift], 2^bits - 1]], 2, 1], 1] &,
+        2^(First[#2] - 1) bitParity[BitAnd[ks, BitAnd[BitShiftRight[#1, shift], 2^bits - 1]]] &,
         basis
     ]]
 ]
@@ -284,7 +295,7 @@ demDistribution[a_Association, rules_] := Module[{n = demBits[a], tables, batche
     batches = whtBatches[tables, n, Function[t, Developer`ToPackedArray[N[t[[2]]]]], Times];
     dhat = ConstantArray[1., 2^n];
     whtScan[batches, n, 1., Times, Function[{span, vals}, dhat[[span[[1]] ;; span[[2]]]] = vals]];
-    2.^(-n/2) DiscreteHadamardTransform[dhat, Method -> "BitComplement"]
+    2.^(-n) whtUnnormalised[dhat, n]
 ]
 
 (* For every syndrome the observable class with the most accepted probability, the

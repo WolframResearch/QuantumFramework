@@ -32,12 +32,14 @@ PackageScope[matchingSpecQ]
 (* likely such set is the one minimising Sum_e w_e, w_e = log((1 - p_e)/p_e).   *)
 (* That is a minimum-weight perfect matching on the complete graph of lit       *)
 (* nodes, weighted by shortest-path distance -- Edmonds' problem, solved        *)
-(* exactly here by the built-in FindIndependentEdgeSet, which on a weighted     *)
-(* graph returns a maximum-cardinality matching of maximum weight: give the     *)
-(* edges C - w with C larger than any total and the matching is perfect and of  *)
-(* minimum w.  (Checked against brute force before relying on it.)  Each lit    *)
-(* node also gets its own copy of the boundary, the copies joined to each other *)
-(* at weight 0, so any subset of nodes may go to the boundary independently.    *)
+(* exactly here by the built-in FindIndependentEdgeSet.  On a weighted graph    *)
+(* that has a perfect matching it returns the perfect matching of maximum       *)
+(* weight, so the weights -w give the perfect matching of minimum w.  (Checked  *)
+(* against brute force, and pinned by a test.)  Each lit node also gets its own *)
+(* copy of the boundary, the copies joined to each other at weight 0, so any    *)
+(* subset of nodes may go to the boundary independently.  When every distance  *)
+(* is finite the graph is complete on 2k vertices, built once per k, and only   *)
+(* the weights change from syndrome to syndrome.                                *)
 (*                                                                              *)
 (* WHERE THE EDGES COME FROM.                                                   *)
 (*  - Code capacity: the single-qubit errors X_q (probability p_X + p_Y) and     *)
@@ -172,19 +174,53 @@ matchingFromMechanisms[nd_Integer, mechs_List] := Module[
    matching exists (a lit detector with no path to anything). *)
 matchingDecodeIndices[m_Association, {}] := {0, 0}
 
-matchingDecodeIndices[m_Association, lit_List] := Module[
-    {k = Length[lit], dist = m["Distances"], b = m["Boundary"], pairs, weights, big, matching, pieces},
+(* The complete graph on 2k vertices and its vertex pairs, in the same order as its
+   edges, so a weight list lines up with the edges. *)
+matchingCompleteGraph[n_Integer] := matchingCompleteGraph[n] = CompleteGraph[n]
+matchingVertexPairs[n_Integer] := matchingVertexPairs[n] = Subsets[Range[n], {2}]
+
+(* The 2k x 2k distance matrix: lit to lit, every lit to every boundary copy at its
+   boundary distance (the copies are interchangeable), copies to copies at 0. *)
+matchingWeightMatrix[dist_, lit_List, b_Integer] := With[
+    {k = Length[lit], toBoundary = dist[[lit, b]]},
+    ArrayFlatten[{
+        {dist[[lit, lit]], Transpose[ConstantArray[toBoundary, k]]},
+        {ConstantArray[toBoundary, k], ConstantArray[0, {k, k}]}
+    }]
+]
+
+matchingDecodeIndices[m_Association, lit_List] := With[
+    {w = matchingWeightMatrix[m["Distances"], lit, m["Boundary"]]},
+    If[ FreeQ[w, Infinity],
+        matchingPieces[m, lit, FindIndependentEdgeSet[
+            matchingCompleteGraph[2 Length[lit]],
+            EdgeWeight -> -Extract[w, matchingVertexPairs[2 Length[lit]]]
+        ]],
+        matchingDecodeSparse[m, lit]
+    ]
+]
+
+(* A lit detector with no path to some other node: only the finite pairs are edges,
+   and a perfect matching may not exist. *)
+matchingDecodeSparse[m_Association, lit_List] := Module[
+    {k = Length[lit], dist = m["Distances"], b = m["Boundary"], pairs, matching},
     pairs = Join[
         Flatten[Table[{{i, j}, dist[[lit[[i]], lit[[j]]]]}, {i, k}, {j, i + 1, k}], 1],
         Table[{{i, k + i}, dist[[lit[[i]], b]]}, {i, k}],
         Flatten[Table[{{k + i, k + j}, 0}, {i, k}, {j, i + 1, k}], 1]
     ];
     pairs = Select[pairs, NumericQ[#[[2]]] && #[[2]] < Infinity &];
-    big = 1 + Total[pairs[[All, 2]]];
     matching = FindIndependentEdgeSet[
-        Graph[Range[2 k], UndirectedEdge @@@ pairs[[All, 1]], EdgeWeight -> (big - pairs[[All, 2]])]
+        Graph[Range[2 k], UndirectedEdge @@@ pairs[[All, 1]], EdgeWeight -> -pairs[[All, 2]]]
     ];
-    If[Length[matching] < k, Return[Missing["UndecodableSyndrome"]]];
+    matchingPieces[m, lit, matching]
+]
+
+(* A matching on the 2k vertices to {observable key, payload}, or Missing when it
+   leaves a lit detector unmatched. *)
+matchingPieces[m_Association, lit_List, matching_List] := Module[
+    {k = Length[lit], b = m["Boundary"], pieces},
+    If[Length[matching] < k, Return[Missing["UndecodableSyndrome"], Module]];
     pieces = Replace[List @@@ matching, {
         {i_, j_} /; i <= k && j <= k :> m["Paths"][lit[[i]], lit[[j]]],
         {i_, j_} /; i <= k :> m["Paths"][lit[[i]], b],

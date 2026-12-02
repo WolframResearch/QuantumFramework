@@ -204,7 +204,7 @@ QECThreshold[members_, QECNoiseModel[n_Association], opts : OptionsPattern[]] :=
     level = noiseLevel[n];
     shots = OptionValue["Shots"];
 
-    exactQ = shots === Automatic && level === "CodeCapacity" && AllTrue[m["Codes"], exactEnumerableQ[First[#]] &];
+    exactQ = shots === Automatic && level === "CodeCapacity" && AllTrue[m["Codes"], exactEnumerableQ[First[#]] || codeCapacityTransformQ[First[#]] &];
 
     (* The decoder: the rate's own default on the exact route, which is maximum
        likelihood; matching on the sampled one whenever every member is a graph. *)
@@ -225,7 +225,7 @@ QECThreshold[members_, QECNoiseModel[n_Association], opts : OptionsPattern[]] :=
 
 exactThreshold[m_Association, n_Association, p_Symbol, decoder_, opts : OptionsPattern[QECThreshold]] := Module[
     {rates, pairs, crossings},
-    rates = Simplify[QECLogicalErrorRate[#, QECNoiseModel[n], All, "Decoder" -> decoder,
+    rates = Together[QECLogicalErrorRate[#, QECNoiseModel[n], All, "Decoder" -> decoder,
         "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"]]["Rate"]] & /@ m["Codes"];
     pairs = Partition[Range[Length[rates]], 2, 1];
     crossings = Association @ Table[

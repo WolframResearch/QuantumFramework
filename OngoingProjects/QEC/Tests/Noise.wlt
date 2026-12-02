@@ -447,26 +447,26 @@ VerificationTest[
 (* ============================================================================
    Choosing the decoder
 
-   The sampled route exists for codes too large to enumerate, and for a while it
-   did not deliver: it built a maximum-likelihood decoder, which weighs every
+   The sampled route exists for codes too large for the exact one, and for a while
+   it did not deliver: it built a maximum-likelihood decoder, which weighs every
    coset and so needs all 4^n errors after all. These tests pin the fix. The
-   second one is the regression guard: it runs on a code above the enumeration
-   limit and must finish, which the old code could not do.
+   second one is the regression guard: it runs on a code above both exact limits
+   and must finish, which the old code could not do.  The [[24,22,2]] code is past
+   the enumeration (4^24 errors) and past the transform (2^(2 + 44) labels).
    ============================================================================ *)
 
 VerificationTest[
-    FailureQ[Quiet[QECLogicalErrorRate[QECCode["DistanceTwo"[12]], QECNoiseModel["Depolarizing"[1/100]]]]],
+    FailureQ[Quiet[QECLogicalErrorRate[QECCode["DistanceTwo"[24]], QECNoiseModel["Depolarizing"[1/100]]]]],
     True,
     TestID -> "QEC-Decoder-exact-refuses-above-the-limit"
 ]
 
-(* The code has 12 qubits, so 4^12 errors is past the limit; the estimate must
-   still come back, and quickly, on the minimum-weight decoder. *)
+(* The estimate must still come back, and quickly, on the minimum-weight decoder. *)
 VerificationTest[
     Module[{r},
         SeedRandom[21];
         r = TimeConstrained[
-            Quiet[QECLogicalErrorRate[QECCode["DistanceTwo"[12]], QECNoiseModel["Depolarizing"[1/50]], 20000]],
+            Quiet[QECLogicalErrorRate[QECCode["DistanceTwo"[24]], QECNoiseModel["Depolarizing"[1/50]], 20000]],
             30, $Aborted];
         {NumericQ[r], 0 < r < 1}
     ],
@@ -477,7 +477,7 @@ VerificationTest[
 (* And it says which decoder the number describes rather than switching quietly. *)
 VerificationTest[
     Quiet[Check[
-        QECLogicalErrorRate[QECCode["DistanceTwo"[12]], QECNoiseModel["Depolarizing"[1/50]], 500],
+        QECLogicalErrorRate[QECCode["DistanceTwo"[24]], QECNoiseModel["Depolarizing"[1/50]], 500],
         "fired", QECLogicalErrorRate::mwdecoder]],
     "fired",
     TestID -> "QEC-Decoder-announces-the-fallback"
@@ -486,10 +486,37 @@ VerificationTest[
 (* Asking for maximum likelihood on a code that cannot supply it is refused, not
    silently downgraded. *)
 VerificationTest[
-    FailureQ[Quiet[QECLogicalErrorRate[QECCode["DistanceTwo"[12]], QECNoiseModel["Depolarizing"[1/50]], 500,
+    FailureQ[Quiet[QECLogicalErrorRate[QECCode["DistanceTwo"[24]], QECNoiseModel["Depolarizing"[1/50]], 500,
         "Decoder" -> "MaximumLikelihood"]]],
     True,
     TestID -> "QEC-Decoder-explicit-ML-refused-above-the-limit"
+]
+
+(* Between the two limits the exact rate goes through the transform: the 4^n
+   errors are summed as a convolution over the 2^(m + 2k) labels.  Pushing codes
+   that can be enumerated onto that route gives the same rate. *)
+VerificationTest[
+    Function[c,
+        With[{dep = QECNoiseModel["Depolarizing"[qecP]]},
+            Expand[QECLogicalErrorRate[QECCode[c], dep] -
+                Block[{$QECExactEnumerationLimit = 4^5}, QECLogicalErrorRate[QECCode[c], dep]]]
+        ]
+    ] /@ {"SteaneCode", "Surface"[3], "ShorCode"},
+    {0, 0, 0},
+    TestID -> "QEC-Rate-transform-route-matches-enumeration"
+]
+
+(* A distance-4 surface code (16 qubits) and a [[12,10,2]] code, both past the
+   enumeration limit, get exact rates: zero at zero noise, and starting at p^2 for
+   distance 4 and at p for distance 2. *)
+VerificationTest[
+    Function[c,
+        With[{r = QECLogicalErrorRate[QECCode[c], QECNoiseModel["Depolarizing"[qecP]]]},
+            {r /. qecP -> 0, Exponent[r, qecP, Min]}
+        ]
+    ] /@ {"Surface"[4], "DistanceTwo"[12]},
+    {{0, 2}, {0, 1}},
+    TestID -> "QEC-Rate-exact-past-the-enumeration-limit"
 ]
 
 (* On a code that can be enumerated, the option reproduces both decoders exactly.

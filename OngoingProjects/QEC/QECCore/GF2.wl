@@ -10,6 +10,9 @@ PackageScope[gf2Reduce]
 PackageScope[gf2MemberQ]
 PackageScope[gf2IndependentQ]
 PackageScope[gf2Zero]
+PackageScope[bitParity]
+PackageScope[bitRowsToIntegers]
+PackageScope[integersToBitRows]
 
 
 (* ============================================================================ *)
@@ -33,7 +36,7 @@ gf2Zero[n_Integer] := ConstantArray[0, n]
 
 gf2Basis[{}] := {{}, {}}
 
-gf2Basis[m_ ? MatrixQ] := With[{rows = DeleteCases[RowReduce[m, Modulus -> 2], {0 ..}]},
+gf2Basis[m_ ? MatrixQ] := With[{rows = Developer`ToPackedArray @ DeleteCases[RowReduce[m, Modulus -> 2], {0 ..}]},
     {rows, Flatten[FirstPosition[#, 1] & /@ rows]}
 ]
 
@@ -64,13 +67,49 @@ gf2NullSpace[{}] := {}
 
 gf2NullSpace[m_ ? MatrixQ] := NullSpace[m, Modulus -> 2]
 
-(* No Quiet: the Stabilizer subsystem's house rule is that a message either matters
-   or should not be raised.  An inconsistent system is an ordinary outcome here (the
-   encoder asks whether a sign pattern is reachable), so it is tested for rather than
-   silenced: b must lie in the row space of m. *)
-gf2Solve[m_ ? MatrixQ, b_List] := With[{basis = gf2Basis[Transpose[m]]},
-    If[ gf2MemberQ[basis, b],
-        LinearSolve[m, b, Modulus -> 2],
-        $Failed
+(* One elimination of [m | b]: the system is inconsistent exactly when a reduced row
+   has its leading 1 in the b column.  Otherwise the solution with every free
+   variable 0 reads off the b column at the pivots.  An inconsistent system is an
+   ordinary outcome here (the encoder asks whether a sign pattern is reachable), so
+   it returns $Failed with no message. *)
+gf2Solve[m_ ? MatrixQ, b_List] := With[
+    {c = Last[Dimensions[m]], rows = DeleteCases[RowReduce[Join[m, Transpose[{b}], 2], Modulus -> 2], {0 ..}]},
+    With[{pivots = Flatten[FirstPosition[#, 1] & /@ rows]},
+        If[ MemberQ[pivots, c + 1],
+            $Failed,
+            ReplacePart[ConstantArray[0, c], Thread[pivots -> rows[[All, -1]]]]
+        ]
     ]
+]
+
+
+(* ---- bit vectors carried as integers, a whole list at a time ---- *)
+
+(* Parity of the set bits of every integer in a list.  Folding each word onto its
+   lower half with BitXor leaves the parity in bit 0; on a packed list of
+   non-negative machine integers that is a handful of whole-list operations.  Any
+   other list goes integer by integer. *)
+bitParity[v_List] := With[{p = Developer`ToPackedArray[v]},
+    If[ Developer`PackedArrayQ[p, Integer] && (p === {} || Min[p] >= 0),
+        BitAnd[Fold[BitXor[#1, BitShiftRight[#1, #2]] &, p, {32, 16, 8, 4, 2, 1}], 1],
+        Mod[DigitCount[v, 2, 1], 2]
+    ]
+]
+
+(* 0/1 rows, most significant bit first, to one integer each.  Rows of up to 62
+   bits are one matrix product; longer rows go row by row and give exact big
+   integers. *)
+bitRowsToIntegers[rows_List] := Which[
+    rows === {}, {},
+    MatrixQ[rows] && Last[Dimensions[rows]] === 0, ConstantArray[0, Length[rows]],
+    MatrixQ[rows] && Last[Dimensions[rows]] <= 62, Normal[rows] . 2^Range[Last[Dimensions[rows]] - 1, 0, -1],
+    True, If[# === {}, 0, FromDigits[#, 2]] & /@ Normal[rows]
+]
+
+(* The inverse, least significant bit first: row i holds the w low bits of the
+   i-th integer, bit 0 in column 1. *)
+integersToBitRows[v_List, w_Integer] := If[
+    0 < w <= 62 && Developer`PackedArrayQ[Developer`ToPackedArray[v], Integer],
+    Transpose[BitAnd[BitShiftRight[ConstantArray[v, w], Range[0, w - 1]], 1]],
+    Reverse /@ IntegerDigits[v, 2, w]
 ]

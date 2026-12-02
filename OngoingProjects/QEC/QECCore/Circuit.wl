@@ -318,7 +318,7 @@ faultColumn[_Association, _List] := 0
 
 (* Flipped outputs, one integer per fault set, as 0/1 rows split into the parts. *)
 frameBitRows[effects_List, s_Association, nq_Integer] := With[
-    {rows = Reverse /@ IntegerDigits[effects, 2, s["Records"] + s["Heralds"] + 2 nq], r = s["Records"], h = s["Heralds"]},
+    {rows = integersToBitRows[effects, s["Records"] + s["Heralds"] + 2 nq], r = s["Records"], h = s["Heralds"]},
     <|
         "Record" -> rows[[All, 1 ;; r]],
         "Heralds" -> rows[[All, r + 1 ;; r + h]],
