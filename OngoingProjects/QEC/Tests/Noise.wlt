@@ -499,7 +499,8 @@ VerificationTest[
     Function[c,
         With[{dep = QECNoiseModel["Depolarizing"[qecP]]},
             Expand[QECLogicalErrorRate[QECCode[c], dep] -
-                Block[{$QECExactEnumerationLimit = 4^5}, QECLogicalErrorRate[QECCode[c], dep]]]
+                Block[{$QECExactEnumerationLimit = 4^5}, QECClearCache[]; QECLogicalErrorRate[QECCode[c], dep]]] //
+                (QECClearCache[]; #) &
         ]
     ] /@ {"SteaneCode", "Surface"[3], "ShorCode"},
     {0, 0, 0},
@@ -517,6 +518,18 @@ VerificationTest[
     ] /@ {"Surface"[4], "DistanceTwo"[12]},
     {{0, 2}, {0, 1}},
     TestID -> "QEC-Rate-exact-past-the-enumeration-limit"
+]
+
+(* Past the enumeration limit a sampled rate uses the maximum-likelihood decoder
+   from the transform by default, with no fallback to minimum weight. *)
+VerificationTest[
+    With[{code = QECCode["Surface"[4]], noise = QECNoiseModel["Depolarizing"[1/20]]},
+        SeedRandom[17]; QECLogicalErrorRate[code, noise, 500] ===
+            (SeedRandom[17]; QECLogicalErrorRate[code, noise, 500, "Decoder" -> "MaximumLikelihood"])
+    ],
+    True,
+    {},
+    TestID -> "QEC-Rate-sampled-default-is-ML-past-the-enumeration-limit"
 ]
 
 (* On a code that can be enumerated, the option reproduces both decoders exactly.

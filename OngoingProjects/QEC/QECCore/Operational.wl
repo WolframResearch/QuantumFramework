@@ -323,8 +323,9 @@ operationalNoise[spec_] := qecMessageFailure[QECCode::noisespec, spec]
 
 Options[codeOperationalChannel] = {"Decoder" -> Automatic, "DecoderReach" -> Automatic};
 
-(* The checks the exact rate makes, in the same order and with the same messages, so
-   the channel and the rate refuse the same inputs. *)
+(* The checks the exact rate makes on the enumeration route, in the same order and
+   with the same messages.  The channel needs every error's coset, so it refuses a
+   code past the enumeration limit even where the rate goes through the transform. *)
 operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperationalChannel]] := Module[
     {noise = operationalNoise[spec], reach, decoder},
     Which[

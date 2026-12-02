@@ -299,8 +299,12 @@ demDistribution[a_Association, rules_] := Module[{n = demBits[a], tables, batche
 ]
 
 (* For every syndrome the observable class with the most accepted probability, the
-   first on ties.  Symbolic rates are read at $QECDecoderProbeRate, unless a reference
-   point is given as rules or as one number for every rate parameter. *)
+   first on ties: a later class wins only by more than a relative 10^-9.  The
+   probabilities come from a floating-point transform whose rounding is about 10^-16
+   of the largest one, so for syndromes below about 10^-7 of the largest the choice
+   can be decided by rounding.  Symbolic rates are read at $QECDecoderProbeRate,
+   unless a reference point is given as rules or as one number for every rate
+   parameter. *)
 demMaximumLikelihoodTable[a_Association] := demMaximumLikelihoodTable[a, Automatic]
 
 demMaximumLikelihoodTable[a_Association, ref_] := qecMemoKey[demMaximumLikelihoodTable[a, ref]] = Module[
@@ -316,7 +320,7 @@ demMaximumLikelihoodTable[a_Association, ref_] := qecMemoKey[demMaximumLikelihoo
     best = ConstantArray[0, Length[m]];
     val = m[[All, 1]];
     Do[
-        better = Ramp[Sign[m[[All, j]] - val]];
+        better = Ramp[Sign[m[[All, j]] - val - 10.^-9 Abs[val]]];
         best = best + better (j - 1 - best);
         val = val + better (m[[All, j]] - val),
         {j, 2, 2^no}

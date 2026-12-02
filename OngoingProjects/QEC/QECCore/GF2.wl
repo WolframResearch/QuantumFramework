@@ -72,6 +72,8 @@ gf2NullSpace[m_ ? MatrixQ] := NullSpace[m, Modulus -> 2]
    variable 0 reads off the b column at the pivots.  An inconsistent system is an
    ordinary outcome here (the encoder asks whether a sign pattern is reachable), so
    it returns $Failed with no message. *)
+gf2Solve[{}, b_List] := If[FreeQ[b, 1], {}, $Failed]
+
 gf2Solve[m_ ? MatrixQ, b_List] := With[
     {c = Last[Dimensions[m]], rows = DeleteCases[RowReduce[Join[m, Transpose[{b}], 2], Modulus -> 2], {0 ..}]},
     With[{pivots = Flatten[FirstPosition[#, 1] & /@ rows]},

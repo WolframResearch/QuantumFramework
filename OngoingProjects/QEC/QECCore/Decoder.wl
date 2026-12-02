@@ -84,7 +84,7 @@ QECDecoder[QECCode[a_Association], QECNoiseModel[noise_Association], opts : Opti
                 "Method" -> OptionValue[QECDecoder, {opts}, "Method"]
             ]
         ],
-    ! exactEnumerableQ[a] && ! codeCapacityTransformQ[a],
+    ! exactEnumerableQ[a],
         qecMessageFailure[QECLogicalErrorRate::mlneedsall, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
     True,
         QECDecoder[<|"Method" -> "MaximumLikelihood", "Code" -> a, "Noise" -> noise|>]
