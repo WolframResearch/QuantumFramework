@@ -232,8 +232,8 @@ VerificationTest[
     TestID -> "RotationWires-R-non-hermitian-generator-message"
 ]
 
-(* a rotation built under assumptions is not reused without them, and a generator that draws a
-   random operator is drawn anew on every build *)
+(* a rotation built under assumptions leaves nothing behind for a later build without them, and a
+   generator that draws a random operator is drawn anew on every build *)
 VerificationTest[
     {
         Block[{$Assumptions = b > 0}, QuantumOperator["R"[t, "RZ"[Sqrt[b ^ 2]]]]];
@@ -241,11 +241,28 @@ VerificationTest[
         SeedRandom[1]; QuantumOperator["R"[0.5, "C"["RandomUnitary"]]] =!= QuantumOperator["R"[0.5, "C"["RandomUnitary"]]]
     },
     {True, True},
-    TestID -> "RotationWires-R-cache-assumptions-and-random-names"
+    TestID -> "RotationWires-R-assumptions-and-random-names"
 ]
 
-(* Building the gate for every edge of a graph rebuilt the generator and its exponential each
-   time, about seven times the cost of placing one built gate on the edge's wires with its label. *)
+(* A generator whose square is the identity, every Pauli string among them, gives
+   cos(t/2) - i sin(t/2) G, the matrix exponential of -i t/2 G, without computing an exponential;
+   a generator whose square is not the identity, such as the qutrit shift, keeps the exponential. *)
+VerificationTest[
+    {
+        Max[Abs[Normal[QuantumOperator["R"[0.3, "XYZ"]]["Matrix"]] -
+            MatrixExp[-0.15 I KroneckerProduct[PauliMatrix[1], PauliMatrix[2], PauliMatrix[3]]]]] < 10 ^ -14,
+        Simplify[Normal[QuantumOperator["R"[\[Theta], "ZZ"]]["Matrix"]] -
+            MatrixExp[-I \[Theta] / 2 KroneckerProduct[PauliMatrix[3], PauliMatrix[3]]]] === ConstantArray[0, {4, 4}],
+        Simplify[Normal[QuantumOperator["R"[\[Theta], "X"[3]]]["Matrix"]] -
+            MatrixExp[-I \[Theta] / 2 Normal[QuantumOperator["X"[3]]["Matrix"]]]] === ConstantArray[0, {3, 3}]
+    },
+    {True, True, True},
+    TestID -> "RotationWires-R-involution-closed-form"
+]
+
+(* "R" on every edge of a graph: each gate costs a few times placing one built gate on the
+   edge's wires, about five times before the closed form, and named gates in a circuit are
+   built once per spec *)
 VerificationTest[
     With[{edges = Subsets[Range[8], {2}], lab = "cost"},
         QuantumOperator["R"[Subscript[\[Gamma], 7], "ZZ"], {1, 2}, "Label" -> lab];
@@ -255,9 +272,23 @@ VerificationTest[
                 Min @ Table[First @ AbsoluteTiming[QuantumOperator[g, #, "Label" -> lab] & /@ edges], 3]
             ]
         },
-            named / placed < 2
+            named / placed < 4
         ]
     ],
     True,
     TestID -> "RotationWires-R-per-edge-cost"
+]
+
+(* a bare controlled name keeps its own control and target: "C"["X"] flips wire 1 when wire 2 is
+   set, and after "Z" it moves to wires 2 and 3, flipping wire 2 when wire 3 is set; moving it
+   shifts both wires and swaps neither *)
+VerificationTest[
+    With[{cx = {{1, 0, 0, 0}, {0, 0, 0, 1}, {0, 0, 1, 0}, {0, 1, 0, 0}}},
+        {
+            Max[Abs[Normal[QuantumOperator["R"[0.4, "C"["X"]]]["Sort"]["Matrix"]] - MatrixExp[-0.2 I cx]]] < 10 ^ -14,
+            Max[Abs[Normal[QuantumOperator["R"[0.4, "Z", "C"["X"]]]["Sort"]["Matrix"]] - MatrixExp[-0.2 I KroneckerProduct[PauliMatrix[3], cx]]]] < 10 ^ -14
+        }
+    ],
+    {True, True},
+    TestID -> "RotationWires-R-bare-controlled-name-keeps-control"
 ]

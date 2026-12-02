@@ -65,11 +65,29 @@ QuantumChannel[qm : _ ? QuantumMeasurementOperatorQ | _ ? QuantumMeasurementQ] :
 
 (qc_QuantumChannel ? QuantumChannelQ)[qm_QuantumMeasurement, args___] := QuantumMeasurement @ QuantumCircuitOperator[{qm, qc}][args]
 
-(qc_QuantumChannel ? QuantumChannelQ)[op_ ? QuantumFrameworkOperatorQ] := QuantumCircuitOperator[{op, qc}]["QuantumOperator"]
+(* labelled as a composition of operators is: the circuit labels its compiled operator with the
+   doubled labels of its density-matrix form, which a chain of compositions would double again *)
+(qc_QuantumChannel ? QuantumChannelQ)[op_ ? QuantumFrameworkOperatorQ] := With[{res = QuantumCircuitOperator[{op, qc}]["QuantumOperator"]},
+    If[QuantumOperatorQ[res], relabel[res, qc["Label"] @* op["Label"]], res]
+]
 
-(* on qudits of a state whose entries and Kraus matrices are numbers: the operator sum on its
-   density matrix, without building a circuit *)
-(qc_QuantumChannel ? QuantumChannelQ)[qs_ ? QuantumStateQ] := With[{r = denseElementApply[qc, qs]}, r /; MatchQ[r, _QuantumState]]
+(* A channel stored as its Stinespring isometry V, with the environment on the non-positive
+   output wires, acts on a state on its wires as Tr_env[V rho V^dagger]: V composed with the
+   state (QuantumOperator acting on a state), then the environment, which sorts first, traced
+   out. This is Sum_k K_k rho K_k^dagger over the Kraus operators V stacks. *)
+(qc_QuantumChannel ? QuantumChannelQ)[qs_ ? QuantumStateQ] /; stateWiresQ[qc, qs] := With[{v = qc["QuantumOperator"]},
+    If[ computationalActionQ[v, qs] && squareOnWiresQ[v, qc["TraceQudits"]],
+        computationalAction[krausMatrices[qc], Sort[qc["InputOrder"]], qs],
+        QuantumPartialTrace[v[stateOperator[qs]]["Sort"]["State"], Range[qc["TraceQudits"]]]
+    ]
+]
+
+(* The isometry's matrix with its wires sorted, the environment's first, stacks the Kraus
+   operators in blocks, one per environment basis state: none, one or several environment
+   qudits alike *)
+krausMatrices[qc_] := With[{m = qc["QuantumOperator"]["Sort"]["Matrix"], k = Times @@ qc["TraceDimensions"]},
+    With[{blocks = ArrayReshape[m, {k, Length[m] / k, Last[Dimensions[m]]}]}, blocks[[#]] & /@ Range[k]]
+]
 
 (qc_QuantumChannel ? QuantumChannelQ)[args___] := QuantumCircuitOperator[qc][args]
 

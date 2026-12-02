@@ -1005,11 +1005,12 @@ QuantumStateProp[qs_, "Unbend"] := Enclose @ With[{out = Sqrt[qs["OutputDimensio
                 Transpose[ReshapeArray[qs["StateVector"], {out, out, in, in}], {1, 3, 2, 4}],
                 Table[out * in, 2]
             ],
-            QuantumBasis[
-                "Output" -> ConfirmBy[qs["Output"]["TakeDimension", out], QuditBasisQ],
+            (* every key at once, which skips rebuilding the basis once per option rule *)
+            QuantumBasis[<|
                 "Input" -> ConfirmBy[qs["Input"]["TakeDimension", in], QuditBasisQ],
+                "Output" -> ConfirmBy[qs["Output"]["TakeDimension", out], QuditBasisQ],
                 qs["Basis"]["Options"]
-            ]
+            |>]
         ],
         qs
     ]

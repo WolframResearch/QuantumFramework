@@ -17,6 +17,13 @@ PackageScope["lazyMatrixMapAmplitudesQ"]
 PackageScope["padQuantumOperators"]
 PackageScope["padJumpOperators"]
 PackageScope["jumpRatesQ"]
+PackageScope["stateWiresQ"]
+PackageScope["stateOperator"]
+PackageScope["matrixOperator"]
+PackageScope["relabel"]
+PackageScope["computationalActionQ"]
+PackageScope["computationalAction"]
+PackageScope["squareOnWiresQ"]
 
 
 (* What the matrix constructors below accept: a rank-2 array container of any
@@ -451,9 +458,83 @@ QuantumOperator[qo_ ? QuantumOperatorQ,
 
 QuantumOperator::incompatiblePictures = "Pictures `` and `` are incompatible with this operation"
 
-(* on qudits of a state whose entries and matrix are numbers: the matrix on the amplitudes, or
-   A rho A^dagger on a density matrix, without building a circuit *)
-(qo_QuantumOperator ? QuantumOperatorQ)[qs_ ? QuantumStateQ] := With[{r = denseElementApply[qo, qs]}, r /; MatchQ[r, _QuantumState]]
+(* A state of n qudits is the operator with no input that puts them on wires 1 to n. An
+   operator acting on some of those wires, with their dimensions, acts on the state by
+   composition with that operator, read back as a state: A psi for amplitudes and
+   A rho A^dagger for a density matrix. Any other operator, one reaching wires the state
+   does not have among them, goes through a circuit, which supplies the missing qudits. The
+   state carries no label, as the state a circuit returns does not. *)
+stateWiresQ[op_, qs_] := qs["InputQudits"] == 0 && With[{in = op["InputOrder"]},
+    Sort[in] === Sort[Select[op["OutputOrder"], Positive]] &&
+    SubsetQ[Range[qs["OutputQudits"]], in] && op["InputDimensions"] === qs["OutputDimensions"][[in]]
+]
+
+stateOperator[qs_] := QuantumOperator[qs, {Range[qs["OutputQudits"]], {}}]
+
+(qo_QuantumOperator ? QuantumOperatorQ)[qs_ ? QuantumStateQ] /; stateWiresQ[qo, qs] :=
+    If[ computationalActionQ[qo, qs] && squareOnWiresQ[qo],
+        computationalAction[{qo["Sort"]["Matrix"]}, Sort[qo["InputOrder"]], qs],
+        relabel[qo[stateOperator[qs]]["Sort"]["State"], None]
+    ]
+
+(* When the operator and the state are both in the computational basis, the composition leaves
+   the state's basis as it is and changes only its amplitudes: A psi on a pure state and
+   A rho A^dagger on a density matrix, A acting on the levels of the state's tensor that its
+   wires name (wire k is level k), and Sum_k K_k rho K_k^dagger for the Kraus operators K_k of a
+   channel. computationalAction does that arithmetic without rebuilding the basis. Containers
+   that are not explicit and declared parameters stay with the composition. *)
+computationalQ[x_] := TrueQ[x["Output"]["ComputationalQ"]] && TrueQ[x["Input"]["ComputationalQ"]]
+
+(* the operator (or each Kraus operator of a channel) maps its wires to the same wires with the
+   same dimensions, so the state keeps its qudits; an isometry onto more wires or a change of
+   dimension composes instead *)
+squareOnWiresQ[op_] := Sort[op["OutputOrder"]] === Sort[op["InputOrder"]] &&
+    op["OutputDimensions"][[Ordering[op["OutputOrder"]]]] === op["InputDimensions"][[Ordering[op["InputOrder"]]]]
+
+(* a channel's isometry also has its environment among the outputs, on the wires below 1 *)
+squareOnWiresQ[op_, environment_Integer] := With[{out = Select[op["OutputOrder"], Positive]},
+    Length[op["OutputOrder"]] - Length[out] == environment && Sort[out] === Sort[op["InputOrder"]] &&
+    op["OutputDimensions"][[Ordering[op["OutputOrder"]]]][[environment + 1 ;;]] === op["InputDimensions"][[Ordering[op["InputOrder"]]]]
+]
+
+computationalActionQ[op_, qs_] := op["VectorQ"] && op["Picture"] === qs["Picture"] &&
+    computationalQ[op] && computationalQ[qs] &&
+    op["ParameterArity"] == 0 && qs["ParameterArity"] == 0 &&
+    ArrayExplicitQ[op["State"]["State"]] && ArrayExplicitQ[qs["State"]]
+
+(* the matrices ms (one for an operator, the Kraus operators of a channel), each on the sorted
+   wires; a pure state stays pure under a single matrix *)
+computationalAction[ms_List, wires_, qs_] := With[{dims = qs["OutputDimensions"], n = qs["OutputQudits"], basis = relabel[qs, None]["Basis"]},
+    If[ qs["VectorQ"] && Length[ms] == 1,
+        QuantumState[Flatten[levelAction[ArrayReshape[qs["StateVector"], dims], First[ms], wires]], basis],
+        QuantumState[
+            ArrayReshape[
+                Total[levelAction[levelAction[ArrayReshape[qs["DensityMatrix"], Join[dims, dims]], #, wires], Conjugate[#], wires + n] & /@ ms],
+                {#, #} &[Times @@ dims]
+            ],
+            basis
+        ]
+    ]
+]
+
+(* the matrix m on the levels of the tensor t, the first of them the most significant; on no
+   levels m is 1 by 1, a factor such as a global phase *)
+levelAction[t_, m_, {}] := First[Flatten[m]] t
+
+levelAction[t_, m_, levels_] := With[{rest = Complement[Range[ArrayDepth[t]], levels], d = Dimensions[t]},
+    Transpose[
+        ArrayReshape[m . If[rest === {}, Flatten[t], Flatten[t, {levels, rest}]], Join[d[[levels]], d[[rest]]]],
+        Join[levels, rest]
+    ]
+]
+
+(* the same object with another label, its basis given every key at once rather than rebuilt
+   through the option rules *)
+relabel[qs_QuantumState, label_] := QuantumState[
+    qs["State"],
+    Replace[qs["Basis"], QuantumBasis[data_Association] :> QuantumBasis[Append[data, "Label" -> label]]]
+]
+relabel[qo_QuantumOperator, label_] := QuantumOperator[relabel[qo["State"], label], qo["Order"]]
 
 (qo_QuantumOperator ? QuantumOperatorQ)[qs_ ? QuantumStateQ, opts___] := QuantumCircuitOperator[qo][qs, opts]
 
@@ -481,7 +562,9 @@ composableBasesQ[qo1_, qo2_] := With[{shared = Intersection[qo1["InputOrder"], q
     Intersection[Complement[qo1["InputOrder"], qo2["OutputOrder"]], qo2["InputOrder"]] === {} &&
     composableBasesQ[qo1, qo2]
 ) := With[{shift = Max[qo1["Order"], qo2["Order"]] + 1},
-    qo1["Bend", shift][qo2["Bend", shift]]["Unbend"]
+    (* labelled as the vector composition below labels: Bend doubles a label and Unbend keeps
+       it, so a chain of compositions would otherwise double the label at every step *)
+    relabel[qo1["Bend", shift][qo2["Bend", shift]]["Unbend"], qo1["Label"] @* qo2["Label"]]
 ]
 
 
@@ -564,13 +647,15 @@ composableBasesQ[qo1_, qo2_] := With[{shared = Intersection[qo1["InputOrder"], q
     QuantumOperator[
         QuantumState[
             ArrayVector @ resultTensor,
-            QuantumBasis[
-                "Output" -> If[resultOutDecompose === {}, QuditBasis[], QuantumTensorProduct @@ resultOutDecompose],
+            (* every key at once: the rule form builds a computational basis first and then
+               replaces one key at a time, several times the cost *)
+            QuantumBasis[<|
                 "Input"  -> If[resultInDecompose === {}, QuditBasis[], QuantumTensorProduct @@ resultInDecompose],
-                "Label" -> qo1["Label"] @* qo2["Label"],
+                "Output" -> If[resultOutDecompose === {}, QuditBasis[], QuantumTensorProduct @@ resultOutDecompose],
                 "Picture" -> qo1["Picture"],
+                "Label" -> qo1["Label"] @* qo2["Label"],
                 "ParameterSpec" -> MergeParameterSpecs[qo1, qo2]
-            ]
+            |>]
         ],
         {resultOutOrder, resultInOrder}
     ]

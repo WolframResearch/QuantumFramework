@@ -476,16 +476,25 @@ VerificationTest[
 VerificationTest[
     QuantumEvolve[QuantumOperator[0.7 PauliMatrix[3]], {IdentityMatrix[3]}, QuantumState["+"], {t, 0, 1}],
     _Failure,
-    {QuantumEvolve::jump},
+    {QuantumEvolve::jumpdims},
     SameTest -> MatchQ,
     TestID -> "QuantumEvolve-jump-dimension-message"
 ]
 
-(* a name that builds no operator still fails with a message *)
+(* a jump operator that is not square fails with the message the "Liouvillian" constructor gives *)
+VerificationTest[
+    QuantumEvolve[QuantumOperator["Z"], {{{1, 0}}} -> {0.1}, QuantumState["+"], {t, 0, 1}],
+    _Failure,
+    {QuantumOperator::jump},
+    SameTest -> MatchQ,
+    TestID -> "QuantumEvolve-non-square-jump-message"
+]
+
+(* a name that builds no operator fails with the message the "Liouvillian" constructor gives *)
 VerificationTest[
     QuantumEvolve[QuantumOperator["Z"], {"NotAnOperatorName"} -> {0.1}, QuantumState["+"], {t, 0, 1}],
     _Failure,
-    {QuantumOperator::invalidName, QuantumEvolve::jump},
+    {QuantumOperator::invalidName, QuantumOperator::jump},
     SameTest -> MatchQ,
     TestID -> "QuantumEvolve-unknown-jump-name-message"
 ]

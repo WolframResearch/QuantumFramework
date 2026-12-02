@@ -14,6 +14,7 @@ PackageScope[hermiteInterpolantQ]
 
 QuantumEvolve::error = "Differential Solver failed to find a solution"
 QuantumEvolve::jump = "the jump operators `1` are not QuantumOperators"
+QuantumEvolve::jumpdims = "the Hamiltonian, of dimensions `1`, and the jump operators, of dimensions `2`, do not act on the same space"
 QuantumEvolve::rates = "the rates `1` do not fit the jump operators: give as many rates as there are jump operators, `2`, or a `2` by `2` rate matrix"
 QuantumEvolve::args = "the arguments `1` do not fit QuantumEvolve[hamiltonian, jumps, state, time]: jumps are {L1, ...} or {L1, ...} -> {rate1, ...}, the state is a QuantumState, Automatic or None, and the time is a symbol t or {t, t0, t1} with numeric t0 and t1"
 QuantumEvolve::pulseedges = "the discontinuities of `1` in [`2`, `3`] are not all given as a list of times, so restart times are read only off those that are; if it holds a pulse shorter than the steps NDSolve takes around it, bound them with MaxStepSize"
@@ -42,12 +43,32 @@ QuantumEvolve[
 
 QuantumEvolve[hamiltonian_QuantumOperator, lindblad : {___QuantumOperator}, args___] := QuantumEvolve[hamiltonian, ToList[lindblad] -> {}, args]
 
-(* jump operators given by name or as square matrices, alone or among operators, are built with
-   QuantumOperator, as the "Liouvillian" constructor builds them *)
-namedJumpQ[l_] := QuantumOperatorQ[l] || MatchQ[l, _String | _String[___]] || SquareMatrixQ[l]
+(* jump operators given by name or as matrices, with or without wires, alone or among operators,
+   are built as the "Liouvillian" constructor builds them (jumpOperator), with its message for one
+   that is not a square operator; a name on its own is an option, so names come in a list *)
+jumpSpecQ[l_] := MatchQ[l, Alternatives[_String | _String[___] | _ ? MatrixQ, Rule[_String | _String[___] | _ ? MatrixQ, _]]]
 
-QuantumEvolve[hamiltonian_QuantumOperator, lindblad : {__ ? namedJumpQ} /; ! AllTrue[lindblad, QuantumOperatorQ], args___] :=
-    QuantumEvolve[hamiltonian, lindblad -> {}, args]
+jumpSpecsQ[ls_List] := ! AllTrue[ls, QuantumOperatorQ] && AllTrue[ls, QuantumOperatorQ[#] || jumpSpecQ[#] &]
+jumpSpecsQ[_] := False
+
+QuantumEvolve[hamiltonian_QuantumOperator, lindblad_List ? jumpSpecsQ, args___] := QuantumEvolve[hamiltonian, lindblad -> {}, args]
+
+QuantumEvolve[hamiltonian_QuantumOperator, (lindblad_List ? jumpSpecsQ) -> gammas_, args___] := Enclose[
+    QuantumEvolve[hamiltonian, Map[Confirm @* jumpOperator, lindblad] -> gammas, args],
+    #["Expression"] &
+]
+
+(* a jump operator acts on the Hamiltonian's qudits, with their dimensions, on the wires the two share *)
+QuantumEvolve[hamiltonian_ ? QuantumOperatorQ, lindblad : {__ ? QuantumOperatorQ} -> _, ___] /; ! AllTrue[lindblad, sameQuditDimensionsQ[#, hamiltonian] &] := (
+    Message[QuantumEvolve::jumpdims, hamiltonian["Dimensions"], Through[lindblad["Dimensions"]]];
+    Failure["InvalidJumpDimensions", <|"MessageTemplate" :> QuantumEvolve::jumpdims, "MessageParameters" -> {hamiltonian["Dimensions"], Through[lindblad["Dimensions"]]}|>]
+)
+
+(* on every wire the operator shares with the Hamiltonian, the same dimension *)
+sameQuditDimensionsQ[op_, h_] := With[{dims = AssociationThread[h["InputOrder"], h["InputDimensions"]]},
+    AllTrue[Transpose[{op["InputOrder"], op["InputDimensions"]}], Lookup[dims, #[[1]], #[[2]]] === #[[2]] &] &&
+    AllTrue[Transpose[{op["OutputOrder"], op["OutputDimensions"]}], Lookup[dims, #[[1]], #[[2]]] === #[[2]] &]
+]
 
 (* a rule whose left side is a string or a symbol is an option, not a jump operator *)
 QuantumEvolve[
@@ -294,20 +315,8 @@ QuantumEvolve[
    place keeps this definition from applying a second time *)
 QuantumEvolve[hamiltonian_QuantumOperator, args___] /; ! MatchQ[{args}, {_List -> _, ___}] := QuantumEvolve[hamiltonian, {} -> {}, args]
 
-(* on every wire the operator shares with the Hamiltonian, the same dimension *)
-sameQuditDimensionsQ[op_, h_] := With[{dims = AssociationThread[h["InputOrder"], h["InputDimensions"]]},
-    AllTrue[Transpose[{op["InputOrder"], op["InputDimensions"]}], Lookup[dims, #[[1]], #[[2]]] === #[[2]] &]
-]
-
-squareJumpQ[op_] := QuantumOperatorQ[op] && op["InputDimensions"] =!= {} && op["OutputDimensions"] === op["InputDimensions"]
-
-(* a call that reaches this definition matched none of the forms above, except jump operators given
-   by name or matrix, which are built and evolved: name the argument at fault *)
-QuantumEvolve[hamiltonian_QuantumOperator, lindblad_List -> gammas_, args___] := With[{
-    built = If[! AllTrue[lindblad, QuantumOperatorQ] && AllTrue[lindblad, namedJumpQ], QuantumOperator /@ lindblad, None]
-}, Which[
-    built =!= None && AllTrue[built, squareJumpQ[#] && sameQuditDimensionsQ[#, hamiltonian] &],
-    QuantumEvolve[hamiltonian, built -> gammas, args],
+(* a call that reaches this definition matched none of the forms above: name the argument at fault *)
+QuantumEvolve[_QuantumOperator, lindblad_List -> gammas_, args___] := Which[
     ! AllTrue[lindblad, QuantumOperatorQ],
     With[{bad = Select[lindblad, ! QuantumOperatorQ[#] &]},
         Message[QuantumEvolve::jump, bad];
@@ -319,7 +328,7 @@ QuantumEvolve[hamiltonian_QuantumOperator, lindblad_List -> gammas_, args___] :=
     True,
     Message[QuantumEvolve::args, {args}];
     Failure["InvalidArguments", <|"MessageTemplate" :> QuantumEvolve::args, "MessageParameters" -> {{args}}|>]
-]]
+]
 
 
 MapSparseArray[f_, sa_] := SparseArray[Thread[sa["ExplicitPositions"] -> f /@ sa["ExplicitValues"]], Dimensions[sa]]

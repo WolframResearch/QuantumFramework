@@ -167,14 +167,16 @@ Options[quantumCircuitCompile] := {Method -> Automatic}
 
 quantumCircuitCompile[qco_QuantumCircuitOperator, opts : OptionsPattern[]] :=
     Replace[OptionValue[Method], {
+        (* each element composed with the operator before it, a channel's environment traced at
+           once, so its wires are numbered as the "Schrodinger" application numbers them *)
         "Schrodinger" :>
-            Fold[ReverseApplied[Construct], qco["Flatten"]["Operators"]],
+            Fold[ReverseApplied[Construct], qco["Flatten"]["NormalOperators", False, False]],
         Automatic | "TensorNetwork" | {"TensorNetwork", subOpts___} :>
             TensorNetworkCompile[qco, FilterRules[{subOpts}, Options[TensorNetworkCompile]]],
         "QuEST" :>
             QuESTCompile[qco],
         "Qiskit" :>
-            qco["Qiskit"]["QuantumOperator"],
+            With[{qiskit = qco["Qiskit"]}, If[FailureQ[qiskit], qiskitFailure[qiskit], qiskit["QuantumOperator"]]],
         _ :>
             $Failed
     }]

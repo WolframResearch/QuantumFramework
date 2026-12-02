@@ -6,6 +6,7 @@ PackageScope["$QuantumOperatorNames"]
 PackageScope["pauliZGate"]
 PackageScope["controlledZGate"]
 PackageScope["FromOperatorShorthand"]
+PackageScope["jumpOperator"]
 
 
 
@@ -223,22 +224,18 @@ QuantumOperator[("ZRotation" | "RZ")[angle_ : Pi / 2, dimension : _Integer ? Pos
     opts
 ]
 
-(* exp(-i angle/2 G) for the product G of the operators args. Building G and the operator
-   exponential takes several milliseconds, so with the property cache on, a rotation whose
-   generator is given by names (none random) keeps G for its names and $Assumptions, and the
-   rotation on its own wires for its angle, names and $Assumptions. Placing that rotation on
-   wires of the same number, with or without a label, gives the same operator as building it
-   there.
+(* exp(-i angle/2 G) for the product G of the operators args, the operators composed in the
+   order given as a circuit of them would apply them.
 
    An operator given by a name or a matrix acts on the wires after those of the operators
    before it, so "R"[angle, "X", "Y"] is the rotation by X on wire 1 and Y on wire 2, as
    "R"[angle, "XY"]; one given with its wires ("YY" -> {2, 3}), a controlled one naming its
-   wires ("C"["Z", {1}, {2}]), or one given as an operator keeps its wires. Hermitian operators that share a
-   wire and whose product is not Hermitian give no rotation. *)
+   wires ("C"["Z", {1}, {2}]), or one given as an operator keeps its wires. Hermitian operators
+   that share a wire and whose product is not Hermitian give no rotation. *)
 rotationGenerator[args_] := Enclose @ With[{
     ops = rotationLayout[ConfirmBy[QuantumOperator[#], QuantumOperatorQ] & /@ args, args]
 },
-    With[{op = QuantumCircuitOperator[ops]["QuantumOperator", Method -> "Schrodinger"]["Sort"]},
+    With[{op = ConfirmBy[Fold[#2[#1] &, ops]["Sort"], QuantumOperatorQ]},
         If[ Length[ops] > 1 && AllTrue[ops, TrueQ[#["HermitianQ"]] &] && ! TrueQ[op["HermitianQ"]],
             Message[QuantumOperator::rgen, args];
             Confirm[Failure["NonHermitianGenerator", <|"MessageTemplate" :> QuantumOperator::rgen, "MessageParameters" -> {args}|>]]
@@ -253,12 +250,33 @@ rotationWiresQ[_] := False
 
 rotationLayout[ops_, args_] := First @ Fold[
     Function[{acc, next}, With[{
-        op = If[! rotationWiresQ[next[[2]]], QuantumOperator[next[[1]], next[[1]]["InputOrder"] + acc[[2]]], next[[1]]]
+        op = If[ ! rotationWiresQ[next[[2]]] && acc[[2]] > 0,
+            QuantumOperator[next[[1]], {next[[1]]["OutputOrder"], next[[1]]["InputOrder"]} + acc[[2]]],
+            next[[1]]
+        ]
     },
         {Append[acc[[1]], op], Max[acc[[2]], op["OutputOrder"], op["InputOrder"]]}
     ]],
     {{}, 0},
     Transpose[{ops, args}]
+]
+
+(* A generator whose square is the identity, as every Pauli string is, gives
+   cos(angle/2) - i sin(angle/2) G, as "RX" is built; a diagonal one gives the phases
+   e^(-i angle/2 g) on its diagonal, as "RZ" is built; any other gives the operator
+   exponential. All read the matrix G stores, as Exp does. *)
+rotationOperator[angle_, op_, opts___] /; op["VectorQ"] && op["ParameterArity"] == 0 && diagonalMatrixQ[op["Matrix"]] && MatrixQ[op["Matrix"], NumericQ] := QuantumOperator[
+    matrixOperator[op, DiagonalMatrix[Exp[- I angle / 2 Normal[Diagonal[op["Matrix"]]]], TargetStructure -> "Sparse"]],
+    opts,
+    "Label" -> Subscript["R", op["Label"]][angle]
+]
+
+rotationOperator[angle_, op_, opts___] /; op["VectorQ"] && op["ParameterArity"] == 0 && involutoryMatrixQ[op["Matrix"]] := With[{m = op["Matrix"]},
+    QuantumOperator[
+        matrixOperator[op, Cos[angle / 2] IdentityMatrix[Length[m], SparseArray] - I Sin[angle / 2] m],
+        opts,
+        "Label" -> Subscript["R", op["Label"]][angle]
+    ]
 ]
 
 rotationOperator[angle_, op_, opts___] := FullSimplify @ QuantumOperator[
@@ -267,49 +285,10 @@ rotationOperator[angle_, op_, opts___] := FullSimplify @ QuantumOperator[
     "Label" -> Subscript["R", op["Label"]][angle]
 ]
 
-$rotationGeneratorCache = <||>
-$rotationOperatorCache = <||>
-
-(* names that draw random operators anywhere inside them ("C"["RandomUnitary"], "Switch") are never cached *)
-rotationNamesQ[args_List] := MatchQ[args, {(_String | _String[___]) ..}] &&
-    FreeQ[args, s_String /; StringStartsQ[s, "Random"] || s === "Switch"]
-
-(* each cache is emptied when it reaches this many entries, so a sweep over many angles does
-   not grow it without bound *)
-$rotationCacheLimit = 1024
-
-cacheRotation[cache_Symbol, key_, value_] := (
-    If[Length[cache] >= $rotationCacheLimit, cache = <||>];
-    cache[key] = value
-)
-SetAttributes[cacheRotation, HoldFirst]
-
-cachedRotationGenerator[args_] := With[{key = {args, $Assumptions}},
-    Lookup[$rotationGeneratorCache, Key[key],
-        Enclose[cacheRotation[$rotationGeneratorCache, key, ConfirmBy[rotationGenerator[args], QuantumOperatorQ]]]
-    ]
-]
-
-cachedRotationOperator[angle_, args_] := With[{key = {angle, args, $Assumptions}},
-    Lookup[$rotationOperatorCache, Key[key],
-        Enclose[cacheRotation[$rotationOperatorCache, key, ConfirmBy[rotationOperator[angle, Confirm[cachedRotationGenerator[args]]], QuantumOperatorQ]]]
-    ]
-]
-
-(* wires of the rotation's own number, a label, or both *)
-rotationPlacement[op_, opts_] := Switch[opts,
-    {}, op,
-    {"Label" -> _}, QuantumOperator[op, Sequence @@ opts],
-    {order_ ? orderQ /; Length[order] == op["InputQudits"] == op["OutputQudits"], Repeated["Label" -> _, {0, 1}]}, QuantumOperator[op, Sequence @@ opts],
-    _, Missing[]
-]
-
-QuantumOperator["R"[angle_, args__], opts___] /; TrueQ[$QuantumFrameworkPropCache] && rotationNamesQ[{args}] := Enclose[
-    With[{op = Confirm[cachedRotationOperator[angle, {args}]]},
-        Replace[rotationPlacement[op, {opts}], _Missing :> rotationOperator[angle, Confirm[cachedRotationGenerator[{args}]], opts]]
-    ],
-    rotationFailure
-]
+(* m . m is the identity, entry by entry: an exact entry by PossibleZeroQ, exactly for algebraic
+   numbers, and an inexact one up to rounding, well below the default Chop tolerance *)
+involutoryMatrixQ[m_] := SquareMatrixQ[m] && MatrixQ[m, NumericQ] &&
+    AllTrue[Flatten[Normal[m . m - IdentityMatrix[Length[m], SparseArray]]], If[InexactNumberQ[#], Abs[#] < 10 ^ -12, PossibleZeroQ[#, Method -> "ExactAlgebraics"]] &]
 
 QuantumOperator["R"[angle_, args__], opts___] := Enclose[rotationOperator[angle, Confirm[rotationGenerator[{args}]], opts], rotationFailure]
 

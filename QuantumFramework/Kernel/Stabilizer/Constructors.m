@@ -109,6 +109,10 @@ agStabilizerGroup[v_, n_Integer] := Enclose @ Module[{paulis, expVals, group, id
     group
 ]
 
+(* a tableau describes a pure state of qubits: a mixed state or a qudit has none *)
+PauliStabilizer[qs_QuantumState] /; ! (TrueQ[qs["PureStateQ"]] && AllTrue[qs["OutputDimensions"], # == 2 &]) :=
+    (Message[PauliStabilizer::state, qs]; $Failed)
+
 PauliStabilizer[qs_QuantumState] := Enclose @ Module[
     {n, v, encodings, signs, nonidIdx, genIdx, stabBits, stabSigns,
      destBits, destSigns, fullTableau, basePS, baseAssoc, baseVec, anchor, phase},

@@ -24,6 +24,10 @@ PackageScope[psDimensionsQ]
 
 PauliStabilizer::nonclifford = "Gate `1` cannot be applied to the stabilizer tableau: `2`. Use Method -> \"TensorNetwork\" or \"Schrodinger\" for operations the stabilizer engine cannot track."
 
+PauliStabilizer::nonstabilizer = "The stabilizer engine starts from a stabilizer state, and `1` is not one."
+
+PauliStabilizer::state = "The stabilizer engine starts from a pure state of qubits, and `1` is not one."
+
 PauliStabilizer::badgate = "`1` is not a recognized stabilizer gate name."
 
 PauliStabilizer::aftermeasurement = "Gate `1` follows a measurement. ApplyCircuit returns a measurement's outcomes as an Association of tableaux, so a measurement must be the last element of the circuit."
@@ -278,10 +282,16 @@ PauliStabilizerApply[qco_QuantumCircuitOperator, qs : Automatic | _QuantumState 
         (* (Stabilizer/Compiled.m). encodeStabilizerGates returns $Failed for any *)
         (* spec outside the set, so a frame gate or a refused gate falls through  *)
         (* to the per-gate fold.                                                  *)
-        With[{gates = If[PauliStabilizerQ[init] && psConcreteFastQ[init], plan["Gates"], $Failed]},
-            If[ ListQ[gates],
-                applyCompiledFold[init, gates],
-                stabilizerGateFold[init, plan["Specs"]]
+        (* an input state with no tableau: a mixed or qudit state has said why
+           (PauliStabilizer::state); a pure qubit state that is not a stabilizer state says so here *)
+        If[ init === $Failed || FailureQ[init],
+            If[MatchQ[init, _Failure], Message[PauliStabilizer::nonstabilizer, qs]];
+            $Failed,
+            With[{gates = If[PauliStabilizerQ[init] && psConcreteFastQ[init], plan["Gates"], $Failed]},
+                If[ ListQ[gates],
+                    applyCompiledFold[init, gates],
+                    stabilizerGateFold[init, plan["Specs"]]
+                ]
             ]
         ]
     ]

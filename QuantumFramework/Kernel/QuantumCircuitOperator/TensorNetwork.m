@@ -285,8 +285,10 @@ TensorNetworkCompile[qco_QuantumCircuitOperator, opts : OptionsPattern[]] := Enc
         order = {DeleteElements[order[[1]], traceOrder], order[[2]]};
     ];
     If[ bendQ,
+        (* the measurement records keep their order on the wires just below 1, with no wire
+           left between them where a traced environment was *)
         If[ eigenOrder =!= {},
-            order = {Join[Take[Select[order[[1]], NonPositive], - Length[eigenOrder]], Select[order[[1]], Positive]], order[[2]]};
+            order = {Join[Range[1 - Length[eigenOrder], 0], Select[order[[1]], Positive]], order[[2]]};
         ];
         res = QuantumState[If[computationalQ, res, res["State"]], QuantumBasis[{basis, basis["Conjugate"]}]]["Unbend"]
         ,

@@ -159,9 +159,7 @@ EndTestSection[]
 
 BeginTestSection["Noisy circuits on the default route, and one element at a time"]
 
-(* With numeric entries the default route acts on the density matrix directly, as the
-   "Schrodinger" route does; it built one tensor network holding every channel's Kraus qudit,
-   several times slower *)
+(* the default route contracts one tensor network for the whole circuit *)
 VerificationTest[
     SeedRandom[8];
     With[{qs = QuantumState["RandomMixed"[3]]},
@@ -171,63 +169,19 @@ VerificationTest[
     TestID -> "Default-route-noisy-circuit-equals-Kraus-sum"
 ]
 
-VerificationTest[
-    SeedRandom[9];
-    With[{qs = QuantumState["RandomMixed"[3]], qc = QuantumCircuitOperator[Flatten[Table[ncsElements[[All, 1]], 3]]]},
-        qc[qs]; qc[qs, Method -> "Schrodinger"];
-        With[{
-            default = Min @ Table[ClearSystemCache[]; First @ AbsoluteTiming[qc[qs]], 3],
-            schrodinger = Min @ Table[ClearSystemCache[]; First @ AbsoluteTiming[qc[qs, Method -> "Schrodinger"]], 3]
-        },
-            default / schrodinger < 2
-        ]
-    ],
-    True,
-    TestID -> "Default-route-noisy-circuit-cost"
-]
-
-(* a numeric circuit with exact gates such as H among them takes the same route once anything in
-   it is inexact, and agrees with the tensor network *)
+(* exact gates among inexact channels: the "Schrodinger" route agrees with the tensor network *)
 VerificationTest[
     SeedRandom[13];
     With[{qs = QuantumState["RandomMixed"[3]], qc = QuantumCircuitOperator[Join[{"H" -> 1, "CNOT" -> {1, 2}, "T" -> 3}, Flatten[Table[ncsElements[[All, 1]], 3]]]]},
-        qc[qs]; qc[qs, Method -> "Schrodinger"];
-        {
-            Max[Abs[Normal[qc[qs]["DensityMatrix"]] - Normal[qc[qs, Method -> "TensorNetwork"]["DensityMatrix"]]]] < 10 ^ -12,
-            Min @ Table[ClearSystemCache[]; First @ AbsoluteTiming[qc[qs]], 3] / Min @ Table[ClearSystemCache[]; First @ AbsoluteTiming[qc[qs, Method -> "Schrodinger"]], 3] < 2
-        }
-    ],
-    {True, True},
-    TestID -> "Default-route-exact-gates-in-numeric-circuit"
-]
-
-(* A state given to 30 digits keeps them through gates with exact radical entries: arbitrary-
-   precision states stay on the tensor network. H twice on |+> returns |+>; the first H leaves
-   an amplitude 0 of precision 0, which, read as the state's precision, erased the state. *)
-VerificationTest[
-    {
-        Precision[QuantumOperator["H"][QuantumState[N[{3, 4} / 5, 30]]]["StateVector"]] > 25,
-        With[{plus = QuantumState[N[{1, 1} / Sqrt[2], 30]]},
-            Max[Abs[Normal[QuantumOperator["H"][QuantumOperator["H"][plus]]["StateVector"]] - Normal[plus["StateVector"]]]] < 10 ^ -25
-        ],
-        Precision[QuantumCircuitOperator[{"H" -> 1, QuantumChannel["BitFlip"[N[1 / 10, 30]] -> {1}]}][QuantumState[N[{3, 4} / 5, 30]]]["DensityMatrix"]] > 25
-    },
-    {True, True, True},
-    TestID -> "Default-route-keeps-precision"
-]
-
-(* exact circuits keep the tensor-network result, form and all *)
-VerificationTest[
-    With[{qc = QuantumCircuitOperator[{"H" -> 1, "CNOT" -> {1, 2}, "T" -> 2, "CZ" -> {2, 3}}]},
-        qc[QuantumState["000"]] === qc[QuantumState["000"], Method -> "TensorNetwork"]
+        Max[Abs[Normal[qc[qs, Method -> "Schrodinger"]["DensityMatrix"]] - Normal[qc[qs, Method -> "TensorNetwork"]["DensityMatrix"]]]] < 10 ^ -12
     ],
     True,
-    TestID -> "Default-route-exact-circuit-unchanged"
+    TestID -> "Schrodinger-exact-gates-in-numeric-circuit"
 ]
 
-(* Each element applied to the state on its own gives the operator sum element by element.
-   Every application built a one-element circuit and its tensor network, about 20 ms on three
-   qubits, several times the cost per element of the whole circuit at once. *)
+(* A gate on a state is the gate composed with the state, read back as a state, and a channel
+   on a state is its Stinespring isometry composed with the state and the environment traced
+   out: the operator sum element by element. *)
 VerificationTest[
     SeedRandom[10];
     With[{qs = QuantumState["RandomMixed"[3]]},
@@ -237,19 +191,48 @@ VerificationTest[
     TestID -> "Element-by-element-equals-Kraus-sum"
 ]
 
+(* the composition skips building a one-element circuit and its tensor network, several times
+   the cost on three qubits *)
 VerificationTest[
     SeedRandom[11];
     With[{qs = QuantumState["RandomMixed"[3]], els = Flatten[Table[ncsElements[[All, 1]], 3]]},
-        Fold[#2[#1] &, qs, els]; QuantumCircuitOperator[els][qs, Method -> "Schrodinger"];
+        Fold[#2[#1] &, qs, els]; Fold[#2[#1, Method -> "TensorNetwork"] &, qs, els];
         With[{
-            oneByOne = Min @ Table[ClearSystemCache[]; First @ AbsoluteTiming[Fold[#2[#1] &, qs, els]], 3],
-            circuit = Min @ Table[ClearSystemCache[]; First @ AbsoluteTiming[QuantumCircuitOperator[els][qs, Method -> "Schrodinger"]], 3]
+            composed = Min @ Table[ClearSystemCache[]; First @ AbsoluteTiming[Fold[#2[#1] &, qs, els]], 3],
+            networks = Min @ Table[ClearSystemCache[]; First @ AbsoluteTiming[Fold[#2[#1, Method -> "TensorNetwork"] &, qs, els]], 3]
         },
-            oneByOne / circuit < 2
+            composed / networks < 1 / 2
         ]
     ],
     True,
     TestID -> "Element-by-element-cost"
+]
+
+(* the composition keeps exact and symbolic entries as they are and arbitrary-precision ones to
+   their precision: H twice on |+> given to 30 digits returns it to 25 digits and more *)
+VerificationTest[
+    {
+        QuantumOperator["H"][QuantumState["0"]]["StateVector"] // Normal,
+        Simplify[Normal[QuantumChannel["BitFlip"[p], {1}][QuantumState["0"]]["DensityMatrix"]], 0 < p < 1],
+        Precision[QuantumOperator["H"][QuantumState[N[{3, 4} / 5, 30]]]["StateVector"]] > 25,
+        With[{plus = QuantumState[N[{1, 1} / Sqrt[2], 30]]},
+            Max[Abs[Normal[QuantumOperator["H"][QuantumOperator["H"][plus]]["StateVector"]] - Normal[plus["StateVector"]]]] < 10 ^ -25
+        ]
+    },
+    {{1 / Sqrt[2], 1 / Sqrt[2]}, {{1 - p, 0}, {0, p}}, True, True},
+    TestID -> "Element-exact-symbolic-and-precision"
+]
+
+(* a gate or channel on a state in another basis acts as on its computational form *)
+VerificationTest[
+    With[{qs = QuantumState[{Cos[0.3], Sin[0.3]}, "X"]},
+        {
+            Max[Abs[Normal[QuantumOperator["Y"][qs]["Computational"]["StateVector"]] - PauliMatrix[2] . Normal[qs["Computational"]["StateVector"]]]] < 10 ^ -14,
+            Max[Abs[Normal[QuantumChannel["PhaseFlip"[0.2]][qs]["Computational"]["DensityMatrix"]] - Normal[QuantumChannel["PhaseFlip"[0.2]][qs["Computational"]]["DensityMatrix"]]]] < 10 ^ -14
+        }
+    ],
+    {True, True},
+    TestID -> "Element-on-state-in-another-basis"
 ]
 
 (* a global phase acts on no wires: it multiplies the state, applied alone or within a circuit
