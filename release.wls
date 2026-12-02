@@ -1,11 +1,11 @@
 #!/usr/bin/env wolframscript
-(* Deploy the Wolfram/QuantumFramework paclet resource to the project's Wolfram
-   Cloud account and publish its PacletPage documentation site (without
-   submitting to the Paclet Repository; use submit.wls for that).
+(* Build documentation, deploy the Wolfram/QuantumFramework paclet resource to
+   the project's Wolfram Cloud account, and publish its PacletPage documentation
+   site (without submitting to the Paclet Repository; use submit.wls for that).
 
-   Tutorials are ordered in-memory on the catalog passed to DeployPacletPage
-   with StripTitleNumbers -> True, so the left rail shows the logical order
-   while every tutorial notebook keeps its clean unnumbered title.
+   Tutorial order comes directly from the numbered Titles in the tutorials;
+   PacletPage 0.3.113+ strips the leading numbers in both the navigation rail
+   and the built Cloud/Studio pages.
 
    Run with:
 
@@ -15,36 +15,13 @@
 *)
 
 $ProgressReporting = False
-$minPacletPageVersion = "0.3.111"
+$minPacletPageVersion = "0.3.113"
 
 $excludedPages = {
     "BosonicAlgebra",
     "SecondQuantization",
     "QuantumObjectComposition",
     "QuantumOptimization"
-}
-
-(* Pedagogical tutorial order in the PacletPage left rail. Titles in .md/.nb
-   stay unnumbered; numeric prefixes are applied only to the in-memory catalog
-   and stripped by StripTitleNumbers -> True. *)
-$tutorialOrder = {
-    "tutorial/GettingStarted",
-    "tutorial/Tutorial",
-    "tutorial/CircuitDiagram",
-    "tutorial/Quantumobjectabstraction",
-    "tutorial/QuantumObjectComposition",
-    "tutorial/TensorNetwork",
-    "tutorial/TimeEvolution",
-    "tutorial/SecondQuantization",
-    "tutorial/BosonicAlgebra",
-    "tutorial/Bellstheorem",
-    "tutorial/ExploringFundamentalsOfQuantumTheory",
-    "tutorial/TransmonGates",
-    "tutorial/QuantumMachineLearning",
-    "tutorial/QuantumOptimization",
-    "tutorial/QPUServiceConnect",
-    "tutorial/SendingQueriesToIBMQPUs",
-    "tutorial/IBMQuantumErrorMap"
 }
 
 pacletPage = First[PacletFind["WolframInstitute/PacletPage"], Missing["NotInstalled"]]
@@ -85,24 +62,6 @@ pages = Sort @ Select[
     ! MemberQ[$excludedPages, FileBaseName[#]] && StringStartsQ[StringTrim @ Import[#, "Text"], "---"] &
 ]
 
-rankTutorials[catalog_Association] := With[
-    {rank = AssociationThread[$tutorialOrder -> Range[Length[$tutorialOrder]]]},
-    Append[
-        catalog,
-        "Pages" -> Association @ KeyValueMap[
-            Function[{id, page},
-                id -> If[ StringStartsQ[id, "tutorial/"],
-                    With[{r = Lookup[rank, id, Length[$tutorialOrder] + 1]},
-                        Append[page, "Title" -> ToString[r] <> ". " <> page["Title"]]
-                    ],
-                    page
-                ]
-            ],
-            catalog["Pages"]
-        ]
-    ]
-]
-
 cloudAccountFile = FileNameJoin[{$HomeDirectory, ".claude", "skills", "wolfram-cloud-account", "CloudAccount.wl"}]
 If[ FileExistsQ[cloudAccountFile], Get[cloudAccountFile] ]
 
@@ -117,85 +76,52 @@ Block[{$AllowInternet = True},
 
     Print["PacletPage ", pacletPage["Version"], ", account: ", $WolframID, If[dryRun, " (dry run)", ""]];
 
-    If[ ! skipBuild,
-        build = BuildPacletDocumentation[
-            pacletDir,
+    result = PublishPacletPage[
+        pacletDir,
+        "QuantumFramework",
+        "Account" -> targetAccount,
+        "Build" -> ! skipBuild,
+        "DryRun" -> dryRun,
+        "Monitor" -> True,
+        "BuildOptions" -> {
             "Source" -> srcDir,
             "Files" -> pages,
             "Prune" -> False,
             "Definition" -> None,
-            "Parallel" -> False,
-            "Monitor" -> True
-        ];
-        If[ ! AssociationQ[build] || build["Failed"] =!= {} || build["Unevaluated"] =!= <||>,
-            Print["FATAL: documentation build failed: ", ToString[build, InputForm]];
-            Exit[1]
-        ];
-        Print["documentation: ", Length[build["Notebooks"]], " page(s), ", Length[build["Converted"]], " converted, ", Length[build["Cached"]], " cached"]
+            "Parallel" -> False
+        },
+        "ResourceOptions" -> {
+            "Republish" -> republish,
+            "Incremental" -> True,
+            "Parallel" -> False
+        },
+        "SiteOptions" -> {
+            "StripTitleNumbers" -> True,
+            "Feedback" -> True,
+            "FeedbackOptions" -> {"Domains" -> {"wolframinstitute.org", "wolfram.com"}},
+            "VersionLabel" -> True,
+            "Footer" -> True
+        }
     ];
 
-    resource = DeployPacletResource[
-        pacletDir,
-        "Account" -> targetAccount,
-        "DryRun" -> dryRun,
-        "Republish" -> republish,
-        "Incremental" -> True,
-        "Parallel" -> False,
-        "Monitor" -> True
-    ];
-
-    If[ ! AssociationQ[resource],
-        Print["FATAL: DeployPacletResource failed: ", ToString[resource, InputForm]];
+    If[ ! AssociationQ[result],
+        Print["FATAL: nothing was published: ", ToString[result, InputForm]];
         Exit[1]
     ];
 
-    Print["resource: ", resource["Resource"], If[TrueQ[resource["Deployed"]], "", " (dry run)"]];
-    Print["archive: ", resource["Archive"], ", ", resource["Pages"], " documentation pages"];
-
-    If[ dryRun, Exit[0] ];
-
-    catalog = Replace[
-        PacletPageCatalog[resource["Resource"], "Documentation" -> pacletDir, "Monitor" -> True],
-        c_Association :> Append[c, "Version" -> resource["Version"]]
+    If[ AssociationQ[result["Build"]],
+        Print["documentation: ", Length[result["Build"]["Notebooks"]], " page(s), failed: ", ToString[result["Build"]["Failed"], InputForm]];
+        If[ result["Build"]["Failed"] =!= {} || result["Build"]["Unevaluated"] =!= <||>, Exit[1]]
     ];
+    Print["resource: ", result["Resource"]["Resource"], If[TrueQ[result["Resource"]["Deployed"]], "", " (dry run)"]];
+    If[ AssociationQ[result["Site"]], Print["site: ", result["Site"]["Site"]]];
 
-    If[ ! AssociationQ[catalog],
-        Print["FATAL: PacletPageCatalog failed: ", ToString[catalog, InputForm]];
-        Exit[1]
-    ];
-
-    ranked = rankTutorials[catalog];
-
-    site = DeployPacletPage[
-        ranked,
-        "QuantumFramework",
-        "Account" -> targetAccount,
-        "StripTitleNumbers" -> True,
-        "Feedback" -> True,
-        "FeedbackOptions" -> {"Domains" -> {"wolframinstitute.org", "wolfram.com"}},
-        "VersionLabel" -> True,
-        "Footer" -> True,
-        "Source" -> pacletDir,
-        "Monitor" -> True
-    ];
-
-    If[ ! AssociationQ[site],
-        Print["FATAL: DeployPacletPage failed: ", ToString[site, InputForm]];
-        Exit[1]
-    ];
-
-    Print["site: ", site["Site"]];
-    If[ AssociationQ[site["Feedback"]],
-        Print["feedback: ", site["Feedback"]["Form"], ", team page: ", site["Feedback"]["All"]]
-    ];
-
-    check = CheckPacletPage[ranked, "QuantumFramework", "Pages" -> All, "Wait" -> 120];
-    If[ AssociationQ[check],
+    If[ AssociationQ[result["Check"]],
         Scan[
             Print["check failed: ", #["Check"], ": ", #["Detail"], " (", Lookup[#, "URL", ""], ")"] &,
-            Select[Normal[check["Checks"]], ! TrueQ[#["OK"]] &]
+            Select[Normal[result["Check"]["Checks"]], ! TrueQ[#["OK"]] &]
         ];
-        Print["check: ", If[TrueQ[check["OK"]], "everything is reachable", "problems found"]];
-        Exit[If[TrueQ[check["OK"]], 0, 1]]
+        Print["check: ", If[TrueQ[result["Check"]["OK"]], "everything is reachable", "problems found"]];
+        Exit[If[TrueQ[result["Check"]["OK"]], 0, 1]]
     ]
 ]

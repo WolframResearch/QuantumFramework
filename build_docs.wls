@@ -17,7 +17,7 @@
 
 $ProgressReporting = False
 
-$minPacletPageVersion = "0.3.111"
+$minPacletPageVersion = "0.3.113"
 
 (* Notebooks whose committed .nb is currently authoritative and must not be
    overwritten by a default build (pass a base name explicitly to override). *)
