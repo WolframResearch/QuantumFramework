@@ -200,6 +200,31 @@ demWeightTable[d_List, o_List, locations_List, weights_List, w_Integer] := With[
     ]
 ]
 
+(* Pairs are about n^2/2 sets, so they are built and keyed as whole integer vectors:
+   index columns by arithmetic, one integer key per pair (pattern shifted above the
+   flip), exact weights scaled to integers so the per-key sums stay integer.  A
+   positive common scale keeps both the order of the masses and their ties. *)
+demWeightTable[d_List, o_List, locations_List, weights : {(_Integer | _Rational) ..}, 2] := Module[
+    {n = Length[d], ids, ii, jj, keep, shift, keys, scaled, pairMass, mass, groups},
+    ids = Lookup[PositionIndex[DeleteDuplicates[locations]][[All, 1]], locations];
+    ii = Flatten[ConstantArray[#, n - #] & /@ Range[n - 1]];
+    jj = Flatten[Range[# + 1, n] & /@ Range[n - 1]];
+    keep = Unitize[ids[[ii]] - ids[[jj]]];
+    {ii, jj} = {Pick[ii, keep, 1], Pick[jj, keep, 1]};
+    If[ ii === {}, Return[<||>, Module]];
+    shift = Max[1, BitLength[Max[o]]];
+    keys = BitShiftLeft[BitXor[d[[ii]], d[[jj]]], shift] + BitXor[o[[ii]], o[[jj]]];
+    scaled = weights LCM @@ Denominator[weights];
+    pairMass = scaled[[ii]] scaled[[jj]];
+    groups = PositionIndex[keys];
+    mass = Total[pairMass[[#]]] & /@ Values[groups];
+    GroupBy[
+        Transpose[{BitShiftRight[Keys[groups], shift], BitAnd[Keys[groups], 2^shift - 1], mass}],
+        First -> Rest,
+        mostProbableFlip
+    ]
+]
+
 (* {{flip, probability}, ...} -> the flip with the most total probability, the
    smallest on a tie. *)
 mostProbableFlip[sets_List] := With[{mass = GroupBy[sets, First -> Last, Total]},

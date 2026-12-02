@@ -261,7 +261,7 @@ demTransformFailure[a_Association, table_] := Module[
     vec = demTableVector[a, table];
     (* failure over (syndrome, observables), then the heralds: only x with no herald
        fired is accepted *)
-    wrong = Unitize[Outer[Subtract, vec, Range[0, 2^no - 1]]];
+    wrong = Unitize[Outer[Plus, vec, -Range[0, 2^no - 1]]];
     ws = If[ nh === 0,
         {whtTransform[Flatten[wrong], n]},
         {
