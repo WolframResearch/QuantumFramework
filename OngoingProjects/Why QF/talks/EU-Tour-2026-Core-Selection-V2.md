@@ -25,16 +25,16 @@ A physics question needs an answer you can check. In the Wolfram Language the qu
 2. **Randomized benchmarking.** Averaging over random Clifford gates reduces any noise to its average fidelity. So two very different noise processes with the same fidelity decay the same way, and only the spread between sequences tells them apart.
 3. **Dephasing and metrology.** An entangled state picks up phase faster, but under independent dephasing it also loses coherence faster. The gain from entanglement is then a bounded constant and does not grow with the number of qubits.
 4. **QAOA on MaxCut.** Each edge term of the expected cut depends only on the edge's light cone, so the expected cut is an exact formula in all the circuit's parameters: on graphs with a thousand vertices at up to two layers, and on small graphs at up to three.
-5. **Ramsey and Hahn echo on a superconducting qubit.** A refocusing pulse halfway through cancels any frequency error that stays fixed during a shot. On a real transmon this lengthens coherence several-fold but stops short of the limit set by energy decay.
-6. **A thousand-qubit GHZ state.** For stabilizer states, the entanglement across a cut reduces to counting over bits, so it is exact at any size. A GHZ state carries the same small entanglement across every cut, while a cluster state's depends on the shape of the cut.
-7. **A surface code measured by noisy gates.** The probability that one noisy round fails is an exact formula in the gate, readout and waiting errors. Every single fault is corrected, so a failure needs at least two faults.
-8. **The toric code in a field.** A uniform field splits the code's four ground states only at order h^L, the code distance, because an anyon pair has to go once around the torus. The splitting has an exact closed form and falls exponentially with the lattice size.
-9. **The AKLT ring.** A spin-one chain built from singlet bonds is the exact ground state of a sum of projectors. Its spin correlations die off exponentially with alternating sign, found without writing out the full state.
-10. **An entanglement pump on an IBM processor.** Dissipation can create entanglement. A model built from the device's calibration predicts the steady state before the run, and the measured counts then test that prediction.
-11. **Stabilizer pumping of a ten-qubit cluster state.** Repeated cycles of gates and qubit resets drive a ten-qubit chain into the cluster state. A noise model built from the calibration predicts, before the run, whether genuine ten-qubit entanglement survives, and the measured counts test it.
-12. **A parametric amplifier across threshold.** A quadratic Hamiltonian turns the vacuum into photon pairs. Solved exactly with no photon cutoff, the pair creation oscillates below threshold, grows steadily at threshold and blows up above it, which is where any truncated photon basis fails.
-13. **A heralded two-photon phase gate.** Photons do not interact, but an extra photon and a detector that must count it again can fake an interaction. The best such gate with one extra photon is found exactly for every phase, and only the sign flip reaches the known limit.
-14. **Continuous syndrome tracking.** A code's checks can be measured weakly and continuously instead of in rounds. The probabilities of the four syndromes then follow the noisy records by an exact equation of their own, so four numbers carry everything the full quantum state knows about which error occurred.
+5. **A thousand-qubit GHZ state.** For stabilizer states, the entanglement across a cut reduces to counting over bits, so it is exact at any size. A GHZ state carries the same small entanglement across every cut, while a cluster state's depends on the shape of the cut.
+6. **A surface code measured by noisy gates.** The probability that one noisy round fails is an exact formula in the gate, readout and waiting errors. Every single fault is corrected, so a failure needs at least two faults.
+7. **The toric code in a field.** A uniform field splits the code's four ground states only at order h^L, the code distance, because an anyon pair has to go once around the torus. The splitting has an exact closed form and falls exponentially with the lattice size.
+8. **The AKLT ring.** A spin-one chain built from singlet bonds is the exact ground state of a sum of projectors. Its spin correlations die off exponentially with alternating sign, found without writing out the full state.
+9. **A parametric amplifier across threshold.** A quadratic Hamiltonian turns the vacuum into photon pairs. Solved exactly with no photon cutoff, the pair creation oscillates below threshold, grows steadily at threshold and blows up above it, which is where any truncated photon basis fails.
+10. **A heralded two-photon phase gate.** Photons do not interact, but an extra photon and a detector that must count it again can fake an interaction. The best such gate with one extra photon is found exactly for every phase, and only the sign flip reaches the known limit.
+11. **Continuous syndrome tracking.** A code's checks can be measured weakly and continuously instead of in rounds. The probabilities of the four syndromes then follow the noisy records by an exact equation of their own, so four numbers carry everything the full quantum state knows about which error occurred.
+12. **Ramsey and Hahn echo on a superconducting qubit.** A refocusing pulse halfway through cancels any frequency error that stays fixed during a shot. On a real transmon this lengthens coherence several-fold but stops short of the limit set by energy decay.
+13. **An entanglement pump on an IBM processor.** Dissipation can create entanglement. A model built from the device's calibration predicts the steady state before the run, and the measured counts then test that prediction.
+14. **Stabilizer pumping of a ten-qubit cluster state.** Repeated cycles of gates and qubit resets drive a ten-qubit chain into the cluster state. A noise model built from the calibration predicts, before the run, whether genuine ten-qubit entanglement survives, and the measured counts test it.
 
 ## Initialization
 
@@ -723,377 +723,6 @@ With[{qaoaViews = qaoaViews, qaoaGraphs = qaoaGraphs, qaoaColor = qaoaColor},
 
 On each small graph QAOA reaches the cut `FindMaximumCut` finds at the first $p$ where the light cone of every edge holds the whole graph: one layer for the triangle, two for $K_4$ and the ring of 5, three for the ring of 6. With fewer layers each edge sees only part of the graph, and on the Petersen graph and the 1000-vertex graph two layers stay short of the cut. Each term of $\langle \hat H_C\rangle$ depends only on the graph within $p$ steps of its edge, so the exact expression is set by $p$ and that local connectivity, not by the number of qubits, and tuning the parameters becomes maximizing a known function.
 
-## Ramsey and Hahn echo measured on a superconducting qubit
-
-A coherence time alone does not say what destroys the coherence. On a superconducting qubit whose Ramsey dephasing time $T_2^*$ is far below $2T_1$, with $T_1$ the energy relaxation time, the missing coherence is frequency noise, and two measurements tell how fast that noise is. The Ramsey decay is Gaussian if the frequency is fixed within each shot and drifts between shots, and exponential if it fluctuates much faster than the wait. A Hahn echo, a π pulse halfway through the wait, reverses the phase from any frequency that stays fixed during a shot, so it removes slow noise and leaves fast noise; its coherence time obeys $T_{2E}\le 2T_1$, with equality only when energy loss alone dephases the qubit. On the qubit we measured, the Ramsey decay was close to Gaussian and one π pulse lengthened the coherence several-fold, still short of $2T_1$: most of the loss was slow drift that can be undone, and a smaller, faster noise remained. Another qubit, or the same one on another day, can show the opposite.
-
-The two sequences, with pulse height set by the rotation angle:
-
-```wl
-(* the two sequences on one time axis: drive pulses (height ∝ rotation angle), free waits, then readout *)
-(* one pulse drawn as a Gaussian bump of height h at time t0 *)
-heBump[t0_, h_, c_] := {c, Polygon[Join[{{t0 - 0.35, 0}}, Table[{t0 + s, h Exp[-s^2/0.03]}, {s, -0.35, 0.35, 0.035}], {{t0 + 0.35, 0}}]]};
-(* one sequence's row: the time axis, the labeled pulses, the waits as arrows, the readout box and the name *)
-heRow[y0_, name_, pulses_, waits_, end_, c_] := Translate[{
-    GrayLevel[0.6], Line[{{-0.8, 0}, {end + 1.9, 0}}],
-    heBump[#1, #2, c] & @@@ pulses,
-    Text[Style[#3, 12, Black], {#1, #2 + 0.12}, {0, -1}] & @@@ ({#[[1]], #[[2]], #[[3]]} & /@ pulses),
-    Table[{GrayLevel[0.45], Arrowheads[{-0.015, 0.015}], Arrow[{{w[[1]] + 0.45, -0.22}, {w[[2]] - 0.45, -0.22}}],
-      Text[Style[w[[3]], 12, Black], {Mean[w[[;; 2]]], -0.22}, {0, 1.4}]}, {w, waits}],
-    {Opacity[0.85], RGBColor[0.95, 0.65, 0.2], Rectangle[{end + 0.6, 0}, {end + 1.8, 0.45}]},
-    Text[Style["readout", 11, Black], {end + 1.2, 0.6}],
-    Text[Style[name, 13, Bold, c], {-0.9, 0.3}, {1, 0}]}, {0, y0}];
-(* Ramsey above, Hahn echo below *)
-Graphics[{
-    heRow[1.9, "Ramsey", {{0, 0.5, "π/2"}, {6, 0.5, "π/2"}}, {{0, 6, "t"}}, 6, ColorData[97][1]],
-    heRow[0, "Hahn echo", {{0, 0.5, "π/2"}, {3, 1, "π"}, {6, 0.5, "π/2"}}, {{0, 3, "T/2"}, {3, 6, "T/2"}}, 6, ColorData[97][4]]},
-   ImageSize -> 620, PlotRange -> {{-3.2, 8.2}, {-0.75, 2.75}}, BaseStyle -> {FontFamily -> "Helvetica"}]
-```
-
-We ran both experiments on Arbel, IQCC's superconducting processor, on 20 November 2026. The cell below connects to Arbel through QUALink and draws the processor's map, each qubit colored by its calibrated $T_2^*$. We use qubit qB5, vertex 10 on the map, which numbers the qubits in alphabetical order: its calibrated $T_2^*$ is far below $2T_1$, so much of its coherence is missing. The cell needs an IQCC cloud account and IQCC's Python client, which QUALink calls to reach the processor (install it once with `pip install "iqcc_cloud_client[all]"`). Copy your access token from the IQCC dashboard at https://cloud.i-qcc.com and paste it in place of "xxx"; `QUACloudToken` stores it for QUALink, and a token lasts about two weeks. Until the token is pasted, the cell does nothing:
-
-```wl
-#| eval: false
-(* your IQCC access token in place of "xxx"; until then the cell connects to nothing *)
-heToken = "xxx";
-If[heToken =!= "xxx",
-  QUACloudToken["arbel" -> heToken];
-  (* connect to the Arbel processor in the cloud *)
-  heQM = QUAConnect["arbel", "Mode" -> "Cloud", "Backend" -> "arbel"];
-  (* the qubit we use and its calibration *)
-  heQubit = "qB5"; heCal = heQM["Calibration", heQubit];
-  (* its T1 and T2* of the day in ns, keyed by its alphabetical position, as the analysis below reads them *)
-  heIdx = First[FirstPosition[heQM["Qubits"], heQubit]] - 1;
-  heCoh = KeyTake[heQM["Coherence"], {heIdx}];
-  (* the processor's map, each qubit colored by its calibrated T2* *)
-  heQM["ErrorMap", "VertexColor" -> "T2star", Background -> Automatic],
-  (* without a token, say how to get one *)
-  "Running on Arbel needs an access token from IQCC (the Israeli Quantum Computing Center). Contact IQCC for one, then set heToken to it above."]
-```
-
-The four programs are built from qB5's calibration, and each keeps every shot: Ramsey, two calibrated π/2 pulses with the drive 1 MHz above the stored qubit frequency so the fringe oscillates; the Hahn echo preset, π/2, wait $T/2$, π, wait $T/2$, π/2, with $T$ the total free time; and two readout references, the qubit left in $|0\rangle$ and flipped to $|1\rangle$. `QUAControllerSimulate` plays a program as the controller would and returns the pulse amplitudes on the qubit and readout lines against time. The 48 ns pulses would vanish on an axis tens of microseconds long, so each burst of pulses gets a short window of its own and the long free waits between them are drawn as labeled gaps; the numbers under each window are the true times. A slider steps Ramsey and the echo through the waits of their sweeps:
-
-```wl
-#| eval: false
-If[heToken =!= "xxx",
-  (* settings shared by every program: readout, drive shape, wait between shots, keep every shot, the hardware and its wiring *)
-  heShared = Sequence["Resonator" -> heCal["ResonatorFrequency"], "ReadoutDuration" -> heCal["ReadoutDuration"],
-     "ReadoutAmplitude" -> heCal["ReadoutAmplitude"], "ReadoutAngle" -> heCal["IntegrationWeightsAngle"],
-     "DriveShape" -> "Calibrated", "Thermalization" -> 220000,
-     "Measurement" -> <|"Resonator" -> <|"Mode" -> "DualDemodFull", "SaveAll" -> True|>|>,   (* keep every shot, not only the average *)
-     "Hardware" -> heQM, "QubitMap" -> <|"Qubit" -> heQubit <> ".xy", "Resonator" -> heQubit <> ".rr"|>];
-  (* the drive pulse, a Gaussian centered at 24 ns *)
-  hePulse = Exp[-(t - 24)^2/200];
-  (* the waits swept in each experiment *)
-  heWaits = <|"Ramsey" -> Range[16, 8000, 24], "Hahn echo" -> Range[32, 60032, 1200]|>;   (* ns *)
-  (* Ramsey with the drive 1 MHz above the qubit, and the Hahn echo, for a list of waits *)
-  heRamsey[w_] := QUAProgram["Qubit" -> {heCal["XYFrequency"] + 1.*^6, {hePulse, "Wait", hePulse}}, "Wait" -> w, "Averages" -> 2000,
-     "DriveAmplitude" -> heCal["XYHalfPiAmplitude"], heShared];
-  heEcho[w_] := QUAProgram["Preset" -> "HahnEcho", "Qubit" -> {heCal["XYFrequency"], hePulse, {t, 0, 48}}, "Wait" -> w, "Averages" -> 6000,
-     "DriveAmplitude" -> heCal["XYHalfPiAmplitude"], heShared];
-  (* the programs: Ramsey and Hahn echo over their waits, and the two readout references *)
-  hePrograms = <|"Ramsey" -> heRamsey[heWaits["Ramsey"]], "Hahn echo" -> heEcho[heWaits["Hahn echo"]],
-     (* readout references: nothing before readout for |0⟩, one calibrated π pulse for |1⟩ *)
-     "Reference |0>" -> QUAProgram["Qubit" -> {heCal["XYFrequency"], hePulse, {t, 0, 48}}, "Sequence" -> {"Readout"}, "Averages" -> 2000, heShared],
-     "Reference |1>" -> QUAProgram["Qubit" -> {heCal["XYFrequency"], hePulse, {t, 0, 48}}, "Sequence" -> {"Qubit", "Readout"}, "Averages" -> 2000, heShared]|>;
-  (* the drive amplitude on one line, filled, for the stretch {a, b} of the simulation, drawn from x0 at height y0 and scaled by h *)
-  heLane[pts_, {a_, b_}, x0_, y0_, h_, col_] := With[{s = Pick[pts, UnitStep[pts[[All, 1]] - a] UnitStep[b - pts[[All, 1]]], 1]},
-     {col, EdgeForm[Darker[col]], Polygon[Join[Transpose[{x0 - a + s[[All, 1]], y0 + h s[[All, 2]]}], N[{{x0 + b - a, y0}, {x0, y0}}]]]}];
-  (* a program's timeline on a split time axis, from the controller simulation: a short window around each burst of pulses,
-     the free waits between bursts drawn as dashed gaps named by gapLabels, the true times in ns under each window *)
-  heSplit[prog_, end_, gapLabels_] := Block[{amp, drive, read, rs, bursts, segs, widths, xs, gap = 70},
-     amp = QUAControllerSimulate[prog, "DurationCycles" -> Ceiling[(end + 2500)/4]]["Amplitude"];
-     (* one sample per ns, packed so the drawings stay small *)
-     drive = Developer`ToPackedArray[N[amp["Qubit"]]]; read = Developer`ToPackedArray[N[amp["Resonator"]]];
-     rs = First[Select[read, Last[#] > 0.01 &]][[1]];   (* readout start *)
-     (* pulses closer than 60 ns share a window *)
-     bursts = {Max[0, First[#] - 25], Last[#] + 25} & /@ Split[Select[drive, Last[#] > 0.01 &][[All, 1]], #2 - #1 < 60 &];
-     (* the last window runs on into the readout *)
-     segs = Append[Most[#], {Last[#][[1]], Max[Last[#][[2]], rs + 120]}] &[If[bursts === {}, {{Max[0, rs - 25], rs}}, bursts]];
-     widths = segs[[All, 2]] - segs[[All, 1]];
-     xs = Most[FoldList[#1 + #2 + gap &, 0, widths]];   (* left edge of each window on the drawing *)
-     Graphics[{
-       MapThread[{heLane[drive, #1, #2, 1, 0.6/Max[drive[[All, 2]], 10^-9], RGBColor[0.55, 0.67, 0.85]],
-          heLane[read, #1, #2, 0, 0.35/Max[read[[All, 2]]], RGBColor[0.95, 0.72, 0.3]],
-          GrayLevel[0.4], Line[{{#2, -0.25}, {#2 + #3, -0.25}}],
-          Text[Style[Round[#1[[1]]], 9, GrayLevel[0.5]], {#2, -0.42}, {-1, 0}]} &, {segs, xs, widths}],
-       (* the time where each window starts, and where the last one ends *)
-       Text[Style[Row[{Round[Last[segs][[2]]], " ns"}], 9, GrayLevel[0.5]], {Last[xs] + Last[widths], -0.42}, {1, 0}],
-       (* a short wait shares a window, so it has no gap *)
-       MapThread[{GrayLevel[0.55], Dashed, Line[{{#1, 1}, {#1 + gap, 1}}], Line[{{#1, 0}, {#1 + gap, 0}}],
-          Text[Style[#2, 10, GrayLevel[0.5]], {#1 + gap/2, 1.45}]} &, {Most[xs + widths], Take[gapLabels, Length[segs] - 1]}],
-       Text[Style["qubit", 9, GrayLevel[0.5]], {-8, 1}, {1, 0}], Text[Style["readout", 9, GrayLevel[0.5]], {-8, 0}, {1, 0}]},
-      ImageSize -> 340, AspectRatio -> 0.45, PlotRange -> {{-120, Automatic}, {-0.6, 1.7}}]];
-  (* the timeline at every fourth Ramsey wait and every echo time, drawn once *)
-  heFrameWaits = <|"Ramsey" -> heWaits["Ramsey"][[;; ;; 4]], "Hahn echo" -> heWaits["Hahn echo"]|>;
-  heFrames = <|"Ramsey" -> (heSplit[heRamsey[{#}], #, {"t"}] & /@ heFrameWaits["Ramsey"]),
-     "Hahn echo" -> (heSplit[heEcho[{#}], #, {"T/2", "T/2"}] & /@ heFrameWaits["Hahn echo"])|>;
-  (* a slider over the waits of each experiment, side by side *)
-  With[{frames = heFrames, waits = heFrameWaits},
-   Grid[{{
-      Manipulate[Labeled[frames["Ramsey"][[i]], Row[{"Ramsey, t = ", waits["Ramsey"][[i]], " ns"}], Top],
-       {{i, 1, "wait t"}, 1, Length[waits["Ramsey"]], 1}],
-      Manipulate[Labeled[frames["Hahn echo"][[i]], Row[{"Hahn echo, T = ", waits["Hahn echo"][[i]], " ns"}], Top],
-       {{i, 1, "total free time T"}, 1, Length[waits["Hahn echo"]], 1}]}}, Spacings -> 1]],
-  (* without a token, point back to cell 1 *)
-  "Needs an IQCC access token: see the first Arbel cell above."]
-```
-
-The cell below sends the four programs to Arbel, waits for the results, and collects every shot into `heMine` in the same form as our saved run, so the analysis that follows runs on either:
-
-```wl
-#| eval: false
-If[heToken =!= "xxx",
-  (* run each program and wait for it: every shot comes back as one row of I and Q in a Tabular *)
-  heRuns = QUAFetch[QUAExecute[heQM, #]] & /@ hePrograms;
-  (* one column of a run's results *)
-  heCol[r_, k_] := Normal[r[All, k]];
-  (* the I and Q columns of a run *)
-  heIQ[r_] := AssociationThread[{"I", "Q"}, heCol[r, ExtendedKey["Resonator", #]] & /@ {"I", "Q"}];
-  (* the rows regrouped into one list of shots per wait *)
-  heByWait[r_] := With[{g = Values[KeySort[GroupBy[Transpose[{heCol[r, "SweepIndex"], heCol[r, ExtendedKey["Resonator", "I"]], heCol[r, ExtendedKey["Resonator", "Q"]]}], First -> Rest]]]},
-     <|"I" -> g[[All, All, 1]], "Q" -> g[[All, All, 2]]|>];
-  (* each experiment with its waits, the two references, the coherence times and the drive detuning, in the form of the saved runs *)
-  heMine = AssociationMap[<|"Qubit" -> heQubit, "Date" -> DateString["ISODateTime"], "Coherence" -> heCoh, "Settings" -> <|"Drive detuning (Hz)" -> 1.*^6|>,
-       # -> Prepend[heByWait[heRuns[#]], "Wait" -> heWaits[#]], "Reference |0>" -> heIQ[heRuns["Reference |0>"]], "Reference |1>" -> heIQ[heRuns["Reference |1>"]]|> &, {"Ramsey", "Hahn echo"}],
-  (* without a token, point back to cell 1 *)
-  "Needs an IQCC access token: see the first Arbel cell above."]
-```
-
-Our runs of 20 November 2026 are saved, with every shot, at a public address, and the cells below read them. To analyse your own run from the cell above instead, change `heSaved` to `heMine` in the second line of the next cell. Each shot returns one point in the IQ plane, the demodulated readout signal. Our runs hold 2000 shots at each of 333 Ramsey waits $t$, 6000 at each of 51 echo times $T$, and 2000 shots of each reference. The mean of the shots at one time, measured along the line from the $|1\rangle$ reference to the $|0\rangle$ reference, is the signal. The cell fits the Ramsey signal with a fringe under a stretched envelope $e^{-(t/T_2^*)^\beta}$ and the echo signal with a stretched decay $e^{-(T/T_{2E})^\beta}$; an exponent $\beta$ near 2 means a frequency that stays fixed within each shot, and $\beta$ near 1 noise much faster than the free time. Coherence is the signal in units of the reference half-distance: 1 at the $|0\rangle$ reference, 0 for an equal mixture.
-
-Each measured point is one run of the sequence. To show what happens inside a run, the two animations replay runs as 2000 shots on the Bloch sphere, built from the fitted values; they illustrate the dynamics and do not test the fits. On the left, 37 Ramsey runs: each shot's frequency offset is drawn from the spread that gives the fitted $T_2^*$, turning at the fitted fringe frequency and phase and relaxing with the calibrated $T_1$. On the right, 20 echo runs: the spread comes from the Ramsey fit, $T_1$ from the calibration, and the fast noise from $1/T_{2E}=1/(2T_1)+1/T_\varphi$ with the echo's fitted $T_{2E}$; that sphere turns with the qubit's mean frequency, since the echo cancels that turn as well. In the first echo wait the fan spreads around the sphere, the π pulse swings it over the top, and in the second wait it closes again. In every run a green line reads the black arrow's height after the last pulse, and the height lands as a dot at its time; after the last run the measured points appear beneath the dots:
-
-```wl
-(* our runs of 20 November 2026 with every shot kept: single readouts at each wait t (Ramsey) or total free time T (echo), plus shots of |0⟩ and of |1⟩ as references *)
-heSaved = Import["https://www.wolframcloud.com/obj/mohammadb/EU-Tour-2026/arbel-qB5-ramsey-hahn-echo-2026-11-20.wxf"];
-heMeasured = heSaved;   (* heMine for your own run *)
-(* read a run, IQ in units of 10^-4, and turn the IQ plane about the midpoint of the two reference centers so |0⟩ sits straight above |1⟩, as on the Bloch sphere *)
-heRead[d_, key_] := With[{s = Mean[10^4 Transpose[{d[#, "I"], d[#, "Q"]}]] & /@ {"Reference |0>", "Reference |1>"}},
-   With[{turn = Composition[RotationTransform[-Pi/2 - ArcTan @@ (s[[2]] - s[[1]])], TranslationTransform[-Mean[s]]]},
-    With[{shots = turn /@ (10^4 Transpose[{d[key, "I"], d[key, "Q"]}, {3, 1, 2}])},
-     <|"Data" -> d, "Ts" -> d[key, "Wait"]/1000., "Shots" -> shots, "Means" -> Mean /@ shots, "Refs" -> turn /@ s|>]]];   (* times in μs *)
-(* both experiments read *)
-heRun = AssociationMap[heRead[heMeasured[#], #] &, {"Ramsey", "Hahn echo"}];
-(* the saved record: qubit, date, calibration and settings *)
-heData = heRun["Ramsey", "Data"];
-(* the averaged signal: the height of each mean along the line through the two centers; 1 = the |0⟩ reference, 0 = an equal mixture *)
-(* one color per experiment *)
-heColors = <|"Ramsey" -> ColorData[97][1], "Hahn echo" -> ColorData[97][4]|>;
-(* each experiment's times and averaged signal *)
-heT = #["Ts"] & /@ heRun; heSig = #["Means"][[All, 2]] & /@ heRun;
-heRef = #["Refs"][[1, 2]] & /@ heRun;   (* height of the |0⟩ reference center above the midpoint *)
-(* the signal in units of the |0⟩ reference: the coherence *)
-heCoherence[k_] := heSig[k]/heRef[k];
-(* the qubit by the rule that chose it: lowest calibrated T2*/(2 T1); its calibrated T1, μs *)
-heIdx = First[MinimalBy[Keys[heData["Coherence"]], heData["Coherence"][#]["T2star"]/(2 heData["Coherence"][#]["T1"]) &]];
-heT1 = heData["Coherence"][heIdx]["T1"]/1000.;
-(* fit a fringe under a stretched envelope; seeds from the data: the strongest Fourier component, half the swing, the calibrated T2* *)
-heSeedF = With[{s = heSig["Ramsey"]}, First[Ordering[Abs[Fourier[s - Mean[s]]][[2 ;; Floor[Length[s]/2]]], -1]]/Max[heT["Ramsey"]]];
-heFit["Ramsey"] = NonlinearModelFit[Transpose[{heT["Ramsey"], heSig["Ramsey"]}], heC + heA Cos[2 Pi heF heTv + heφ] Exp[-(heTv/heτ)^heN],
-   {{heC, 0}, {heA, (Max[heSig["Ramsey"]] - Min[heSig["Ramsey"]])/2}, {heF, heSeedF}, {heφ, Pi}, {heτ, heData["Coherence"][heIdx]["T2star"]/1000.}, {heN, 1.5}}, heTv];
-(* the echo, a stretched decay whose 1/e time is T2E; seeds: the drop from first to last point, and the first T where it has fallen by 1/e *)
-heFit["Hahn echo"] = With[{s = heSig["Hahn echo"], a = First[heSig["Hahn echo"]] - Last[heSig["Hahn echo"]]},
-   NonlinearModelFit[Transpose[{heT["Hahn echo"], s}], heC + heA Exp[-(heTv/heτ)^heN],
-    {{heC, 0}, {heA, a}, {heτ, First[Pick[heT["Hahn echo"], UnitStep[s - Last[s] - a/E], 0]]}, {heN, 1.5}}, heTv]];
-(* the fitted parameters *)
-heP[k_] := heFit[k]["BestFitParameters"];
-(* the replays: shots on the Bloch sphere, the first heShown drawn as colored arrows, their mean in black *)
-heShown = 10; heShots = 2000;
-(* the colors of the drawn shots, blue to orange *)
-heCols = Blend[{RGBColor[0.18, 0.42, 0.75], RGBColor[0.85, 0.35, 0.2]}, #] & /@ Subdivide[0, 1, heShown - 1];
-(* the color of the reading *)
-heGreen = RGBColor[0.0, 0.6, 0.4];
-(* the empty Bloch sphere *)
-heSphere = blochSphere;
-(* shots on the Bloch sphere: the first heShown as arrows, their mean in black, and with readQ its height marked *)
-heBloch[vs_, readQ_] := With[{m = Mean[vs]}, Show[heSphere, Graphics3D[{
-     MapThread[{#2, AbsoluteThickness[1.6], Arrowheads[0.025], Arrow[{{0, 0, 0}, #1}]} &, {vs[[;; heShown]], heCols}],
-     {Black, AbsoluteThickness[4], Arrowheads[0.05 Min[1, 2 Norm[m]]], Arrow[{{0, 0, 0}, m}]},
-     (* the reading: the black arrow's height, marked on the vertical axis *)
-     If[readQ, {heGreen, AbsoluteThickness[3], Dashed, Line[{m, {0, 0, m[[3]]}}], AbsoluteThickness[5], Line[{{0, 0, 0}, {0, 0, m[[3]]}}],
-       AbsolutePointSize[9], Point[{0, 0, m[[3]]}]}, {}]}],
-   ViewPoint -> {2.4, -1.4, 1.1}, SphericalRegion -> True, ImageSize -> 136]];
-(* replay times ts with the heights dots: the first done dots, the new one in green, and the measured points data *)
-hePanel[k_, data_, ts_, dots_, range_, xlabel_][done_, newQ_, dataQ_] := Show[
-   If[dataQ, Graphics[{heColors[k], AbsoluteThickness[1], Line[data], AbsolutePointSize[2.5], Point[data]}], Graphics[{}]],
-   Graphics[{Black, AbsolutePointSize[5], Point[Transpose[{ts[[;; done]], dots[[;; done]]}]]}],
-   If[newQ, Graphics[{heGreen, AbsolutePointSize[9], Point[{ts[[done + 1]], dots[[done + 1]]}]}], Graphics[{}]],
-   PlotRange -> range, Frame -> True, Axes -> False, GridLines -> {None, {0}}, GridLinesStyle -> GrayLevel[0.8],
-   FrameLabel -> {xlabel, "height after the last pulse"}, LabelStyle -> 8, AspectRatio -> 0.95, ImageSize -> 142];
-(* a label over a Bloch sphere and its panel *)
-hePair[label_, bloch_, panel_] := Column[{Style[label, 9], Grid[{{bloch, panel}}, Spacings -> 0.3, Alignment -> Center]}, Alignment -> Center];
-(* every Ramsey point is one run: replay 37 runs as shots on the Bloch sphere, with the fringe frequency, phase and 1/e time of the fit and the calibrated T1 *)
-rrF = heF /. heP["Ramsey"]; rrPhase = heφ /. heP["Ramsey"]; rrTau = heτ /. heP["Ramsey"];
-rrSigma = Sqrt[2.]/rrTau;   (* spread of the per-shot frequency offsets that gives a Gaussian envelope with 1/e time rrTau *)
-(* fixed random draws *)
-SeedRandom[5];
-(* each shot's frequency: the fitted fringe plus an offset, evenly spread for the drawn shots and random for the rest *)
-rrDelta = 2 Pi rrF + Join[rrSigma Subdivide[-1.6, 1.6, heShown - 1], RandomVariate[NormalDistribution[0, rrSigma], heShots - heShown]];
-rrTs = Subdivide[0., 3., 36];   (* 37 waits, about four per fringe period *)
-(* each shot is a Bloch vector: π/2 about y from |0⟩, a free turn about z with T1, then the last π/2 about y, applied with the fitted phase
-   (a turn about z by rrPhase - π); the readout measures the height z *)
-rrTip[a_] := RotationMatrix[a, {0, 1, 0}];
-(* after free time t: each shot turned by its own phase, shrunk and pulled toward |0⟩ by T1 *)
-rrFree[t_] := With[{ph = rrDelta t, r = Exp[-t/(2 heT1)]}, Transpose[{r Cos[ph], r Sin[ph], ConstantArray[1 - Exp[-t/heT1], heShots]}]];
-(* a run at fraction s of each stage: the first pulse, the wait, the last pulse *)
-rrStage[t_, "tip", s_] := ConstantArray[rrTip[s Pi/2] . {0., 0., 1.}, heShots];
-rrStage[t_, "wait", s_] := rrFree[s t];
-rrStage[t_, "read", s_] := rrFree[t] . Transpose[rrTip[s Pi/2] . RotationMatrix[s (rrPhase - Pi), {0, 0, 1}]];
-rrDots = Mean[rrStage[#, "read", 1][[All, 3]]] & /@ rrTs;   (* the black arrow's final height for each wait *)
-(* the Ramsey panel: measured points up to 3 μs and the replayed heights *)
-rrPanel = hePanel["Ramsey", Select[Transpose[{heT["Ramsey"], heCoherence["Ramsey"]}], First[#] <= 3.05 &], rrTs, rrDots, {{0, 3.1}, {-1.1, 1.1}}, "wait t (μs)"];
-(* the play order: each stage of a run in steps (the first three runs in full: full; later runs faster: fast), the final reading held, then the measured data *)
-heSchedule[stages_, full_, fast_, runs_] := Append[Catenate[Table[With[{n = If[i <= 3, full, fast]},
-      Join[Catenate[MapThread[Function[{st, m}, {i, st, #} & /@ Subdivide[0, 1, m]], {stages, Most[n]}]], ConstantArray[{i, Last[stages], 1}, Last[n]]]], {i, runs}]], {0, "data", 1}];
-(* a frame of run i at a stage, or of all runs with the measured data: the shots from state, the dots from panel *)
-heReplayFrame[state_, panel_, runs_, data_][{0, "data", _}] := hePair[Row[{"all ", runs, " runs;  ", data, ": measured"}], heBloch[state[runs, "read", 1], True], panel[runs, False, True]];
-heReplayFrame[state_, panel_, runs_, data_][{i_, stage_, s_}, title_] := hePair[title, heBloch[state[i, stage, s], stage === "read" && s == 1], panel[i - 1, stage === "read" && s == 1, False]];
-(* the Ramsey play order over the 37 runs *)
-rrSchedule = heSchedule[{"tip", "wait", "read"}, {6, 10, 6, 6}, {2, 4, 2, 3}, Length[rrTs]];
-(* one Ramsey frame, with its title *)
-rrFrame[f : {0, "data", _}] := heReplayFrame[rrStage[rrTs[[#1]], #2, #3] &, rrPanel, Length[rrTs], "blue"][f];
-rrFrame[f : {i_, stage_, _}] := heReplayFrame[rrStage[rrTs[[#1]], #2, #3] &, rrPanel, Length[rrTs], "blue"][f,
-   Row[{"run ", i, ",  t = ", NumberForm[rrTs[[i]], {3, 2}], " μs:  ", stage /. {"tip" -> "first π/2 pulse", "wait" -> "free evolution", "read" -> "last π/2 pulse, then readout"}}]];
-(* every echo point is one run: replay 20 runs, up to the longest measured T, with the frequency spread from the Ramsey fit, the calibrated T1,
-   and fast noise of time Tφ from 1/T2E = 1/(2 T1) + 1/Tφ with the echo's fitted T2E; drawn in the frame turning with the qubit's mean frequency *)
-eeSigma = Sqrt[2.]/(heτ /. heP["Ramsey"]);
-eeTphi = 1/(1/(heτ /. heP["Hahn echo"]) - 1/(2 heT1));
-(* steps of the noise walk in each half *)
-eeSub = 40;
-(* fixed random draws *)
-SeedRandom[7];
-(* each shot's frequency offset, evenly spread for the drawn shots and random for the rest *)
-eeDelta = Join[eeSigma Subdivide[-1.6, 1.6, heShown - 1], RandomVariate[NormalDistribution[0, eeSigma], heShots - heShown]];
-(* 20 total free times, up to the longest measured *)
-eeTs = Subdivide[0., Floor[Max[heT["Hahn echo"]]], 19];
-(* the fast-noise phase of every shot along each half of each run: a random walk of variance 2 t/Tφ *)
-eeWalk[T_] := Accumulate[Prepend[Sqrt[2 (T/2)/eeSub/eeTphi] RandomVariate[NormalDistribution[], {eeSub, heShots}], ConstantArray[0., heShots]]];
-(* two walks per run, one for each half *)
-eeWalks = Table[{eeWalk[T], eeWalk[T]}, {T, eeTs}];
-(* a free wait of length tau from vectors v with extra phases w: turn about z, then T1 *)
-eeWait[v_, tau_, w_] := With[{a = eeDelta tau + w, r = Exp[-tau/(2 heT1)], q = Exp[-tau/heT1]},
-   Transpose[{r (v[[All, 1]] Cos[a] - v[[All, 2]] Sin[a]), r (v[[All, 1]] Sin[a] + v[[All, 2]] Cos[a]), 1 - (1 - v[[All, 3]]) q}]];
-(* apply the rotation m to every shot *)
-eeTurn[m_, v_] := v . Transpose[m];
-(* every shot along x, after the first π/2 pulse *)
-eeStart = ConstantArray[{1., 0., 0.}, heShots];
-(* π/2 about y from |0⟩, T/2, π about x, T/2, π/2 about -y; the readout measures the height z *)
-eeState[i_, stage_, s_] := With[{T = eeTs[[i]], w1 = eeWalks[[i, 1]], w2 = eeWalks[[i, 2]]},
-   With[{half1 = eeWait[eeStart, T/2, Last[w1]]}, With[{flipped = eeTurn[RotationMatrix[Pi, {1, 0, 0}], half1]},
-     Switch[stage,
-      "tip", ConstantArray[RotationMatrix[s Pi/2, {0, 1, 0}] . {0., 0., 1.}, heShots],
-      "wait1", eeWait[eeStart, s T/2, w1[[1 + Round[s eeSub]]]],
-      "flip", eeTurn[RotationMatrix[s Pi, {1, 0, 0}], half1],
-      "wait2", eeWait[flipped, s T/2, w2[[1 + Round[s eeSub]]]],
-      "read", eeTurn[RotationMatrix[-s Pi/2, {0, 1, 0}], eeWait[flipped, T/2, Last[w2]]]]]]];
-(* the black arrow's final height for each run *)
-eeDots = Mean[eeState[#, "read", 1][[All, 3]]] & /@ Range[Length[eeTs]];
-(* the echo panel: measured points and replayed heights *)
-eePanel = hePanel["Hahn echo", Transpose[{heT["Hahn echo"], heCoherence["Hahn echo"]}], eeTs, eeDots, {{0, Ceiling[Max[heT["Hahn echo"]]]}, {-0.15, 1.1}}, "total free time T (μs)"];
-(* the echo play order *)
-eeSchedule = heSchedule[{"tip", "wait1", "flip", "wait2", "read"}, {6, 8, 8, 8, 6, 6}, {2, 3, 4, 3, 2, 3}, Length[eeTs]];
-(* one echo frame, with its title *)
-eeFrame[f : {0, "data", _}] := heReplayFrame[eeState, eePanel, Length[eeTs], "orange"][f];
-eeFrame[f : {i_, stage_, _}] := heReplayFrame[eeState, eePanel, Length[eeTs], "orange"][f,
-   Row[{"run ", i, ",  T = ", NumberForm[eeTs[[i]], {3, 1}], " μs:  ", stage /. {"tip" -> "first π/2 pulse", "wait1" -> "first wait", "flip" -> "π pulse",
-       "wait2" -> "second wait", "read" -> "last π/2 pulse, then readout"}}]];
-(* the two replays side by side, each with its own slider *)
-Grid[{{Manipulate[rrFrame[rrSchedule[[step]]],
-    {{step, 1, "Ramsey play"}, 1, Length[rrSchedule], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 60},
-    SaveDefinitions -> True],
-   Manipulate[eeFrame[eeSchedule[[step]]],
-    {{step, 1, "echo play"}, 1, Length[eeSchedule], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 45},
-    SaveDefinitions -> True]}}, Spacings -> 1, Alignment -> Top]
-```
-
-In the Ramsey replay every shot turns at its own frequency, so the fan of arrows spreads and their mean, the black arrow, shrinks as the fringe decays. In the echo replay each shot keeps its offset for the whole run, so the π pulse reverses the phase each shot has gathered, the same offset unwinds it in the second wait, and the fan closes; only the fast noise and energy loss shorten the black arrow.
-
-The averages hide what each shot reports. Each plane below holds all the shots at one time, turned so the $|0\rangle$ center sits straight above the $|1\rangle$ center, as $|0\rangle$ sits at the top of the Bloch sphere; in the raw data the angle of that line is set by the readout phase, not by the qubit. The shots form two clouds, never anything between, and only their weights change with time; the green point is their mean, whose height is the signal fitted above, and the black line joins the means so far. In our Ramsey run the means swing at a fringe faster than the 1 MHz offset set in the drive, because the qubit frequency had moved since its last calibration. In the echo the shots leave the $|0\rangle$ cloud for an even split and the means drift without oscillating, because the π pulse cancels the frequency offset that drives the fringe:
-
-```wl
-(* each run's shots as images on a fixed grid, drawn in the turned IQ plane *)
-{heXR, heYR} = {{-12., 12.}, {-15., 15.}}; heBin = 0.75;
-(* one image per time: shot counts on the grid as color, full color at 0.9% of the shots in one cell, empty cells transparent *)
-heImage[shots_] := With[{c = BinCounts[shots, {heXR[[1]], heXR[[2]], heBin}, {heYR[[1]], heYR[[2]], heBin}]/(0.009 Length[shots])},
-   Image[Image[Reverse[Transpose[Map[Append[List @@ ColorConvert[ColorData["SunsetColors"][0.15 + 0.8 Min[#, 1]], "RGB"], Min[1, 3 #]] &, c, {2}]]], ColorSpace -> "RGB"], "Byte"]];
-(* the images of every time of both runs *)
-heImages = heImage /@ #["Shots"] & /@ heRun;
-(* the time axis and its label for each run: wait t for Ramsey, total free time T for the echo *)
-heAxis = <|"Ramsey" -> {"t", {3, 2}, "wait"}, "Hahn echo" -> {"T", {3, 1}, "total free time T"}|>;
-(* time k: its shot image placed along the time axis, the reference centers, and the means so far with the newest in green *)
-heFrame[key_, k_] := With[{r = heRun[key], t = heRun[key, "Ts"][[k]], a = heAxis[key]}, Graphics3D[{
-     {GrayLevel[0.4], Dashed, Line[Prepend[#, t] & /@ r["Refs"]]},
-     {Texture[heImages[key][[k]]], EdgeForm[GrayLevel[0.6]], Polygon[{{t, heXR[[1]], heYR[[1]]}, {t, heXR[[2]], heYR[[1]]}, {t, heXR[[2]], heYR[[2]]}, {t, heXR[[1]], heYR[[2]]}},
-       VertexTextureCoordinates -> {{0, 0}, {1, 0}, {1, 1}, {0, 1}}]},
-     {RGBColor[0.18, 0.42, 0.75], AbsolutePointSize[4], Point[Prepend[r["Refs"][[1]], t]], RGBColor[0.85, 0.35, 0.2], Point[Prepend[r["Refs"][[2]], t]]},
-     {Black, AbsoluteThickness[2], Line[MapThread[Prepend, {r["Means"][[;; k]], r["Ts"][[;; k]]}]]},
-     {RGBColor[0.0, 0.6, 0.4], AbsolutePointSize[7], Point[Prepend[r["Means"][[k]], t]]}},
-    PlotRange -> {{0, Ceiling[Max[r["Ts"]]]}, heXR, heYR}, BoxRatios -> {2.6, 0.8, 1}, Axes -> {True, False, False}, AxesLabel -> {a[[1]] <> " (μs)", None, None},
-    ViewPoint -> {1.6, -2.6, 1.4}, ViewVertical -> {0, 0, 1}, Lighting -> "Neutral", ImageSize -> 260,
-    PlotLabel -> Style[Row[{a[[1]], " = ", NumberForm[t, a[[2]]], " μs"}], 11]]];
-(* the caption under it *)
-heFrameKey[key_] := Pane[Style["plane: the " <> ToString[Length[First[heRun[key, "Shots"]]]] <> " single shots at that " <> heAxis[key][[3]] <>
-     ", in the IQ plane turned so |0⟩ sits above |1⟩;  green: their mean;  blue and orange: the |0⟩ and |1⟩ reference centers;  black: the means so far", 8], 260];
-(* the two runs side by side, each with its own slider *)
-Grid[{{Manipulate[Column[{heFrame["Ramsey", k], heFrameKey["Ramsey"]}, Alignment -> Center],
-   {{k, 1, "Ramsey wait"}, 1, Length[heT["Ramsey"]], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 30},
-   SaveDefinitions -> True],
-  Manipulate[Column[{heFrame["Hahn echo", k], heFrameKey["Hahn echo"]}, Alignment -> Center],
-   {{k, 1, "echo T"}, 1, Length[heT["Hahn echo"]], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 30},
-   SaveDefinitions -> True]}}, Spacings -> 1, Alignment -> Top]
-```
-
-Both fits together, as coherence: the Ramsey points with the fitted fringe and its envelope, and the echo points with their fitted decay, the Ramsey envelope and the limit $e^{-T/2T_1}$ that energy relaxation alone allows, with $T_1$ from the stored calibration. In our run the echo points settle a little below zero rather than at the equal mixture:
-
-```wl
-(* both fits: the Ramsey fringe with its envelope, and the echo decay against the Ramsey envelope and the T1 limit *)
-(* the fitted envelope *)
-heEnv[k_][s_] := Exp[-(s/heτ)^heN] /. heP[k];
-(* the fitted curve and the envelope band, in units of the reference half-distance *)
-heCurve[k_][s_] := heFit[k][s]/heRef[k];
-(* the envelope above and below the fitted offset *)
-heBand[k_, sign_][s_] := ((heC /. heP[k]) + sign (heA /. heP[k]) heEnv[k][s])/heRef[k];
-(* a fitted parameter with its error *)
-heAround[k_, x_] := Around[x /. heP[k], heFit[k]["ParameterErrors"][[First[FirstPosition[Keys[heP[k]], x]]]]];
-(* the style shared by both panels *)
-heStyle = Sequence[Frame -> True, Axes -> False, LabelStyle -> {11, FontFamily -> "Helvetica"}, AspectRatio -> 0.7, ImageSize -> 320,
-   GridLines -> {None, {0}}, GridLinesStyle -> GrayLevel[0.8]];
-(* a key box *)
-heKey[items_] := Framed[Style[Grid[items, Alignment -> {Left, Center}, Spacings -> {0.6, 0.3}], Black], Background -> White, FrameStyle -> None, FrameMargins -> 4];
-(* a short line or a dot for the key *)
-heSwatch[st_, pts_ : False] := Graphics[If[pts, {st, Disk[{0.5, 0}, 0.18]}, {st, Line[{{0, 0}, {1, 0}}]}], ImageSize -> {22, 10}, PlotRange -> {{0, 1}, {-0.3, 0.3}}];
-(* the Ramsey key *)
-heRamseyKey = heKey[{{heSwatch[heColors["Ramsey"], True], "data"}, {heSwatch[Directive[heColors["Ramsey"], AbsoluteThickness[1.2]]], "fit"},
-    {heSwatch[Directive[GrayLevel[0.35], Dashed]], "envelope"}}];
-(* a box of fitted values *)
-heValueRow[items_] := Framed[Style[Column[items, Alignment -> Right, Spacings -> 0.2], Black], Background -> White, FrameStyle -> None, FrameMargins -> 4];
-(* the Ramsey values: T2*, β and the fringe frequency *)
-heRamseyValues = heValueRow[{Row[{Subsuperscript["T", 2, "*"], " = ", heAround["Ramsey", heτ], " μs"}], Row[{"β = ", heAround["Ramsey", heN]}], Row[{"fringe ", heAround["Ramsey", heF], " MHz"}]}];
-(* the echo key *)
-heEchoKey = heKey[{{heSwatch[heColors["Hahn echo"], True], "data"}, {heSwatch[Directive[heColors["Hahn echo"], AbsoluteThickness[1.5]]], "fit"},
-    {heSwatch[Directive[GrayLevel[0.35], Dashed]], "Ramsey envelope"}, {heSwatch[Directive[GrayLevel[0.55], Dotted, AbsoluteThickness[1.5]]], Row[{"limit ", Superscript["e", Row[{"-T/2", Subscript["T", 1]}]]}]}}];
-(* the echo values: T2E, β and 2 T1 *)
-heEchoValues = heValueRow[{Row[{Subscript["T", "2E"], " = ", heAround["Hahn echo", heτ], " μs"}], Row[{"β = ", heAround["Hahn echo", heN]}], Row[{"2", Subscript["T", 1], " = ", Round[2 heT1], " μs, calibration"}]}];
-(* the time axes run to the last measured time *)
-heTmax = Ceiling[Max[#]] & /@ heT;
-(* one panel: the curves, the measured points, and the key and fitted values inset at the top and bottom right *)
-heFitPanel[k_, curves_, styles_, opts_, size_, yRange_, xLabel_, label_, key_, values_] := Show[Plot[Evaluate[curves], {s, 0, heTmax[k]}, opts, PlotRange -> All, PlotStyle -> styles],
-   ListPlot[Transpose[{heT[k], heCoherence[k]}], PlotStyle -> Directive[heColors[k], AbsolutePointSize[size]]],
-   heStyle, PlotRange -> {{0, heTmax[k]}, yRange}, FrameLabel -> {xLabel, "coherence"}, PlotLabel -> Style[label, 11, FontFamily -> "Helvetica"],
-   Epilog -> {Inset[Style[key, 9, FontFamily -> "Helvetica"], Scaled[{0.98, 0.98}], {Right, Top}], Inset[Style[values, 9, FontFamily -> "Helvetica"], Scaled[{0.98, 0.03}], {Right, Bottom}]}];
-(* the Ramsey fit beside the echo fit, the echo drawn with the Ramsey envelope and the T1 limit *)
-Grid[{{
-   heFitPanel["Ramsey", {heCurve["Ramsey"][s], heBand["Ramsey", 1][s], heBand["Ramsey", -1][s]},
-    {Directive[heColors["Ramsey"], AbsoluteThickness[1.2]], Directive[GrayLevel[0.35], Dashed], Directive[GrayLevel[0.35], Dashed]}, {PlotPoints -> 400}, 3.5, {-1.15, 1.15}, "free time t (μs)",
-    Row[{"Ramsey on ", heData["Qubit"], ", drive ", Round[heData["Settings", "Drive detuning (Hz)"]/10^6], " MHz above stored"}], heRamseyKey, heRamseyValues],
-   heFitPanel["Hahn echo", {heCurve["Hahn echo"][s], heBand["Ramsey", 1][s], Exp[-s/(2 heT1)]},
-    {Directive[heColors["Hahn echo"], AbsoluteThickness[1.5]], Directive[GrayLevel[0.35], Dashed], Directive[GrayLevel[0.55], Dotted, AbsoluteThickness[1.5]]}, {}, 6, {-0.45, 1.12}, "total free time T (μs)",
-    Row[{"Hahn echo on ", heRun["Hahn echo", "Data", "Qubit"]}], heEchoKey, heEchoValues]}}, Spacings -> 2]
-```
-
-The two fits say how fast the noise is. In our run on qB5 the Ramsey envelope was close to Gaussian, so most of what dephased the qubit was a frequency fixed within each shot and changing between shots; the refocusing π pulse cancelled that part, and the echo time $T_{2E}$ came out several times $T_2^*$, still well short of $2T_1$, so some dephasing remained that one π pulse cannot reverse. If instead the Ramsey decay is close to exponential and the echo points fall on the Ramsey envelope, the frequency changes faster than the free time and a single π pulse undoes almost nothing; the echo then lies well below $e^{-T/2T_1}$ without breaking $T_{2E}\le 2T_1$. In either case more refocusing pulses, as in the Carr-Purcell-Meiboom-Gill (CPMG) sequence, are the next test: they help against noise slower than the spacing between pulses.
-
 ## A thousand-qubit GHZ state: entanglement entropy as a rank over F₂
 
 A thousand qubits are in a GHZ state or a one-dimensional cluster state. How much entanglement separates $k$ qubits from the rest, as a block or scattered? For stabilizer states the entropy is a rank over $\mathbb F_2$: write the generators as binary rows $(x|z)$ of a matrix $G$, keep the columns of the qubits in $A$ to get $G_A$, and then $S(A)=\operatorname{rank}_{\mathbb F_2}G_A-|A|$ bits. It is one bit across any cut of GHZ, and it depends on the shape of the cut for the cluster state. For $n=20$, with $A$ shaded and the graph-state edges that cross the cut in red:
@@ -1668,482 +1297,6 @@ With[{akltViews = akltViews}, Manipulate[akltViews[{akltN, Min[akltRr, akltN/2]}
 
 Contracting the ring with its mirror image gives an energy of exactly zero for each ring offered, so the two-state bonds hold an exact ground state of the AKLT chain, and the state's $3^n$ amplitudes are never written out. The correlations fall by a factor of three per site with alternating sign, a correlation length of $1/\ln3$ sites. The contracted values sit on the ring formula, which follows the infinite-chain line until near $r=n/2$. There the correlation reaching the other way round the ring, the term $(-1/3)^{n-r}$, has the same sign on an even ring, adds to it, and bends the curve up; on a larger ring the bend moves out to larger $r$.
 
-## Entanglement held by a pump on an IBM processor: predicted, then measured
-
-Two qubits are in the cluster state when both stabilizers $K_1=X_1Z_2$ and $K_2=Z_1X_2$ equal $+1$. A third qubit, the ancilla, can drive them there without anyone reading it: it picks up the value of one stabilizer, flips the pair back into the $+1$ branch when the value is $-1$, and is reset unread. Each reset carries entropy out of the pair, which works against the noise. How much entanglement does it hold on a real processor, and can a model built from the processor's own calibration say so before the run?
-
-$$
-K_1K_2=Y_1Y_2,\qquad F=\langle\psi|\rho|\psi\rangle=\frac{1}{4}\left(1+\langle X_1Z_2\rangle+\langle Z_1X_2\rangle+\langle Y_1Y_2\rangle\right),
-$$
-
-and every separable state has $F\le\frac{1}{2}$, so a fidelity above $\frac{1}{2}$ certifies entanglement. Each expectation value is a parity read from counts after rotating the pair into the matching basis.
-
-One pump cycle (left), and the three jobs sent to the processor (right): the same three cycles, each half drawn as one block, then local rotations $R_{n_1}(\theta_1)$ and $R_{n_2}(\theta_2)$ into a basis $B$ that turns one stabilizer into a plain two-bit readout; the key gives each job's rotations.
-
-```wl
-(* reset the ancilla, wire 2, to |0⟩ *)
-pumpReset = QuantumOperator[QuantumState["0"], {{2}, {}}];
-(* the two halves of one pump cycle, each ending with the ancilla reset *)
-pumpHalves = {{"H" -> 2, "CNOT" -> {2, 1}, "CZ" -> {2, 3}, "H" -> 2, "CZ" -> {2, 1}, pumpReset}, {"H" -> 2, "CZ" -> {2, 1}, "CNOT" -> {2, 3}, "H" -> 2, "CZ" -> {2, 3}, pumpReset}};
-(* one full cycle *)
-pumpCycle = Catenate[pumpHalves];
-(* the rotation before readout for each job's stabilizer *)
-pumpBasis = <|"X1Z2" -> {"H" -> 1}, "Z1X2" -> {"H" -> 3}, "Y1Y2" -> {"RZ"[-Pi/2] -> 1, "H" -> 1, "RZ"[-Pi/2] -> 3, "H" -> 3}|>;
-(* the label of each half *)
-pumpLabels = {Style["K\:2081 = X\:2081Z\:2082", 13], Style["K\:2082 = Z\:2081X\:2082", 13]};
-(* an empty labeled box, for drawing *)
-pumpBox[label_, wires_] := QuantumOperator[IdentityMatrix[2^Length[wires]], wires, "Label" -> label];
-(* the label of a basis rotation *)
-pumpBasisBox[k_] := Row[{Subscript["R", Subscript["n", k]], "(", Subscript["\[Theta]", k], ")"}];
-(* short labels for the halves *)
-pumpJobLabels = {Style["K\:2081", 13], Style["K\:2082", 13]};
-(* a job: three cycles with the last reset dropped, the basis rotation, and the readout *)
-pumpJobsShown = QuantumCircuitOperator[Join[Flatten[Table[MapThread[QuantumCircuitOperator, {If[c == 3, {pumpHalves[[1]], Most[pumpHalves[[2]]]}, pumpHalves], pumpJobLabels}], {c, 3}]],
-    {pumpBox[pumpBasisBox[1], {1}], pumpBox[pumpBasisBox[2], {3}], "M" -> 1, "M" -> 3}]];
-(* the three jobs' bases *)
-pumpJobKey = Style[Row[{"job 1:  B = X\:2081Z\:2082  (H on qubit 1)", "job 2:  B = Z\:2081X\:2082  (H on qubit 2)",
-     Row[{"job 3:  B = Y\:2081Y\:2082  (", Subscript["R", "Z"], "(\[Minus]\[Pi]/2) then H on both)"}]}, Spacer[30]], 13, FontFamily -> "Helvetica"];
-(* one cycle beside a job, with the key below *)
-Column[{Grid[{{Show[QuantumCircuitOperator[MapThread[QuantumCircuitOperator, {pumpHalves, pumpLabels}]]["Diagram", "WireLabels" -> {"1", "ancilla", "2"}],
-     PlotRangeClipping -> False, ImagePadding -> {{50, 10}, {10, 40}}, ImageSize -> 350],
-    pumpJobsShown["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, "Expand" -> 0, "RotateGateLabel" -> False, ImageSize -> 450]}}, Spacings -> 3, Alignment -> Center], pumpJobKey}, Spacings -> 2, Alignment -> Center]
-```
-
-We ran the pump on 11 November 2026 on ibm_fez qubits 123, 122 and 121, with the ancilla 122 in the middle; among the ten best-calibrated lines of three neighbors, this one had the highest predicted fidelity in that day's calibration. Three circuits are sent, one per basis: three pump cycles with the last reset dropped, the rotation into the basis, and a readout of the two outer qubits, each run for 4096 shots. The cell below builds them and draws them as they are sent, with $R_Z$ in job 3 standing for $R_Z(-\pi/2)$:
-
-```wl
-(* the physical qubits on ibm_fez: left qubit, ancilla, right qubit *)
-pumpLine = {123, 122, 121};
-(* the three circuits: three pump cycles with the last reset dropped, the rotation into one basis, and the readout of the two outer qubits *)
-pumpCircuits = QuantumCircuitOperator[Join[Most[Catenate[ConstantArray[pumpCycle, 3]]], #, {"M" -> 1, "M" -> 3}]] & /@ pumpBasis;
-(* for drawing only: RZ written short, so its box can hold the label *)
-pumpDrawn[qc_] := QuantumCircuitOperator[Replace[qc["Operators"], op_QuantumOperator /; MatchQ[op["Label"], Subscript["R", "Z"][_]] :> QuantumOperator[op, "Label" -> Subscript["R", "Z"]], {1}]];
-(* each circuit's diagram, labeled by the stabilizer it reads *)
-Column[MapThread[Labeled[pumpDrawn[#1]["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, ImageSize -> 900], Style[Row[{"job ", #2, ":  B = ", #3}], 13], Top] &,
-   {Values[pumpCircuits], {1, 2, 3}, {"X\:2081Z\:2082", "Z\:2081X\:2082", "Y\:2081Y\:2082"}}], Spacings -> 1.5]
-```
-
-**The cell below sends these three jobs to IBM's ibm_fez processor and uses your account's QPU time.** It needs an IBM Quantum account: copy your API key and your instance's CRN from the IBM Quantum Platform dashboard and paste them in place of the two "xxx"; until then the cell sends nothing. It connects, reads the day's calibration of the three qubits, sends the circuits, waits for them, and collects the counts and the calibration into `pumpMine`, in the form of our saved run. `IBMJobSubmit` compiles and sends the circuits through qiskit, and QuantumFramework sets up a Python with qiskit the first time it runs. A job that is still queued when the wait ends, after about an hour, is collected by evaluating the last line again later. To analyse your run instead of ours, change `pumpSaved` to `pumpMine` where the saved run is read below:
-
-```wl
-#| eval: false
-(* your IBM Quantum instance CRN and API key in place of the two "xxx"; until then the cell sends nothing *)
-pumpCRN = "xxx"; pumpKey = "xxx";
-(* with a CRN and key: connect, read the day's calibration, send the three jobs *)
-If[pumpCRN =!= "xxx" && pumpKey =!= "xxx",
-  LocalSymbol["ibm_crn"] = pumpCRN;
-  (* connect *)
-  pumpService = ServiceConnect["IBMQuantumPlatform", "New", Authentication -> {"apikey" -> pumpKey}];
-  (* the day's calibration of the three qubits and their two pairs, keyed by wire 1, 2, 3; times in μs *)
-  pumpModel = pumpService["DeviceModel", "Backend" -> "ibm_fez"];
-  (* the raw calibration, for gate lengths *)
-  pumpProps = pumpService["RawBackendProperties", "BackendID" -> "ibm_fez"];
-  (* a gate's length in μs, or the default *)
-  pumpLength[gate_, qs_, default_] := Replace[FirstCase[pumpProps["gates"], g_ /; g["gate"] === gate && g["qubits"] === qs :>
-        FirstCase[g["parameters"], p_ /; p["name"] === "gate_length" :> p["value"], Missing[]], Missing[]], _Missing -> default]/1000.;
-  (* each wire's physical qubit *)
-  pumpWires = AssociationThread[{1, 2, 3}, pumpLine];
-  (* the two qubit pairs *)
-  pumpPairs = <|{1, 2} -> Sort[pumpLine[[{1, 2}]]], {2, 3} -> Sort[pumpLine[[{2, 3}]]]|>;
-  (* one calibration value for each wire *)
-  pumpQubit[key_] := pumpModel["Qubits"][#][key] & /@ pumpWires;
-  (* the rates and durations the noise model uses *)
-  pumpCalibration = <|"Line" -> pumpLine, "T1" -> pumpQubit["T1"], "T2" -> pumpQubit["T2"], "P10" -> pumpQubit["ProbMeas1Prep0"], "P01" -> pumpQubit["ProbMeas0Prep1"],
-     "Readout" -> pumpQubit["ReadoutError"], "SX" -> (pumpModel["SXErrors"][#] & /@ pumpWires), "SXLength" -> (pumpLength["sx", {#}, 32] & /@ pumpWires),
-     "ResetLength" -> pumpLength["reset", {pumpLine[[2]]}, 1684], "CZ" -> (pumpModel["CZ"][#]["Error"] & /@ pumpPairs), "CZLength" -> (pumpModel["CZ"][#]["Duration"]/1000. & /@ pumpPairs)|>;
-  (* the three circuits, sent and waited for *)
-  pumpJobs = IBMJobSubmit[#, "ibm_fez", "Shots" -> 4096, "InitialLayout" -> pumpLine, "OptimizationLevel" -> 1, "Wait" -> True] & /@ pumpCircuits];
-(* once all three have finished: each job's counts of the two measured qubits, keyed by bit list *)
-pumpMine = If[AssociationQ[pumpJobs], Enclose[With[{jobs = #["Refresh"] & /@ pumpJobs}, ConfirmAssert[AllTrue[jobs, #["Status"] === "Completed" &]];
-      <|"Date" -> DateString[{"Year", "-", "Month", "-", "Day"}], "Backend" -> "ibm_fez", "Line" -> pumpLine, "Rates" -> pumpCalibration, "Counts" -> (KeySort[#["Counts"]] & /@ jobs)|>]],
-  (* nothing sent: say what is needed *)
-  Missing["NotRun", "Sending the jobs needs an IBM Quantum API key and instance CRN: paste them in place of the two \"xxx\" above."]]
-```
-
-The prediction builds the same circuits as IBM compiles them, gate by gate, with QF channels for the noise the calibration lists: each gate's error as depolarizing noise, amplitude and phase damping from $T_1$ and $T_2$ while a qubit waits (the pair waits through every reset of the ancilla), a reset that leaves the ancilla excited with probability equal to its readout error, and each qubit's readout error on the counts. It was recorded before the jobs were submitted, together with the calibration it used, so the cells below recompute it from that calibration. One cycle as the model simulates it, its two halves one above the other, each noise channel marked by a letter and its calibrated strength left out:
-
-```wl
-(* idle noise for time t on wire w: amplitude damping from T1, phase damping from T2 *)
-pumpIdle[r_, t_, w_] := If[t <= 0, {}, With[{g = 1 - Exp[-t/r["T1"][w]], c = Min[1, Exp[-t/r["T2"][w] + t/(2 r["T1"][w])]]},
-    {QuantumChannel["AmplitudeDamping"[g] -> {w}], QuantumChannel["PhaseDamping"[1 - c^2] -> {w}]}]];
-(* two-qubit depolarizing noise on the pair jointly: each of the 15 two-qubit Paulis with probability lam/16;
-   QF's "Depolarizing" on two wires is the product of two one-qubit channels, a different channel *)
-pumpPaulis2 = Catenate[Outer[KroneckerProduct, #, #, 1]] &[{IdentityMatrix[2], PauliMatrix[1], PauliMatrix[2], PauliMatrix[3]}];
-pumpDep2[lam_, ws_] := QuantumChannel[Prepend[Sqrt[lam/16] Rest[pumpPaulis2], Sqrt[1 - 15 lam/16] IdentityMatrix[4]], ws];
-(* each native gate with its noise: RZ exact, √X and X with depolarizing, CZ with two-qubit depolarizing, reset with a reset error *)
-pumpGate[r_, {"rz", {t_}, {w_}}] := {QuantumOperator["RZ"[t], {w}]};
-pumpGate[r_, {"sx", _, {w_}}] := {QuantumOperator["V", {w}], QuantumChannel["Depolarizing"[2 r["SX"][w]] -> {w}]};
-pumpGate[r_, {"x", _, {w_}}] := {QuantumOperator["X", {w}], QuantumChannel["Depolarizing"[2 r["SX"][w]] -> {w}]};
-pumpGate[r_, {"cz", _, ws_}] := {QuantumOperator["CZ", ws], pumpDep2[4/3 r["CZ"][Sort[ws]], ws]};
-pumpGate[r_, {"reset", _, {w_}}] := {QuantumChannel["ResetError"[1 - r["Readout"][w], r["Readout"][w]] -> {w}]};
-(* each native gate's duration *)
-pumpDuration[r_, {"cz", _, ws_}] := r["CZLength"][Sort[ws]];
-pumpDuration[r_, {"sx" | "x", _, {w_}}] := r["SXLength"][w];
-pumpDuration[r_, {"reset", _, _}] := r["ResetLength"];
-pumpDuration[_, _] := 0.;
-(* add one instruction: idle noise on its wires until they are free, then the gate; their clocks move on *)
-pumpStep[r_][{els_, clock_}, i : {name_, _, ws_}] := If[MemberQ[{"measure", "barrier"}, name], {els, clock},
-   With[{start = Max[clock /@ ws]}, {Join[els, Catenate[pumpIdle[r, start - clock[#], #] & /@ ws], pumpGate[r, i]],
-     Join[clock, AssociationThread[ws, start + pumpDuration[r, i]]]}]];
-(* the noisy circuit of an instruction list, the outer qubits idling to the end *)
-pumpElements[r_, ins_] := With[{s = Fold[pumpStep[r], {{}, <|1 -> 0., 2 -> 0., 3 -> 0.|>}, ins]},
-   With[{tEnd = Max[s[[2]] /@ {1, 3}]}, Join[s[[1]], Catenate[pumpIdle[r, tEnd - s[[2]][#], #] & /@ {1, 3}]]]];
-(* H in native gates *)
-pumpH[w_] := {{"rz", {Pi/2}, {w}}, {"sx", {}, {w}}, {"rz", {Pi/2}, {w}}};
-(* CNOT in native gates *)
-pumpCNOT[c_, t_] := Join[pumpH[t], {{"cz", {}, {c, t}}}, pumpH[t]];
-(* one cycle in native gates *)
-pumpCycleNative = Join[pumpH[2], pumpCNOT[2, 1], {{"cz", {}, {2, 3}}}, pumpH[2], {{"cz", {}, {2, 1}}}, {{"reset", {}, {2}}},
-   pumpH[2], {{"cz", {}, {2, 1}}}, pumpCNOT[2, 3], pumpH[2], {{"cz", {}, {2, 3}}}, {{"reset", {}, {2}}}];
-(* three cycles, the last reset dropped, then the rotation into each job's basis *)
-pumpPrefix = Most[Catenate[ConstantArray[pumpCycleNative, 3]]];
-(* a whole job in native gates *)
-pumpNative[b_] := Join[pumpPrefix, <|"X1Z2" -> pumpH[1], "Z1X2" -> pumpH[3], "Y1Y2" -> Join[{{"rz", {-Pi/2}, {1}}}, pumpH[1], {{"rz", {-Pi/2}, {3}}}, pumpH[3]]|>[b]];
-(* our run of 11 November 2026 on qubits 123, 122, 121, with the calibration its prediction was recorded from *)
-pumpSaved = Import["https://www.wolframcloud.com/obj/mohammadb/EU-Tour-2026/ibm-fez-pump-2026-11-11.wxf"];
-pumpMeasured = pumpSaved;   (* pumpMine for your own run *)
-(* the run's calibration *)
-pumpRates = pumpMeasured["Rates"];
-(* the noisy model of one cycle *)
-pumpModelEls = pumpElements[pumpRates, pumpCycleNative];
-(* one letter per channel, so the two halves fit one above the other; the key under the diagrams names them *)
-pumpChannelName[e_] := Which[MatchQ[e["Label"], "AmplitudeDamping"[___]], "\[ScriptCapitalA]",
-   MatchQ[e["Label"], "PhaseDamping"[___]], "\[ScriptCapitalP]", MatchQ[e["Label"], "ResetError"[___]], "\[ScriptCapitalR]", True, "\[ScriptCapitalD]"];
-(* the model with those letters, and √X written for V *)
-pumpNamed = Which[MatchQ[#, _QuantumChannel], QuantumChannel[#, "Label" -> pumpChannelName[#]],
-    MatchQ[#, _QuantumOperator] && #["Label"] === "V", QuantumOperator[#, "Label" -> Sqrt["X"]], True, #] & /@ pumpModelEls;
-(* where the first half ends: its reset error *)
-pumpHalfEnd = First[FirstPosition[pumpModelEls, e_ /; MatchQ[e, _QuantumChannel] && MatchQ[e["Label"], "ResetError"[___]], Missing[], {1}, Heads -> False]];
-(* each half of the cycle as its own diagram, one above the other *)
-Column[Append[MapThread[Show[QuantumCircuitOperator[{QuantumCircuitOperator[#1, #2]}]["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, "RotateGateLabel" -> False],
-      PlotRangeClipping -> False, ImagePadding -> {{50, 10}, {4, 22}}, ImageSize -> 630] &, {{Take[pumpNamed, pumpHalfEnd], Drop[pumpNamed, pumpHalfEnd]}, pumpLabels}],
-   Style["\[ScriptCapitalD]  depolarizing     \[ScriptCapitalA]  amplitude damping     \[ScriptCapitalP]  phase damping     \[ScriptCapitalR]  reset error", 11, FontFamily -> "Helvetica"]],
-  Spacings -> 0.4, Alignment -> Center]
-```
-
-Our counts of 11 November 2026 are saved at a public address, together with the calibration they were predicted from. The cell below reads them, or your own counts after the cell above has run, and sets them against the exact cluster state and the prediction, recomputed from the same calibration; for our run it also checks the prediction against the numbers recorded before the jobs were submitted:
-
-```wl
-(* the measured counts *)
-pumpCounts = pumpMeasured["Counts"];
-(* the prediction: the three cycles simulated once from |000>, then each basis rotation, the ancilla traced out,
-   and each qubit's readout confusion applied to the two-bit probabilities *)
-(* each qubit's readout confusion matrix *)
-pumpConf[w_] := {{1 - pumpRates["P10"][w], pumpRates["P01"][w]}, {pumpRates["P10"][w], 1 - pumpRates["P01"][w]}};
-(* apply elements to a state, dense *)
-pumpApply[s_, els_] := QuantumCircuitOperator[els][s, Method -> "Schrodinger"];
-(* the parity of the two outer qubits after readout errors *)
-pumpReadParity[s_] := {1, -1, -1, 1} . KroneckerProduct[pumpConf[1], pumpConf[3]] . QuantumPartialTrace[s, {2}]["ProbabilitiesList"];
-(* the predicted parity of each job *)
-pumpPredicted = With[{s = Fold[pumpStep[pumpRates], {{}, <|1 -> 0., 2 -> 0., 3 -> 0.|>}, pumpPrefix]},
-   With[{rho = pumpApply[QuantumState["000"], s[[1]]]},
-    AssociationMap[Function[b, With[{t = Fold[pumpStep[pumpRates], {{}, s[[2]]}, Drop[pumpNative[b], Length[pumpPrefix]]]},
-       With[{tEnd = Max[t[[2]] /@ {1, 3}]}, pumpReadParity[pumpApply[rho, Join[t[[1]], Catenate[pumpIdle[pumpRates, tEnd - t[[2]][#], #] & /@ {1, 3}]]]]]]], Keys[pumpBasis]]]];
-(* for our run, the same numbers as the prediction recorded before the jobs were submitted *)
-If[KeyExistsQ[pumpMeasured, "RecordedParities"], Enclose[ConfirmAssert[Max[Abs[Values[pumpPredicted] - Values[pumpMeasured["RecordedParities"]]]] < 10^-10], Abort[] &]];
-(* the exact two-qubit cluster state *)
-pumpCluster = QuantumState["Graph"[Graph[{1 <-> 2}]]];
-(* its three stabilizer values *)
-pumpExact = AssociationThread[Keys[pumpCounts], Re[pumpCluster["Dagger"][QuantumOperator[#][pumpCluster]]["Scalar"]] & /@ {"XZ", "ZX", "YY"}];
-(* the parity from counts *)
-pumpParity = Function[c, N[Total[KeyValueMap[(-1)^Total[#1] #2 &, c]]/Total[c]]];
-(* the measured parities *)
-pumpParities = pumpParity /@ pumpCounts;
-(* the fidelity with the cluster state, from the three parities *)
-pumpF = Function[p, (1 + Total[p])/4];
-(* its statistical error *)
-pumpFError = Sqrt[Total[(1 - Values[pumpParities]^2)/(Total /@ Values[pumpCounts])]]/4;
-(* colors *)
-pumpColors = ColorData[97] /@ {1, 2, 3};
-(* label style *)
-pumpLabelStyle = Sequence[11, FontFamily -> "Helvetica"];
-(* parities and fidelity: exact, predicted, measured *)
-Column[{Grid[{{
-    BarChart[Transpose[Values[{pumpExact, pumpPredicted, pumpParities}]], ChartStyle -> pumpColors, ChartLabels -> {{"X\:2081Z\:2082", "Z\:2081X\:2082", "Y\:2081Y\:2082"}, None}, ImagePadding -> {{55, 10}, {30, 30}},
-     Frame -> True, FrameLabel -> {None, "parity"}, PlotRange -> {Floor[Min[Values[{pumpPredicted, pumpParities}]], 0.1] - 0.1, 1.02}, PlotRangeClipping -> True, AspectRatio -> 0.45, ImageSize -> 300,
-     PlotLabel -> Style["the three stabilizers", pumpLabelStyle]],
-    BarChart[{pumpF[pumpExact], pumpF[pumpPredicted], pumpF[pumpParities]}, ChartStyle -> pumpColors, Epilog -> {Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]], Line[{{0.4, 1/2}, {3.6, 1/2}}]}, ImagePadding -> {{55, 10}, {30, 30}}, Frame -> True, FrameLabel -> {None, "fidelity F"}, FrameTicks -> {{Automatic, None}, {None, None}},
-     PlotRange -> {{0.4, 3.6}, {0, 1.05}}, AspectRatio -> 0.45, ImageSize -> 300,
-     PlotLabel -> Style[Row[{pumpMeasured["Backend"], ", ", pumpMeasured["Date"], ": F = ", NumberForm[pumpF[pumpParities], {3, 3}], " \[PlusMinus] ", NumberForm[pumpFError, 1]}], pumpLabelStyle]]}},
-   Spacings -> 1.5, Alignment -> {Center, Top}],
-  Row[{SwatchLegend[pumpColors, {"exact cluster state", "predicted from the calibration", pumpMeasured["Backend"]}, LegendLayout -> "Row", LabelStyle -> {pumpLabelStyle}],
-    Spacer[15], LineLegend[{Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]]}, {"separable states: F \[LessEqual] 1/2"}, LabelStyle -> {pumpLabelStyle}]}]}, Spacings -> 1, Alignment -> Center]
-```
-
-In our run of 11 November 2026, prediction and measurement both sit far above the line $F=\frac{1}{2}$, so the pair ends entangled after three pumped rounds of resets that nobody reads. The model gets the order of the three parities right: $Z_1X_2$, pumped last in each cycle, holds best, while $X_1Z_2$ and $Y_1Y_2$ lose more. It is optimistic by far more than the shot noise, so the run loses something the calibration-based model does not capture.
-
-## Stabilizer pumping of a ten-qubit cluster state on a QPU: predicted, then measured
-
-Dissipation usually destroys entanglement, but engineered dissipation can create it. In stabilizer pumping (Barreiro et al., 2011), a repeated cycle of gates and qubit resets drives a register from any initial state into a target stabilizer state, the fixed point of the cycle. Here the target is the ten-qubit linear cluster state, the +1 eigenstate of the stabilizers $K_v=Z_{v-1}X_vZ_{v+1}$, with $K_1=X_1Z_2$ and $K_{10}=Z_9X_{10}$ at the ends. Starting from all qubits in $|0\rangle$, does stabilizer pumping reach genuine ten-qubit entanglement on a QPU, and can a noise model built from the QPU's calibration data predict how much, before the run?
-
-The cluster state is the graph state of the chain: one vertex per qubit and an edge between neighbors. Starting from all qubits in $|0\rangle$, $H$ on every qubit followed by CZ on every edge gives a state whose stabilizers are exactly these $K_v$, each with $\langle K_v\rangle=+1$; QuantumFramework tracks the stabilizers through the gates, without the $2^{10}$ amplitudes. Each pumping cycle resets the sites in two groups, drawn in two colors: the odd sites first, then the even sites. The grouping is a choice, not a requirement: as the cycle below shows, any split of the sites reaches the same state, and each group costs two CZ layers:
-
-```wl
-(* ten qubits *)
-chainN = 10;
-(* the chain, odd sites orange and even sites blue *)
-chainGraph = PathGraph[Range[chainN], VertexLabels -> Placed["Name", Center], VertexSize -> 0.6,
-   VertexStyle -> (# -> If[OddQ[#], RGBColor[0.85, 0.45, 0.2], RGBColor[0.25, 0.5, 0.8]] & /@ Range[chainN]),
-   VertexLabelStyle -> Directive[White, 10, Bold], EdgeStyle -> Directive[GrayLevel[0.4], AbsoluteThickness[2]], ImageSize -> 420];
-(* H on every qubit, then CZ on every edge of the graph, followed through the stabilizers *)
-chainCluster = PauliStabilizer["Graph"[chainGraph]];
-(* the chain as a graph; below it the circuit, H on every qubit then CZ on every edge, and each stabilizer K_j of the state with its expectation value *)
-Column[{chainGraph,
-  Grid[{{QuantumCircuitOperator["Graph"[chainGraph]]["Diagram", ImageSize -> {Automatic, 150}],
-     Grid[Prepend[MapIndexed[{Subscript[Style["K", Italic], First[#2]], #1, chainCluster["Expectation", #1]} &, chainCluster["Stabilizers"]],
-       {"", "stabilizer", Row[{"⟨", Style["K", Italic], "⟩"}]}], Spacings -> {2, 0.4}, Alignment -> {{Left, Left, Center}},
-      BaseStyle -> {11, FontFamily -> "Courier"}, Dividers -> {None, {2 -> GrayLevel[0.7]}}]}}, Spacings -> 3, Alignment -> Center], Spacer[{1, 6}]}, Alignment -> Center, Spacings -> {1.5, 0}]
-```
-
-The CZ layer, CZ on every edge, is what just turned $|+\rangle$ on every qubit into the cluster state. CZ is its own inverse, so applying the layer again maps the cluster state back to $|+\rangle$ on every qubit, and each three-qubit $K_v$ to the single-qubit $X_v$. The value of $K_v$ is then held by qubit $v$ alone, and the pumping uses this. The first step of each cycle applies the CZ layer, resets the qubits on the odd sites to $|0\rangle$, rotates them to $|+\rangle$ with $H$, which sets their $X_v$ to $+1$ whatever it was, and applies the CZ layer again. Every $K_v$ with $v$ odd is now $+1$, while those with $v$ even, held by qubits that were not reset, keep their values; the second step does the same for the even sites. The reset is the dissipation: it discards whatever error the qubit held, and no measurement outcome is used. Entanglement is certified by the witness
-
-$$
-\mathcal{W}=\frac{3}{2}-P_{\rm odd}-P_{\rm even},
-$$
-
-where $P_{\rm odd}$ is the probability that every $K_v$ with $v$ odd reads $+1$ when the odd sites are read in $X$ and the even sites in $Z$, and $P_{\rm even}$ likewise with odd and even swapped.
-
-$\mathcal{W}$ depends only on the $K_v$, so it is diagonal in the graph-state basis: the $2^{10}$ joint eigenstates of the ten $K_v$, which are the cluster state and the cluster state after $Z$ on any subset of qubits, $Z_v$ flipping the sign of $K_v$ alone. Any state of the chain has populations $p_j$ in this basis, and $\langle \mathcal{W}\rangle=\sum_j p_j \mathcal{W}_j$. QuantumFramework builds all $2^{10}$ as stabilizer states and evaluates $\mathcal{W}$ on each:
-
-```wl
-(* the 2^10 stabilizer states: the cluster state, and the cluster state after Z on every subset of qubits; Z on qubit v flips K_v alone *)
-(* the sign of each K_v on each state, read from its stabilizer tableau: always +1 or -1, so each state is one joint eigenstate of the ten K_v *)
-chainSigns = chainCluster["ApplyCircuit", ("Z" -> # &) /@ #]["StabilizerSigns"] & /@ Subsets[Range[chainN]];
-(* the witness 3/2 - P_odd - P_even with P = product of (1 + K_v)/2 over the odd or the even sites *)
-chainWValues = 3/2 - Times @@ ((1 + #[[1 ;; ;; 2]])/2) - Times @@ ((1 + #[[2 ;; ;; 2]])/2) & /@ chainSigns;
-(* the witness on all 2^10 states *)
-ListPlot[{Transpose[{Range[2, Length[chainWValues]], Rest[chainWValues]}], {{1, First[chainWValues]}}}, PlotRange -> All, PlotRangePadding -> {Automatic, Scaled[0.15]}, Frame -> True,
- FrameLabel -> {"state j", Style["\[ScriptCapitalW]", Italic]}, GridLines -> {None, {{0, Directive[Gray, Dashed]}}},
- PlotStyle -> {Directive[ColorData[97][1], PointSize[0.006]], Directive[ColorData[97][2], PointSize[0.014]]}, ImageSize -> 560, AspectRatio -> 0.4,
- PlotLegends -> Placed[PointLegend[{ColorData[97][1], ColorData[97][2]}, {"cluster state after Z errors, j > 1", "cluster state, j = 1"},
-    LabelStyle -> {11, FontFamily -> "Helvetica"}, LegendMarkerSize -> 10], {{0.98, 0.05}, {1, 0}}]]
-```
-
-Only the cluster state has $\mathcal{W}<0$; every other basis state has $\mathcal{W}\ge 1/2$. So $\langle \mathcal{W}\rangle\ge 1/2-F$, where $F=p_1$ is the fidelity with the cluster state, and $\langle \mathcal{W}\rangle<0$ requires $F>1/2$, which no biseparable state reaches (Tóth and Gühne). Pumping raises $F$, noise lowers it, and $\langle \mathcal{W}\rangle<0$ certifies genuine ten-qubit entanglement in the state the chain settles into.
-
-The stabilizers of the cluster state and of the same state after CZ on every edge (top left), one pumping cycle with its two steps drawn as blocks (top right), and the four jobs sent to the QPU (bottom): three cycles, each the odd step then the even step, then a basis-change layer $B$ before every qubit is measured. In job 1, $B$ is $H$ on the odd sites, so they are measured in $X$ and the even sites in $Z$, and each $K_v$ with $v$ odd is a parity of three bits, $K_v=(-1)^{b_{v-1}+b_v+b_{v+1}}$; job 2 does the same with odd and even swapped. Jobs 3 and 4 skip the pumping and measure every qubit after nothing or after $X$, which calibrates each qubit's readout assignment errors.
-
-```wl
-(* CZ on every bond, the bonds {1,2}, {3,4}, ... first *)
-chainCZ = ("CZ" -> # &) /@ Join[Partition[Range[chainN], 2, 1][[1 ;; ;; 2]], Partition[Range[chainN], 2, 1][[2 ;; ;; 2]]];
-(* reset wire w to |0⟩ *)
-chainReset[w_] := QuantumOperator[QuantumState["0"], {{w}, {}}];
-(* the odd and the even sites *)
-chainSites = <|"odd" -> Range[1, chainN, 2], "even" -> Range[2, chainN, 2]|>;
-(* half a cycle: undo the entanglement, reset and H on the sites, entangle again *)
-chainHalf[sites_] := Join[chainCZ, chainReset /@ sites, ("H" -> # &) /@ sites, chainCZ, {"Barrier"}];
-(* the drawn step, with barriers between undoing the entanglement, the repair (reset, then H) and re-entangling *)
-chainBlocks = QuantumCircuitOperator[Join[chainCZ, {"Barrier"}, chainReset /@ chainSites[#], ("H" -> # &) /@ chainSites[#], {"Barrier"}, chainCZ, {"Barrier"}], #] & /@ {"odd", "even"};
-(* a labeled box B on each qubit, for drawing *)
-chainB = QuantumOperator[IdentityMatrix[2], {#}, "Label" -> "B"] & /@ Range[chainN];
-(* what each job reads *)
-chainKey = Style[Column[{"job 1:  B = H on odd sites, reads K₁, K₃, …, K₉", "job 2:  B = H on even sites, reads K₂, K₄, …, K₁₀",
-     "jobs 3, 4:  no pumping, B = 1 or X on every qubit, calibrates readout errors"}], 11, FontFamily -> "Helvetica"];
-(* top row: the stabilizers before and after the CZ layer, and one pumping cycle; bottom row: the job circuit and what each job reads *)
-Grid[{{Grid[Prepend[Transpose[{chainCluster["Stabilizers"], chainCluster["ApplyCircuit", chainCZ]["Stabilizers"]}], {"cluster state", Column[{"after CZ on", "every edge"}, Alignment -> Center]}],
-     Spacings -> {1, 0.4}, BaseStyle -> {10, FontFamily -> "Courier"}],
-    QuantumCircuitOperator[chainBlocks]["Diagram", "WireLabels" -> Range[chainN], ImageSize -> 320]},
-   {QuantumCircuitOperator[Join[Catenate[ConstantArray[chainBlocks, 3]], chainB, ("M" -> # &) /@ Range[chainN]]]["Diagram", "WireLabels" -> Range[chainN], "Expand" -> 0, ImageSize -> 270],
-    chainKey}}, Spacings -> {2, 1.5}, Alignment -> {Center, Center}]
-```
-
-The prediction runs these circuits in the processor's native gates ($H$ as $R_Z\sqrt{X}R_Z$), gate by gate, with noise channels set by the calibration: depolarizing noise after each gate at its reported error, amplitude and phase damping from $T_1$ and $T_2$ on idle qubits (the even sites idle during every reset of the odd sites, and the reverse), a reset that leaves $|1\rangle$ with probability equal to the readout error, and each qubit's readout assignment error on the counts. It was recorded before the jobs were submitted. The first step of a cycle on all ten sites, as the model simulates it, with the channels named and their calibrated strengths left out, and barriers separating the CZ layer, the reset, the $H$ gates and the second CZ layer:
-
-```wl
-(* our run of 21 November 2026: its layout, the calibration its prediction was recorded from, that prediction, the closed form below and the counts *)
-chainSaved = Import["https://www.wolframcloud.com/obj/mohammadb/EU-Tour-2026/ibm-fez-cluster10-2026-11-21.wxf"];
-(* the rates and durations of each qubit and bond of that line *)
-chainCal = chainSaved["Rates"];
-(* the same idle and two-qubit channels as the two-qubit pump, labelled for the drawing *)
-chainLabelled[label_][ch_] := QuantumChannel[ch, "Label" -> label];
-(* idle noise for time t > 0 on wire w *)
-chainIdle[t_, w_] := MapThread[chainLabelled[#1][#2] &, {{"\[ScriptCapitalA]", "\[ScriptCapitalP]"}, pumpIdle[chainCal, t, w]}] /; t > 0;
-chainIdle[_, _] := {};
-(* each native gate with its noise, labeled for the drawing *)
-chainGate[{"rz", t_, w_}] := {QuantumOperator["RZ"[t], {w}]};
-chainGate[{"sx", w_}] := {QuantumOperator["V", {w}, "Label" -> Sqrt["X"]], QuantumChannel["Depolarizing"[2 chainCal["SX"][w]] -> {w}, "Label" -> "\[ScriptCapitalD]"]};
-chainGate[{"cz", a_, b_}] := {QuantumOperator["CZ", {a, b}], chainLabelled["\[ScriptCapitalD]"][pumpDep2[4/3 chainCal["CZ"][{a, b}], {a, b}]]};
-(* the reset to |0⟩, then a flip to |1⟩ with probability equal to the readout error *)
-chainGate[{"reset", w_}] := {chainReset[w], QuantumChannel["BitFlip"[chainCal["Readout"][w]] -> {w}, "Label" -> "\[ScriptCapitalR]"]};
-(* the wires an instruction acts on *)
-chainWires[{"cz", a_, b_}] := {a, b};
-chainWires[i_] := {Last[i]};
-(* each instruction's duration *)
-chainTime[{"rz", __}] := 0.;
-chainTime[{"sx", w_}] := chainCal["SXLength"][w];
-chainTime[{"cz", a_, b_}] := chainCal["CZLength"][{a, b}];
-chainTime[{"reset", w_}] := chainCal["ResetLength"][w];
-(* a barrier: every qubit waits, with relaxation and dephasing, until the slowest has finished *)
-chainStep[{els_, clock_}, {"barrier"}] := With[{t = Max[clock]},
-   {Join[els, Catenate[chainIdle[t - clock[#], #] & /@ Keys[clock]], {"Barrier"}], AssociationThread[Keys[clock], t]}];
-(* any other instruction: idle its wires until they are free, then the gate; their clocks move on *)
-chainStep[{els_, clock_}, i_] := With[{ws = chainWires[i]}, With[{start = Max[clock /@ ws]},
-    {Join[els, Catenate[chainIdle[start - clock[#], #] & /@ ws], chainGate[i]], Join[clock, AssociationThread[ws, start + chainTime[i]]]}]];
-(* one step on the whole chain: CZ on the bonds {1,2}, {3,4}, ... then {2,3}, {4,5}, ...; reset and H on the odd sites; the same CZ layers again *)
-chainNative = With[{cz = Prepend[#, "cz"] & /@ (Join[#[[1 ;; ;; 2]], #[[2 ;; ;; 2]]] &[Partition[Range[chainN], 2, 1]]), odd = Range[1, chainN, 2]},
-   Join[cz, {{"barrier"}}, {"reset", #} & /@ odd, {{"barrier"}}, Catenate[{{"rz", Pi/2, #}, {"sx", #}, {"rz", Pi/2, #}} & /@ odd], {{"barrier"}}, cz]];
-(* one step of the noisy model on the chain, with the key *)
-Column[{QuantumCircuitOperator[First[Fold[chainStep, {{}, AssociationThread[Range[chainN], 0.]}, chainNative]]]["Diagram", "WireLabels" -> Range[chainN], "RotateGateLabel" -> False, ImageSize -> 560],
-  Style["\[ScriptCapitalD]  depolarizing     \[ScriptCapitalA]  amplitude damping     \[ScriptCapitalP]  phase damping     \[ScriptCapitalR]  reset error", 11, FontFamily -> "Helvetica"]}, Alignment -> Center, Spacings -> 1]
-```
-
-Under the Pauli twirling approximation each of these channels becomes a Pauli channel at its place in the circuit. Propagated through the remaining Clifford gates, each Pauli error flips at most two adjacent stabilizers of the same parity, so for a chain of $n=2m$ sites $P_c(m)=2^{-m}\,(1,1)\,W_1\,T^{\,m-2}\,S$, with $c$ odd or even: a transfer-matrix product of $2\times2$ matrices whose entries are polynomials in the error rates, with boundary vectors $W_1$ and $S$. Within the twirling approximation this is exact. The decay of $P_c$ with chain length is set by the largest eigenvalue of $T/2$, here to first order in the rates: $\epsilon$ a CZ error, $\eta$ an $H$ error, $\delta$ a reset that leaves $|1\rangle$, $\rho$ a readout flip, $\kappa$ and $\phi$ the relaxation and dephasing rates of an idle qubit, $\tau_R$ and $\tau_H$ the reset and $H$ durations:
-
-```wl
-(* the recorded closed form: each job's transfer matrices *)
-chainT = chainSaved["ClosedForm"];
-(* the probability that all m odd (or even) stabilizers read +1 *)
-chainP[c_, m_] := 2^-m {1, 1} . chainT[c]["W1"] . MatrixPower[chainT[c]["T"], m - 2] . chainT[c]["S"];
-(* the decay per cycle to first order in the error rates: 1 minus the largest eigenvalue of T/2 *)
-chainDecay[c_] := Collect[-Coefficient[Normal[Series[With[{t2 = chainT[c]["T"]/2 /. r : (\[Epsilon] | \[Eta] | \[Delta] | \[Rho] | \[Kappa] | \[Phi]) :> s r},
-       (Tr[t2] + Sqrt[Tr[t2]^2 - 4 Det[t2]])/2], {s, 0, 1}]], s], {tauCZ, tauR, tauH}, Simplify];
-(* the decay for the odd and the even sites *)
-Grid[{{"", TraditionalForm[1 - HoldForm[Subscript[\[Lambda], max][T/2]]]},
-   {"odd sites", TraditionalForm[chainDecay["OddX"] /. {tauR -> Subscript[\[Tau], R], tauH -> Subscript[\[Tau], H]}]},
-   {"even sites", TraditionalForm[chainDecay["EvenX"] /. {tauR -> Subscript[\[Tau], R], tauH -> Subscript[\[Tau], H]}]}},
-  Alignment -> Left, Spacings -> {2, 1}, BaseStyle -> {14}]
-```
-
-For the odd sites, reset first in each cycle, the rate carries three times the CZ error it carries for the even sites, plus the relaxation and dephasing of their qubits while the even sites are reset.
-
-The cell below prepares a run on your own account and sends nothing. It builds the four circuits, connects, reads the day's calibration, scores every layout of ten qubits on a connected path by the closed form, with each transfer matrix evaluated at the error rates of its own qubits, and draws the processor's error map, then the same chip with the best layout highlighted and its predicted witness. It needs an IBM Quantum account: copy your API key and your instance's CRN from the IBM Quantum Platform dashboard and paste them in place of the two "xxx"; until then the cell only builds the circuits:
-
-```wl
-#| eval: false
-(* your IBM Quantum instance CRN and API key in place of the two "xxx" *)
-chainCRN = "xxx"; chainKey = "xxx";
-(* the four circuits, every qubit measured: three cycles then H on the odd or the even sites, and the two readout calibrations *)
-chainCircuits = Function[ops, QuantumCircuitOperator[Join[ops, ("M" -> # &) /@ Range[chainN]]]] /@ Join[
-    Map[Join[Catenate[ConstantArray[Join[chainHalf[chainSites["odd"]], chainHalf[chainSites["even"]]], 3]], ("H" -> # &) /@ #] &, <|"OddX" -> chainSites["odd"], "EvenX" -> chainSites["even"]|>],
-    <|"All0" -> {"Barrier"}, "All1" -> Append[("X" -> # &) /@ Range[chainN], "Barrier"]|>];
-(* with a CRN and key: connect, read the calibration, choose the best line of ten qubits *)
-If[chainCRN =!= "xxx" && chainKey =!= "xxx",
-  LocalSymbol["ibm_crn"] = chainCRN;
-  (* connect *)
-  chainService = ServiceConnect["IBMQuantumPlatform", "New", Authentication -> {"apikey" -> chainKey}];
-  (* the device's calibration, and the raw one for gate lengths *)
-  chainModel = chainService["DeviceModel", "Backend" -> "ibm_fez"];
-  chainProps = chainService["RawBackendProperties", "BackendID" -> "ibm_fez"];
-  (* the median length of a gate, in μs *)
-  chainLength[gate_] := Median[Cases[chainProps["gates"], g_ /; g["gate"] === gate :> FirstCase[g["parameters"], p_ /; p["name"] === "gate_length" :> p["value"]]]]/1000.;
-  (* the pairs whose CZ error is under 5% *)
-  chainBonds = Select[Keys[chainModel["CZ"]], NumericQ[chainModel["CZ"][#]["Error"]] && chainModel["CZ"][#]["Error"] < 0.05 &];
-  (* the device as a graph of those pairs *)
-  chainDevice = Graph[UndirectedEdge @@@ chainBonds];
-  (* every line of ten qubits on it *)
-  chainLines = DeleteDuplicatesBy[Nest[Catenate[Function[p, Append[p, #] & /@ Complement[AdjacencyList[chainDevice, Last[p]], p]] /@ #] &, List /@ VertexList[chainDevice], chainN - 1], Sort[{#, Reverse[#]}] &];
-  (* the mean CZ, reset and √X durations *)
-  chainTimes = {tauCZ -> Mean[chainModel["CZ"][#]["Duration"] & /@ chainBonds]/1000., tauR -> chainLength["reset"], tauH -> chainLength["sx"]};
-  (* a qubit's error rates, as the closed form takes them *)
-  chainSiteRates[q_] := With[{d = chainModel["Qubits"][q]}, {3/2 chainModel["SXErrors"][q], d["ReadoutError"], (d["ProbMeas0Prep1"] + d["ProbMeas1Prep0"])/2, 1/(4 d["T1"]), (1/d["T2"] - 1/(2 d["T1"]))/2}];
-  (* the rates around sites a to b of a line: means over those qubits and their bonds *)
-  chainLocal[line_, a_, b_] := With[{sites = Range[Max[1, a - 1], Min[chainN, b + 1]]}, Join[chainTimes, Thread[{\[Epsilon], \[Eta], \[Delta], \[Rho], \[Kappa], \[Phi]} ->
-       Prepend[Mean[chainSiteRates /@ line[[sites]]], 5/4 Mean[chainModel["CZ"][Sort[line[[#]]]]["Error"] & /@ Partition[sites, 2, 1]]]]]];
-  (* the predicted probability for odd or even sites on a line *)
-  chainLineP[line_, c_] := With[{m = chainN/2, s = If[c === "OddX", 2 # - 1, 2 #] &}, 2^-m {1, 1} . Dot @@ Join[{chainT[c]["W1"] /. chainLocal[line, s[1], s[2]]},
-       Table[chainT[c]["T"] /. chainLocal[line, s[j], s[j + 1]], {j, 2, m - 1}], {chainT[c]["S"] /. chainLocal[line, s[m], s[m]]}]];
-  (* the line with the lowest predicted witness *)
-  chainLine = First[MinimalBy[chainLines, 3/2 - chainLineP[#, "OddX"] - chainLineP[#, "EvenX"] &]];
-  (* the processor today: CZ error on each pair, T1 and readout error on each qubit *)
-  chainErrorMap = chainService["ErrorMap", "Backend" -> "ibm_fez"];
-  (* the same chip with the chosen line highlighted, on its physical layout *)
-  chainPick = HighlightGraph[chainService["CouplingGraph", "Backend" -> "ibm_fez"], PathGraph[chainLine], ImageSize -> 560];
-  (* the error map, and the chosen line with its predicted witness below it *)
-  Column[{chainErrorMap,
-    Labeled[chainPick, Row[{"ibm_fez qubits ", Row[chainLine, " "], ":  predicted \[ScriptCapitalW] = ",
-       NumberForm[3/2 - chainLineP[chainLine, "OddX"] - chainLineP[chainLine, "EvenX"], {3, 3}]}], Top]}, Spacings -> 2, Alignment -> Center],
-  "Choosing a line needs an IBM Quantum API key and instance CRN: paste them in place of the two \"xxx\" above."]
-```
-
-**The cell below sends the four jobs to IBM's ibm_fez processor and uses your account's QPU time.** Each job runs 4096 shots on the line chosen above, and the cell waits for them; `IBMJobSubmit` compiles and sends the circuits through qiskit, and QuantumFramework sets up a Python with qiskit the first time it runs:
-
-```wl
-#| eval: false
-(* the four jobs, sent to the chosen line and waited for *)
-chainJobs = If[ValueQ[chainLine], IBMJobSubmit[#, "ibm_fez", "Shots" -> 4096, "InitialLayout" -> chainLine, "OptimizationLevel" -> 1, "Wait" -> True] & /@ chainCircuits,
-   "Run the cell above first: it connects and chooses the line."]
-```
-
-When the four jobs have finished, the cell below collects the layout, the line's mean rates for the closed form and the counts into `chainMine`; a job still queued when the wait ends, after about an hour, is collected by evaluating this cell again later. Our run of 21 November 2026, read above as `chainSaved`, was sent and collected the same way, with its prediction recorded before the jobs were submitted, from the same calibration and on the layout kept in its record; the record and the counts are saved at a public address. The results below show our run. To show yours instead, change `chainSaved` to `Join[chainSaved, chainMine]` in the first line of the next cell; your layout, mean rates and counts then replace ours, with the closed form at your line's mean rates and no per-stabilizer prediction:
-
-```wl
-#| eval: false
-(* once all four have finished: the counts of the ten bits, wire 1 first, and the line's mean rates for the closed form; your run has no recorded per-stabilizer prediction *)
-chainMine = If[AssociationQ[chainJobs], Enclose[With[{jobs = #["Refresh"] & /@ chainJobs}, ConfirmAssert[AllTrue[jobs, #["Status"] === "Completed" &]];
-      <|"Date" -> DateString[{"Year", "-", "Month", "-", "Day"}], "Backend" -> "ibm_fez", "Line" -> chainLine, "ClosedFormRates" -> Append[DeleteCases[chainLocal[chainLine, 1, chainN], tauCZ -> _], tauCZ -> Mean[chainModel["CZ"][Sort[#]]["Duration"] & /@ Partition[chainLine, 2, 1]]/1000.],
-        "PredictedK" -> Missing["NotRecorded"], "Counts" -> (KeySort[#["Counts"]] & /@ jobs)|>]],
-  (* nothing sent yet *)
-  Missing["NotRun", "No jobs sent: run the two cells above first."]]
-```
-
-Below are our results against the recorded prediction for each stabilizer, and the witness against the closed form at that calibration's mean rates, with and without readout error. Jobs 3 and 4 give each qubit's probability of reading 1 when it held 0 and of reading 0 when it held 1; inverting these on the 1024 outcomes removes the readout errors (readout-error mitigation). This matters here because each $K_v$ is a parity of three bits, so one wrong bit flips it. The error bars are the spread over 300 resamplings of the counts of all four jobs. The raw point needs no assumption and is the certificate; the point with readout errors removed assumes independent readout errors, estimates the state itself, and is the one to compare with the model without readout error:
-
-```wl
-(* our saved run; Join[chainSaved, chainMine] for your own *)
-chainRun = chainSaved;
-(* the counts of the four jobs: the ten bits, wire 1 first *)
-chainCounts = chainRun["Counts"];
-(* all 1024 outcomes *)
-chainBits = Tuples[{0, 1}, chainN];
-(* K_v of each outcome: the parity of the bits of v and its neighbors *)
-chainKBits = AssociationMap[Function[v, (-1)^Total[chainBits[[All, Intersection[{v - 1, v, v + 1}, Range[chainN]]]], {2}]], Range[chainN]];
-(* for each outcome, whether every odd (or every even) K_v reads +1 *)
-chainAllPlus = Boole[AllTrue[#, # == 1 &]] & /@ Transpose[Values[KeyTake[chainKBits, #]]] & /@ chainSites;
-(* from outcome probabilities: the witness and each <K_v> *)
-chainRead[p_] := With[{po = p["OddX"] . chainAllPlus["odd"], pe = p["EvenX"] . chainAllPlus["even"]},
-   <|"W" -> 3/2 - po - pe, "K" -> AssociationMap[p[If[OddQ[#], "OddX", "EvenX"]] . chainKBits[#] &, Range[chainN]]|>];
-(* each qubit's probability of reading 1 *)
-chainOnes[c_] := Total[KeyValueMap[#1 #2 &, c]]/Total[c];
-(* raw and readout-corrected readings: each qubit's confusion, from jobs 3 and 4, inverted on the 1024 outcome probabilities;
-   each 2x2 inverse acts on the first bit, which then moves to the end, so ten steps cover every bit and restore the order *)
-chainMeasure[counts_] := With[{p = N[Lookup[#, Key /@ chainBits, 0]/Total[#]] & /@ KeyTake[counts, {"OddX", "EvenX"}],
-    inv = MapThread[Inverse[{{1 - #1, #2}, {#1, 1 - #2}}] &, {N[chainOnes[counts["All0"]]], N[1 - chainOnes[counts["All1"]]]}]},
-   <|"Raw" -> chainRead[p], "Corrected" -> chainRead[Fold[Flatten[Transpose[#2 . ArrayReshape[#1, {2, 2^(chainN - 1)}]]] &, #, inv] & /@ p]|>];
-(* the run's readings *)
-chainMeas = chainMeasure[chainCounts];
-(* standard errors: the spread over 300 multinomial resamples of all four jobs together *)
-chainResample[counts_] := Map[AssociationThread[Keys[#], RandomVariate[MultinomialDistribution[Total[#], N[Values[#]/Total[#]]]]] &, counts];
-(* the standard errors, with fixed random draws *)
-chainErr = BlockRandom[SeedRandom[2026]; With[{samples = Table[chainMeasure[chainResample[chainCounts]], 300]},
-    AssociationMap[Function[k, <|"W" -> StandardDeviation[samples[[All, k, "W"]]], "K" -> AssociationMap[StandardDeviation[samples[[All, k, "K", #]]] &, Range[chainN]]|>], {"Raw", "Corrected"}]]];
-(* the witness for a chain of n from the closed form *)
-chainW[n_, rates_] := (3/2 - chainP["OddX", n/2] - chainP["EvenX", n/2]) /. rates;
-(* the rates recorded with the run *)
-chainRates = chainRun["ClosedFormRates"];
-(* the same with no readout error *)
-chainNoReadout = chainRates /. (\[Rho] -> _) -> (\[Rho] -> 0);
-(* the chain lengths plotted *)
-chainSize = Range[4, 24, 2];
-(* label style *)
-chainLabel = Sequence[11, FontFamily -> "Helvetica"];
-(* the ten stabilizers, and the witness against chain length with the measured point *)
-Column[{Grid[{{
-   ListPlot[{If[MissingQ[chainRun["PredictedK"]], {}, Transpose[{Range[chainN], Values[chainRun["PredictedK"]]}]],
-     Transpose[{Range[chainN], MapThread[Around, {Values[chainMeas["Raw"]["K"]], Values[chainErr["Raw"]["K"]]}]}]},
-    PlotMarkers -> Automatic, Frame -> True, FrameLabel -> {"site v", Row[{"\[LeftAngleBracket]", Subscript["K", "v"], "\[RightAngleBracket]"}]},
-    PlotRange -> {{1/2, chainN + 1/2}, All}, PlotLegends -> Placed[PointLegend[Automatic, {"noise model from calibration", "measured on ibm_fez"}, LabelStyle -> {chainLabel}, LegendLayout -> "Row"], Below],
-    PlotLabel -> Column[{Style["the ten stabilizers", chainLabel], Style[chainRun["Backend"] <> " qubits " <> StringRiffle[ToString /@ chainRun["Line"], " "], 10, FontFamily -> "Helvetica"]}, Alignment -> Center], ImageSize -> 285, AspectRatio -> 0.6],
-   ListPlot[{Transpose[{chainSize, chainW[#, chainRates] & /@ chainSize}], {{chainN, Around[chainMeas["Raw"]["W"], chainErr["Raw"]["W"]]}},
-     Transpose[{chainSize, chainW[#, chainNoReadout] & /@ chainSize}], {{chainN, Around[chainMeas["Corrected"]["W"], chainErr["Corrected"]["W"]]}}},
-    Joined -> {True, False, True, False}, PlotMarkers -> {None, Automatic, None, Automatic}, Frame -> True, FrameLabel -> {"chain length n", "witness \[ScriptCapitalW]"},
-    Epilog -> {Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]], Line[{{Min[chainSize] - 1, 0}, {Max[chainSize] + 1, 0}}]}, PlotRange -> {{Min[chainSize] - 1, Max[chainSize] + 1}, All},
-    PlotLegends -> Placed[LineLegend[Automatic, {"noise model from calibration, with readout error", "measured on ibm_fez", "noise model from calibration, without readout error", "measured, readout errors removed"}, LabelStyle -> {chainLabel}, LegendLayout -> "Column"], Below],
-    PlotLabel -> Style[Row[{chainRun["Backend"], ", ", chainRun["Date"], ", n = 10: \[ScriptCapitalW] = ", NumberForm[chainMeas["Raw"]["W"], {3, 3}], " \[PlusMinus] ", NumberForm[chainErr["Raw"]["W"], {1, 3}]}], chainLabel],
-    ImageSize -> 285, AspectRatio -> 0.6]}}, Spacings -> 2, Alignment -> Top],
- LineLegend[{Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]]}, {"\[ScriptCapitalW] = 0: above it, no certificate of ten-qubit entanglement"}, LabelStyle -> {chainLabel}]}, Alignment -> Center, Spacings -> 1.5]
-```
-
-The measured witness lies below zero by many standard errors without any mitigation, so the state the pumped chain settles into is genuinely ten-qubit entangled. The witness bounds the fidelity with the cluster state, $F\ge 1/2-\langle\mathcal{W}\rangle$. For the run of 21 November 2026, the bound from the raw counts and from the counts with readout errors removed, both above the biseparable limit of $1/2$:
-
-```wl
-(* lower bounds on the fidelity with the cluster state, F >= 1/2 - <W>, from the run read above *)
-Grid[{{"raw counts", Row[{Style["F", Italic], " \[GreaterEqual] ", Around[1/2 - chainMeas["Raw"]["W"], chainErr["Raw"]["W"]]}]},
-   {"readout errors removed", Row[{Style["F", Italic], " \[GreaterEqual] ", Around[1/2 - chainMeas["Corrected"]["W"], chainErr["Corrected"]["W"]]}]}},
-  Alignment -> Left, Spacings -> {2, 0.6}, BaseStyle -> {12, FontFamily -> "Helvetica"}]
-```
-
-In our run, the model is optimistic: most stabilizers fall short of their prediction by more than the shot noise, and with readout errors mitigated the witness still lies above the prediction without readout error. The closed form gives the limit: $\mathcal{W}$ rises with chain length, and at this calibration the witness stops certifying entanglement where the curve with readout error crosses zero, while the curve without readout error stays below zero over the whole range shown, so measurement error, not the state, sets the limit.
-
 ## A parametric amplifier across threshold, with no photon cutoff
 
 A single mode with annihilation operator $\hat a$ is pumped at twice its frequency, so in the frame of the pump it evolves under $\hat H=\Delta\,\hat a^\dagger\hat a+\frac g2\left(\hat a^{\dagger2}+\hat a^2\right)$, with detuning $\Delta$ and pump strength $g$. Below threshold, $|g|<\Delta$, the pump creates photon pairs and takes them back, and the state returns to the vacuum periodically. Above threshold, $|g|>\Delta$, the pairs accumulate and the photon number grows without bound, so a truncated Fock space must fail sooner or later. Starting from the vacuum, what is the exact amplitude $\langle 2k|\,\mathcal U\,|0\rangle$, with $\mathcal U=e^{-i\hat Ht}$, of finding $2k$ photons at time $t$, below threshold, at threshold and above it?
@@ -2479,6 +1632,857 @@ With[{qecRows = qecRows, qecLegend = qecLegend, qecEtas = qecEtas, qecRates = qe
 ```
 
 With a perfect detector and rare flips the filter moves to the new syndrome soon after each flip and its best guess is almost always right; with a poor detector and frequent flips it rarely settles before the next flip arrives. Every term of the stochastic master equation maps the sector projectors onto themselves, so the four probabilities obey a closed equation for any flip rate, measurement rate and detector efficiency, coherences included: the filter is the full quantum answer to which syndrome the code is in, and its gap to the $8\times8$ state falls in proportion to the time step, which makes it integration error, not approximation.
+
+## Predicted, then measured: three experiments on quantum hardware
+
+These three examples end on a real device. Each model is built from the device's own calibration, and the measured data then test it.
+
+### Ramsey and Hahn echo measured on a superconducting qubit
+
+A coherence time alone does not say what destroys the coherence. On a superconducting qubit whose Ramsey dephasing time $T_2^*$ is far below $2T_1$, with $T_1$ the energy relaxation time, the missing coherence is frequency noise, and two measurements tell how fast that noise is. The Ramsey decay is Gaussian if the frequency is fixed within each shot and drifts between shots, and exponential if it fluctuates much faster than the wait. A Hahn echo, a π pulse halfway through the wait, reverses the phase from any frequency that stays fixed during a shot, so it removes slow noise and leaves fast noise; its coherence time obeys $T_{2E}\le 2T_1$, with equality only when energy loss alone dephases the qubit. On the qubit we measured, the Ramsey decay was close to Gaussian and one π pulse lengthened the coherence several-fold, still short of $2T_1$: most of the loss was slow drift that can be undone, and a smaller, faster noise remained. Another qubit, or the same one on another day, can show the opposite.
+
+The two sequences, with pulse height set by the rotation angle:
+
+```wl
+(* the two sequences on one time axis: drive pulses (height ∝ rotation angle), free waits, then readout *)
+(* one pulse drawn as a Gaussian bump of height h at time t0 *)
+heBump[t0_, h_, c_] := {c, Polygon[Join[{{t0 - 0.35, 0}}, Table[{t0 + s, h Exp[-s^2/0.03]}, {s, -0.35, 0.35, 0.035}], {{t0 + 0.35, 0}}]]};
+(* one sequence's row: the time axis, the labeled pulses, the waits as arrows, the readout box and the name *)
+heRow[y0_, name_, pulses_, waits_, end_, c_] := Translate[{
+    GrayLevel[0.6], Line[{{-0.8, 0}, {end + 1.9, 0}}],
+    heBump[#1, #2, c] & @@@ pulses,
+    Text[Style[#3, 12, Black], {#1, #2 + 0.12}, {0, -1}] & @@@ ({#[[1]], #[[2]], #[[3]]} & /@ pulses),
+    Table[{GrayLevel[0.45], Arrowheads[{-0.015, 0.015}], Arrow[{{w[[1]] + 0.45, -0.22}, {w[[2]] - 0.45, -0.22}}],
+      Text[Style[w[[3]], 12, Black], {Mean[w[[;; 2]]], -0.22}, {0, 1.4}]}, {w, waits}],
+    {Opacity[0.85], RGBColor[0.95, 0.65, 0.2], Rectangle[{end + 0.6, 0}, {end + 1.8, 0.45}]},
+    Text[Style["readout", 11, Black], {end + 1.2, 0.6}],
+    Text[Style[name, 13, Bold, c], {-0.9, 0.3}, {1, 0}]}, {0, y0}];
+(* Ramsey above, Hahn echo below *)
+Graphics[{
+    heRow[1.9, "Ramsey", {{0, 0.5, "π/2"}, {6, 0.5, "π/2"}}, {{0, 6, "t"}}, 6, ColorData[97][1]],
+    heRow[0, "Hahn echo", {{0, 0.5, "π/2"}, {3, 1, "π"}, {6, 0.5, "π/2"}}, {{0, 3, "T/2"}, {3, 6, "T/2"}}, 6, ColorData[97][4]]},
+   ImageSize -> 620, PlotRange -> {{-3.2, 8.2}, {-0.75, 2.75}}, BaseStyle -> {FontFamily -> "Helvetica"}]
+```
+
+We ran both experiments on Arbel, IQCC's superconducting processor, on 20 November 2026. The cell below connects to Arbel through QUALink and draws the processor's map, each qubit colored by its calibrated $T_2^*$. We use qubit qB5, vertex 10 on the map, which numbers the qubits in alphabetical order: its calibrated $T_2^*$ is far below $2T_1$, so much of its coherence is missing. The cell needs an IQCC cloud account and IQCC's Python client, which QUALink calls to reach the processor (install it once with `pip install "iqcc_cloud_client[all]"`). Copy your access token from the IQCC dashboard at https://cloud.i-qcc.com and paste it in place of "xxx"; `QUACloudToken` stores it for QUALink, and a token lasts about two weeks. Until the token is pasted, the cell does nothing:
+
+```wl
+#| eval: false
+(* your IQCC access token in place of "xxx"; until then the cell connects to nothing *)
+heToken = "xxx";
+If[heToken =!= "xxx",
+  QUACloudToken["arbel" -> heToken];
+  (* connect to the Arbel processor in the cloud *)
+  heQM = QUAConnect["arbel", "Mode" -> "Cloud", "Backend" -> "arbel"];
+  (* the qubit we use and its calibration *)
+  heQubit = "qB5"; heCal = heQM["Calibration", heQubit];
+  (* its T1 and T2* of the day in ns, keyed by its alphabetical position, as the analysis below reads them *)
+  heIdx = First[FirstPosition[heQM["Qubits"], heQubit]] - 1;
+  heCoh = KeyTake[heQM["Coherence"], {heIdx}];
+  (* the processor's map, each qubit colored by its calibrated T2* *)
+  heQM["ErrorMap", "VertexColor" -> "T2star", Background -> Automatic],
+  (* without a token, say how to get one *)
+  "Running on Arbel needs an access token from IQCC (the Israeli Quantum Computing Center). Contact IQCC for one, then set heToken to it above."]
+```
+
+The four programs are built from qB5's calibration, and each keeps every shot: Ramsey, two calibrated π/2 pulses with the drive 1 MHz above the stored qubit frequency so the fringe oscillates; the Hahn echo preset, π/2, wait $T/2$, π, wait $T/2$, π/2, with $T$ the total free time; and two readout references, the qubit left in $|0\rangle$ and flipped to $|1\rangle$. `QUAControllerSimulate` plays a program as the controller would and returns the pulse amplitudes on the qubit and readout lines against time. The 48 ns pulses would vanish on an axis tens of microseconds long, so each burst of pulses gets a short window of its own and the long free waits between them are drawn as labeled gaps; the numbers under each window are the true times. A slider steps Ramsey and the echo through the waits of their sweeps:
+
+```wl
+#| eval: false
+If[heToken =!= "xxx",
+  (* settings shared by every program: readout, drive shape, wait between shots, keep every shot, the hardware and its wiring *)
+  heShared = Sequence["Resonator" -> heCal["ResonatorFrequency"], "ReadoutDuration" -> heCal["ReadoutDuration"],
+     "ReadoutAmplitude" -> heCal["ReadoutAmplitude"], "ReadoutAngle" -> heCal["IntegrationWeightsAngle"],
+     "DriveShape" -> "Calibrated", "Thermalization" -> 220000,
+     "Measurement" -> <|"Resonator" -> <|"Mode" -> "DualDemodFull", "SaveAll" -> True|>|>,   (* keep every shot, not only the average *)
+     "Hardware" -> heQM, "QubitMap" -> <|"Qubit" -> heQubit <> ".xy", "Resonator" -> heQubit <> ".rr"|>];
+  (* the drive pulse, a Gaussian centered at 24 ns *)
+  hePulse = Exp[-(t - 24)^2/200];
+  (* the waits swept in each experiment *)
+  heWaits = <|"Ramsey" -> Range[16, 8000, 24], "Hahn echo" -> Range[32, 60032, 1200]|>;   (* ns *)
+  (* Ramsey with the drive 1 MHz above the qubit, and the Hahn echo, for a list of waits *)
+  heRamsey[w_] := QUAProgram["Qubit" -> {heCal["XYFrequency"] + 1.*^6, {hePulse, "Wait", hePulse}}, "Wait" -> w, "Averages" -> 2000,
+     "DriveAmplitude" -> heCal["XYHalfPiAmplitude"], heShared];
+  heEcho[w_] := QUAProgram["Preset" -> "HahnEcho", "Qubit" -> {heCal["XYFrequency"], hePulse, {t, 0, 48}}, "Wait" -> w, "Averages" -> 6000,
+     "DriveAmplitude" -> heCal["XYHalfPiAmplitude"], heShared];
+  (* the programs: Ramsey and Hahn echo over their waits, and the two readout references *)
+  hePrograms = <|"Ramsey" -> heRamsey[heWaits["Ramsey"]], "Hahn echo" -> heEcho[heWaits["Hahn echo"]],
+     (* readout references: nothing before readout for |0⟩, one calibrated π pulse for |1⟩ *)
+     "Reference |0>" -> QUAProgram["Qubit" -> {heCal["XYFrequency"], hePulse, {t, 0, 48}}, "Sequence" -> {"Readout"}, "Averages" -> 2000, heShared],
+     "Reference |1>" -> QUAProgram["Qubit" -> {heCal["XYFrequency"], hePulse, {t, 0, 48}}, "Sequence" -> {"Qubit", "Readout"}, "Averages" -> 2000, heShared]|>;
+  (* the drive amplitude on one line, filled, for the stretch {a, b} of the simulation, drawn from x0 at height y0 and scaled by h *)
+  heLane[pts_, {a_, b_}, x0_, y0_, h_, col_] := With[{s = Pick[pts, UnitStep[pts[[All, 1]] - a] UnitStep[b - pts[[All, 1]]], 1]},
+     {col, EdgeForm[Darker[col]], Polygon[Join[Transpose[{x0 - a + s[[All, 1]], y0 + h s[[All, 2]]}], N[{{x0 + b - a, y0}, {x0, y0}}]]]}];
+  (* a program's timeline on a split time axis, from the controller simulation: a short window around each burst of pulses,
+     the free waits between bursts drawn as dashed gaps named by gapLabels, the true times in ns under each window *)
+  heSplit[prog_, end_, gapLabels_] := Block[{amp, drive, read, rs, bursts, segs, widths, xs, gap = 70},
+     amp = QUAControllerSimulate[prog, "DurationCycles" -> Ceiling[(end + 2500)/4]]["Amplitude"];
+     (* one sample per ns, packed so the drawings stay small *)
+     drive = Developer`ToPackedArray[N[amp["Qubit"]]]; read = Developer`ToPackedArray[N[amp["Resonator"]]];
+     rs = First[Select[read, Last[#] > 0.01 &]][[1]];   (* readout start *)
+     (* pulses closer than 60 ns share a window *)
+     bursts = {Max[0, First[#] - 25], Last[#] + 25} & /@ Split[Select[drive, Last[#] > 0.01 &][[All, 1]], #2 - #1 < 60 &];
+     (* the last window runs on into the readout *)
+     segs = Append[Most[#], {Last[#][[1]], Max[Last[#][[2]], rs + 120]}] &[If[bursts === {}, {{Max[0, rs - 25], rs}}, bursts]];
+     widths = segs[[All, 2]] - segs[[All, 1]];
+     xs = Most[FoldList[#1 + #2 + gap &, 0, widths]];   (* left edge of each window on the drawing *)
+     Graphics[{
+       MapThread[{heLane[drive, #1, #2, 1, 0.6/Max[drive[[All, 2]], 10^-9], RGBColor[0.55, 0.67, 0.85]],
+          heLane[read, #1, #2, 0, 0.35/Max[read[[All, 2]]], RGBColor[0.95, 0.72, 0.3]],
+          GrayLevel[0.4], Line[{{#2, -0.25}, {#2 + #3, -0.25}}],
+          Text[Style[Round[#1[[1]]], 9, GrayLevel[0.5]], {#2, -0.42}, {-1, 0}]} &, {segs, xs, widths}],
+       (* the time where each window starts, and where the last one ends *)
+       Text[Style[Row[{Round[Last[segs][[2]]], " ns"}], 9, GrayLevel[0.5]], {Last[xs] + Last[widths], -0.42}, {1, 0}],
+       (* a short wait shares a window, so it has no gap *)
+       MapThread[{GrayLevel[0.55], Dashed, Line[{{#1, 1}, {#1 + gap, 1}}], Line[{{#1, 0}, {#1 + gap, 0}}],
+          Text[Style[#2, 10, GrayLevel[0.5]], {#1 + gap/2, 1.45}]} &, {Most[xs + widths], Take[gapLabels, Length[segs] - 1]}],
+       Text[Style["qubit", 9, GrayLevel[0.5]], {-8, 1}, {1, 0}], Text[Style["readout", 9, GrayLevel[0.5]], {-8, 0}, {1, 0}]},
+      ImageSize -> 340, AspectRatio -> 0.45, PlotRange -> {{-120, Automatic}, {-0.6, 1.7}}]];
+  (* the timeline at every fourth Ramsey wait and every echo time, drawn once *)
+  heFrameWaits = <|"Ramsey" -> heWaits["Ramsey"][[;; ;; 4]], "Hahn echo" -> heWaits["Hahn echo"]|>;
+  heFrames = <|"Ramsey" -> (heSplit[heRamsey[{#}], #, {"t"}] & /@ heFrameWaits["Ramsey"]),
+     "Hahn echo" -> (heSplit[heEcho[{#}], #, {"T/2", "T/2"}] & /@ heFrameWaits["Hahn echo"])|>;
+  (* a slider over the waits of each experiment, side by side *)
+  With[{frames = heFrames, waits = heFrameWaits},
+   Grid[{{
+      Manipulate[Labeled[frames["Ramsey"][[i]], Row[{"Ramsey, t = ", waits["Ramsey"][[i]], " ns"}], Top],
+       {{i, 1, "wait t"}, 1, Length[waits["Ramsey"]], 1}],
+      Manipulate[Labeled[frames["Hahn echo"][[i]], Row[{"Hahn echo, T = ", waits["Hahn echo"][[i]], " ns"}], Top],
+       {{i, 1, "total free time T"}, 1, Length[waits["Hahn echo"]], 1}]}}, Spacings -> 1]],
+  (* without a token, point back to cell 1 *)
+  "Needs an IQCC access token: see the first Arbel cell above."]
+```
+
+The cell below sends the four programs to Arbel, waits for the results, and collects every shot into `heMine` in the same form as our saved run, so the analysis that follows runs on either:
+
+```wl
+#| eval: false
+If[heToken =!= "xxx",
+  (* run each program and wait for it: every shot comes back as one row of I and Q in a Tabular *)
+  heRuns = QUAFetch[QUAExecute[heQM, #]] & /@ hePrograms;
+  (* one column of a run's results *)
+  heCol[r_, k_] := Normal[r[All, k]];
+  (* the I and Q columns of a run *)
+  heIQ[r_] := AssociationThread[{"I", "Q"}, heCol[r, ExtendedKey["Resonator", #]] & /@ {"I", "Q"}];
+  (* the rows regrouped into one list of shots per wait *)
+  heByWait[r_] := With[{g = Values[KeySort[GroupBy[Transpose[{heCol[r, "SweepIndex"], heCol[r, ExtendedKey["Resonator", "I"]], heCol[r, ExtendedKey["Resonator", "Q"]]}], First -> Rest]]]},
+     <|"I" -> g[[All, All, 1]], "Q" -> g[[All, All, 2]]|>];
+  (* each experiment with its waits, the two references, the coherence times and the drive detuning, in the form of the saved runs *)
+  heMine = AssociationMap[<|"Qubit" -> heQubit, "Date" -> DateString["ISODateTime"], "Coherence" -> heCoh, "Settings" -> <|"Drive detuning (Hz)" -> 1.*^6|>,
+       # -> Prepend[heByWait[heRuns[#]], "Wait" -> heWaits[#]], "Reference |0>" -> heIQ[heRuns["Reference |0>"]], "Reference |1>" -> heIQ[heRuns["Reference |1>"]]|> &, {"Ramsey", "Hahn echo"}],
+  (* without a token, point back to cell 1 *)
+  "Needs an IQCC access token: see the first Arbel cell above."]
+```
+
+Our runs of 20 November 2026 are saved, with every shot, at a public address, and the cells below read them. To analyse your own run from the cell above instead, change `heSaved` to `heMine` in the second line of the next cell. Each shot returns one point in the IQ plane, the demodulated readout signal. Our runs hold 2000 shots at each of 333 Ramsey waits $t$, 6000 at each of 51 echo times $T$, and 2000 shots of each reference. The mean of the shots at one time, measured along the line from the $|1\rangle$ reference to the $|0\rangle$ reference, is the signal. The cell fits the Ramsey signal with a fringe under a stretched envelope $e^{-(t/T_2^*)^\beta}$ and the echo signal with a stretched decay $e^{-(T/T_{2E})^\beta}$; an exponent $\beta$ near 2 means a frequency that stays fixed within each shot, and $\beta$ near 1 noise much faster than the free time. Coherence is the signal in units of the reference half-distance: 1 at the $|0\rangle$ reference, 0 for an equal mixture.
+
+Each measured point is one run of the sequence. To show what happens inside a run, the two animations replay runs as 2000 shots on the Bloch sphere, built from the fitted values; they illustrate the dynamics and do not test the fits. On the left, 37 Ramsey runs: each shot's frequency offset is drawn from the spread that gives the fitted $T_2^*$, turning at the fitted fringe frequency and phase and relaxing with the calibrated $T_1$. On the right, 20 echo runs: the spread comes from the Ramsey fit, $T_1$ from the calibration, and the fast noise from $1/T_{2E}=1/(2T_1)+1/T_\varphi$ with the echo's fitted $T_{2E}$; that sphere turns with the qubit's mean frequency, since the echo cancels that turn as well. In the first echo wait the fan spreads around the sphere, the π pulse swings it over the top, and in the second wait it closes again. In every run a green line reads the black arrow's height after the last pulse, and the height lands as a dot at its time; after the last run the measured points appear beneath the dots:
+
+```wl
+(* our runs of 20 November 2026 with every shot kept: single readouts at each wait t (Ramsey) or total free time T (echo), plus shots of |0⟩ and of |1⟩ as references *)
+heSaved = Import["https://www.wolframcloud.com/obj/mohammadb/EU-Tour-2026/arbel-qB5-ramsey-hahn-echo-2026-11-20.wxf"];
+heMeasured = heSaved;   (* heMine for your own run *)
+(* read a run, IQ in units of 10^-4, and turn the IQ plane about the midpoint of the two reference centers so |0⟩ sits straight above |1⟩, as on the Bloch sphere *)
+heRead[d_, key_] := With[{s = Mean[10^4 Transpose[{d[#, "I"], d[#, "Q"]}]] & /@ {"Reference |0>", "Reference |1>"}},
+   With[{turn = Composition[RotationTransform[-Pi/2 - ArcTan @@ (s[[2]] - s[[1]])], TranslationTransform[-Mean[s]]]},
+    With[{shots = turn /@ (10^4 Transpose[{d[key, "I"], d[key, "Q"]}, {3, 1, 2}])},
+     <|"Data" -> d, "Ts" -> d[key, "Wait"]/1000., "Shots" -> shots, "Means" -> Mean /@ shots, "Refs" -> turn /@ s|>]]];   (* times in μs *)
+(* both experiments read *)
+heRun = AssociationMap[heRead[heMeasured[#], #] &, {"Ramsey", "Hahn echo"}];
+(* the saved record: qubit, date, calibration and settings *)
+heData = heRun["Ramsey", "Data"];
+(* the averaged signal: the height of each mean along the line through the two centers; 1 = the |0⟩ reference, 0 = an equal mixture *)
+(* one color per experiment *)
+heColors = <|"Ramsey" -> ColorData[97][1], "Hahn echo" -> ColorData[97][4]|>;
+(* each experiment's times and averaged signal *)
+heT = #["Ts"] & /@ heRun; heSig = #["Means"][[All, 2]] & /@ heRun;
+heRef = #["Refs"][[1, 2]] & /@ heRun;   (* height of the |0⟩ reference center above the midpoint *)
+(* the signal in units of the |0⟩ reference: the coherence *)
+heCoherence[k_] := heSig[k]/heRef[k];
+(* the qubit by the rule that chose it: lowest calibrated T2*/(2 T1); its calibrated T1, μs *)
+heIdx = First[MinimalBy[Keys[heData["Coherence"]], heData["Coherence"][#]["T2star"]/(2 heData["Coherence"][#]["T1"]) &]];
+heT1 = heData["Coherence"][heIdx]["T1"]/1000.;
+(* fit a fringe under a stretched envelope; seeds from the data: the strongest Fourier component, half the swing, the calibrated T2* *)
+heSeedF = With[{s = heSig["Ramsey"]}, First[Ordering[Abs[Fourier[s - Mean[s]]][[2 ;; Floor[Length[s]/2]]], -1]]/Max[heT["Ramsey"]]];
+heFit["Ramsey"] = NonlinearModelFit[Transpose[{heT["Ramsey"], heSig["Ramsey"]}], heC + heA Cos[2 Pi heF heTv + heφ] Exp[-(heTv/heτ)^heN],
+   {{heC, 0}, {heA, (Max[heSig["Ramsey"]] - Min[heSig["Ramsey"]])/2}, {heF, heSeedF}, {heφ, Pi}, {heτ, heData["Coherence"][heIdx]["T2star"]/1000.}, {heN, 1.5}}, heTv];
+(* the echo, a stretched decay whose 1/e time is T2E; seeds: the drop from first to last point, and the first T where it has fallen by 1/e *)
+heFit["Hahn echo"] = With[{s = heSig["Hahn echo"], a = First[heSig["Hahn echo"]] - Last[heSig["Hahn echo"]]},
+   NonlinearModelFit[Transpose[{heT["Hahn echo"], s}], heC + heA Exp[-(heTv/heτ)^heN],
+    {{heC, 0}, {heA, a}, {heτ, First[Pick[heT["Hahn echo"], UnitStep[s - Last[s] - a/E], 0]]}, {heN, 1.5}}, heTv]];
+(* the fitted parameters *)
+heP[k_] := heFit[k]["BestFitParameters"];
+(* the replays: shots on the Bloch sphere, the first heShown drawn as colored arrows, their mean in black *)
+heShown = 10; heShots = 2000;
+(* the colors of the drawn shots, blue to orange *)
+heCols = Blend[{RGBColor[0.18, 0.42, 0.75], RGBColor[0.85, 0.35, 0.2]}, #] & /@ Subdivide[0, 1, heShown - 1];
+(* the color of the reading *)
+heGreen = RGBColor[0.0, 0.6, 0.4];
+(* the empty Bloch sphere *)
+heSphere = blochSphere;
+(* shots on the Bloch sphere: the first heShown as arrows, their mean in black, and with readQ its height marked *)
+heBloch[vs_, readQ_] := With[{m = Mean[vs]}, Show[heSphere, Graphics3D[{
+     MapThread[{#2, AbsoluteThickness[1.6], Arrowheads[0.025], Arrow[{{0, 0, 0}, #1}]} &, {vs[[;; heShown]], heCols}],
+     {Black, AbsoluteThickness[4], Arrowheads[0.05 Min[1, 2 Norm[m]]], Arrow[{{0, 0, 0}, m}]},
+     (* the reading: the black arrow's height, marked on the vertical axis *)
+     If[readQ, {heGreen, AbsoluteThickness[3], Dashed, Line[{m, {0, 0, m[[3]]}}], AbsoluteThickness[5], Line[{{0, 0, 0}, {0, 0, m[[3]]}}],
+       AbsolutePointSize[9], Point[{0, 0, m[[3]]}]}, {}]}],
+   ViewPoint -> {2.4, -1.4, 1.1}, SphericalRegion -> True, ImageSize -> 136]];
+(* replay times ts with the heights dots: the first done dots, the new one in green, and the measured points data *)
+hePanel[k_, data_, ts_, dots_, range_, xlabel_][done_, newQ_, dataQ_] := Show[
+   If[dataQ, Graphics[{heColors[k], AbsoluteThickness[1], Line[data], AbsolutePointSize[2.5], Point[data]}], Graphics[{}]],
+   Graphics[{Black, AbsolutePointSize[5], Point[Transpose[{ts[[;; done]], dots[[;; done]]}]]}],
+   If[newQ, Graphics[{heGreen, AbsolutePointSize[9], Point[{ts[[done + 1]], dots[[done + 1]]}]}], Graphics[{}]],
+   PlotRange -> range, Frame -> True, Axes -> False, GridLines -> {None, {0}}, GridLinesStyle -> GrayLevel[0.8],
+   FrameLabel -> {xlabel, "height after the last pulse"}, LabelStyle -> 8, AspectRatio -> 0.95, ImageSize -> 142];
+(* a label over a Bloch sphere and its panel *)
+hePair[label_, bloch_, panel_] := Column[{Style[label, 9], Grid[{{bloch, panel}}, Spacings -> 0.3, Alignment -> Center]}, Alignment -> Center];
+(* every Ramsey point is one run: replay 37 runs as shots on the Bloch sphere, with the fringe frequency, phase and 1/e time of the fit and the calibrated T1 *)
+rrF = heF /. heP["Ramsey"]; rrPhase = heφ /. heP["Ramsey"]; rrTau = heτ /. heP["Ramsey"];
+rrSigma = Sqrt[2.]/rrTau;   (* spread of the per-shot frequency offsets that gives a Gaussian envelope with 1/e time rrTau *)
+(* fixed random draws *)
+SeedRandom[5];
+(* each shot's frequency: the fitted fringe plus an offset, evenly spread for the drawn shots and random for the rest *)
+rrDelta = 2 Pi rrF + Join[rrSigma Subdivide[-1.6, 1.6, heShown - 1], RandomVariate[NormalDistribution[0, rrSigma], heShots - heShown]];
+rrTs = Subdivide[0., 3., 36];   (* 37 waits, about four per fringe period *)
+(* each shot is a Bloch vector: π/2 about y from |0⟩, a free turn about z with T1, then the last π/2 about y, applied with the fitted phase
+   (a turn about z by rrPhase - π); the readout measures the height z *)
+rrTip[a_] := RotationMatrix[a, {0, 1, 0}];
+(* after free time t: each shot turned by its own phase, shrunk and pulled toward |0⟩ by T1 *)
+rrFree[t_] := With[{ph = rrDelta t, r = Exp[-t/(2 heT1)]}, Transpose[{r Cos[ph], r Sin[ph], ConstantArray[1 - Exp[-t/heT1], heShots]}]];
+(* a run at fraction s of each stage: the first pulse, the wait, the last pulse *)
+rrStage[t_, "tip", s_] := ConstantArray[rrTip[s Pi/2] . {0., 0., 1.}, heShots];
+rrStage[t_, "wait", s_] := rrFree[s t];
+rrStage[t_, "read", s_] := rrFree[t] . Transpose[rrTip[s Pi/2] . RotationMatrix[s (rrPhase - Pi), {0, 0, 1}]];
+rrDots = Mean[rrStage[#, "read", 1][[All, 3]]] & /@ rrTs;   (* the black arrow's final height for each wait *)
+(* the Ramsey panel: measured points up to 3 μs and the replayed heights *)
+rrPanel = hePanel["Ramsey", Select[Transpose[{heT["Ramsey"], heCoherence["Ramsey"]}], First[#] <= 3.05 &], rrTs, rrDots, {{0, 3.1}, {-1.1, 1.1}}, "wait t (μs)"];
+(* the play order: each stage of a run in steps (the first three runs in full: full; later runs faster: fast), the final reading held, then the measured data *)
+heSchedule[stages_, full_, fast_, runs_] := Append[Catenate[Table[With[{n = If[i <= 3, full, fast]},
+      Join[Catenate[MapThread[Function[{st, m}, {i, st, #} & /@ Subdivide[0, 1, m]], {stages, Most[n]}]], ConstantArray[{i, Last[stages], 1}, Last[n]]]], {i, runs}]], {0, "data", 1}];
+(* a frame of run i at a stage, or of all runs with the measured data: the shots from state, the dots from panel *)
+heReplayFrame[state_, panel_, runs_, data_][{0, "data", _}] := hePair[Row[{"all ", runs, " runs;  ", data, ": measured"}], heBloch[state[runs, "read", 1], True], panel[runs, False, True]];
+heReplayFrame[state_, panel_, runs_, data_][{i_, stage_, s_}, title_] := hePair[title, heBloch[state[i, stage, s], stage === "read" && s == 1], panel[i - 1, stage === "read" && s == 1, False]];
+(* the Ramsey play order over the 37 runs *)
+rrSchedule = heSchedule[{"tip", "wait", "read"}, {6, 10, 6, 6}, {2, 4, 2, 3}, Length[rrTs]];
+(* one Ramsey frame, with its title *)
+rrFrame[f : {0, "data", _}] := heReplayFrame[rrStage[rrTs[[#1]], #2, #3] &, rrPanel, Length[rrTs], "blue"][f];
+rrFrame[f : {i_, stage_, _}] := heReplayFrame[rrStage[rrTs[[#1]], #2, #3] &, rrPanel, Length[rrTs], "blue"][f,
+   Row[{"run ", i, ",  t = ", NumberForm[rrTs[[i]], {3, 2}], " μs:  ", stage /. {"tip" -> "first π/2 pulse", "wait" -> "free evolution", "read" -> "last π/2 pulse, then readout"}}]];
+(* every echo point is one run: replay 20 runs, up to the longest measured T, with the frequency spread from the Ramsey fit, the calibrated T1,
+   and fast noise of time Tφ from 1/T2E = 1/(2 T1) + 1/Tφ with the echo's fitted T2E; drawn in the frame turning with the qubit's mean frequency *)
+eeSigma = Sqrt[2.]/(heτ /. heP["Ramsey"]);
+eeTphi = 1/(1/(heτ /. heP["Hahn echo"]) - 1/(2 heT1));
+(* steps of the noise walk in each half *)
+eeSub = 40;
+(* fixed random draws *)
+SeedRandom[7];
+(* each shot's frequency offset, evenly spread for the drawn shots and random for the rest *)
+eeDelta = Join[eeSigma Subdivide[-1.6, 1.6, heShown - 1], RandomVariate[NormalDistribution[0, eeSigma], heShots - heShown]];
+(* 20 total free times, up to the longest measured *)
+eeTs = Subdivide[0., Floor[Max[heT["Hahn echo"]]], 19];
+(* the fast-noise phase of every shot along each half of each run: a random walk of variance 2 t/Tφ *)
+eeWalk[T_] := Accumulate[Prepend[Sqrt[2 (T/2)/eeSub/eeTphi] RandomVariate[NormalDistribution[], {eeSub, heShots}], ConstantArray[0., heShots]]];
+(* two walks per run, one for each half *)
+eeWalks = Table[{eeWalk[T], eeWalk[T]}, {T, eeTs}];
+(* a free wait of length tau from vectors v with extra phases w: turn about z, then T1 *)
+eeWait[v_, tau_, w_] := With[{a = eeDelta tau + w, r = Exp[-tau/(2 heT1)], q = Exp[-tau/heT1]},
+   Transpose[{r (v[[All, 1]] Cos[a] - v[[All, 2]] Sin[a]), r (v[[All, 1]] Sin[a] + v[[All, 2]] Cos[a]), 1 - (1 - v[[All, 3]]) q}]];
+(* apply the rotation m to every shot *)
+eeTurn[m_, v_] := v . Transpose[m];
+(* every shot along x, after the first π/2 pulse *)
+eeStart = ConstantArray[{1., 0., 0.}, heShots];
+(* π/2 about y from |0⟩, T/2, π about x, T/2, π/2 about -y; the readout measures the height z *)
+eeState[i_, stage_, s_] := With[{T = eeTs[[i]], w1 = eeWalks[[i, 1]], w2 = eeWalks[[i, 2]]},
+   With[{half1 = eeWait[eeStart, T/2, Last[w1]]}, With[{flipped = eeTurn[RotationMatrix[Pi, {1, 0, 0}], half1]},
+     Switch[stage,
+      "tip", ConstantArray[RotationMatrix[s Pi/2, {0, 1, 0}] . {0., 0., 1.}, heShots],
+      "wait1", eeWait[eeStart, s T/2, w1[[1 + Round[s eeSub]]]],
+      "flip", eeTurn[RotationMatrix[s Pi, {1, 0, 0}], half1],
+      "wait2", eeWait[flipped, s T/2, w2[[1 + Round[s eeSub]]]],
+      "read", eeTurn[RotationMatrix[-s Pi/2, {0, 1, 0}], eeWait[flipped, T/2, Last[w2]]]]]]];
+(* the black arrow's final height for each run *)
+eeDots = Mean[eeState[#, "read", 1][[All, 3]]] & /@ Range[Length[eeTs]];
+(* the echo panel: measured points and replayed heights *)
+eePanel = hePanel["Hahn echo", Transpose[{heT["Hahn echo"], heCoherence["Hahn echo"]}], eeTs, eeDots, {{0, Ceiling[Max[heT["Hahn echo"]]]}, {-0.15, 1.1}}, "total free time T (μs)"];
+(* the echo play order *)
+eeSchedule = heSchedule[{"tip", "wait1", "flip", "wait2", "read"}, {6, 8, 8, 8, 6, 6}, {2, 3, 4, 3, 2, 3}, Length[eeTs]];
+(* one echo frame, with its title *)
+eeFrame[f : {0, "data", _}] := heReplayFrame[eeState, eePanel, Length[eeTs], "orange"][f];
+eeFrame[f : {i_, stage_, _}] := heReplayFrame[eeState, eePanel, Length[eeTs], "orange"][f,
+   Row[{"run ", i, ",  T = ", NumberForm[eeTs[[i]], {3, 1}], " μs:  ", stage /. {"tip" -> "first π/2 pulse", "wait1" -> "first wait", "flip" -> "π pulse",
+       "wait2" -> "second wait", "read" -> "last π/2 pulse, then readout"}}]];
+(* the two replays side by side, each with its own slider *)
+Grid[{{Manipulate[rrFrame[rrSchedule[[step]]],
+    {{step, 1, "Ramsey play"}, 1, Length[rrSchedule], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 60},
+    SaveDefinitions -> True],
+   Manipulate[eeFrame[eeSchedule[[step]]],
+    {{step, 1, "echo play"}, 1, Length[eeSchedule], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 45},
+    SaveDefinitions -> True]}}, Spacings -> 1, Alignment -> Top]
+```
+
+In the Ramsey replay every shot turns at its own frequency, so the fan of arrows spreads and their mean, the black arrow, shrinks as the fringe decays. In the echo replay each shot keeps its offset for the whole run, so the π pulse reverses the phase each shot has gathered, the same offset unwinds it in the second wait, and the fan closes; only the fast noise and energy loss shorten the black arrow.
+
+The averages hide what each shot reports. Each plane below holds all the shots at one time, turned so the $|0\rangle$ center sits straight above the $|1\rangle$ center, as $|0\rangle$ sits at the top of the Bloch sphere; in the raw data the angle of that line is set by the readout phase, not by the qubit. The shots form two clouds, never anything between, and only their weights change with time; the green point is their mean, whose height is the signal fitted above, and the black line joins the means so far. In our Ramsey run the means swing at a fringe faster than the 1 MHz offset set in the drive, because the qubit frequency had moved since its last calibration. In the echo the shots leave the $|0\rangle$ cloud for an even split and the means drift without oscillating, because the π pulse cancels the frequency offset that drives the fringe:
+
+```wl
+(* each run's shots as images on a fixed grid, drawn in the turned IQ plane *)
+{heXR, heYR} = {{-12., 12.}, {-15., 15.}}; heBin = 0.75;
+(* one image per time: shot counts on the grid as color, full color at 0.9% of the shots in one cell, empty cells transparent *)
+heImage[shots_] := With[{c = BinCounts[shots, {heXR[[1]], heXR[[2]], heBin}, {heYR[[1]], heYR[[2]], heBin}]/(0.009 Length[shots])},
+   Image[Image[Reverse[Transpose[Map[Append[List @@ ColorConvert[ColorData["SunsetColors"][0.15 + 0.8 Min[#, 1]], "RGB"], Min[1, 3 #]] &, c, {2}]]], ColorSpace -> "RGB"], "Byte"]];
+(* the images of every time of both runs *)
+heImages = heImage /@ #["Shots"] & /@ heRun;
+(* the time axis and its label for each run: wait t for Ramsey, total free time T for the echo *)
+heAxis = <|"Ramsey" -> {"t", {3, 2}, "wait"}, "Hahn echo" -> {"T", {3, 1}, "total free time T"}|>;
+(* time k: its shot image placed along the time axis, the reference centers, and the means so far with the newest in green *)
+heFrame[key_, k_] := With[{r = heRun[key], t = heRun[key, "Ts"][[k]], a = heAxis[key]}, Graphics3D[{
+     {GrayLevel[0.4], Dashed, Line[Prepend[#, t] & /@ r["Refs"]]},
+     {Texture[heImages[key][[k]]], EdgeForm[GrayLevel[0.6]], Polygon[{{t, heXR[[1]], heYR[[1]]}, {t, heXR[[2]], heYR[[1]]}, {t, heXR[[2]], heYR[[2]]}, {t, heXR[[1]], heYR[[2]]}},
+       VertexTextureCoordinates -> {{0, 0}, {1, 0}, {1, 1}, {0, 1}}]},
+     {RGBColor[0.18, 0.42, 0.75], AbsolutePointSize[4], Point[Prepend[r["Refs"][[1]], t]], RGBColor[0.85, 0.35, 0.2], Point[Prepend[r["Refs"][[2]], t]]},
+     {Black, AbsoluteThickness[2], Line[MapThread[Prepend, {r["Means"][[;; k]], r["Ts"][[;; k]]}]]},
+     {RGBColor[0.0, 0.6, 0.4], AbsolutePointSize[7], Point[Prepend[r["Means"][[k]], t]]}},
+    PlotRange -> {{0, Ceiling[Max[r["Ts"]]]}, heXR, heYR}, BoxRatios -> {2.6, 0.8, 1}, Axes -> {True, False, False}, AxesLabel -> {a[[1]] <> " (μs)", None, None},
+    ViewPoint -> {1.6, -2.6, 1.4}, ViewVertical -> {0, 0, 1}, Lighting -> "Neutral", ImageSize -> 260,
+    PlotLabel -> Style[Row[{a[[1]], " = ", NumberForm[t, a[[2]]], " μs"}], 11]]];
+(* the caption under it *)
+heFrameKey[key_] := Pane[Style["plane: the " <> ToString[Length[First[heRun[key, "Shots"]]]] <> " single shots at that " <> heAxis[key][[3]] <>
+     ", in the IQ plane turned so |0⟩ sits above |1⟩;  green: their mean;  blue and orange: the |0⟩ and |1⟩ reference centers;  black: the means so far", 8], 260];
+(* the two runs side by side, each with its own slider *)
+Grid[{{Manipulate[Column[{heFrame["Ramsey", k], heFrameKey["Ramsey"]}, Alignment -> Center],
+   {{k, 1, "Ramsey wait"}, 1, Length[heT["Ramsey"]], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 30},
+   SaveDefinitions -> True],
+  Manipulate[Column[{heFrame["Hahn echo", k], heFrameKey["Hahn echo"]}, Alignment -> Center],
+   {{k, 1, "echo T"}, 1, Length[heT["Hahn echo"]], 1, ControlType -> Animator, AnimationRunning -> False, AnimationRepetitions -> 1, DefaultDuration -> 30},
+   SaveDefinitions -> True]}}, Spacings -> 1, Alignment -> Top]
+```
+
+Both fits together, as coherence: the Ramsey points with the fitted fringe and its envelope, and the echo points with their fitted decay, the Ramsey envelope and the limit $e^{-T/2T_1}$ that energy relaxation alone allows, with $T_1$ from the stored calibration. In our run the echo points settle a little below zero rather than at the equal mixture:
+
+```wl
+(* both fits: the Ramsey fringe with its envelope, and the echo decay against the Ramsey envelope and the T1 limit *)
+(* the fitted envelope *)
+heEnv[k_][s_] := Exp[-(s/heτ)^heN] /. heP[k];
+(* the fitted curve and the envelope band, in units of the reference half-distance *)
+heCurve[k_][s_] := heFit[k][s]/heRef[k];
+(* the envelope above and below the fitted offset *)
+heBand[k_, sign_][s_] := ((heC /. heP[k]) + sign (heA /. heP[k]) heEnv[k][s])/heRef[k];
+(* a fitted parameter with its error *)
+heAround[k_, x_] := Around[x /. heP[k], heFit[k]["ParameterErrors"][[First[FirstPosition[Keys[heP[k]], x]]]]];
+(* the style shared by both panels *)
+heStyle = Sequence[Frame -> True, Axes -> False, LabelStyle -> {11, FontFamily -> "Helvetica"}, AspectRatio -> 0.7, ImageSize -> 320,
+   GridLines -> {None, {0}}, GridLinesStyle -> GrayLevel[0.8]];
+(* a key box *)
+heKey[items_] := Framed[Style[Grid[items, Alignment -> {Left, Center}, Spacings -> {0.6, 0.3}], Black], Background -> White, FrameStyle -> None, FrameMargins -> 4];
+(* a short line or a dot for the key *)
+heSwatch[st_, pts_ : False] := Graphics[If[pts, {st, Disk[{0.5, 0}, 0.18]}, {st, Line[{{0, 0}, {1, 0}}]}], ImageSize -> {22, 10}, PlotRange -> {{0, 1}, {-0.3, 0.3}}];
+(* the Ramsey key *)
+heRamseyKey = heKey[{{heSwatch[heColors["Ramsey"], True], "data"}, {heSwatch[Directive[heColors["Ramsey"], AbsoluteThickness[1.2]]], "fit"},
+    {heSwatch[Directive[GrayLevel[0.35], Dashed]], "envelope"}}];
+(* a box of fitted values *)
+heValueRow[items_] := Framed[Style[Column[items, Alignment -> Right, Spacings -> 0.2], Black], Background -> White, FrameStyle -> None, FrameMargins -> 4];
+(* the Ramsey values: T2*, β and the fringe frequency *)
+heRamseyValues = heValueRow[{Row[{Subsuperscript["T", 2, "*"], " = ", heAround["Ramsey", heτ], " μs"}], Row[{"β = ", heAround["Ramsey", heN]}], Row[{"fringe ", heAround["Ramsey", heF], " MHz"}]}];
+(* the echo key *)
+heEchoKey = heKey[{{heSwatch[heColors["Hahn echo"], True], "data"}, {heSwatch[Directive[heColors["Hahn echo"], AbsoluteThickness[1.5]]], "fit"},
+    {heSwatch[Directive[GrayLevel[0.35], Dashed]], "Ramsey envelope"}, {heSwatch[Directive[GrayLevel[0.55], Dotted, AbsoluteThickness[1.5]]], Row[{"limit ", Superscript["e", Row[{"-T/2", Subscript["T", 1]}]]}]}}];
+(* the echo values: T2E, β and 2 T1 *)
+heEchoValues = heValueRow[{Row[{Subscript["T", "2E"], " = ", heAround["Hahn echo", heτ], " μs"}], Row[{"β = ", heAround["Hahn echo", heN]}], Row[{"2", Subscript["T", 1], " = ", Round[2 heT1], " μs, calibration"}]}];
+(* the time axes run to the last measured time *)
+heTmax = Ceiling[Max[#]] & /@ heT;
+(* one panel: the curves, the measured points, and the key and fitted values inset at the top and bottom right *)
+heFitPanel[k_, curves_, styles_, opts_, size_, yRange_, xLabel_, label_, key_, values_] := Show[Plot[Evaluate[curves], {s, 0, heTmax[k]}, opts, PlotRange -> All, PlotStyle -> styles],
+   ListPlot[Transpose[{heT[k], heCoherence[k]}], PlotStyle -> Directive[heColors[k], AbsolutePointSize[size]]],
+   heStyle, PlotRange -> {{0, heTmax[k]}, yRange}, FrameLabel -> {xLabel, "coherence"}, PlotLabel -> Style[label, 11, FontFamily -> "Helvetica"],
+   Epilog -> {Inset[Style[key, 9, FontFamily -> "Helvetica"], Scaled[{0.98, 0.98}], {Right, Top}], Inset[Style[values, 9, FontFamily -> "Helvetica"], Scaled[{0.98, 0.03}], {Right, Bottom}]}];
+(* the Ramsey fit beside the echo fit, the echo drawn with the Ramsey envelope and the T1 limit *)
+Grid[{{
+   heFitPanel["Ramsey", {heCurve["Ramsey"][s], heBand["Ramsey", 1][s], heBand["Ramsey", -1][s]},
+    {Directive[heColors["Ramsey"], AbsoluteThickness[1.2]], Directive[GrayLevel[0.35], Dashed], Directive[GrayLevel[0.35], Dashed]}, {PlotPoints -> 400}, 3.5, {-1.15, 1.15}, "free time t (μs)",
+    Row[{"Ramsey on ", heData["Qubit"], ", drive ", Round[heData["Settings", "Drive detuning (Hz)"]/10^6], " MHz above stored"}], heRamseyKey, heRamseyValues],
+   heFitPanel["Hahn echo", {heCurve["Hahn echo"][s], heBand["Ramsey", 1][s], Exp[-s/(2 heT1)]},
+    {Directive[heColors["Hahn echo"], AbsoluteThickness[1.5]], Directive[GrayLevel[0.35], Dashed], Directive[GrayLevel[0.55], Dotted, AbsoluteThickness[1.5]]}, {}, 6, {-0.45, 1.12}, "total free time T (μs)",
+    Row[{"Hahn echo on ", heRun["Hahn echo", "Data", "Qubit"]}], heEchoKey, heEchoValues]}}, Spacings -> 2]
+```
+
+The two fits say how fast the noise is. In our run on qB5 the Ramsey envelope was close to Gaussian, so most of what dephased the qubit was a frequency fixed within each shot and changing between shots; the refocusing π pulse cancelled that part, and the echo time $T_{2E}$ came out several times $T_2^*$, still well short of $2T_1$, so some dephasing remained that one π pulse cannot reverse. If instead the Ramsey decay is close to exponential and the echo points fall on the Ramsey envelope, the frequency changes faster than the free time and a single π pulse undoes almost nothing; the echo then lies well below $e^{-T/2T_1}$ without breaking $T_{2E}\le 2T_1$. In either case more refocusing pulses, as in the Carr-Purcell-Meiboom-Gill (CPMG) sequence, are the next test: they help against noise slower than the spacing between pulses.
+
+### Entanglement held by a pump on an IBM processor
+
+Two qubits are in the cluster state when both stabilizers $K_1=X_1Z_2$ and $K_2=Z_1X_2$ equal $+1$. A third qubit, the ancilla, can drive them there without anyone reading it: it picks up the value of one stabilizer, flips the pair back into the $+1$ branch when the value is $-1$, and is reset unread. Each reset carries entropy out of the pair, which works against the noise. How much entanglement does it hold on a real processor, and can a model built from the processor's own calibration say so before the run?
+
+$$
+K_1K_2=Y_1Y_2,\qquad F=\langle\psi|\rho|\psi\rangle=\frac{1}{4}\left(1+\langle X_1Z_2\rangle+\langle Z_1X_2\rangle+\langle Y_1Y_2\rangle\right),
+$$
+
+and every separable state has $F\le\frac{1}{2}$, so a fidelity above $\frac{1}{2}$ certifies entanglement. Each expectation value is a parity read from counts after rotating the pair into the matching basis.
+
+One pump cycle (left), and the three jobs sent to the processor (right): the same three cycles, each half drawn as one block, then local rotations $R_{n_1}(\theta_1)$ and $R_{n_2}(\theta_2)$ into a basis $B$ that turns one stabilizer into a plain two-bit readout; the key gives each job's rotations.
+
+```wl
+(* reset the ancilla, wire 2, to |0⟩ *)
+pumpReset = QuantumOperator[QuantumState["0"], {{2}, {}}];
+(* the two halves of one pump cycle, each ending with the ancilla reset *)
+pumpHalves = {{"H" -> 2, "CNOT" -> {2, 1}, "CZ" -> {2, 3}, "H" -> 2, "CZ" -> {2, 1}, pumpReset}, {"H" -> 2, "CZ" -> {2, 1}, "CNOT" -> {2, 3}, "H" -> 2, "CZ" -> {2, 3}, pumpReset}};
+(* one full cycle *)
+pumpCycle = Catenate[pumpHalves];
+(* the rotation before readout for each job's stabilizer *)
+pumpBasis = <|"X1Z2" -> {"H" -> 1}, "Z1X2" -> {"H" -> 3}, "Y1Y2" -> {"RZ"[-Pi/2] -> 1, "H" -> 1, "RZ"[-Pi/2] -> 3, "H" -> 3}|>;
+(* the label of each half *)
+pumpLabels = {Style["K\:2081 = X\:2081Z\:2082", 13], Style["K\:2082 = Z\:2081X\:2082", 13]};
+(* an empty labeled box, for drawing *)
+pumpBox[label_, wires_] := QuantumOperator[IdentityMatrix[2^Length[wires]], wires, "Label" -> label];
+(* the label of a basis rotation *)
+pumpBasisBox[k_] := Row[{Subscript["R", Subscript["n", k]], "(", Subscript["\[Theta]", k], ")"}];
+(* short labels for the halves *)
+pumpJobLabels = {Style["K\:2081", 13], Style["K\:2082", 13]};
+(* a job: three cycles with the last reset dropped, the basis rotation, and the readout *)
+pumpJobsShown = QuantumCircuitOperator[Join[Flatten[Table[MapThread[QuantumCircuitOperator, {If[c == 3, {pumpHalves[[1]], Most[pumpHalves[[2]]]}, pumpHalves], pumpJobLabels}], {c, 3}]],
+    {pumpBox[pumpBasisBox[1], {1}], pumpBox[pumpBasisBox[2], {3}], "M" -> 1, "M" -> 3}]];
+(* the three jobs' bases *)
+pumpJobKey = Style[Row[{"job 1:  B = X\:2081Z\:2082  (H on qubit 1)", "job 2:  B = Z\:2081X\:2082  (H on qubit 2)",
+     Row[{"job 3:  B = Y\:2081Y\:2082  (", Subscript["R", "Z"], "(\[Minus]\[Pi]/2) then H on both)"}]}, Spacer[30]], 13, FontFamily -> "Helvetica"];
+(* one cycle beside a job, with the key below *)
+Column[{Grid[{{Show[QuantumCircuitOperator[MapThread[QuantumCircuitOperator, {pumpHalves, pumpLabels}]]["Diagram", "WireLabels" -> {"1", "ancilla", "2"}],
+     PlotRangeClipping -> False, ImagePadding -> {{50, 10}, {10, 40}}, ImageSize -> 350],
+    pumpJobsShown["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, "Expand" -> 0, "RotateGateLabel" -> False, ImageSize -> 450]}}, Spacings -> 3, Alignment -> Center], pumpJobKey}, Spacings -> 2, Alignment -> Center]
+```
+
+We ran the pump on 11 November 2026 on ibm_fez qubits 123, 122 and 121, with the ancilla 122 in the middle; among the ten best-calibrated lines of three neighbors, this one had the highest predicted fidelity in that day's calibration. Three circuits are sent, one per basis: three pump cycles with the last reset dropped, the rotation into the basis, and a readout of the two outer qubits, each run for 4096 shots. The cell below builds them and draws them as they are sent, with $R_Z$ in job 3 standing for $R_Z(-\pi/2)$:
+
+```wl
+(* the physical qubits on ibm_fez: left qubit, ancilla, right qubit *)
+pumpLine = {123, 122, 121};
+(* the three circuits: three pump cycles with the last reset dropped, the rotation into one basis, and the readout of the two outer qubits *)
+pumpCircuits = QuantumCircuitOperator[Join[Most[Catenate[ConstantArray[pumpCycle, 3]]], #, {"M" -> 1, "M" -> 3}]] & /@ pumpBasis;
+(* for drawing only: RZ written short, so its box can hold the label *)
+pumpDrawn[qc_] := QuantumCircuitOperator[Replace[qc["Operators"], op_QuantumOperator /; MatchQ[op["Label"], Subscript["R", "Z"][_]] :> QuantumOperator[op, "Label" -> Subscript["R", "Z"]], {1}]];
+(* each circuit's diagram, labeled by the stabilizer it reads *)
+Column[MapThread[Labeled[pumpDrawn[#1]["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, ImageSize -> 900], Style[Row[{"job ", #2, ":  B = ", #3}], 13], Top] &,
+   {Values[pumpCircuits], {1, 2, 3}, {"X\:2081Z\:2082", "Z\:2081X\:2082", "Y\:2081Y\:2082"}}], Spacings -> 1.5]
+```
+
+**The cell below sends these three jobs to IBM's ibm_fez processor and uses your account's QPU time.** It needs an IBM Quantum account: copy your API key and your instance's CRN from the IBM Quantum Platform dashboard and paste them in place of the two "xxx"; until then the cell sends nothing. It connects, reads the day's calibration of the three qubits, sends the circuits, waits for them, and collects the counts and the calibration into `pumpMine`, in the form of our saved run. `IBMJobSubmit` compiles and sends the circuits through qiskit, and QuantumFramework sets up a Python with qiskit the first time it runs. A job that is still queued when the wait ends, after about an hour, is collected by evaluating the last line again later. To analyse your run instead of ours, change `pumpSaved` to `pumpMine` where the saved run is read below:
+
+```wl
+#| eval: false
+(* your IBM Quantum instance CRN and API key in place of the two "xxx"; until then the cell sends nothing *)
+pumpCRN = "xxx"; pumpKey = "xxx";
+(* with a CRN and key: connect, read the day's calibration, send the three jobs *)
+If[pumpCRN =!= "xxx" && pumpKey =!= "xxx",
+  LocalSymbol["ibm_crn"] = pumpCRN;
+  (* connect *)
+  pumpService = ServiceConnect["IBMQuantumPlatform", "New", Authentication -> {"apikey" -> pumpKey}];
+  (* the day's calibration of the three qubits and their two pairs, keyed by wire 1, 2, 3; times in μs *)
+  pumpModel = pumpService["DeviceModel", "Backend" -> "ibm_fez"];
+  (* the raw calibration, for gate lengths *)
+  pumpProps = pumpService["RawBackendProperties", "BackendID" -> "ibm_fez"];
+  (* a gate's length in μs, or the default *)
+  pumpLength[gate_, qs_, default_] := Replace[FirstCase[pumpProps["gates"], g_ /; g["gate"] === gate && g["qubits"] === qs :>
+        FirstCase[g["parameters"], p_ /; p["name"] === "gate_length" :> p["value"], Missing[]], Missing[]], _Missing -> default]/1000.;
+  (* each wire's physical qubit *)
+  pumpWires = AssociationThread[{1, 2, 3}, pumpLine];
+  (* the two qubit pairs *)
+  pumpPairs = <|{1, 2} -> Sort[pumpLine[[{1, 2}]]], {2, 3} -> Sort[pumpLine[[{2, 3}]]]|>;
+  (* one calibration value for each wire *)
+  pumpQubit[key_] := pumpModel["Qubits"][#][key] & /@ pumpWires;
+  (* the rates and durations the noise model uses *)
+  pumpCalibration = <|"Line" -> pumpLine, "T1" -> pumpQubit["T1"], "T2" -> pumpQubit["T2"], "P10" -> pumpQubit["ProbMeas1Prep0"], "P01" -> pumpQubit["ProbMeas0Prep1"],
+     "Readout" -> pumpQubit["ReadoutError"], "SX" -> (pumpModel["SXErrors"][#] & /@ pumpWires), "SXLength" -> (pumpLength["sx", {#}, 32] & /@ pumpWires),
+     "ResetLength" -> pumpLength["reset", {pumpLine[[2]]}, 1684], "CZ" -> (pumpModel["CZ"][#]["Error"] & /@ pumpPairs), "CZLength" -> (pumpModel["CZ"][#]["Duration"]/1000. & /@ pumpPairs)|>;
+  (* the three circuits, sent and waited for *)
+  pumpJobs = IBMJobSubmit[#, "ibm_fez", "Shots" -> 4096, "InitialLayout" -> pumpLine, "OptimizationLevel" -> 1, "Wait" -> True] & /@ pumpCircuits];
+(* once all three have finished: each job's counts of the two measured qubits, keyed by bit list *)
+pumpMine = If[AssociationQ[pumpJobs], Enclose[With[{jobs = #["Refresh"] & /@ pumpJobs}, ConfirmAssert[AllTrue[jobs, #["Status"] === "Completed" &]];
+      <|"Date" -> DateString[{"Year", "-", "Month", "-", "Day"}], "Backend" -> "ibm_fez", "Line" -> pumpLine, "Rates" -> pumpCalibration, "Counts" -> (KeySort[#["Counts"]] & /@ jobs)|>]],
+  (* nothing sent: say what is needed *)
+  Missing["NotRun", "Sending the jobs needs an IBM Quantum API key and instance CRN: paste them in place of the two \"xxx\" above."]]
+```
+
+The prediction builds the same circuits as IBM compiles them, gate by gate, with QF channels for the noise the calibration lists: each gate's error as depolarizing noise, amplitude and phase damping from $T_1$ and $T_2$ while a qubit waits (the pair waits through every reset of the ancilla), a reset that leaves the ancilla excited with probability equal to its readout error, and each qubit's readout error on the counts. It was recorded before the jobs were submitted, together with the calibration it used, so the cells below recompute it from that calibration. One cycle as the model simulates it, its two halves one above the other, each noise channel marked by a letter and its calibrated strength left out:
+
+```wl
+(* idle noise for time t on wire w: amplitude damping from T1, phase damping from T2 *)
+pumpIdle[r_, t_, w_] := If[t <= 0, {}, With[{g = 1 - Exp[-t/r["T1"][w]], c = Min[1, Exp[-t/r["T2"][w] + t/(2 r["T1"][w])]]},
+    {QuantumChannel["AmplitudeDamping"[g] -> {w}], QuantumChannel["PhaseDamping"[1 - c^2] -> {w}]}]];
+(* two-qubit depolarizing noise on the pair jointly: each of the 15 two-qubit Paulis with probability lam/16;
+   QF's "Depolarizing" on two wires is the product of two one-qubit channels, a different channel *)
+pumpPaulis2 = Catenate[Outer[KroneckerProduct, #, #, 1]] &[{IdentityMatrix[2], PauliMatrix[1], PauliMatrix[2], PauliMatrix[3]}];
+pumpDep2[lam_, ws_] := QuantumChannel[Prepend[Sqrt[lam/16] Rest[pumpPaulis2], Sqrt[1 - 15 lam/16] IdentityMatrix[4]], ws];
+(* each native gate with its noise: RZ exact, √X and X with depolarizing, CZ with two-qubit depolarizing, reset with a reset error *)
+pumpGate[r_, {"rz", {t_}, {w_}}] := {QuantumOperator["RZ"[t], {w}]};
+pumpGate[r_, {"sx", _, {w_}}] := {QuantumOperator["V", {w}], QuantumChannel["Depolarizing"[2 r["SX"][w]] -> {w}]};
+pumpGate[r_, {"x", _, {w_}}] := {QuantumOperator["X", {w}], QuantumChannel["Depolarizing"[2 r["SX"][w]] -> {w}]};
+pumpGate[r_, {"cz", _, ws_}] := {QuantumOperator["CZ", ws], pumpDep2[4/3 r["CZ"][Sort[ws]], ws]};
+pumpGate[r_, {"reset", _, {w_}}] := {QuantumChannel["ResetError"[1 - r["Readout"][w], r["Readout"][w]] -> {w}]};
+(* each native gate's duration *)
+pumpDuration[r_, {"cz", _, ws_}] := r["CZLength"][Sort[ws]];
+pumpDuration[r_, {"sx" | "x", _, {w_}}] := r["SXLength"][w];
+pumpDuration[r_, {"reset", _, _}] := r["ResetLength"];
+pumpDuration[_, _] := 0.;
+(* add one instruction: idle noise on its wires until they are free, then the gate; their clocks move on *)
+pumpStep[r_][{els_, clock_}, i : {name_, _, ws_}] := If[MemberQ[{"measure", "barrier"}, name], {els, clock},
+   With[{start = Max[clock /@ ws]}, {Join[els, Catenate[pumpIdle[r, start - clock[#], #] & /@ ws], pumpGate[r, i]],
+     Join[clock, AssociationThread[ws, start + pumpDuration[r, i]]]}]];
+(* the noisy circuit of an instruction list, the outer qubits idling to the end *)
+pumpElements[r_, ins_] := With[{s = Fold[pumpStep[r], {{}, <|1 -> 0., 2 -> 0., 3 -> 0.|>}, ins]},
+   With[{tEnd = Max[s[[2]] /@ {1, 3}]}, Join[s[[1]], Catenate[pumpIdle[r, tEnd - s[[2]][#], #] & /@ {1, 3}]]]];
+(* H in native gates *)
+pumpH[w_] := {{"rz", {Pi/2}, {w}}, {"sx", {}, {w}}, {"rz", {Pi/2}, {w}}};
+(* CNOT in native gates *)
+pumpCNOT[c_, t_] := Join[pumpH[t], {{"cz", {}, {c, t}}}, pumpH[t]];
+(* one cycle in native gates *)
+pumpCycleNative = Join[pumpH[2], pumpCNOT[2, 1], {{"cz", {}, {2, 3}}}, pumpH[2], {{"cz", {}, {2, 1}}}, {{"reset", {}, {2}}},
+   pumpH[2], {{"cz", {}, {2, 1}}}, pumpCNOT[2, 3], pumpH[2], {{"cz", {}, {2, 3}}}, {{"reset", {}, {2}}}];
+(* three cycles, the last reset dropped, then the rotation into each job's basis *)
+pumpPrefix = Most[Catenate[ConstantArray[pumpCycleNative, 3]]];
+(* a whole job in native gates *)
+pumpNative[b_] := Join[pumpPrefix, <|"X1Z2" -> pumpH[1], "Z1X2" -> pumpH[3], "Y1Y2" -> Join[{{"rz", {-Pi/2}, {1}}}, pumpH[1], {{"rz", {-Pi/2}, {3}}}, pumpH[3]]|>[b]];
+(* our run of 11 November 2026 on qubits 123, 122, 121, with the calibration its prediction was recorded from *)
+pumpSaved = Import["https://www.wolframcloud.com/obj/mohammadb/EU-Tour-2026/ibm-fez-pump-2026-11-11.wxf"];
+pumpMeasured = pumpSaved;   (* pumpMine for your own run *)
+(* the run's calibration *)
+pumpRates = pumpMeasured["Rates"];
+(* the noisy model of one cycle *)
+pumpModelEls = pumpElements[pumpRates, pumpCycleNative];
+(* one letter per channel, so the two halves fit one above the other; the key under the diagrams names them *)
+pumpChannelName[e_] := Which[MatchQ[e["Label"], "AmplitudeDamping"[___]], "\[ScriptCapitalA]",
+   MatchQ[e["Label"], "PhaseDamping"[___]], "\[ScriptCapitalP]", MatchQ[e["Label"], "ResetError"[___]], "\[ScriptCapitalR]", True, "\[ScriptCapitalD]"];
+(* the model with those letters, and √X written for V *)
+pumpNamed = Which[MatchQ[#, _QuantumChannel], QuantumChannel[#, "Label" -> pumpChannelName[#]],
+    MatchQ[#, _QuantumOperator] && #["Label"] === "V", QuantumOperator[#, "Label" -> Sqrt["X"]], True, #] & /@ pumpModelEls;
+(* where the first half ends: its reset error *)
+pumpHalfEnd = First[FirstPosition[pumpModelEls, e_ /; MatchQ[e, _QuantumChannel] && MatchQ[e["Label"], "ResetError"[___]], Missing[], {1}, Heads -> False]];
+(* each half of the cycle as its own diagram, one above the other *)
+Column[Append[MapThread[Show[QuantumCircuitOperator[{QuantumCircuitOperator[#1, #2]}]["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, "RotateGateLabel" -> False],
+      PlotRangeClipping -> False, ImagePadding -> {{50, 10}, {4, 22}}, ImageSize -> 630] &, {{Take[pumpNamed, pumpHalfEnd], Drop[pumpNamed, pumpHalfEnd]}, pumpLabels}],
+   Style["\[ScriptCapitalD]  depolarizing     \[ScriptCapitalA]  amplitude damping     \[ScriptCapitalP]  phase damping     \[ScriptCapitalR]  reset error", 11, FontFamily -> "Helvetica"]],
+  Spacings -> 0.4, Alignment -> Center]
+```
+
+Our counts of 11 November 2026 are saved at a public address, together with the calibration they were predicted from. The cell below reads them, or your own counts after the cell above has run, and sets them against the exact cluster state and the prediction, recomputed from the same calibration; for our run it also checks the prediction against the numbers recorded before the jobs were submitted:
+
+```wl
+(* the measured counts *)
+pumpCounts = pumpMeasured["Counts"];
+(* the prediction: the three cycles simulated once from |000>, then each basis rotation, the ancilla traced out,
+   and each qubit's readout confusion applied to the two-bit probabilities *)
+(* each qubit's readout confusion matrix *)
+pumpConf[w_] := {{1 - pumpRates["P10"][w], pumpRates["P01"][w]}, {pumpRates["P10"][w], 1 - pumpRates["P01"][w]}};
+(* apply elements to a state, dense *)
+pumpApply[s_, els_] := QuantumCircuitOperator[els][s, Method -> "Schrodinger"];
+(* the parity of the two outer qubits after readout errors *)
+pumpReadParity[s_] := {1, -1, -1, 1} . KroneckerProduct[pumpConf[1], pumpConf[3]] . QuantumPartialTrace[s, {2}]["ProbabilitiesList"];
+(* the predicted parity of each job *)
+pumpPredicted = With[{s = Fold[pumpStep[pumpRates], {{}, <|1 -> 0., 2 -> 0., 3 -> 0.|>}, pumpPrefix]},
+   With[{rho = pumpApply[QuantumState["000"], s[[1]]]},
+    AssociationMap[Function[b, With[{t = Fold[pumpStep[pumpRates], {{}, s[[2]]}, Drop[pumpNative[b], Length[pumpPrefix]]]},
+       With[{tEnd = Max[t[[2]] /@ {1, 3}]}, pumpReadParity[pumpApply[rho, Join[t[[1]], Catenate[pumpIdle[pumpRates, tEnd - t[[2]][#], #] & /@ {1, 3}]]]]]]], Keys[pumpBasis]]]];
+(* for our run, the same numbers as the prediction recorded before the jobs were submitted *)
+If[KeyExistsQ[pumpMeasured, "RecordedParities"], Enclose[ConfirmAssert[Max[Abs[Values[pumpPredicted] - Values[pumpMeasured["RecordedParities"]]]] < 10^-10], Abort[] &]];
+(* the exact two-qubit cluster state *)
+pumpCluster = QuantumState["Graph"[Graph[{1 <-> 2}]]];
+(* its three stabilizer values *)
+pumpExact = AssociationThread[Keys[pumpCounts], Re[pumpCluster["Dagger"][QuantumOperator[#][pumpCluster]]["Scalar"]] & /@ {"XZ", "ZX", "YY"}];
+(* the parity from counts *)
+pumpParity = Function[c, N[Total[KeyValueMap[(-1)^Total[#1] #2 &, c]]/Total[c]]];
+(* the measured parities *)
+pumpParities = pumpParity /@ pumpCounts;
+(* the fidelity with the cluster state, from the three parities *)
+pumpF = Function[p, (1 + Total[p])/4];
+(* its statistical error *)
+pumpFError = Sqrt[Total[(1 - Values[pumpParities]^2)/(Total /@ Values[pumpCounts])]]/4;
+(* colors *)
+pumpColors = ColorData[97] /@ {1, 2, 3};
+(* label style *)
+pumpLabelStyle = Sequence[11, FontFamily -> "Helvetica"];
+(* parities and fidelity: exact, predicted, measured *)
+Column[{Grid[{{
+    BarChart[Transpose[Values[{pumpExact, pumpPredicted, pumpParities}]], ChartStyle -> pumpColors, ChartLabels -> {{"X\:2081Z\:2082", "Z\:2081X\:2082", "Y\:2081Y\:2082"}, None}, ImagePadding -> {{55, 10}, {30, 30}},
+     Frame -> True, FrameLabel -> {None, "parity"}, PlotRange -> {Floor[Min[Values[{pumpPredicted, pumpParities}]], 0.1] - 0.1, 1.02}, PlotRangeClipping -> True, AspectRatio -> 0.45, ImageSize -> 300,
+     PlotLabel -> Style["the three stabilizers", pumpLabelStyle]],
+    BarChart[{pumpF[pumpExact], pumpF[pumpPredicted], pumpF[pumpParities]}, ChartStyle -> pumpColors, Epilog -> {Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]], Line[{{0.4, 1/2}, {3.6, 1/2}}]}, ImagePadding -> {{55, 10}, {30, 30}}, Frame -> True, FrameLabel -> {None, "fidelity F"}, FrameTicks -> {{Automatic, None}, {None, None}},
+     PlotRange -> {{0.4, 3.6}, {0, 1.05}}, AspectRatio -> 0.45, ImageSize -> 300,
+     PlotLabel -> Style[Row[{pumpMeasured["Backend"], ", ", pumpMeasured["Date"], ": F = ", NumberForm[pumpF[pumpParities], {3, 3}], " \[PlusMinus] ", NumberForm[pumpFError, 1]}], pumpLabelStyle]]}},
+   Spacings -> 1.5, Alignment -> {Center, Top}],
+  Row[{SwatchLegend[pumpColors, {"exact cluster state", "predicted from the calibration", pumpMeasured["Backend"]}, LegendLayout -> "Row", LabelStyle -> {pumpLabelStyle}],
+    Spacer[15], LineLegend[{Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]]}, {"separable states: F \[LessEqual] 1/2"}, LabelStyle -> {pumpLabelStyle}]}]}, Spacings -> 1, Alignment -> Center]
+```
+
+In our run of 11 November 2026, prediction and measurement both sit far above the line $F=\frac{1}{2}$, so the pair ends entangled after three pumped rounds of resets that nobody reads. The model gets the order of the three parities right: $Z_1X_2$, pumped last in each cycle, holds best, while $X_1Z_2$ and $Y_1Y_2$ lose more. It is optimistic by far more than the shot noise, so the run loses something the calibration-based model does not capture.
+
+### Stabilizer pumping of a ten-qubit cluster state on a QPU
+
+Dissipation usually destroys entanglement, but engineered dissipation can create it. In stabilizer pumping (Barreiro et al., 2011), a repeated cycle of gates and qubit resets drives a register from any initial state into a target stabilizer state, the fixed point of the cycle. Here the target is the ten-qubit linear cluster state, the +1 eigenstate of the stabilizers $K_v=Z_{v-1}X_vZ_{v+1}$, with $K_1=X_1Z_2$ and $K_{10}=Z_9X_{10}$ at the ends. Starting from all qubits in $|0\rangle$, does stabilizer pumping reach genuine ten-qubit entanglement on a QPU, and can a noise model built from the QPU's calibration data predict how much, before the run?
+
+The cluster state is the graph state of the chain: one vertex per qubit and an edge between neighbors. Starting from all qubits in $|0\rangle$, $H$ on every qubit followed by CZ on every edge gives a state whose stabilizers are exactly these $K_v$, each with $\langle K_v\rangle=+1$; QuantumFramework tracks the stabilizers through the gates, without the $2^{10}$ amplitudes. Each pumping cycle resets the sites in two groups, drawn in two colors: the odd sites first, then the even sites. The grouping is a choice, not a requirement: as the cycle below shows, any split of the sites reaches the same state, and each group costs two CZ layers:
+
+```wl
+(* ten qubits *)
+chainN = 10;
+(* the chain, odd sites orange and even sites blue *)
+chainGraph = PathGraph[Range[chainN], VertexLabels -> Placed["Name", Center], VertexSize -> 0.6,
+   VertexStyle -> (# -> If[OddQ[#], RGBColor[0.85, 0.45, 0.2], RGBColor[0.25, 0.5, 0.8]] & /@ Range[chainN]),
+   VertexLabelStyle -> Directive[White, 10, Bold], EdgeStyle -> Directive[GrayLevel[0.4], AbsoluteThickness[2]], ImageSize -> 420];
+(* H on every qubit, then CZ on every edge of the graph, followed through the stabilizers *)
+chainCluster = PauliStabilizer["Graph"[chainGraph]];
+(* the chain as a graph; below it the circuit, H on every qubit then CZ on every edge, and each stabilizer K_j of the state with its expectation value *)
+Column[{chainGraph,
+  Grid[{{QuantumCircuitOperator["Graph"[chainGraph]]["Diagram", ImageSize -> {Automatic, 150}],
+     Grid[Prepend[MapIndexed[{Subscript[Style["K", Italic], First[#2]], #1, chainCluster["Expectation", #1]} &, chainCluster["Stabilizers"]],
+       {"", "stabilizer", Row[{"⟨", Style["K", Italic], "⟩"}]}], Spacings -> {2, 0.4}, Alignment -> {{Left, Left, Center}},
+      BaseStyle -> {11, FontFamily -> "Courier"}, Dividers -> {None, {2 -> GrayLevel[0.7]}}]}}, Spacings -> 3, Alignment -> Center], Spacer[{1, 6}]}, Alignment -> Center, Spacings -> {1.5, 0}]
+```
+
+The CZ layer, CZ on every edge, is what just turned $|+\rangle$ on every qubit into the cluster state. CZ is its own inverse, so applying the layer again maps the cluster state back to $|+\rangle$ on every qubit, and each three-qubit $K_v$ to the single-qubit $X_v$. The value of $K_v$ is then held by qubit $v$ alone, and the pumping uses this. The first step of each cycle applies the CZ layer, resets the qubits on the odd sites to $|0\rangle$, rotates them to $|+\rangle$ with $H$, which sets their $X_v$ to $+1$ whatever it was, and applies the CZ layer again. Every $K_v$ with $v$ odd is now $+1$, while those with $v$ even, held by qubits that were not reset, keep their values; the second step does the same for the even sites. The reset is the dissipation: it discards whatever error the qubit held, and no measurement outcome is used. Entanglement is certified by the witness
+
+$$
+\mathcal{W}=\frac{3}{2}-P_{\rm odd}-P_{\rm even},
+$$
+
+where $P_{\rm odd}$ is the probability that every $K_v$ with $v$ odd reads $+1$ when the odd sites are read in $X$ and the even sites in $Z$, and $P_{\rm even}$ likewise with odd and even swapped.
+
+$\mathcal{W}$ depends only on the $K_v$, so it is diagonal in the graph-state basis: the $2^{10}$ joint eigenstates of the ten $K_v$, which are the cluster state and the cluster state after $Z$ on any subset of qubits, $Z_v$ flipping the sign of $K_v$ alone. Any state of the chain has populations $p_j$ in this basis, and $\langle \mathcal{W}\rangle=\sum_j p_j \mathcal{W}_j$. QuantumFramework builds all $2^{10}$ as stabilizer states and evaluates $\mathcal{W}$ on each:
+
+```wl
+(* the 2^10 stabilizer states: the cluster state, and the cluster state after Z on every subset of qubits; Z on qubit v flips K_v alone *)
+(* the sign of each K_v on each state, read from its stabilizer tableau: always +1 or -1, so each state is one joint eigenstate of the ten K_v *)
+chainSigns = chainCluster["ApplyCircuit", ("Z" -> # &) /@ #]["StabilizerSigns"] & /@ Subsets[Range[chainN]];
+(* the witness 3/2 - P_odd - P_even with P = product of (1 + K_v)/2 over the odd or the even sites *)
+chainWValues = 3/2 - Times @@ ((1 + #[[1 ;; ;; 2]])/2) - Times @@ ((1 + #[[2 ;; ;; 2]])/2) & /@ chainSigns;
+(* the witness on all 2^10 states *)
+ListPlot[{Transpose[{Range[2, Length[chainWValues]], Rest[chainWValues]}], {{1, First[chainWValues]}}}, PlotRange -> All, PlotRangePadding -> {Automatic, Scaled[0.15]}, Frame -> True,
+ FrameLabel -> {"state j", Style["\[ScriptCapitalW]", Italic]}, GridLines -> {None, {{0, Directive[Gray, Dashed]}}},
+ PlotStyle -> {Directive[ColorData[97][1], PointSize[0.006]], Directive[ColorData[97][2], PointSize[0.014]]}, ImageSize -> 560, AspectRatio -> 0.4,
+ PlotLegends -> Placed[PointLegend[{ColorData[97][1], ColorData[97][2]}, {"cluster state after Z errors, j > 1", "cluster state, j = 1"},
+    LabelStyle -> {11, FontFamily -> "Helvetica"}, LegendMarkerSize -> 10], {{0.98, 0.05}, {1, 0}}]]
+```
+
+Only the cluster state has $\mathcal{W}<0$; every other basis state has $\mathcal{W}\ge 1/2$. So $\langle \mathcal{W}\rangle\ge 1/2-F$, where $F=p_1$ is the fidelity with the cluster state, and $\langle \mathcal{W}\rangle<0$ requires $F>1/2$, which no biseparable state reaches (Tóth and Gühne). Pumping raises $F$, noise lowers it, and $\langle \mathcal{W}\rangle<0$ certifies genuine ten-qubit entanglement in the state the chain settles into.
+
+The stabilizers of the cluster state and of the same state after CZ on every edge (top left), one pumping cycle with its two steps drawn as blocks (top right), and the four jobs sent to the QPU (bottom): three cycles, each the odd step then the even step, then a basis-change layer $B$ before every qubit is measured. In job 1, $B$ is $H$ on the odd sites, so they are measured in $X$ and the even sites in $Z$, and each $K_v$ with $v$ odd is a parity of three bits, $K_v=(-1)^{b_{v-1}+b_v+b_{v+1}}$; job 2 does the same with odd and even swapped. Jobs 3 and 4 skip the pumping and measure every qubit after nothing or after $X$, which calibrates each qubit's readout assignment errors.
+
+```wl
+(* CZ on every bond, the bonds {1,2}, {3,4}, ... first *)
+chainCZ = ("CZ" -> # &) /@ Join[Partition[Range[chainN], 2, 1][[1 ;; ;; 2]], Partition[Range[chainN], 2, 1][[2 ;; ;; 2]]];
+(* reset wire w to |0⟩ *)
+chainReset[w_] := QuantumOperator[QuantumState["0"], {{w}, {}}];
+(* the odd and the even sites *)
+chainSites = <|"odd" -> Range[1, chainN, 2], "even" -> Range[2, chainN, 2]|>;
+(* half a cycle: undo the entanglement, reset and H on the sites, entangle again *)
+chainHalf[sites_] := Join[chainCZ, chainReset /@ sites, ("H" -> # &) /@ sites, chainCZ, {"Barrier"}];
+(* the drawn step, with barriers between undoing the entanglement, the repair (reset, then H) and re-entangling *)
+chainBlocks = QuantumCircuitOperator[Join[chainCZ, {"Barrier"}, chainReset /@ chainSites[#], ("H" -> # &) /@ chainSites[#], {"Barrier"}, chainCZ, {"Barrier"}], #] & /@ {"odd", "even"};
+(* a labeled box B on each qubit, for drawing *)
+chainB = QuantumOperator[IdentityMatrix[2], {#}, "Label" -> "B"] & /@ Range[chainN];
+(* what each job reads *)
+chainKey = Style[Column[{"job 1:  B = H on odd sites, reads K₁, K₃, …, K₉", "job 2:  B = H on even sites, reads K₂, K₄, …, K₁₀",
+     "jobs 3, 4:  no pumping, B = 1 or X on every qubit, calibrates readout errors"}], 11, FontFamily -> "Helvetica"];
+(* top row: the stabilizers before and after the CZ layer, and one pumping cycle; bottom row: the job circuit and what each job reads *)
+Grid[{{Grid[Prepend[Transpose[{chainCluster["Stabilizers"], chainCluster["ApplyCircuit", chainCZ]["Stabilizers"]}], {"cluster state", Column[{"after CZ on", "every edge"}, Alignment -> Center]}],
+     Spacings -> {1, 0.4}, BaseStyle -> {10, FontFamily -> "Courier"}],
+    QuantumCircuitOperator[chainBlocks]["Diagram", "WireLabels" -> Range[chainN], ImageSize -> 320]},
+   {QuantumCircuitOperator[Join[Catenate[ConstantArray[chainBlocks, 3]], chainB, ("M" -> # &) /@ Range[chainN]]]["Diagram", "WireLabels" -> Range[chainN], "Expand" -> 0, ImageSize -> 270],
+    chainKey}}, Spacings -> {2, 1.5}, Alignment -> {Center, Center}]
+```
+
+The prediction runs these circuits in the processor's native gates ($H$ as $R_Z\sqrt{X}R_Z$), gate by gate, with noise channels set by the calibration: depolarizing noise after each gate at its reported error, amplitude and phase damping from $T_1$ and $T_2$ on idle qubits (the even sites idle during every reset of the odd sites, and the reverse), a reset that leaves $|1\rangle$ with probability equal to the readout error, and each qubit's readout assignment error on the counts. It was recorded before the jobs were submitted. The first step of a cycle on all ten sites, as the model simulates it, with the channels named and their calibrated strengths left out, and barriers separating the CZ layer, the reset, the $H$ gates and the second CZ layer:
+
+```wl
+(* our run of 21 November 2026: its layout, the calibration its prediction was recorded from, that prediction, the closed form below and the counts *)
+chainSaved = Import["https://www.wolframcloud.com/obj/mohammadb/EU-Tour-2026/ibm-fez-cluster10-2026-11-21.wxf"];
+(* the rates and durations of each qubit and bond of that line *)
+chainCal = chainSaved["Rates"];
+(* the same idle and two-qubit channels as the two-qubit pump, labelled for the drawing *)
+chainLabelled[label_][ch_] := QuantumChannel[ch, "Label" -> label];
+(* idle noise for time t > 0 on wire w *)
+chainIdle[t_, w_] := MapThread[chainLabelled[#1][#2] &, {{"\[ScriptCapitalA]", "\[ScriptCapitalP]"}, pumpIdle[chainCal, t, w]}] /; t > 0;
+chainIdle[_, _] := {};
+(* each native gate with its noise, labeled for the drawing *)
+chainGate[{"rz", t_, w_}] := {QuantumOperator["RZ"[t], {w}]};
+chainGate[{"sx", w_}] := {QuantumOperator["V", {w}, "Label" -> Sqrt["X"]], QuantumChannel["Depolarizing"[2 chainCal["SX"][w]] -> {w}, "Label" -> "\[ScriptCapitalD]"]};
+chainGate[{"cz", a_, b_}] := {QuantumOperator["CZ", {a, b}], chainLabelled["\[ScriptCapitalD]"][pumpDep2[4/3 chainCal["CZ"][{a, b}], {a, b}]]};
+(* the reset to |0⟩, then a flip to |1⟩ with probability equal to the readout error *)
+chainGate[{"reset", w_}] := {chainReset[w], QuantumChannel["BitFlip"[chainCal["Readout"][w]] -> {w}, "Label" -> "\[ScriptCapitalR]"]};
+(* the wires an instruction acts on *)
+chainWires[{"cz", a_, b_}] := {a, b};
+chainWires[i_] := {Last[i]};
+(* each instruction's duration *)
+chainTime[{"rz", __}] := 0.;
+chainTime[{"sx", w_}] := chainCal["SXLength"][w];
+chainTime[{"cz", a_, b_}] := chainCal["CZLength"][{a, b}];
+chainTime[{"reset", w_}] := chainCal["ResetLength"][w];
+(* a barrier: every qubit waits, with relaxation and dephasing, until the slowest has finished *)
+chainStep[{els_, clock_}, {"barrier"}] := With[{t = Max[clock]},
+   {Join[els, Catenate[chainIdle[t - clock[#], #] & /@ Keys[clock]], {"Barrier"}], AssociationThread[Keys[clock], t]}];
+(* any other instruction: idle its wires until they are free, then the gate; their clocks move on *)
+chainStep[{els_, clock_}, i_] := With[{ws = chainWires[i]}, With[{start = Max[clock /@ ws]},
+    {Join[els, Catenate[chainIdle[start - clock[#], #] & /@ ws], chainGate[i]], Join[clock, AssociationThread[ws, start + chainTime[i]]]}]];
+(* one step on the whole chain: CZ on the bonds {1,2}, {3,4}, ... then {2,3}, {4,5}, ...; reset and H on the odd sites; the same CZ layers again *)
+chainNative = With[{cz = Prepend[#, "cz"] & /@ (Join[#[[1 ;; ;; 2]], #[[2 ;; ;; 2]]] &[Partition[Range[chainN], 2, 1]]), odd = Range[1, chainN, 2]},
+   Join[cz, {{"barrier"}}, {"reset", #} & /@ odd, {{"barrier"}}, Catenate[{{"rz", Pi/2, #}, {"sx", #}, {"rz", Pi/2, #}} & /@ odd], {{"barrier"}}, cz]];
+(* one step of the noisy model on the chain, with the key *)
+Column[{QuantumCircuitOperator[First[Fold[chainStep, {{}, AssociationThread[Range[chainN], 0.]}, chainNative]]]["Diagram", "WireLabels" -> Range[chainN], "RotateGateLabel" -> False, ImageSize -> 560],
+  Style["\[ScriptCapitalD]  depolarizing     \[ScriptCapitalA]  amplitude damping     \[ScriptCapitalP]  phase damping     \[ScriptCapitalR]  reset error", 11, FontFamily -> "Helvetica"]}, Alignment -> Center, Spacings -> 1]
+```
+
+Under the Pauli twirling approximation each of these channels becomes a Pauli channel at its place in the circuit. Propagated through the remaining Clifford gates, each Pauli error flips at most two adjacent stabilizers of the same parity, so for a chain of $n=2m$ sites $P_c(m)=2^{-m}\,(1,1)\,W_1\,T^{\,m-2}\,S$, with $c$ odd or even: a transfer-matrix product of $2\times2$ matrices whose entries are polynomials in the error rates, with boundary vectors $W_1$ and $S$. Within the twirling approximation this is exact. The decay of $P_c$ with chain length is set by the largest eigenvalue of $T/2$, here to first order in the rates: $\epsilon$ a CZ error, $\eta$ an $H$ error, $\delta$ a reset that leaves $|1\rangle$, $\rho$ a readout flip, $\kappa$ and $\phi$ the relaxation and dephasing rates of an idle qubit, $\tau_R$ and $\tau_H$ the reset and $H$ durations:
+
+```wl
+(* the recorded closed form: each job's transfer matrices *)
+chainT = chainSaved["ClosedForm"];
+(* the probability that all m odd (or even) stabilizers read +1 *)
+chainP[c_, m_] := 2^-m {1, 1} . chainT[c]["W1"] . MatrixPower[chainT[c]["T"], m - 2] . chainT[c]["S"];
+(* the decay per cycle to first order in the error rates: 1 minus the largest eigenvalue of T/2 *)
+chainDecay[c_] := Collect[-Coefficient[Normal[Series[With[{t2 = chainT[c]["T"]/2 /. r : (\[Epsilon] | \[Eta] | \[Delta] | \[Rho] | \[Kappa] | \[Phi]) :> s r},
+       (Tr[t2] + Sqrt[Tr[t2]^2 - 4 Det[t2]])/2], {s, 0, 1}]], s], {tauCZ, tauR, tauH}, Simplify];
+(* the decay for the odd and the even sites *)
+Grid[{{"", TraditionalForm[1 - HoldForm[Subscript[\[Lambda], max][T/2]]]},
+   {"odd sites", TraditionalForm[chainDecay["OddX"] /. {tauR -> Subscript[\[Tau], R], tauH -> Subscript[\[Tau], H]}]},
+   {"even sites", TraditionalForm[chainDecay["EvenX"] /. {tauR -> Subscript[\[Tau], R], tauH -> Subscript[\[Tau], H]}]}},
+  Alignment -> Left, Spacings -> {2, 1}, BaseStyle -> {14}]
+```
+
+For the odd sites, reset first in each cycle, the rate carries three times the CZ error it carries for the even sites, plus the relaxation and dephasing of their qubits while the even sites are reset.
+
+The cell below prepares a run on your own account and sends nothing. It builds the four circuits, connects, reads the day's calibration, scores every layout of ten qubits on a connected path by the closed form, with each transfer matrix evaluated at the error rates of its own qubits, and draws the processor's error map, then the same chip with the best layout highlighted and its predicted witness. It needs an IBM Quantum account: copy your API key and your instance's CRN from the IBM Quantum Platform dashboard and paste them in place of the two "xxx"; until then the cell only builds the circuits:
+
+```wl
+#| eval: false
+(* your IBM Quantum instance CRN and API key in place of the two "xxx" *)
+chainCRN = "xxx"; chainKey = "xxx";
+(* the four circuits, every qubit measured: three cycles then H on the odd or the even sites, and the two readout calibrations *)
+chainCircuits = Function[ops, QuantumCircuitOperator[Join[ops, ("M" -> # &) /@ Range[chainN]]]] /@ Join[
+    Map[Join[Catenate[ConstantArray[Join[chainHalf[chainSites["odd"]], chainHalf[chainSites["even"]]], 3]], ("H" -> # &) /@ #] &, <|"OddX" -> chainSites["odd"], "EvenX" -> chainSites["even"]|>],
+    <|"All0" -> {"Barrier"}, "All1" -> Append[("X" -> # &) /@ Range[chainN], "Barrier"]|>];
+(* with a CRN and key: connect, read the calibration, choose the best line of ten qubits *)
+If[chainCRN =!= "xxx" && chainKey =!= "xxx",
+  LocalSymbol["ibm_crn"] = chainCRN;
+  (* connect *)
+  chainService = ServiceConnect["IBMQuantumPlatform", "New", Authentication -> {"apikey" -> chainKey}];
+  (* the device's calibration, and the raw one for gate lengths *)
+  chainModel = chainService["DeviceModel", "Backend" -> "ibm_fez"];
+  chainProps = chainService["RawBackendProperties", "BackendID" -> "ibm_fez"];
+  (* the median length of a gate, in μs *)
+  chainLength[gate_] := Median[Cases[chainProps["gates"], g_ /; g["gate"] === gate :> FirstCase[g["parameters"], p_ /; p["name"] === "gate_length" :> p["value"]]]]/1000.;
+  (* the pairs whose CZ error is under 5% *)
+  chainBonds = Select[Keys[chainModel["CZ"]], NumericQ[chainModel["CZ"][#]["Error"]] && chainModel["CZ"][#]["Error"] < 0.05 &];
+  (* the device as a graph of those pairs *)
+  chainDevice = Graph[UndirectedEdge @@@ chainBonds];
+  (* every line of ten qubits on it *)
+  chainLines = DeleteDuplicatesBy[Nest[Catenate[Function[p, Append[p, #] & /@ Complement[AdjacencyList[chainDevice, Last[p]], p]] /@ #] &, List /@ VertexList[chainDevice], chainN - 1], Sort[{#, Reverse[#]}] &];
+  (* the mean CZ, reset and √X durations *)
+  chainTimes = {tauCZ -> Mean[chainModel["CZ"][#]["Duration"] & /@ chainBonds]/1000., tauR -> chainLength["reset"], tauH -> chainLength["sx"]};
+  (* a qubit's error rates, as the closed form takes them *)
+  chainSiteRates[q_] := With[{d = chainModel["Qubits"][q]}, {3/2 chainModel["SXErrors"][q], d["ReadoutError"], (d["ProbMeas0Prep1"] + d["ProbMeas1Prep0"])/2, 1/(4 d["T1"]), (1/d["T2"] - 1/(2 d["T1"]))/2}];
+  (* the rates around sites a to b of a line: means over those qubits and their bonds *)
+  chainLocal[line_, a_, b_] := With[{sites = Range[Max[1, a - 1], Min[chainN, b + 1]]}, Join[chainTimes, Thread[{\[Epsilon], \[Eta], \[Delta], \[Rho], \[Kappa], \[Phi]} ->
+       Prepend[Mean[chainSiteRates /@ line[[sites]]], 5/4 Mean[chainModel["CZ"][Sort[line[[#]]]]["Error"] & /@ Partition[sites, 2, 1]]]]]];
+  (* the predicted probability for odd or even sites on a line *)
+  chainLineP[line_, c_] := With[{m = chainN/2, s = If[c === "OddX", 2 # - 1, 2 #] &}, 2^-m {1, 1} . Dot @@ Join[{chainT[c]["W1"] /. chainLocal[line, s[1], s[2]]},
+       Table[chainT[c]["T"] /. chainLocal[line, s[j], s[j + 1]], {j, 2, m - 1}], {chainT[c]["S"] /. chainLocal[line, s[m], s[m]]}]];
+  (* the line with the lowest predicted witness *)
+  chainLine = First[MinimalBy[chainLines, 3/2 - chainLineP[#, "OddX"] - chainLineP[#, "EvenX"] &]];
+  (* the processor today: CZ error on each pair, T1 and readout error on each qubit *)
+  chainErrorMap = chainService["ErrorMap", "Backend" -> "ibm_fez"];
+  (* the same chip with the chosen line highlighted, on its physical layout *)
+  chainPick = HighlightGraph[chainService["CouplingGraph", "Backend" -> "ibm_fez"], PathGraph[chainLine], ImageSize -> 560];
+  (* the error map, and the chosen line with its predicted witness below it *)
+  Column[{chainErrorMap,
+    Labeled[chainPick, Row[{"ibm_fez qubits ", Row[chainLine, " "], ":  predicted \[ScriptCapitalW] = ",
+       NumberForm[3/2 - chainLineP[chainLine, "OddX"] - chainLineP[chainLine, "EvenX"], {3, 3}]}], Top]}, Spacings -> 2, Alignment -> Center],
+  "Choosing a line needs an IBM Quantum API key and instance CRN: paste them in place of the two \"xxx\" above."]
+```
+
+**The cell below sends the four jobs to IBM's ibm_fez processor and uses your account's QPU time.** Each job runs 4096 shots on the line chosen above, and the cell waits for them; `IBMJobSubmit` compiles and sends the circuits through qiskit, and QuantumFramework sets up a Python with qiskit the first time it runs:
+
+```wl
+#| eval: false
+(* the four jobs, sent to the chosen line and waited for *)
+chainJobs = If[ValueQ[chainLine], IBMJobSubmit[#, "ibm_fez", "Shots" -> 4096, "InitialLayout" -> chainLine, "OptimizationLevel" -> 1, "Wait" -> True] & /@ chainCircuits,
+   "Run the cell above first: it connects and chooses the line."]
+```
+
+When the four jobs have finished, the cell below collects the layout, the line's mean rates for the closed form and the counts into `chainMine`; a job still queued when the wait ends, after about an hour, is collected by evaluating this cell again later. Our run of 21 November 2026, read above as `chainSaved`, was sent and collected the same way, with its prediction recorded before the jobs were submitted, from the same calibration and on the layout kept in its record; the record and the counts are saved at a public address. The results below show our run. To show yours instead, change `chainSaved` to `Join[chainSaved, chainMine]` in the first line of the next cell; your layout, mean rates and counts then replace ours, with the closed form at your line's mean rates and no per-stabilizer prediction:
+
+```wl
+#| eval: false
+(* once all four have finished: the counts of the ten bits, wire 1 first, and the line's mean rates for the closed form; your run has no recorded per-stabilizer prediction *)
+chainMine = If[AssociationQ[chainJobs], Enclose[With[{jobs = #["Refresh"] & /@ chainJobs}, ConfirmAssert[AllTrue[jobs, #["Status"] === "Completed" &]];
+      <|"Date" -> DateString[{"Year", "-", "Month", "-", "Day"}], "Backend" -> "ibm_fez", "Line" -> chainLine, "ClosedFormRates" -> Append[DeleteCases[chainLocal[chainLine, 1, chainN], tauCZ -> _], tauCZ -> Mean[chainModel["CZ"][Sort[#]]["Duration"] & /@ Partition[chainLine, 2, 1]]/1000.],
+        "PredictedK" -> Missing["NotRecorded"], "Counts" -> (KeySort[#["Counts"]] & /@ jobs)|>]],
+  (* nothing sent yet *)
+  Missing["NotRun", "No jobs sent: run the two cells above first."]]
+```
+
+Below are our results against the recorded prediction for each stabilizer, and the witness against the closed form at that calibration's mean rates, with and without readout error. Jobs 3 and 4 give each qubit's probability of reading 1 when it held 0 and of reading 0 when it held 1; inverting these on the 1024 outcomes removes the readout errors (readout-error mitigation). This matters here because each $K_v$ is a parity of three bits, so one wrong bit flips it. The error bars are the spread over 300 resamplings of the counts of all four jobs. The raw point needs no assumption and is the certificate; the point with readout errors removed assumes independent readout errors, estimates the state itself, and is the one to compare with the model without readout error:
+
+```wl
+(* our saved run; Join[chainSaved, chainMine] for your own *)
+chainRun = chainSaved;
+(* the counts of the four jobs: the ten bits, wire 1 first *)
+chainCounts = chainRun["Counts"];
+(* all 1024 outcomes *)
+chainBits = Tuples[{0, 1}, chainN];
+(* K_v of each outcome: the parity of the bits of v and its neighbors *)
+chainKBits = AssociationMap[Function[v, (-1)^Total[chainBits[[All, Intersection[{v - 1, v, v + 1}, Range[chainN]]]], {2}]], Range[chainN]];
+(* for each outcome, whether every odd (or every even) K_v reads +1 *)
+chainAllPlus = Boole[AllTrue[#, # == 1 &]] & /@ Transpose[Values[KeyTake[chainKBits, #]]] & /@ chainSites;
+(* from outcome probabilities: the witness and each <K_v> *)
+chainRead[p_] := With[{po = p["OddX"] . chainAllPlus["odd"], pe = p["EvenX"] . chainAllPlus["even"]},
+   <|"W" -> 3/2 - po - pe, "K" -> AssociationMap[p[If[OddQ[#], "OddX", "EvenX"]] . chainKBits[#] &, Range[chainN]]|>];
+(* each qubit's probability of reading 1 *)
+chainOnes[c_] := Total[KeyValueMap[#1 #2 &, c]]/Total[c];
+(* raw and readout-corrected readings: each qubit's confusion, from jobs 3 and 4, inverted on the 1024 outcome probabilities;
+   each 2x2 inverse acts on the first bit, which then moves to the end, so ten steps cover every bit and restore the order *)
+chainMeasure[counts_] := With[{p = N[Lookup[#, Key /@ chainBits, 0]/Total[#]] & /@ KeyTake[counts, {"OddX", "EvenX"}],
+    inv = MapThread[Inverse[{{1 - #1, #2}, {#1, 1 - #2}}] &, {N[chainOnes[counts["All0"]]], N[1 - chainOnes[counts["All1"]]]}]},
+   <|"Raw" -> chainRead[p], "Corrected" -> chainRead[Fold[Flatten[Transpose[#2 . ArrayReshape[#1, {2, 2^(chainN - 1)}]]] &, #, inv] & /@ p]|>];
+(* the run's readings *)
+chainMeas = chainMeasure[chainCounts];
+(* standard errors: the spread over 300 multinomial resamples of all four jobs together *)
+chainResample[counts_] := Map[AssociationThread[Keys[#], RandomVariate[MultinomialDistribution[Total[#], N[Values[#]/Total[#]]]]] &, counts];
+(* the standard errors, with fixed random draws *)
+chainErr = BlockRandom[SeedRandom[2026]; With[{samples = Table[chainMeasure[chainResample[chainCounts]], 300]},
+    AssociationMap[Function[k, <|"W" -> StandardDeviation[samples[[All, k, "W"]]], "K" -> AssociationMap[StandardDeviation[samples[[All, k, "K", #]]] &, Range[chainN]]|>], {"Raw", "Corrected"}]]];
+(* the witness for a chain of n from the closed form *)
+chainW[n_, rates_] := (3/2 - chainP["OddX", n/2] - chainP["EvenX", n/2]) /. rates;
+(* the rates recorded with the run *)
+chainRates = chainRun["ClosedFormRates"];
+(* the same with no readout error *)
+chainNoReadout = chainRates /. (\[Rho] -> _) -> (\[Rho] -> 0);
+(* the chain lengths plotted *)
+chainSize = Range[4, 24, 2];
+(* label style *)
+chainLabel = Sequence[11, FontFamily -> "Helvetica"];
+(* the ten stabilizers, and the witness against chain length with the measured point *)
+Column[{Grid[{{
+   ListPlot[{If[MissingQ[chainRun["PredictedK"]], {}, Transpose[{Range[chainN], Values[chainRun["PredictedK"]]}]],
+     Transpose[{Range[chainN], MapThread[Around, {Values[chainMeas["Raw"]["K"]], Values[chainErr["Raw"]["K"]]}]}]},
+    PlotMarkers -> Automatic, Frame -> True, FrameLabel -> {"site v", Row[{"\[LeftAngleBracket]", Subscript["K", "v"], "\[RightAngleBracket]"}]},
+    PlotRange -> {{1/2, chainN + 1/2}, All}, PlotLegends -> Placed[PointLegend[Automatic, {"noise model from calibration", "measured on ibm_fez"}, LabelStyle -> {chainLabel}, LegendLayout -> "Row"], Below],
+    PlotLabel -> Column[{Style["the ten stabilizers", chainLabel], Style[chainRun["Backend"] <> " qubits " <> StringRiffle[ToString /@ chainRun["Line"], " "], 10, FontFamily -> "Helvetica"]}, Alignment -> Center], ImageSize -> 285, AspectRatio -> 0.6],
+   ListPlot[{Transpose[{chainSize, chainW[#, chainRates] & /@ chainSize}], {{chainN, Around[chainMeas["Raw"]["W"], chainErr["Raw"]["W"]]}},
+     Transpose[{chainSize, chainW[#, chainNoReadout] & /@ chainSize}], {{chainN, Around[chainMeas["Corrected"]["W"], chainErr["Corrected"]["W"]]}}},
+    Joined -> {True, False, True, False}, PlotMarkers -> {None, Automatic, None, Automatic}, Frame -> True, FrameLabel -> {"chain length n", "witness \[ScriptCapitalW]"},
+    Epilog -> {Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]], Line[{{Min[chainSize] - 1, 0}, {Max[chainSize] + 1, 0}}]}, PlotRange -> {{Min[chainSize] - 1, Max[chainSize] + 1}, All},
+    PlotLegends -> Placed[LineLegend[Automatic, {"noise model from calibration, with readout error", "measured on ibm_fez", "noise model from calibration, without readout error", "measured, readout errors removed"}, LabelStyle -> {chainLabel}, LegendLayout -> "Column"], Below],
+    PlotLabel -> Style[Row[{chainRun["Backend"], ", ", chainRun["Date"], ", n = 10: \[ScriptCapitalW] = ", NumberForm[chainMeas["Raw"]["W"], {3, 3}], " \[PlusMinus] ", NumberForm[chainErr["Raw"]["W"], {1, 3}]}], chainLabel],
+    ImageSize -> 285, AspectRatio -> 0.6]}}, Spacings -> 2, Alignment -> Top],
+ LineLegend[{Directive[GrayLevel[0.5], Dashed, AbsoluteThickness[1.5]]}, {"\[ScriptCapitalW] = 0: above it, no certificate of ten-qubit entanglement"}, LabelStyle -> {chainLabel}]}, Alignment -> Center, Spacings -> 1.5]
+```
+
+The measured witness lies below zero by many standard errors without any mitigation, so the state the pumped chain settles into is genuinely ten-qubit entangled. The witness bounds the fidelity with the cluster state, $F\ge 1/2-\langle\mathcal{W}\rangle$. For the run of 21 November 2026, the bound from the raw counts and from the counts with readout errors removed, both above the biseparable limit of $1/2$:
+
+```wl
+(* lower bounds on the fidelity with the cluster state, F >= 1/2 - <W>, from the run read above *)
+Grid[{{"raw counts", Row[{Style["F", Italic], " \[GreaterEqual] ", Around[1/2 - chainMeas["Raw"]["W"], chainErr["Raw"]["W"]]}]},
+   {"readout errors removed", Row[{Style["F", Italic], " \[GreaterEqual] ", Around[1/2 - chainMeas["Corrected"]["W"], chainErr["Corrected"]["W"]]}]}},
+  Alignment -> Left, Spacings -> {2, 0.6}, BaseStyle -> {12, FontFamily -> "Helvetica"}]
+```
+
+In our run, the model is optimistic: most stabilizers fall short of their prediction by more than the shot noise, and with readout errors mitigated the witness still lies above the prediction without readout error. The closed form gives the limit: $\mathcal{W}$ rises with chain length, and at this calibration the witness stops certifying entanglement where the curve with readout error crosses zero, while the curve without readout error stays below zero over the whole range shown, so measurement error, not the state, sets the limit.
 
 ## Model, compute, verify
 
