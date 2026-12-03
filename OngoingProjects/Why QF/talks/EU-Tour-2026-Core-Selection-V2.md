@@ -2162,10 +2162,10 @@ paAmp = Table[BosonicMatrixElement[{2 k, 0}, Exp[-I t paH[g]], paVars], {k, 0, 2
 paThreshold = FullSimplify[Table[BosonicMatrixElement[{2 k, 0}, Exp[-I t paH[Δ]], paVars], {k, 0, 2}], Δ > 0 && t > 0];
 (* e^(-i H t) in normal order *)
 paOrdered = BosonicExpOrder[Exp[-I t paH[g]], paVars];
-(* the coefficient of op^2 in the exponent that holds it, and the base of the number-operator power *)
+(* the coefficient of op^2 in the exponent that holds it, and the base b of b^(a†a), which comes in normal order as :exp((b - 1) a†a): *)
 paSquare[op_] := With[{sq = GeneralizedPower[NonCommutativeMultiply, op, 2]}, First @ Cases[paOrdered, Power[E, x_] /; ! FreeQ[x, sq] :> Coefficient[x, sq], Infinity]];
 (* its three factors *)
-paFactors = {paSquare[paAd], First @ Cases[paOrdered, Power[b_, paAd ** paA] :> b, Infinity], paSquare[paA]};
+paFactors = {paSquare[paAd], First @ Cases[paOrdered, Power[E, x_] /; ! FreeQ[x, paAd ** paA] :> 1 + Coefficient[x, paAd ** paA], Infinity], paSquare[paA]};
 (* the same factors from the 2x2 representation K0 = σz/2, K+ = σ+, K- = -σ-, and <0|U|0>^2 = e^(i Δ t) / M22 *)
 paFormula = With[{M = MatrixExp[-I t {{Δ, g}, {-g, -Δ}}]}, {M[[1, 2]], 2, -M[[2, 1]], 2 E^(I Δ t)}/(2 M[[2, 2]])];
 (* 40 random points (g, t) *)
