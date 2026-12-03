@@ -746,7 +746,9 @@ If[heToken =!= "xxx",
   heIdx = First[FirstPosition[heQM["Qubits"], heQubit]] - 1;
   heCoh = KeyTake[heQM["Coherence"], {heIdx}];
   (* the processor's map, each qubit colored by its calibrated T2* *)
-  heQM["ErrorMap", "VertexColor" -> "T2star", Background -> Automatic]]
+  heQM["ErrorMap", "VertexColor" -> "T2star", Background -> Automatic],
+  (* without a token, say how to get one *)
+  "Running on Arbel needs an access token from IQCC (the Israeli Quantum Computing Center). Contact IQCC for one, then set heToken to it above."]
 ```
 
 The four programs are built from qB5's calibration, and each keeps every shot: Ramsey, two calibrated π/2 pulses with the drive 1 MHz above the stored qubit frequency so the fringe oscillates; the Hahn echo preset, π/2, wait $T/2$, π, wait $T/2$, π/2, with $T$ the total free time; and two readout references, the qubit left in $|0\rangle$ and flipped to $|1\rangle$. `QUAControllerSimulate` plays a program as the controller would and returns the pulse amplitudes on the qubit and readout lines against time. The 48 ns pulses would vanish on an axis tens of microseconds long, so each burst of pulses gets a short window of its own and the long free waits between them are drawn as labeled gaps; the numbers under each window are the true times. A slider steps Ramsey and the echo through the waits of their sweeps:
@@ -812,7 +814,9 @@ If[heToken =!= "xxx",
       {{i, 1, "wait t"}, 1, Length[waits["Ramsey"]], 1}],
      Manipulate[Labeled[frames["Hahn echo"][[i]], Row[{"Hahn echo, T = ", waits["Hahn echo"][[i]], " ns"}], Top],
       {{i, 1, "total free time T"}, 1, Length[waits["Hahn echo"]], 1}],
-     Row[MapThread[Labeled[#1, #2, Top] &, {refs, {"reference |0⟩", "reference |1⟩"}}], Spacer[10]]}]]]
+     Row[MapThread[Labeled[#1, #2, Top] &, {refs, {"reference |0⟩", "reference |1⟩"}}], Spacer[10]]}]],
+  (* without a token, point back to cell 1 *)
+  "Needs an IQCC access token: see the first Arbel cell above."]
 ```
 
 The cell below sends the four programs to Arbel, waits for the results, and collects every shot into `heMine` in the same form as our saved run, so the analysis that follows runs on either:
@@ -831,7 +835,9 @@ If[heToken =!= "xxx",
      <|"I" -> g[[All, All, 1]], "Q" -> g[[All, All, 2]]|>];
   (* each experiment with its waits, the two references, the coherence times and the drive detuning, in the form of the saved runs *)
   heMine = AssociationMap[<|"Qubit" -> heQubit, "Date" -> DateString["ISODateTime"], "Coherence" -> heCoh, "Settings" -> <|"Drive detuning (Hz)" -> 1.*^6|>,
-       # -> Prepend[heByWait[heRuns[#]], "Wait" -> heWaits[#]], "Reference |0>" -> heIQ[heRuns["Reference |0>"]], "Reference |1>" -> heIQ[heRuns["Reference |1>"]]|> &, {"Ramsey", "Hahn echo"}]]
+       # -> Prepend[heByWait[heRuns[#]], "Wait" -> heWaits[#]], "Reference |0>" -> heIQ[heRuns["Reference |0>"]], "Reference |1>" -> heIQ[heRuns["Reference |1>"]]|> &, {"Ramsey", "Hahn echo"}],
+  (* without a token, point back to cell 1 *)
+  "Needs an IQCC access token: see the first Arbel cell above."]
 ```
 
 Our runs of 20 November 2026 are saved, with every shot, at a public address, and the cells below read them. To analyse your own run from the cell above instead, change `heSaved` to `heMine` in the second line of the next cell. Each shot returns one point in the IQ plane, the demodulated readout signal. Our runs hold 2000 shots at each of 333 Ramsey waits $t$, 6000 at each of 51 echo times $T$, and 2000 shots of each reference. The mean of the shots at one time, measured along the line from the $|1\rangle$ reference to the $|0\rangle$ reference, is the signal. The cell fits the Ramsey signal with a fringe under a stretched envelope $e^{-(t/T_2^*)^\beta}$ and the echo signal with a stretched decay $e^{-(T/T_{2E})^\beta}$; an exponent $\beta$ near 2 means a frequency that stays fixed within each shot, and $\beta$ near 1 noise much faster than the free time. Coherence is the signal in units of the reference half-distance: 1 at the $|0\rangle$ reference, 0 for an equal mixture.
