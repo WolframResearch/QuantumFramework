@@ -781,7 +781,7 @@ If[heToken =!= "xxx",
      {col, EdgeForm[Darker[col]], Polygon[Join[Transpose[{x0 - a + s[[All, 1]], y0 + h s[[All, 2]]}], N[{{x0 + b - a, y0}, {x0, y0}}]]]}];
   (* a program's timeline on a split time axis, from the controller simulation: a short window around each burst of pulses,
      the free waits between bursts drawn as dashed gaps named by gapLabels, the true times in ns under each window *)
-  heSplit[prog_, end_, gapLabels_, size_ : 560] := Block[{amp, drive, read, rs, bursts, segs, widths, xs, gap = 70},
+  heSplit[prog_, end_, gapLabels_] := Block[{amp, drive, read, rs, bursts, segs, widths, xs, gap = 70},
      amp = QUAControllerSimulate[prog, "DurationCycles" -> Ceiling[(end + 2500)/4]]["Amplitude"];
      (* one sample per ns, packed so the drawings stay small *)
      drive = Developer`ToPackedArray[N[amp["Qubit"]]]; read = Developer`ToPackedArray[N[amp["Resonator"]]];
@@ -796,25 +796,25 @@ If[heToken =!= "xxx",
        MapThread[{heLane[drive, #1, #2, 1, 0.6/Max[drive[[All, 2]], 10^-9], RGBColor[0.55, 0.67, 0.85]],
           heLane[read, #1, #2, 0, 0.35/Max[read[[All, 2]]], RGBColor[0.95, 0.72, 0.3]],
           GrayLevel[0.4], Line[{{#2, -0.25}, {#2 + #3, -0.25}}],
-          Text[Style[Round[#1[[1]]], 9], {#2, -0.4}], Text[Style[Round[#1[[2]]], 9], {#2 + #3, -0.4}]} &, {segs, xs, widths}],
+          Text[Style[Round[#1[[1]]], 9, GrayLevel[0.5]], {#2, -0.42}, {-1, 0}]} &, {segs, xs, widths}],
+       (* the time where each window starts, and where the last one ends *)
+       Text[Style[Row[{Round[Last[segs][[2]]], " ns"}], 9, GrayLevel[0.5]], {Last[xs] + Last[widths], -0.42}, {1, 0}],
        (* a short wait shares a window, so it has no gap *)
        MapThread[{GrayLevel[0.55], Dashed, Line[{{#1, 1}, {#1 + gap, 1}}], Line[{{#1, 0}, {#1 + gap, 0}}],
-          Text[Style[#2, 10, GrayLevel[0.4]], {#1 + gap/2, 1.75}]} &, {Most[xs + widths], Take[gapLabels, Length[segs] - 1]}],
-       Text[Style["qubit", 10, GrayLevel[0.3]], {-10, 1}, {1, 0}], Text[Style["readout", 10, GrayLevel[0.3]], {-10, 0}, {1, 0}],
-       Text[Style["t (ns)", 9, GrayLevel[0.3]], {Last[xs] + Last[widths], -0.6}, {1, 0}]},
-      ImageSize -> size, AspectRatio -> 0.32, PlotRange -> {{-170, Automatic}, {-0.7, 1.9}}]];
+          Text[Style[#2, 10, GrayLevel[0.5]], {#1 + gap/2, 1.45}]} &, {Most[xs + widths], Take[gapLabels, Length[segs] - 1]}],
+       Text[Style["qubit", 9, GrayLevel[0.5]], {-8, 1}, {1, 0}], Text[Style["readout", 9, GrayLevel[0.5]], {-8, 0}, {1, 0}]},
+      ImageSize -> 340, AspectRatio -> 0.45, PlotRange -> {{-120, Automatic}, {-0.6, 1.7}}]];
   (* the timeline at every fourth Ramsey wait and every echo time, drawn once *)
   heFrameWaits = <|"Ramsey" -> heWaits["Ramsey"][[;; ;; 4]], "Hahn echo" -> heWaits["Hahn echo"]|>;
-  heFrames = <|"Ramsey" -> (heSplit[heRamsey[{#}], #, {Row[{"t = ", #, " ns"}]}] & /@ heFrameWaits["Ramsey"]),
-     "Hahn echo" -> (heSplit[heEcho[{#}], #, ConstantArray[Row[{"T/2 = ", #/2, " ns"}], 2]] & /@ heFrameWaits["Hahn echo"])|>;
-  (* a slider over the waits of each experiment, and the two references below *)
-  With[{frames = heFrames, waits = heFrameWaits, refs = heSplit[hePrograms[#], 0, {}, 275] & /@ {"Reference |0>", "Reference |1>"}},
-   Column[{
-     Manipulate[Labeled[frames["Ramsey"][[i]], Row[{"Ramsey, t = ", waits["Ramsey"][[i]], " ns"}], Top],
-      {{i, 1, "wait t"}, 1, Length[waits["Ramsey"]], 1}],
-     Manipulate[Labeled[frames["Hahn echo"][[i]], Row[{"Hahn echo, T = ", waits["Hahn echo"][[i]], " ns"}], Top],
-      {{i, 1, "total free time T"}, 1, Length[waits["Hahn echo"]], 1}],
-     Row[MapThread[Labeled[#1, #2, Top] &, {refs, {"reference |0⟩", "reference |1⟩"}}], Spacer[10]]}]],
+  heFrames = <|"Ramsey" -> (heSplit[heRamsey[{#}], #, {"t"}] & /@ heFrameWaits["Ramsey"]),
+     "Hahn echo" -> (heSplit[heEcho[{#}], #, {"T/2", "T/2"}] & /@ heFrameWaits["Hahn echo"])|>;
+  (* a slider over the waits of each experiment, side by side *)
+  With[{frames = heFrames, waits = heFrameWaits},
+   Grid[{{
+      Manipulate[Labeled[frames["Ramsey"][[i]], Row[{"Ramsey, t = ", waits["Ramsey"][[i]], " ns"}], Top],
+       {{i, 1, "wait t"}, 1, Length[waits["Ramsey"]], 1}],
+      Manipulate[Labeled[frames["Hahn echo"][[i]], Row[{"Hahn echo, T = ", waits["Hahn echo"][[i]], " ns"}], Top],
+       {{i, 1, "total free time T"}, 1, Length[waits["Hahn echo"]], 1}]}}, Spacings -> 1]],
   (* without a token, point back to cell 1 *)
   "Needs an IQCC access token: see the first Arbel cell above."]
 ```
