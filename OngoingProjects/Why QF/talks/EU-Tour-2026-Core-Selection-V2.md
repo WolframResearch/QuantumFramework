@@ -2494,4 +2494,4 @@ A computation must be checked twice: is the answer right, and is it the answer t
 
 The physics may be known; the exact answer for your system is not until it is computed. AI can guess a formula; symbolic computation derives it.
 
-For any questions, contact your Wolfram representative, David Phillips (davidp@wolfram.com).
+For any questions, contact quantum@wolfram.com
