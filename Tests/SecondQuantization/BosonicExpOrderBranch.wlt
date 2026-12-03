@@ -14,8 +14,8 @@ $ladderHamiltonian[h_, lin_] := Module[{n = Length[h]/2, v, xi},
     {v, BosonicNormalOrder[Total[Flatten[Table[h[[i, j]]/2 xi[[i]] ** xi[[j]], {i, 2 n}, {j, 2 n}]]] + lin . xi, v]}
 ]
 
-$orderedAmplitude[h_, lin_, t_, ordering_ : "Normal"] := With[{vh = $ladderHamiltonian[h, lin]},
-    N @ BosonicVEV[BosonicExpOrder[Exp[-I t vh[[2]]], vh[[1]], "Ordering" -> ordering], vh[[1]]]]
+$orderedAmplitude[h_, lin_, t_] := With[{vh = $ladderHamiltonian[h, lin]},
+    N @ BosonicVEV[BosonicExpOrder[Exp[-I t vh[[2]]], vh[[1]]], vh[[1]]]]
 
 (* mode 1 stable (frequency 1), mode 2 slowly unstable (rate 0.14), coupled by hopping: Det[D] has no dominant term *)
 $stableUnstable = {{1, 1/5, 0, 0}, {1/5, 1/5, 0, 0}, {0, 0, 1, 1/5}, {0, 0, 1/5, -1/10}};
@@ -58,86 +58,61 @@ $reference = <|
 $maxDeviation[f_, case_, ts_] := Max[Abs[f[#] - $reference[case][N[#]]] & /@ ts]
 
 
-BeginTestSection["BosonicDetRoot - the continued root"]
-
-(* m = diag(-I th, I th) has D = e^(I th); past th = Pi the principal root of e^(I th) is the negative of e^(-I th/2) *)
-VerificationTest[
-    BosonicDetRoot[{{-5 I, 0}, {0, 5 I}}, E^(5 I)],
-    E^(-5 I/2),
-    SameTest -> (Abs[N[#1] - N[#2]] < 10^-12 &),
-    TestID -> "BosonicDetRoot-RotationPastPi"
-]
-
-VerificationTest[
-    Head[BosonicDetRoot[\[FormalT] {{-I, 0}, {0, I}}, E^(I \[FormalT])]],
-    BosonicDetRoot,
-    TestID -> "BosonicDetRoot-SymbolicStaysUnevaluated"
-]
-
-(* MatrixExp[s {{0, 1}, {-1, 0}} Pi/2] has the lower-right entry Cos[s Pi/2], which vanishes at s = 1 *)
-VerificationTest[
-    BosonicDetRoot[N[{{0, Pi/2}, {-Pi/2, 0}}], 10.^-20],
-    BosonicDetRoot[N[{{0, Pi/2}, {-Pi/2, 0}}], 10.^-20],
-    {BosonicDetRoot::sing},
-    TestID -> "BosonicDetRoot-SingularPath"
-]
-
-EndTestSection[]
-
-
 BeginTestSection["BosonicExpOrder - root continued along t"]
 
 VerificationTest[
     $maxDeviation[$orderedAmplitude[$stableUnstable, {0, 0, 0, 0}, #] &, "StableUnstable", {2., 5., 8., 12.}],
     0.,
     SameTest -> (Abs[#1 - #2] < 10^-9 &),
-    TestID -> "BosonicDetRoot-StableUnstableNumericTime"
+    TestID -> "BosonicExpOrderBranch-StableUnstableNumericTime"
 ]
 
+(* symbolic t with no dominant term in Det[D]: the principal root is kept, and the warning says its sign can flip *)
 VerificationTest[
     With[{vh = $ladderHamiltonian[$stableUnstable, {0, 0, 0, 0}]},
+        FreeQ[BosonicExpOrder[Exp[-I \[FormalT] vh[[2]]], vh[[1]]], Exp[_. vh[[2]]]]],
+    True,
+    {BosonicExpOrder::branch},
+    TestID -> "BosonicExpOrderBranch-SymbolicTimeWarns"
+]
+
+(* a dominant term fixes the branch for every t, so symbolic t is silent and continues the root *)
+VerificationTest[
+    With[{vh = $ladderHamiltonian[{{1, 0, 1/5, 0}, {0, 3/2, 0, 1/4}, {1/5, 0, 1, 0}, {0, 1/4, 0, 3/2}}, {0, 0, 0, 0}]},
         With[{u = BosonicExpOrder[Exp[-I \[FormalT] vh[[2]]], vh[[1]]]},
-            {! FreeQ[u, BosonicDetRoot],
-             $maxDeviation[N[BosonicVEV[u /. \[FormalT] -> #, vh[[1]]]] &, "StableUnstable", {5, 8}]}]],
-    {True, 0.},
-    SameTest -> (#1[[1]] === #2[[1]] && Abs[#1[[2]] - #2[[2]]] < 10^-9 &),
-    TestID -> "BosonicDetRoot-StableUnstableSymbolicTime"
+            Max[Abs[N[BosonicVEV[u /. \[FormalT] -> #, vh[[1]]]] - N[BosonicVEV[BosonicExpOrder[Exp[-I # vh[[2]]], vh[[1]]], vh[[1]]]]] & /@ {3., 9., 23.}]]],
+    0.,
+    SameTest -> (Abs[#1 - #2] < 10^-9 &),
+    TestID -> "BosonicExpOrderBranch-DominantSymbolicTimeSilent"
 ]
 
 VerificationTest[
     With[{vh = $ladderHamiltonian[$stableUnstable, {0, 0, 0, 0}]},
-        With[{r = BosonicVEV[BosonicExpOrder[Exp[-I \[FormalT] vh[[2]]], vh[[1]]] /. \[FormalT] -> 5, vh[[1]]]},
+        With[{r = BosonicVEV[BosonicExpOrder[Exp[-5 I vh[[2]]], vh[[1]]], vh[[1]]]},
             {Precision[r], Abs[N[r] - $reference["StableUnstable"][5.]] < 10^-9}]],
     {Infinity, True},
-    TestID -> "BosonicDetRoot-StableUnstableExactTime"
+    TestID -> "BosonicExpOrderBranch-StableUnstableExactTime"
 ]
 
 VerificationTest[
     $maxDeviation[$orderedAmplitude[$stableUnstable, {1/5, 0, 0, 1/7}, #] &, "StableUnstableDrive", {4., 6., 8.}],
     0.,
     SameTest -> (Abs[#1 - #2] < 10^-9 &),
-    TestID -> "BosonicDetRoot-StableUnstableWithDrive"
-]
-
-VerificationTest[
-    $maxDeviation[$orderedAmplitude[$stableUnstable, {0, 0, 0, 0}, #, "Antinormal"] &, "StableUnstable", {4., 6., 8.}],
-    0.,
-    SameTest -> (Abs[#1 - #2] < 10^-9 &),
-    TestID -> "BosonicDetRoot-StableUnstableAntinormal"
+    TestID -> "BosonicExpOrderBranch-StableUnstableWithDrive"
 ]
 
 VerificationTest[
     $maxDeviation[$orderedAmplitude[$freeCoupled, {0, 0, 0, 0}, #] &, "FreeCoupled", {5.}],
     0.,
     SameTest -> (Abs[#1 - #2] < 10^-9 &),
-    TestID -> "BosonicDetRoot-FreeParticleCoupled"
+    TestID -> "BosonicExpOrderBranch-FreeParticleCoupled"
 ]
 
 VerificationTest[
     $maxDeviation[$orderedAmplitude[N[$threeModes], ConstantArray[0, 6], #] &, "ThreeModes", {2.}],
     0.,
     SameTest -> (Abs[#1 - #2] < 10^-9 &),
-    TestID -> "BosonicDetRoot-ThreeModesMixed"
+    TestID -> "BosonicExpOrderBranch-ThreeModesMixed"
 ]
 
 (* complex time: the generator is not that of a unitary, and the root advances in small steps *)
@@ -145,7 +120,7 @@ VerificationTest[
     $maxDeviation[$orderedAmplitude[$positivePair, {0, 0, 0, 0}, #] &, "ComplexTime", {3. - 0.5 I, 10. - 0.2 I}],
     0.,
     SameTest -> (Abs[#1 - #2] < 10^-9 &),
-    TestID -> "BosonicDetRoot-ComplexTime"
+    TestID -> "BosonicExpOrderBranch-ComplexTime"
 ]
 
 (* one mode keeps its closed rule; a numeric generator goes through the continued root *)
@@ -153,7 +128,18 @@ VerificationTest[
     $maxDeviation[$orderedAmplitude[{{2, 1/2}, {1/2, 1}}, {0, 0}, #] &, "OneMode", {3., 5., 12.}],
     0.,
     SameTest -> (Abs[#1 - #2] < 10^-9 &),
-    TestID -> "BosonicDetRoot-OneModeLongTime"
+    TestID -> "BosonicExpOrderBranch-OneModeLongTime"
+]
+
+
+(* exp(Pi/4 (a^2 + ad^2)) has D = Cos[Pi/2] = 0: no continued root, so it stays unordered *)
+VerificationTest[
+    With[{v = FieldVariables[]},
+        BosonicExpOrder[Exp[Pi/4 (GeneralizedPower[NonCommutativeMultiply, v[[2, 1]], 2] + GeneralizedPower[NonCommutativeMultiply, v[[1, 1]], 2])], v] ===
+            Exp[Pi/4 (GeneralizedPower[NonCommutativeMultiply, v[[2, 1]], 2] + GeneralizedPower[NonCommutativeMultiply, v[[1, 1]], 2])]],
+    True,
+    {BosonicExpOrder::sing},
+    TestID -> "BosonicExpOrderBranch-SingularPath"
 ]
 
 EndTestSection[]
