@@ -206,6 +206,24 @@ VerificationTest[
     TestID -> "QEC-Register-a-CNOT-needs-two-different-blocks"
 ]
 
+(* The logical action is computed from the transversal CNOT, so a pair of blocks the
+   CNOT refuses must be refused here too, with the CNOT's own message and nothing
+   after it.  It used to carry on past the refusal and return an Association of
+   unevaluated conjugations, with Part errors on top when the block was out of range. *)
+VerificationTest[
+    FailureQ[reg["LogicalAction", 1, 3]],
+    True,
+    {QECRegister::block},
+    TestID -> "QEC-Register-logical-action-refuses-a-block-it-does-not-have"
+]
+
+VerificationTest[
+    FailureQ[reg["LogicalAction", 2, 2]],
+    True,
+    {QECRegister::same},
+    TestID -> "QEC-Register-logical-action-needs-two-different-blocks"
+]
+
 VerificationTest[
     MatchQ[reg["Nonsense"], _[_]["Nonsense"]],
     True,

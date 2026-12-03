@@ -102,23 +102,16 @@ QECCatState::reps = "\"Repetitions\" must be a positive integer; got `1`.";
    leaves.  A star (all CNOTs from the first qubit) is equally valid and gives the
    same set of canonical patterns; the chain is used so the figure matches. *)
 catPrepInstructions[qubits_List] := Join[
-    {{"R", #}} & /@ qubits // Catenate,
+    {"R", #} & /@ qubits,
     {{"H", First[qubits]}},
-    Table[{"CNOT", qubits[[i]], qubits[[i + 1]]}, {i, Length[qubits] - 1}]
+    Prepend["CNOT"] /@ Partition[qubits, 2, 1]
 ]
 
 
 (* ---- the dangerous X patterns, derived ---- *)
 
 (* X^(tensor m) stabilises the cat state, so v and its complement are one error. *)
-catCanonicalPattern[v_List] := With[{w = 1 - v},
-    Which[
-        Total[v] < Total[w], v,
-        Total[w] < Total[v], w,
-        OrderedQ[{v, w}], v,
-        True, w
-    ]
-]
+catCanonicalPattern[v_List] := First[SortBy[{v, 1 - v}, Total]]
 
 (* Every X pattern a single fault in the preparation can leave on the cat, reduced
    and filtered to the ones that matter.  "Weight" -> k keeps patterns of canonical
@@ -126,18 +119,13 @@ catCanonicalPattern[v_List] := With[{w = 1 - v},
    single data error and the code corrects that. *)
 Options[catXPatterns] = {"Weight" -> 2};
 
-catXPatterns[qubits_List, nq_Integer, OptionsPattern[]] := Module[
-    {instr = catPrepInstructions[qubits], w = OptionValue["Weight"], raw},
-    (* three iterators, so Flatten at level 2 -- Catenate would leave it two deep and
-       the mapping below would silently run on lists of patterns instead of patterns *)
-    raw = Flatten[
-        Table[
-            Part[framePropagate[instr, nq, {{i, q, pauli}}]["Frame"], 1][[qubits]],
-            {i, 0, Length[instr]}, {q, qubits}, {pauli, $oneQubitPaulis}
-        ],
-        2
-    ];
-    Select[DeleteDuplicates[catCanonicalPattern /@ raw], Total[#] >= w &]
+catXPatterns[qubits_List, nq_Integer, OptionsPattern[]] := With[
+    {instr = catPrepInstructions[qubits]},
+    (* every single fault -- after each instruction (0 is before the first), on each
+       cat qubit, each Pauli -- carried through the circuit in one batch; the X part
+       of the frame on the cat qubits is the pattern it leaves *)
+    {raw = framePropagateBatch[instr, nq, List /@ Tuples[{Range[0, Length[instr]], qubits, $oneQubitPaulis}]]["Frame"][[1, All, qubits]]},
+    Select[DeleteDuplicates[catCanonicalPattern /@ raw], Total[#] >= OptionValue["Weight"] &]
 ]
 
 
@@ -168,19 +156,10 @@ catChecksCoverQ[pairs_List, patterns_List] := AllTrue[
 
 (* ---- the whole gadget ---- *)
 
-(* Flatten at level 2, not Catenate: two iterators over a body that is itself a list
-   of instructions, so Catenate would leave the checks nested one level down and the
-   instruction list silently malformed.  Third time this shape has bitten this
-   package -- see phenomenologicalMechanisms and idleMechanisms. *)
+(* The preparation, then one round of checks -- every pair once -- repeated reps times. *)
 catInstructions[qubits_List, check_Integer, pairs_List, reps_Integer] := Join[
     catPrepInstructions[qubits],
-    Flatten[
-        Table[
-            catCheckInstructions[qubits, check, pair],
-            {r, reps}, {pair, pairs}
-        ],
-        2
-    ]
+    Catenate @ ConstantArray[Catenate[catCheckInstructions[qubits, check, #] & /@ pairs], reps]
 ]
 
 
@@ -191,11 +170,9 @@ Options[QECCatState] = {"Pairs" -> Automatic, "Repetitions" -> 1};
 QECCatState[m_Integer, opts : OptionsPattern[]] :=
     QECCatState[Range[m], m + 1, opts]
 
-QECCatState[qubits_List, check_Integer, opts : OptionsPattern[]] := Module[
-    {m = Length[qubits], pairs, reps, nq},
-    reps = OptionValue["Repetitions"];
-    pairs = Replace[OptionValue["Pairs"], Automatic :> catCheckPairs[m]];
-    nq = Max[Append[qubits, check]];
+QECCatState[qubits_List, check_Integer, opts : OptionsPattern[]] := With[
+    {m = Length[qubits], reps = OptionValue["Repetitions"]},
+    {pairs = Replace[OptionValue["Pairs"], Automatic :> catCheckPairs[m]]},
     Which[
         m < 2,
             qecMessageFailure[QECCatState::size, m],
@@ -210,7 +187,7 @@ QECCatState[qubits_List, check_Integer, opts : OptionsPattern[]] := Module[
                 "CheckQubit" -> check,
                 "Pairs" -> pairs,
                 "Repetitions" -> reps,
-                "Qubits" -> nq,
+                "Qubits" -> Max[Append[qubits, check]],
                 "Instructions" -> catInstructions[qubits, check, pairs, reps]
             |>]
     ]
