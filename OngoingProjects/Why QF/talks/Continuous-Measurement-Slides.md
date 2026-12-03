@@ -1,4 +1,4 @@
-<!-- Build: MarkdownToNotebook["Continuous-Measurement-Slides.md", "Continuous-Measurement-Slides.nb", "EvaluateSeparator" -> None]. Each package and helper is loaded in the first cell that uses it. -->
+<!-- Build: MarkdownToNotebook["Continuous-Measurement-Slides.md", "Continuous-Measurement-Slides.nb", "EvaluateSeparator" -> None]. Every package is installed and loaded once, on the Initialization slide. -->
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader
@@ -41,6 +41,33 @@ Every slide poses one physical question, writes the model as an equation, and le
 
 &nbsp;
 
+### Initialization
+
+Every example below needs one or more of these packages, and a few draw on the same plot helpers. This cell installs and loads them all once:
+
+```wl
+(* TensorNetworks, installed first: QuantumFramework loads it when it starts *)
+PacletInstall["https://wolfr.am/DevTN", ForceVersionInstall -> True];
+(* QuantumFramework, and its second-quantization layer *)
+PacletInstall["https://www.wolfr.am/DevWQCF", ForceVersionInstall -> True];
+Needs["Wolfram`QuantumFramework`"];
+Needs["Wolfram`QuantumFramework`SecondQuantization`"];
+(* TransmonLab, for the pulse-level runs on Arbel *)
+PacletInstall["https://wolfr.am/TransmonLab", ForceVersionInstall -> True];
+Needs["WolframQuantumComputation`TransmonLab`"];
+(* move a plot's legend below it, laid out in a row *)
+legendBelow = Function[\[FormalL], Placed[\[FormalL] /. Placed[\[FormalX]_, ___] :> \[FormalX] /. Column[\[FormalY]_List, ___] :> Row[\[FormalY], Spacer[20]] /.
+    (\[FormalH] : LineLegend | PointLegend | SwatchLegend)[\[FormalA]__] :> \[FormalH][Sequence @@ DeleteCases[{\[FormalA]}, LegendLayout -> _], LegendLayout -> {"Row", 1}], Below]];
+(* a table of notes beside a plot's controls, the first column in bold *)
+controlNotes = Function[\[FormalR], Grid[MapAt[Style[#, Bold] &, \[FormalR], {All, 1}], Alignment -> {Left, Top}, ItemSize -> {{Automatic, 40}},
+    Spacings -> {1, 0.6}, BaseStyle -> {12, LineIndent -> 0}]];
+```
+
+#| style: SlideShowNavigationBar
+#| tags: SlideShowHeader
+
+&nbsp;
+
 ### Watched qubits pin and jump
 
 A qubit is driven with Rabi frequency $\Omega$, detuned by $\Delta$ from its transition, while a detector continuously measures $\hat\sigma_z$ at strength $k$ and catches a fraction $\eta$ of the signal. Does watching stop the oscillation?
@@ -70,9 +97,6 @@ $$
 Three runs start from $|0\rangle$ ($z=1$), sampled with a step that shrinks as $k$ grows, against the Lindblad average (red, dashed); each run plots $\langle\hat\sigma_z\rangle$ conditioned on its own record, and rates are in units of $\Omega$:
 
 ```wl
-PacletInstall["https://wolfr.am/DevTN", ForceVersionInstall -> True];
-PacletInstall["https://www.wolfr.am/DevWQCF", ForceVersionInstall -> True];
-Needs["Wolfram`QuantumFramework`"];
 measuredQubitSME[k_, η_, Δ_] := ItoProcess[{{-2 k x[t] - Δ y[t], Δ x[t] - 2 k y[t] - z[t], y[t]},
     {{-2 Sqrt[η k] x[t] z[t]}, {-2 Sqrt[η k] y[t] z[t]}, {2 Sqrt[η k] (1 - z[t]^2)}}}, {{x, y, z}, {0, 0, 1}}, {t, 0}];
 measuredQubitAverage[k_, Δ_] := QuantumEvolve[Δ/2 QuantumOperator["Z"] + QuantumOperator["X"]/2,
@@ -118,14 +142,18 @@ $$
 
 Away from exceptional points every solution is a sum of $e^{\lambda t}$ over the eigenvalues $\lambda$ of $\mathcal L$. At an exceptional point two eigenvalues and their eigenvectors coincide, and $\mathcal L$ cannot be diagonalized. There the discriminant of its characteristic polynomial, with the steady state's root $\lambda=0$ divided out, vanishes.
 
-On resonance the Rabi pair solves $\lambda^2+2k\lambda+\Omega^2=0$, so $\lambda=-k\pm\sqrt{k^2-\Omega^2}$. For $k<\Omega$ this is a damped oscillation. For $k>\Omega$ it is two real rates, and one of them, about $\Omega^2/2k$, slows as the watching grows stronger: the Zeno effect. The two regimes meet at $k=\Omega$. The discriminant of $\mathcal L$'s characteristic polynomial, with $\lambda=0$ divided out, has a zero at some $k>0$, an exceptional point, only for:
+On resonance the Rabi pair solves $\lambda^2+2k\lambda+\Omega^2=0$, so $\lambda=-k\pm\sqrt{k^2-\Omega^2}$. For $k<\Omega$ this is a damped oscillation. For $k>\Omega$ it is two real rates, and one of them, about $\Omega^2/2k$, slows as the watching grows stronger: the Zeno effect. The two regimes meet at $k=\Omega$. The discriminant has a zero at some $k>0$, an exceptional point, only for:
 
 ```wl
+(* the 4×4 Liouvillian matrix of H = Δ/2 Z + Ω/2 X with jump operator Z at rate k, symbolic in Δ, Ω, k *)
 liouA5 = Normal[QuantumOperator["Liouvillian"[Δ/2 QuantumOperator["Z"] + Ω/2 QuantumOperator["X"], {QuantumOperator["Z"]}, {k}]]["Matrix"]];
 (* the characteristic polynomial with the steady state's root λ = 0 divided out, at Ω = 1 *)
 polyA5 = Collect[Cancel[CharacteristicPolynomial[liouA5 /. Ω -> 1, λ]/λ], λ];
+(* its discriminant: zero exactly where two eigenvalues coincide *)
 discA5 = Discriminant[polyA5, λ];
+(* the detunings for which the discriminant vanishes at some real k > 0, an exceptional point *)
 zenoEP = Reduce[Exists[k, k > 0 && discA5 == 0], Δ, Reals];
+(* the condition, written with δ = Δ/Ω *)
 TraditionalForm[zenoEP /. Δ -> δ]
 ```
 
@@ -138,8 +166,11 @@ hurwitzA5 = With[{c = CoefficientList[polyA5 /. λ -> μ - Γ, μ]}, And @@ Thre
    and the remaining piece, left as the default, gets its own range of Δ before the pieces are put in order of Δ *)
 zenoMax = With[{pw = Simplify[ToRadicals[MaxValue[{Γ, k > 0 && Δ >= 0 && hurwitzA5}, {Γ, k}]], Δ >= 0]},
    Piecewise[SortBy[Append[First[pw], {Last[pw], Reduce[! (Or @@ First[pw][[All, 2]]) && Δ >= 0, Δ]}], Δ /. First[FindInstance[Last[#], Δ]] &]]];
+(* Γmax as a function of the signed detuning δ *)
 gMaxA5[δv_] := zenoMax /. Δ -> Abs[δv];
+(* the fastest relaxation over all k and Δ together, with where it occurs *)
 fastestA5 = Maximize[{Γ, k > 0 && Δ >= 0 && hurwitzA5}, {Γ, k, Δ}];
+(* show Γmax(δ) and the overall maximum, written with δ = Δ/Ω *)
 Column[{TraditionalForm[Subscript[Style["Γ", Italic], "max"] == gMaxA5[δ]],
    Row[{"fastest of all:  ", TraditionalForm[Normal[Last[fastestA5]] /. Δ -> δ]}]}, Spacings -> 1.5]
 ```
@@ -149,11 +180,16 @@ Top row: $k$ is allowed to be complex, so each exceptional point is an isolated 
 ```wl
 (* the largest detuning with an exceptional point, read from the Reduce result above *)
 δcA5 = MaxValue[{Δ, zenoEP}, Δ];
+(* the four detunings shown: on resonance, inside the exceptional-point range, at its edge, beyond it *)
 δsA5 = {0, 1/4, δcA5, 1};
+(* the exceptional points at detuning δv: the zeros of the discriminant with Re k > 0, as {Re k, Im k} *)
 epA5[δv_] := Select[ReIm[k /. NSolve[(discA5 /. Δ -> δv) == 0, k]], First[#] > 0 &];
+(* dashed vertical lines at the real parts of those exceptional points, from y0 to y1 *)
 markA5[δv_, {y0_, y1_}] := {GrayLevel[0.4], AbsoluteThickness[1], Dashed, Line[{{#, y0}, {#, y1}}] & /@ Union[Round[epA5[δv][[All, 1]], 10^-6]]};
+(* the δ label in the top-right corner of a panel; the edge value is written as 1/(2√2) *)
 labelA5[δv_] := Inset[Framed[Style[Row[{"δ = ", If[δv === δcA5, Row[{"1/(", TraditionalForm[1/δv], ")"}], Style[TraditionalForm[δv], FractionBoxOptions -> {Beveled -> True}]]}], Black],
     Background -> White, FrameStyle -> None], Scaled[{0.97, 0.97}], {Right, Top}];
+(* top panel: contours of log|D(k)| over complex k, with the exceptional points as dots *)
 discPanelA5[δv_] := ComplexContourPlot[Evaluate[Log[Abs[discA5 /. {Δ -> δv, k -> z}]]], {z, 0.1 - 0.7 I, 1.7 + 0.7 I}, Contours -> 20, PlotPoints -> 60,
    Epilog -> {{GrayLevel[0.3], AbsoluteThickness[1], Line[{{0.1, 0}, {1.7, 0}}]}, markA5[δv, {-0.7, 0.7}], {White, PointSize[0.045], Point[epA5[δv]], Black, PointSize[0.028], Point[epA5[δv]]}, labelA5[δv]},
    FrameLabel -> {"Re k/Ω", "Im k/Ω"}, ImageSize -> 230];
@@ -161,9 +197,11 @@ discPanelA5[δv_] := ComplexContourPlot[Evaluate[Log[Abs[discA5 /. {Δ -> δv, k
 specA5[δv_?NumericQ, kv_?NumericQ] := specA5[δv, kv] = Eigenvalues[N[liouA5 /. {Ω -> 1, Δ -> δv, k -> kv}]];
 (* a dashed horizontal line in color c at height y, labeled at x *)
 levelA5[c_, y_, label_, x_, align_] := {ColorData[97][c], AbsoluteThickness[1], AbsoluteDashing[{4, 3}], Line[{{0.1, y}, {1.7, y}}], Text[Style[label, 11, ColorData[97][c]], {x, y}, align]};
+(* bottom panel: relaxation rate (smallest nonzero -Re λ) and oscillation frequency (largest |Im λ|) against real k, with Γmax and Δ marked *)
 ratePanelA5[δv_] := Plot[{Min[Select[-Re[specA5[δv, kk]], # > 10^-9 &]], Max[Abs[Im[specA5[δv, kk]]]]}, {kk, 0.1, 1.7}, PlotPoints -> 200, PlotRange -> {-0.06, 1.5},
    Epilog -> {markA5[δv, {-0.06, 1.5}], levelA5[1, gMaxA5[δv], Subscript["Γ", "max"], 1.66, {1, -1.2}], If[δv == 0, {}, levelA5[2, δv, "Δ", 0.14, {-1, -1.2}]]},
    GridLines -> {None, Prepend[Table[{y, Directive[GrayLevel[0.8], Dashed]}, {y, 0.2, 1.4, 0.2}], {0, Directive[GrayLevel[0.4]]}]}, AspectRatio -> 1/2, Frame -> True, FrameLabel -> {"k/Ω", "rate / Ω"}, ImageSize -> 230];
+(* the four top panels above the four bottom panels, with titles and a legend *)
 Column[{Labeled[PlotGrid[{discPanelA5 /@ δsA5}, ImageSize -> 800], Style["log|D(k)| against complex measurement strength k, with D(k) the discriminant of the Liouvillian's characteristic polynomial", 13, FontFamily -> "Helvetica"], Top],
   Labeled[Legended[PlotGrid[{ratePanelA5 /@ δsA5}, ImageSize -> 800], Placed[LineLegend[ColorData[97] /@ {1, 2}, {"relaxation rate (slowest decay)", "oscillation frequency"}, LegendLayout -> {"Row", 1}], Below]],
    Style["the qubit's relaxation rate and oscillation frequency for real k", 13, FontFamily -> "Helvetica"], Top]}, Spacings -> 2]
@@ -231,8 +269,6 @@ A readout cavity of linewidth $\kappa$, coupled to a transmon, has its frequency
 The circuit and its Hamiltonian at three levels of approximation; hovering over a part of the circuit highlights its term, and Level 2 is the dispersive Hamiltonian used below:
 
 ```wl
-PacletInstall["https://wolfr.am/TransmonLab", ForceVersionInstall -> True];
-Needs["WolframQuantumComputation`TransmonLab`"];
 TransmonCircuitPlot[]
 ```
 
@@ -247,8 +283,6 @@ so under a constant drive $\alpha_j$ settles at $-i\epsilon_{\max}/(\kappa\pm2i\
 For a 4 μs flat-top readout the figure plots, up to the fall of the drive, the intracavity field $\alpha_j(t)$ with its steady states as points, and the output separation $\sqrt\kappa\,|\alpha_0-\alpha_1|$ in units of $\sqrt{2|\chi|}$. The transmon has qubit-cavity coupling 50 MHz and $T_1=T_2=10$ μs, so $\chi$ comes from the dispersive formula and the drive is $\epsilon_{\max}\approx9|\chi|$:
 
 ```wl
-controlNotes = Function[\[FormalR], Grid[MapAt[Style[#, Bold] &, \[FormalR], {All, 1}], Alignment -> {Left, Top}, ItemSize -> {{Automatic, 40}},
-    Spacings -> {1, 0.6}, BaseStyle -> {12, LineIndent -> 0}]];
 pointerSystem[κHz_] := TransmonSystem["Coupling" -> 50*^6, "CavityLinewidth" -> κHz, "T1" -> 10.*^-6, "T2" -> 10.*^-6];
 pointerChiHz = Abs[TransmonSystem["Coupling" -> 50*^6]["Chi"]];
 pointerRs = {0.3, 0.6, 2};
@@ -537,8 +571,6 @@ $$
 The steady state is in closed form, keeping the root proved positive, and so is the squeezing condition; the curves integrate the flow from the ground state, dashed lines are the closed form, $\Sigma_x$ is in units of the zero-point variance $\hbar/(2m\omega)$, the strength is $\mu=2\hbar\lambda/(m\omega^2)$ and time is in units of $1/\omega$:
 
 ```wl
-legendBelow = Function[\[FormalL], Placed[\[FormalL] /. Placed[\[FormalX]_, ___] :> \[FormalX] /. Column[\[FormalY]_List, ___] :> Row[\[FormalY], Spacer[20]] /.
-    (\[FormalH] : LineLegend | PointLegend | SwatchLegend)[\[FormalA]__] :> \[FormalH][Sequence @@ DeleteCases[{\[FormalA]}, LegendLayout -> _], LegendLayout -> {"Row", 1}], Below]];
 trapRiccati = {2 cxp/m - 4 η λ vx^2, vp/m - m ω^2 vx - 4 η λ vx cxp, -2 m ω^2 cxp + λ ℏ^2 - 4 η λ cxp^2};
 trapDomain = m > 0 && λ > 0 && ω > 0 && ℏ > 0 && 0 < η <= 1;
 trapSteady = SelectFirst[SolveValues[Thread[trapRiccati == 0], {vx, cxp, vp}],
@@ -674,7 +706,6 @@ $$
 The atom starts in $|e\rangle$ with a coherent field of mean photon number 4, and with its phase-randomized version $\sum_np_n|n\rangle\langle n|$. The left panel plots the record $z(t)=\langle\hat\sigma_z\rangle$; the right panel plots the negative volume $N(t)=\int\max(0,-W)\,dx\,dp$ of the coherent field (solid) and $\bar N(t)$ (dashed); time is in units of $1/g$:
 
 ```wl
-Needs["Wolfram`QuantumFramework`SecondQuantization`"];
 negA = AnnihilationOperator[20, {2}]; negField = CoherentState[20][2.];
 negH[Δ_] := Δ/2 QuantumOperator["Z"] + QuantumOperator["-"] @ SuperDagger[negA] + SuperDagger[QuantumOperator["-"]] @ negA;
 negVolume[ρ_] := Total[Ramp[-Flatten[WignerRepresentation[ρ, {-5., 5.}, {-5., 5.}, "GridSize" -> 81]["ValuesOnGrid"]]]]/64;
@@ -780,10 +811,13 @@ $$
 The four syndrome sectors, with projectors $\hat\Pi_{s}=\frac14(1+s_1\hat S_1)(1+s_2\hat S_2)$, have probabilities $p_s=\mathrm{Tr}[\hat\Pi_s\rho]$. They obey an equation of their own for every state exactly when the adjoint of each term maps the four projectors onto combinations of themselves; the cell applies each adjoint, checks that nothing is left over, and reads off the equation:
 
 ```wl
+(* the stabilizers Z1Z2 and Z2Z3 of the three-qubit bit-flip code *)
 qcsStabs = Normal[QuantumOperator[#]["Matrix"]] & /@ {"ZZI", "IZZ"};
+(* the three single bit flips *)
 qcsFlips = Normal[QuantumOperator[#]["Matrix"]] & /@ {"XII", "IXI", "IIX"};
 (* syndrome of no flip and of each single flip: the sign each stabilizer takes, Tr[x s x s]/8 *)
 qcsSigns = Outer[Tr[#1 . #2 . #1 . #2]/8 &, Prepend[qcsFlips, IdentityMatrix[8]], qcsStabs, 1];
+(* the projector onto each syndrome *)
 qcsProj = (IdentityMatrix[8] + #[[1]] qcsStabs[[1]]) . (IdentityMatrix[8] + #[[2]] qcsStabs[[2]])/4 & /@ qcsSigns;
 (* coefficients of an operator list in the projectors, and what is left over *)
 qcsCoeffs[ops_] := Outer[Tr[#1 . #2]/Tr[#2] &, ops, qcsProj, 1];
@@ -792,13 +826,19 @@ qcsRest[ops_] := Simplify[ops - qcsCoeffs[ops] . qcsProj];
 qcsFlipImg = Total[Function[x, x . # . x - # & /@ qcsProj] /@ qcsFlips];
 qcsDephImg = Total[Function[s, s . # . s - # & /@ qcsProj] /@ qcsStabs];
 qcsKickImg = Function[s, # . s + s . # & /@ qcsProj] /@ qcsStabs;
+(* check: every image is a combination of the projectors, with nothing left over *)
 Enclose[ConfirmAssert[AllTrue[Flatten[{qcsRest[qcsFlipImg], qcsRest[qcsDephImg], qcsRest /@ qcsKickImg}], # === 0 &]], Abort[] &];
+(* the four syndrome probabilities *)
 qcsP = Subscript[p, #] & /@ Range[4];
+(* symbols for the two stabilizer means *)
 qcsMeanSym = {Subscript[HoldForm[\[LeftAngleBracket]S\[RightAngleBracket]], 1], Subscript[HoldForm[\[LeftAngleBracket]S\[RightAngleBracket]], 2]};
+(* the drift: flips at rate γ, measurement dephasing at rate κ *)
 qcsDriftRaw = γ qcsCoeffs[qcsFlipImg] . qcsP + κ qcsCoeffs[qcsDephImg] . qcsP;
 (* Σp = 1, so adding γ (1 - Σp) changes nothing *)
 qcsDrift = Collect[qcsDriftRaw + γ (1 - Total[qcsP]), γ, Simplify];
+(* the noise terms of each p_i for each of the two records, detector efficiency η *)
 qcsNoise = Table[Factor[Sqrt[η κ] ((qcsCoeffs[qcsKickImg[[k]]] . qcsP)[[i]] - 2 qcsMeanSym[[k]] qcsP[[i]])], {i, 4}, {k, 2}];
+(* the four stochastic equations and the two means *)
 Column[Join[
    MapThread[TraditionalForm[HoldForm[d #1] == #2 HoldForm[dt] + Total[MapThread[#1 HoldForm[Subscript[dW, #2]] &, {#3, {1, 2}}]]] &, {qcsP, qcsDrift, qcsNoise}],
    {Row[{TraditionalForm[qcsMeanSym[[1]] == (qcsP . qcsSigns)[[1]]], ",   ", TraditionalForm[qcsMeanSym[[2]] == (qcsP . qcsSigns)[[2]]]}]}],
@@ -812,20 +852,31 @@ The flips are drawn at random times, so a true syndrome exists at every moment, 
 ```wl
 (* the flips and stabilizers, signs and projectors of the cell above *)
 qecFlipSigns = Rest[qcsSigns];
+(* the start state (|000⟩ + i|100⟩)/√2 *)
 qecRho0 = Outer[Times, #, Conjugate[#]] &[(UnitVector[8, 1] + I UnitVector[8, 5])/Sqrt[2.]];
+(* its syndrome probabilities *)
 qecP0 = Re[Tr /@ (qcsProj . qecRho0)];
 (* between readings each probability relaxes as the drift dp = γ (1 - 4 p) dt says *)
+(* check: all four probabilities follow the same equation *)
 Enclose[ConfirmAssert[SameQ @@ MapThread[ReplaceAll, {qcsDrift, Thread[qcsP -> \[FormalY]]}]], Abort[] &];
+(* its solution: p after time tt, starting from pp *)
 qecRelax = With[{x = Module[{y, s}, DSolveValue[{y'[s] == (qcsDrift[[1]] /. qcsP[[1]] -> y[s]), y[0] == \[FormalY]}, y[\[FormalT]], s]]},
    Function[{gg, tt, pp}, Evaluate[x /. {γ -> gg, \[FormalT] -> tt, \[FormalY] -> pp}]]];
+(* a true syndrome history: in each step each qubit flips with probability γ dt *)
 qecTruth[γ_, dt_, n_] := FoldList[#1 (Times @@ Pick[qecFlipSigns, Thread[#2 < γ dt]]) &, RandomChoice[qecP0 -> qcsSigns], RandomReal[1, {n, 3}]];
+(* the two detector records: 2 √η times the true signs, plus white noise *)
 qecRecord[η_, dt_, truth_] := 2 Sqrt[η] Most[truth] dt + RandomVariate[NormalDistribution[0, Sqrt[dt]], {Length[truth] - 1, 2}];
+(* the four-number filter: relax, weight by the new record, normalize *)
 qecFilter[γ_, η_, dt_, record_] := FoldList[#/Total[#] &[qecRelax[γ, dt, #1] Exp[2 Sqrt[η] qcsSigns . #2]] &, qecP0, record];
+(* one step of the full 8 × 8 stochastic master equation *)
 qecStep[γ_, η_, dt_][ρ_, dJ_] := With[{σ = Sqrt[η] dJ . qcsStabs},
    With[{M = (1 - (2 + 3 γ) dt/2 - η dt) IdentityMatrix[8] + σ + σ . σ/2},
     #/Tr[#] &[M . ρ . M + γ dt Total[# . ρ . # & /@ qcsFlips] + (1 - η) dt Total[# . ρ . # & /@ qcsStabs]]]];
+(* the syndrome probabilities of the full state *)
 qecPopulations[γ_, η_, dt_, record_] := Re[Tr /@ (qcsProj . #)] & /@ FoldList[qecStep[γ, η, dt], qecRho0, record];
+(* one color per syndrome *)
 qecColors = ColorData[97] /@ Range[4];
+(* one run: the true syndrome as bands with the filter's probability for it, all four filter probabilities, and the largest gap between the filter and the full state at two step sizes *)
 qecRow[η_, γ_] := With[{dt = 0.005, n = 8000}, With[{truth = qecTruth[γ, dt, n]}, With[{record = qecRecord[η, dt, truth]},
     With[{filter = qecFilter[γ, η, dt, record], idx = First[FirstPosition[qcsSigns, #]] & /@ truth,
       gap = Function[m, With[{rec = Total /@ Partition[record, m]}, Max /@ Rest[Abs[qecFilter[γ, η, m dt, rec] - qecPopulations[γ, η, m dt, rec]]]]]},
@@ -843,10 +894,15 @@ qecRow[η_, γ_] := With[{dt = 0.005, n = 8000}, With[{truth = qecTruth[γ, dt, 
          PlotRange -> {{0, n dt}, {10^-5, 0.3}}, Frame -> True, FrameLabel -> {"κ t", "largest gap over j"}, AspectRatio -> 1/4, ImageSize -> 600,
          PlotLegends -> Placed[LineLegend[Automatic, {Row[{"κ dt = ", 4 dt}], Row[{"κ dt = ", dt}]}, LegendLayout -> "Row"], {0.8, 0.88}]]},
        Spacings -> 3]]]]]];
+(* the detector efficiencies offered *)
 qecEtas = {1, 0.2};
+(* the flip rates offered *)
 qecRates = {0.01, 0.05, 0.2};
+(* the syndrome legend *)
 qecLegend = SwatchLegend[Directive[#, Opacity[0.5]] & /@ qecColors, MapThread[Row[{"(", #1[[1]], ", ", #1[[2]], ")  ", #2}] &, {qcsSigns, {"no flip", "qubit 1 flipped", "qubit 2 flipped", "qubit 3 flipped"}}], LegendLabel -> "S₁ = Z₁Z₂,   S₂ = Z₂Z₃", LegendLayout -> "Column"];
+(* every run, with fixed random draws *)
 qecRows = BlockRandom[SeedRandom[5]; Association[Flatten[Outer[{#1, #2} -> qecRow[#1, #2] &, qecEtas, qecRates]]]];
+(* choose η and γ *)
 With[{qecRows = qecRows, qecLegend = qecLegend, qecEtas = qecEtas, qecRates = qecRates},
  Manipulate[qecRows[{qecEta, qecRate}],
   Grid[{{Control[{{qecEta, 1, "detector efficiency η"}, qecEtas, SetterBar}], Control[{{qecRate, 0.05, "flip rate γ/κ"}, qecRates, SetterBar}]}}, Spacings -> 4]]]
@@ -974,11 +1030,3 @@ At $\eta=1$ the two identities make every encoded state a fixed point, for $|0_L
 - **The record is a resource.** It entangles qubits that never interact, and fed back as a drive it holds an encoded state in its code space.
 
 Each of these results was reached the same way: the model written once, solved exactly where possible, sampled where not, and the two checked against each other.
-
-#| style: SlideShowNavigationBar
-#| tags: SlideShowHeader
-
-&nbsp;
-
-### Initialization
-

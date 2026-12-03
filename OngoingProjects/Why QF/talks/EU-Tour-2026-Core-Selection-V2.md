@@ -36,6 +36,34 @@ A physics question needs an answer you can check. In the Wolfram Language the qu
 13. **A heralded two-photon phase gate.** Photons do not interact, but an extra photon and a detector that must count it again can fake an interaction. The best such gate with one extra photon is found exactly for every phase, and only the sign flip reaches the known limit.
 14. **Continuous syndrome tracking.** A code's checks can be measured weakly and continuously instead of in rounds. The probabilities of the four syndromes then follow the noisy records by an exact equation of their own, so four numbers carry everything the full quantum state knows about which error occurred.
 
+## Initialization
+
+Every example below needs one or more of these packages, and a few draw on the same empty Bloch sphere and the same plot helpers. This cell installs and loads them all once:
+
+```wl
+(* TensorNetworks, installed first: QuantumFramework loads it when it starts *)
+PacletInstall["https://wolfr.am/DevTN", ForceVersionInstall -> True];
+(* QuantumFramework, and its second-quantization layer *)
+PacletInstall["https://www.wolfr.am/DevWQCF", ForceVersionInstall -> True];
+Needs["Wolfram`QuantumFramework`"];
+Needs["Wolfram`QuantumFramework`SecondQuantization`"];
+(* QECCore, the error-correction layer: downloaded from the QuantumFramework repository and loaded *)
+With[{d = CreateDirectory[]}, URLDownload[#["download_url"], FileNameJoin[{d, #["name"]}]] & /@ Import["https://api.github.com/repos/WolframResearch/QuantumFramework/contents/OngoingProjects/QEC/QECCore", "RawJSON"]; Get[FileNameJoin[{d, "QECCore.wl"}]]];
+Needs["Wolfram`QuantumFramework`QEC`"];
+(* TensorNetworks, for the AKLT ring *)
+Needs["Wolfram`TensorNetworks`"];
+(* TransmonLab and QUALink, for the Ramsey and Hahn echo runs on Arbel *)
+PacletInstall["https://wolfr.am/TransmonLab", ForceVersionInstall -> True];
+Needs["WolframQuantumComputation`TransmonLab`"];
+PacletInstall["https://wolfr.am/QUALink", ForceVersionInstall -> True];
+Needs["WolframQuantumComputation`QUALink`"];
+(* the empty Bloch sphere, from the Wolfram Function Repository *)
+blochSphere = ResourceFunction["BlochSpherePlot"][];
+(* move a plot's legend below it, laid out in a row *)
+legendBelow = Function[\[FormalL], Placed[\[FormalL] /. Placed[\[FormalX]_, ___] :> \[FormalX] /. Column[\[FormalY]_List, ___] :> Row[\[FormalY], Spacer[20]] /.
+    (\[FormalH] : LineLegend | PointLegend | SwatchLegend)[\[FormalA]__] :> \[FormalH][Sequence @@ DeleteCases[{\[FormalA]}, LegendLayout -> _], LegendLayout -> {"Row", 1}], Below]];
+```
+
 ## Fastest relaxation at the Zeno exceptional point
 
 A qubit is driven with Rabi frequency $\Omega$, detuned by $\Delta$ from the drive, while a detector measures $\hat\sigma_z$ at strength $k$. Weak watching damps the Rabi oscillation and strong watching freezes it; what happens to the dynamics at the crossover?
@@ -51,9 +79,6 @@ Away from exceptional points every solution is a sum of $e^{\lambda t}$ over the
 On resonance the Rabi pair solves $\lambda^2+2k\lambda+\Omega^2=0$, so $\lambda=-k\pm\sqrt{k^2-\Omega^2}$. For $k<\Omega$ this is a damped oscillation. For $k>\Omega$ it is two real rates, and one of them, about $\Omega^2/2k$, slows as the watching grows stronger: the Zeno effect. The two regimes meet at $k=\Omega$. The discriminant has a zero at some $k>0$, an exceptional point, only for:
 
 ```wl
-(* install and load QuantumFramework *)
-PacletInstall["https://www.wolfr.am/DevWQCF", ForceVersionInstall -> True];
-Needs["Wolfram`QuantumFramework`"];
 (* the 4×4 Liouvillian matrix of H = Δ/2 Z + Ω/2 X with jump operator Z at rate k, symbolic in Δ, Ω, k *)
 liouA5 = Normal[QuantumOperator["Liouvillian"[Δ/2 QuantumOperator["Z"] + Ω/2 QuantumOperator["X"], {QuantumOperator["Z"]}, {k}]]["Matrix"]];
 (* the characteristic polynomial with the steady state's root λ = 0 divided out, at Ω = 1 *)
@@ -243,13 +268,13 @@ rbView[d_, k_] := Grid[{{rbSlot, Column[{
           LegendLayout -> "Column", LabelStyle -> {9, FontFamily -> "Helvetica"}], Right]], Style["mean of 200 sequences", 11, FontFamily -> "Helvetica", LineBreakWithin -> False], Top]},
      Alignment -> Center, Spacings -> 0.5]}}, Spacings -> {1, 0}, Alignment -> Center];
 (* the empty Bloch sphere for the small end-point spheres *)
-rbBaseSmall = ResourceFunction["BlochSpherePlot"][];
+rbBaseSmall = blochSphere;
 (* every panel, computed once for the three noise strengths and both noises *)
 rbViews = Association[Flatten[Table[With[{d = rbData[γ]}, ({γ, #} -> rbView[d, #]) & /@ {"damping", "over-rotation"}], {γ, {1/10, 1/5, 1/2}}]]];
 (* every animation path, for the same choices *)
 rbFilms = Association[Flatten[Table[{γ, #} -> rbFilmPath[rbNoises[γ][#]] & /@ {"damping", "over-rotation"}, {γ, {1/10, 1/5, 1/2}}]]];
 (* the empty Bloch sphere for the animation *)
-rbBase = ResourceFunction["BlochSpherePlot"][];
+rbBase = blochSphere;
 (* play runs the sequence on the left sphere and redraws only that sphere; a new noise strength or noise starts it again from |0> *)
 With[{rbViews = rbViews, rbFilms = rbFilms, rbBase = rbBase},
  Manipulate[rbViews[{rbγ, rbK}] /. rbSlot -> Dynamic[rbFilmFrame[rbBase, rbFilms[{rbγ, rbK}], rbT]],
@@ -725,15 +750,10 @@ Graphics[{
    ImageSize -> 620, PlotRange -> {{-3.2, 8.2}, {-0.75, 2.75}}, BaseStyle -> {FontFamily -> "Helvetica"}]
 ```
 
-We ran both experiments on Arbel, IQCC's superconducting processor, on 20 November 2026. The cell below connects to Arbel through QUALink and draws the processor's map, each qubit colored by its calibrated $T_2^*$. We use qubit qB5, vertex 10 on the map, which numbers the qubits in alphabetical order: its calibrated $T_2^*$ is far below $2T_1$, so much of its coherence is missing. The cell needs an IQCC cloud account and IQCC's Python client, which QUALink calls to reach the processor (install it once with `pip install "iqcc_cloud_client[all]"`). Copy your access token from the IQCC dashboard at https://cloud.i-qcc.com and paste it in place of "xxx"; `QUACloudToken` stores it for QUALink, and a token lasts about two weeks. Until the token is pasted, the cell installs the two paclets and does nothing else:
+We ran both experiments on Arbel, IQCC's superconducting processor, on 20 November 2026. The cell below connects to Arbel through QUALink and draws the processor's map, each qubit colored by its calibrated $T_2^*$. We use qubit qB5, vertex 10 on the map, which numbers the qubits in alphabetical order: its calibrated $T_2^*$ is far below $2T_1$, so much of its coherence is missing. The cell needs an IQCC cloud account and IQCC's Python client, which QUALink calls to reach the processor (install it once with `pip install "iqcc_cloud_client[all]"`). Copy your access token from the IQCC dashboard at https://cloud.i-qcc.com and paste it in place of "xxx"; `QUACloudToken` stores it for QUALink, and a token lasts about two weeks. Until the token is pasted, the cell does nothing:
 
 ```wl
 #| eval: false
-(* install and load TransmonLab and QUALink *)
-PacletInstall["https://wolfr.am/TransmonLab", ForceVersionInstall -> True];
-Needs["WolframQuantumComputation`TransmonLab`"];
-PacletInstall["https://wolfr.am/QUALink", ForceVersionInstall -> True];
-Needs["WolframQuantumComputation`QUALink`"];
 (* your IQCC access token in place of "xxx"; until then the cell connects to nothing *)
 heToken = "xxx";
 If[heToken =!= "xxx",
@@ -885,7 +905,7 @@ heCols = Blend[{RGBColor[0.18, 0.42, 0.75], RGBColor[0.85, 0.35, 0.2]}, #] & /@ 
 (* the color of the reading *)
 heGreen = RGBColor[0.0, 0.6, 0.4];
 (* the empty Bloch sphere *)
-heSphere = ResourceFunction["BlochSpherePlot"][];
+heSphere = blochSphere;
 (* shots on the Bloch sphere: the first heShown as arrows, their mean in black, and with readQ its height marked *)
 heBloch[vs_, readQ_] := With[{m = Mean[vs]}, Show[heSphere, Graphics3D[{
      MapThread[{#2, AbsoluteThickness[1.6], Arrowheads[0.025], Arrow[{{0, 0, 0}, #1}]} &, {vs[[;; heShown]], heCols}],
@@ -1119,9 +1139,6 @@ In the star every crossing edge ends on qubit 1, so the crossing edges have rank
 Both states at $n=1000$ are held as tableaux, and the rank is evaluated for $k=50,100,\dots,950$, with one random set $A$ per $k$; no $2^{1000}$-entry vector is ever formed:
 
 ```wl
-(* move a plot's legend below it, laid out in a row *)
-legendBelow = Function[\[FormalL], Placed[\[FormalL] /. Placed[\[FormalX]_, ___] :> \[FormalX] /. Column[\[FormalY]_List, ___] :> Row[\[FormalY], Spacer[20]] /.
-    (\[FormalH] : LineLegend | PointLegend | SwatchLegend)[\[FormalA]__] :> \[FormalH][Sequence @@ DeleteCases[{\[FormalA]}, LegendLayout -> _], LegendLayout -> {"Row", 1}], Below]];
 (* 1000 qubits *)
 ghzN = 1000;
 (* GHZ and the cluster chain on 1000 qubits *)
@@ -1148,9 +1165,6 @@ WL gives $\varepsilon_L$ as an exact polynomial in $p_C$, $p_M$ and $p_I$ with n
 Each check has its own ancilla, qubits 10 to 17, which CNOTs fill with the parity of its data qubits; an $X$ check first applies $H$ to those data qubits. This is the circuit `QECSyndromeCircuit` builds, and it measures the checks largely one after another, where hardware runs all of them in four layers of CNOTs. Its qubits therefore wait far longer, and charging every wait keeps that from flattering the result. A time step is one layer of the package's schedule, in which each instruction runs at the earliest step where all its qubits are free; the ancilla resets, left out of the drawing, share the first step with the $H$ gates:
 
 ```wl
-(* download QECCore from the QuantumFramework repository and load it *)
-With[{d = CreateDirectory[]}, URLDownload[#["download_url"], FileNameJoin[{d, #["name"]}]] & /@ Import["https://api.github.com/repos/WolframResearch/QuantumFramework/contents/OngoingProjects/QEC/QECCore", "RawJSON"]; Get[FileNameJoin[{d, "QECCore.wl"}]]];
-Needs["Wolfram`QuantumFramework`QEC`"];
 (* the distance-3 rotated surface code *)
 surfCode = QECCode["Surface"[3]];
 (* its checks as Pauli strings *)
@@ -1593,9 +1607,6 @@ Column[{Row[{"transfer-matrix eigenvalues: ", TraditionalForm[Eigenvalues[akltE[
 Every quantity is a closed network: the ring of $A$ joined to its mirror ring of $\overline{A}$ at every spin-1 leg gives $\langle\psi|\psi\rangle$, and inserting $P_2$ on one bond, or $S^z$ on two sites, gives the energy and $C(r)$. Each network contracts exactly to one number at a cost that grows only linearly with $n$, so the control offers rings of $n=6$, $12$ and $24$ sites, and the same contraction stays exact for rings of hundreds of sites. The drawings show the energy network, with $P_2$ joining sites 1 and 2, and the correlation network for the chosen $r$, with $S^z$ on sites 1 and $1+r$; that $r$ is marked in red on the plot. In the plot the markers are $|C(r)|$ for $r\le n/2$, the dashed line is the ring formula and the dotted line the infinite-chain law $\frac43\,3^{-r}$, and the energy is in the plot label:
 
 ```wl
-(* install and load TensorNetworks *)
-PacletInstall["https://wolfr.am/DevTN", ForceVersionInstall -> True];
-Needs["Wolfram`TensorNetworks`"];
 (* the spin-1 operators S^x, S^y, S^z of one site *)
 akltS = Normal[QuantumOperator[#[1]]["MatrixRepresentation"]] & /@ {"JX", "JY", "JZ"};
 (* S^z *)
@@ -1698,7 +1709,21 @@ Column[{Grid[{{Show[QuantumCircuitOperator[MapThread[QuantumCircuitOperator, {pu
     pumpJobsShown["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, "Expand" -> 0, "RotateGateLabel" -> False, ImageSize -> 450]}}, Spacings -> 3, Alignment -> Center], pumpJobKey}, Spacings -> 2, Alignment -> Center]
 ```
 
-We ran the pump on 11 November 2026 on ibm_fez qubits 123, 122 and 121, with the ancilla 122 in the middle; among the ten best-calibrated lines of three neighbors, this one had the highest predicted fidelity in that day's calibration. The cell below repeats the run on your own account: it reads the processor's calibration for the chosen qubits, sends the three circuits for 4096 shots each, waits for them, and collects the counts and the calibration into `pumpMine`, in the form of our saved run. It needs an IBM Quantum account: copy your API key and your instance's CRN from the IBM Quantum Platform dashboard and paste them in place of the two "xxx"; until then the cell sends nothing. `IBMJobSubmit` compiles and sends the circuits through qiskit, and QuantumFramework sets up a Python with qiskit the first time it runs. A job that is still queued when the wait ends, after about an hour, is collected by evaluating the last line again later. To analyse your run instead of ours, change `pumpSaved` to `pumpMine` where the saved run is read below:
+We ran the pump on 11 November 2026 on ibm_fez qubits 123, 122 and 121, with the ancilla 122 in the middle; among the ten best-calibrated lines of three neighbors, this one had the highest predicted fidelity in that day's calibration. Three circuits are sent, one per basis: three pump cycles with the last reset dropped, the rotation into the basis, and a readout of the two outer qubits, each run for 4096 shots. The cell below builds them and draws them as they are sent, with $R_Z$ in job 3 standing for $R_Z(-\pi/2)$:
+
+```wl
+(* the physical qubits on ibm_fez: left qubit, ancilla, right qubit *)
+pumpLine = {123, 122, 121};
+(* the three circuits: three pump cycles with the last reset dropped, the rotation into one basis, and the readout of the two outer qubits *)
+pumpCircuits = QuantumCircuitOperator[Join[Most[Catenate[ConstantArray[pumpCycle, 3]]], #, {"M" -> 1, "M" -> 3}]] & /@ pumpBasis;
+(* for drawing only: RZ written short, so its box can hold the label *)
+pumpDrawn[qc_] := QuantumCircuitOperator[Replace[qc["Operators"], op_QuantumOperator /; MatchQ[op["Label"], Subscript["R", "Z"][_]] :> QuantumOperator[op, "Label" -> Subscript["R", "Z"]], {1}]];
+(* each circuit's diagram, labeled by the stabilizer it reads *)
+Column[MapThread[Labeled[pumpDrawn[#1]["Diagram", "WireLabels" -> {"1", "ancilla", "2"}, ImageSize -> 900], Style[Row[{"job ", #2, ":  B = ", #3}], 13], Top] &,
+   {Values[pumpCircuits], {1, 2, 3}, {"X\:2081Z\:2082", "Z\:2081X\:2082", "Y\:2081Y\:2082"}}], Spacings -> 1.5]
+```
+
+**The cell below sends these three jobs to IBM's ibm_fez processor and uses your account's QPU time.** It needs an IBM Quantum account: copy your API key and your instance's CRN from the IBM Quantum Platform dashboard and paste them in place of the two "xxx"; until then the cell sends nothing. It connects, reads the day's calibration of the three qubits, sends the circuits, waits for them, and collects the counts and the calibration into `pumpMine`, in the form of our saved run. `IBMJobSubmit` compiles and sends the circuits through qiskit, and QuantumFramework sets up a Python with qiskit the first time it runs. A job that is still queued when the wait ends, after about an hour, is collected by evaluating the last line again later. To analyse your run instead of ours, change `pumpSaved` to `pumpMine` where the saved run is read below:
 
 ```wl
 #| eval: false
@@ -1709,7 +1734,6 @@ If[pumpCRN =!= "xxx" && pumpKey =!= "xxx",
   LocalSymbol["ibm_crn"] = pumpCRN;
   (* connect *)
   pumpService = ServiceConnect["IBMQuantumPlatform", "New", Authentication -> {"apikey" -> pumpKey}];
-  pumpLine = {123, 122, 121};   (* left qubit, ancilla, right qubit *)
   (* the day's calibration of the three qubits and their two pairs, keyed by wire 1, 2, 3; times in μs *)
   pumpModel = pumpService["DeviceModel", "Backend" -> "ibm_fez"];
   (* the raw calibration, for gate lengths *)
@@ -1728,11 +1752,12 @@ If[pumpCRN =!= "xxx" && pumpKey =!= "xxx",
      "Readout" -> pumpQubit["ReadoutError"], "SX" -> (pumpModel["SXErrors"][#] & /@ pumpWires), "SXLength" -> (pumpLength["sx", {#}, 32] & /@ pumpWires),
      "ResetLength" -> pumpLength["reset", {pumpLine[[2]]}, 1684], "CZ" -> (pumpModel["CZ"][#]["Error"] & /@ pumpPairs), "CZLength" -> (pumpModel["CZ"][#]["Duration"]/1000. & /@ pumpPairs)|>;
   (* the three circuits, sent and waited for *)
-  pumpJobs = IBMJobSubmit[QuantumCircuitOperator[Join[Most[Catenate[ConstantArray[pumpCycle, 3]]], #, {"M" -> 1, "M" -> 3}]], "ibm_fez",
-       "Shots" -> 4096, "InitialLayout" -> pumpLine, "OptimizationLevel" -> 1, "Wait" -> True] & /@ pumpBasis];
+  pumpJobs = IBMJobSubmit[#, "ibm_fez", "Shots" -> 4096, "InitialLayout" -> pumpLine, "OptimizationLevel" -> 1, "Wait" -> True] & /@ pumpCircuits];
 (* once all three have finished: each job's counts of the two measured qubits, keyed by bit list *)
 pumpMine = If[AssociationQ[pumpJobs], Enclose[With[{jobs = #["Refresh"] & /@ pumpJobs}, ConfirmAssert[AllTrue[jobs, #["Status"] === "Completed" &]];
-      <|"Date" -> DateString[{"Year", "-", "Month", "-", "Day"}], "Backend" -> "ibm_fez", "Line" -> pumpLine, "Rates" -> pumpCalibration, "Counts" -> (KeySort[#["Counts"]] & /@ jobs)|>]], Missing["NotRun"]]
+      <|"Date" -> DateString[{"Year", "-", "Month", "-", "Day"}], "Backend" -> "ibm_fez", "Line" -> pumpLine, "Rates" -> pumpCalibration, "Counts" -> (KeySort[#["Counts"]] & /@ jobs)|>]],
+  (* nothing sent: say what is needed *)
+  Missing["NotRun", "Sending the jobs needs an IBM Quantum API key and instance CRN: paste them in place of the two \"xxx\" above."]]
 ```
 
 The prediction builds the same circuits as IBM compiles them, gate by gate, with QF channels for the noise the calibration lists: each gate's error as depolarizing noise, amplitude and phase damping from $T_1$ and $T_2$ while a qubit waits (the pair waits through every reset of the ancilla), a reset that leaves the ancilla excited with probability equal to its readout error, and each qubit's readout error on the counts. It was recorded before the jobs were submitted, together with the calibration it used, so the cells below recompute it from that calibration. One cycle as the model simulates it, its two halves one above the other, each noise channel marked by a letter and its calibrated strength left out:
@@ -1981,13 +2006,17 @@ Grid[{{"", TraditionalForm[1 - HoldForm[Subscript[\[Lambda], max][T/2]]]},
 
 For the odd sites, reset first in each cycle, the rate carries three times the CZ error it carries for the even sites, plus the relaxation and dephasing of their qubits while the even sites are reset.
 
-The cell below repeats the run on your own account. It reads the day's calibration, scores every layout of ten qubits on a connected path by the closed form, with each transfer matrix evaluated at the error rates of its own qubits, sends the four jobs to the best layout, 4096 shots each, and waits for them. It collects the layout, the line's mean rates for the closed form and the counts into `chainMine`. It needs an IBM Quantum account: copy your API key and your instance's CRN from the IBM Quantum Platform dashboard and paste them in place of the two "xxx"; until then the cell sends nothing. `IBMJobSubmit` compiles and sends the circuits through qiskit, and QuantumFramework sets up a Python with qiskit the first time it runs. A job that is still queued when the wait ends, after about an hour, is collected by evaluating the last line again later:
+The cell below prepares a run on your own account and sends nothing. It builds the four circuits, connects, reads the day's calibration, scores every layout of ten qubits on a connected path by the closed form, with each transfer matrix evaluated at the error rates of its own qubits, and draws the processor's error map, then the same chip with the best layout highlighted and its predicted witness. It needs an IBM Quantum account: copy your API key and your instance's CRN from the IBM Quantum Platform dashboard and paste them in place of the two "xxx"; until then the cell only builds the circuits:
 
 ```wl
 #| eval: false
-(* your IBM Quantum instance CRN and API key in place of the two "xxx"; until then the cell sends nothing *)
+(* your IBM Quantum instance CRN and API key in place of the two "xxx" *)
 chainCRN = "xxx"; chainKey = "xxx";
-(* with a CRN and key: connect, choose the best line of ten qubits, send the four jobs *)
+(* the four circuits, every qubit measured: three cycles then H on the odd or the even sites, and the two readout calibrations *)
+chainCircuits = Function[ops, QuantumCircuitOperator[Join[ops, ("M" -> # &) /@ Range[chainN]]]] /@ Join[
+    Map[Join[Catenate[ConstantArray[Join[chainHalf[chainSites["odd"]], chainHalf[chainSites["even"]]], 3]], ("H" -> # &) /@ #] &, <|"OddX" -> chainSites["odd"], "EvenX" -> chainSites["even"]|>],
+    <|"All0" -> {"Barrier"}, "All1" -> Append[("X" -> # &) /@ Range[chainN], "Barrier"]|>];
+(* with a CRN and key: connect, read the calibration, choose the best line of ten qubits *)
 If[chainCRN =!= "xxx" && chainKey =!= "xxx",
   LocalSymbol["ibm_crn"] = chainCRN;
   (* connect *)
@@ -2015,19 +2044,39 @@ If[chainCRN =!= "xxx" && chainKey =!= "xxx",
        Table[chainT[c]["T"] /. chainLocal[line, s[j], s[j + 1]], {j, 2, m - 1}], {chainT[c]["S"] /. chainLocal[line, s[m], s[m]]}]];
   (* the line with the lowest predicted witness *)
   chainLine = First[MinimalBy[chainLines, 3/2 - chainLineP[#, "OddX"] - chainLineP[#, "EvenX"] &]];
-  (* send a circuit with every qubit measured *)
-  chainSubmit[ops_] := IBMJobSubmit[QuantumCircuitOperator[Join[ops, ("M" -> # &) /@ Range[chainN]]], "ibm_fez", "Shots" -> 4096, "InitialLayout" -> chainLine, "OptimizationLevel" -> 1, "Wait" -> True];
-  (* the four jobs: three cycles then H on the odd or the even sites, and the two readout calibrations *)
-  chainJobs = chainSubmit /@ Join[
-     Map[Join[Catenate[ConstantArray[Join[chainHalf[chainSites["odd"]], chainHalf[chainSites["even"]]], 3]], ("H" -> # &) /@ #] &, <|"OddX" -> chainSites["odd"], "EvenX" -> chainSites["even"]|>],
-     <|"All0" -> {"Barrier"}, "All1" -> Append[("X" -> # &) /@ Range[chainN], "Barrier"]|>]];
+  (* the processor today: CZ error on each pair, T1 and readout error on each qubit *)
+  chainErrorMap = chainService["ErrorMap", "Backend" -> "ibm_fez"];
+  (* the same chip with the chosen line highlighted, on its physical layout *)
+  chainPick = HighlightGraph[chainService["CouplingGraph", "Backend" -> "ibm_fez"], PathGraph[chainLine], ImageSize -> 560];
+  (* the error map, and the chosen line with its predicted witness below it *)
+  Column[{chainErrorMap,
+    Labeled[chainPick, Row[{"ibm_fez qubits ", Row[chainLine, " "], ":  predicted \[ScriptCapitalW] = ",
+       NumberForm[3/2 - chainLineP[chainLine, "OddX"] - chainLineP[chainLine, "EvenX"], {3, 3}]}], Top]}, Spacings -> 2, Alignment -> Center],
+  "Choosing a line needs an IBM Quantum API key and instance CRN: paste them in place of the two \"xxx\" above."]
+```
+
+**The cell below sends the four jobs to IBM's ibm_fez processor and uses your account's QPU time.** Each job runs 4096 shots on the line chosen above, and the cell waits for them; `IBMJobSubmit` compiles and sends the circuits through qiskit, and QuantumFramework sets up a Python with qiskit the first time it runs:
+
+```wl
+#| eval: false
+(* the four jobs, sent to the chosen line and waited for *)
+chainJobs = If[ValueQ[chainLine], IBMJobSubmit[#, "ibm_fez", "Shots" -> 4096, "InitialLayout" -> chainLine, "OptimizationLevel" -> 1, "Wait" -> True] & /@ chainCircuits,
+   "Run the cell above first: it connects and chooses the line."]
+```
+
+When the four jobs have finished, the cell below collects the layout, the line's mean rates for the closed form and the counts into `chainMine`; a job still queued when the wait ends, after about an hour, is collected by evaluating this cell again later. Our run of 21 November 2026, read above as `chainSaved`, was sent and collected the same way, with its prediction recorded before the jobs were submitted, from the same calibration and on the layout kept in its record; the record and the counts are saved at a public address. The results below show our run. To show yours instead, change `chainSaved` to `Join[chainSaved, chainMine]` in the first line of the next cell; your layout, mean rates and counts then replace ours, with the closed form at your line's mean rates and no per-stabilizer prediction:
+
+```wl
+#| eval: false
 (* once all four have finished: the counts of the ten bits, wire 1 first, and the line's mean rates for the closed form; your run has no recorded per-stabilizer prediction *)
 chainMine = If[AssociationQ[chainJobs], Enclose[With[{jobs = #["Refresh"] & /@ chainJobs}, ConfirmAssert[AllTrue[jobs, #["Status"] === "Completed" &]];
       <|"Date" -> DateString[{"Year", "-", "Month", "-", "Day"}], "Backend" -> "ibm_fez", "Line" -> chainLine, "ClosedFormRates" -> Append[DeleteCases[chainLocal[chainLine, 1, chainN], tauCZ -> _], tauCZ -> Mean[chainModel["CZ"][Sort[#]]["Duration"] & /@ Partition[chainLine, 2, 1]]/1000.],
-        "PredictedK" -> Missing["NotRecorded"], "Counts" -> (KeySort[#["Counts"]] & /@ jobs)|>]], Missing["NotRun"]]
+        "PredictedK" -> Missing["NotRecorded"], "Counts" -> (KeySort[#["Counts"]] & /@ jobs)|>]],
+  (* nothing sent yet *)
+  Missing["NotRun", "No jobs sent: run the two cells above first."]]
 ```
 
-Our run of 21 November 2026 had its prediction recorded before the jobs were submitted, from the same calibration and on the layout kept in its record; the record and the counts are saved at a public address. Below are our results against the recorded prediction for each stabilizer, and the witness against the closed form at that calibration's mean rates, with and without readout error. Jobs 3 and 4 give each qubit's probability of reading 1 when it held 0 and of reading 0 when it held 1; inverting these on the 1024 outcomes removes the readout errors (readout-error mitigation). This matters here because each $K_v$ is a parity of three bits, so one wrong bit flips it. The error bars are the spread over 300 resamplings of the counts of all four jobs. The raw point needs no assumption and is the certificate; the point with readout errors removed assumes independent readout errors, estimates the state itself, and is the one to compare with the model without readout error. To show your counts instead, change `chainSaved` to `Join[chainSaved, chainMine]` in the first line of the next cell; your layout, mean rates and counts then replace ours, with the closed form at your line's mean rates and no per-stabilizer prediction:
+Below are our results against the recorded prediction for each stabilizer, and the witness against the closed form at that calibration's mean rates, with and without readout error. Jobs 3 and 4 give each qubit's probability of reading 1 when it held 0 and of reading 0 when it held 1; inverting these on the 1024 outcomes removes the readout errors (readout-error mitigation). This matters here because each $K_v$ is a parity of three bits, so one wrong bit flips it. The error bars are the spread over 300 resamplings of the counts of all four jobs. The raw point needs no assumption and is the certificate; the point with readout errors removed assumes independent readout errors, estimates the state itself, and is the one to compare with the model without readout error:
 
 ```wl
 (* our saved run; Join[chainSaved, chainMine] for your own *)
@@ -2102,8 +2151,6 @@ A single mode with annihilation operator $\hat a$ is pumped at twice its frequen
 The Hamiltonian is a combination of $\hat K_+=\hat a^{\dagger2}/2$, $\hat K_-=\hat a^2/2$ and $\hat K_0=(\hat a^\dagger\hat a+\frac12)/2$, which close into the su(1,1) algebra, so the SU(1,1) disentangling theorem brings $\mathcal U$ exactly into normal order, $\mathcal U=e^{\alpha_+\hat K_+}e^{\alpha_0\hat K_0}e^{\alpha_-\hat K_-}$. On the vacuum only its $\hat a^{\dagger2}$ exponential acts, so each $\langle 2k|\mathcal U|0\rangle$ is a single term. The first cell orders $\mathcal U$ with `BosonicExpOrder` and takes $\langle 2k|\mathcal U|0\rangle$ for symbolic $\Delta$, $g$ and $t$ with `BosonicMatrixElement`; at threshold it sets $g=\Delta$ before ordering. It checks the ordered factors against the same factors read off the $2\times2$ matrix of $e^{-i\hat Ht}$ in the representation $\hat K_0=\sigma_z/2$, $\hat K_+=\sigma_+$, $\hat K_-=-\sigma_-$, which multiplies like the operators themselves. It then simplifies $\mathcal U$, the vacuum probability and the ratios $\langle 2k|\mathcal U|0\rangle/\langle 0|\mathcal U|0\rangle$ below, at and above threshold, with $\lambda=\sqrt{\Delta^2-g^2}$ below threshold and $\kappa=\sqrt{g^2-\Delta^2}$ above it:
 
 ```wl
-(* load the second-quantization layer *)
-Needs["Wolfram`QuantumFramework`SecondQuantization`"];
 (* one bosonic mode: its creation and annihilation operators *)
 paVars = FieldVariables[];
 (* the creation and annihilation operators by name *)
