@@ -167,6 +167,22 @@ advanceStep[x_, n_, {e_, logd_}, h_, depth_] :=
         ]
     ]
 
+(* the path through a product exp[m1] exp[m2] ...: exp[s m1], then exp[m1] exp[s m2], and so on.  When every generator
+   is that of a unitary, each factor keeps |X| < 1 against the product before it, so the factors' own continued values
+   join exactly; otherwise the path advances in small steps through each factor in turn. *)
+continuedLogDet[ms_ /; ArrayDepth[ms] === 3] :=
+    Module[{n = Length[First[ms]] / 2},
+        Catch[
+            If[ AllTrue[ms, unitaryGeneratorQ[#, n] &],
+                Last @ Fold[With[{f = MatrixExp[#2]}, {#1[[1]] . f, #1[[2]] + continuedLogDet[#2] + First[blockLogStep[#1[[1]], f, n]]}] &,
+                    {IdentityMatrix[2 n], 0}, ms],
+                Last @ Fold[Function[{acc, m}, With[{k = Max[0, Ceiling[Log2[4 Norm[m]]]]}, Fold[advanceStep[m, n, #1, 2^-k, 0] &, acc, Range[2^k]]]],
+                    {IdentityMatrix[2 n], 0}, ms]
+            ],
+            continuedLogDet
+        ]
+    ]
+
 continuedLogDet[x_] :=
     Module[{n = Length[x] / 2, k = Max[0, Ceiling[Log2[4 Norm[x]]]], a0},
         a0 = MatrixExp[x / 2^k];
@@ -187,10 +203,16 @@ halfTurns[x_, d_] :=
         If[l === $Failed, Message[BosonicDetRoot::sing]; $Failed, Round[(Im[l] - Arg[N[d, 30]]) / (2 Pi)]]
     ]
 
-BosonicDetRoot::usage = "\!\(\*RowBox[{\"BosonicDetRoot\", \"[\", RowBox[{StyleBox[\"m\", \"TI\"], \",\", StyleBox[\"d\", \"TI\"]}], \"]\"}]\) gives \!\(\*SuperscriptBox[StyleBox[\"d\", \"TI\"], RowBox[{\"-\", \"1/2\"}]]\), where \!\(\*StyleBox[\"d\", \"TI\"]\) is the determinant of the lower-right block of MatrixExp[\!\(\*StyleBox[\"m\", \"TI\"]\)], on the branch continued from the identity along MatrixExp[s \!\(\*StyleBox[\"m\", \"TI\"]\)], 0 \[LessEqual] s \[LessEqual] 1. It stays unevaluated until \!\(\*StyleBox[\"m\", \"TI\"]\) and \!\(\*StyleBox[\"d\", \"TI\"]\) are numeric.";
+BosonicDetRoot::usage = "\!\(\*RowBox[{\"BosonicDetRoot\", \"[\", RowBox[{StyleBox[\"m\", \"TI\"], \",\", StyleBox[\"d\", \"TI\"]}], \"]\"}]\) gives \!\(\*SuperscriptBox[StyleBox[\"d\", \"TI\"], RowBox[{\"-\", \"1/2\"}]]\), where \!\(\*StyleBox[\"d\", \"TI\"]\) is the determinant of the lower-right block of MatrixExp[\!\(\*StyleBox[\"m\", \"TI\"]\)], on the branch continued from the identity along MatrixExp[s \!\(\*StyleBox[\"m\", \"TI\"]\)], 0 \[LessEqual] s \[LessEqual] 1. It stays unevaluated until \!\(\*StyleBox[\"m\", \"TI\"]\) and \!\(\*StyleBox[\"d\", \"TI\"]\) are numeric.\n\!\(\*RowBox[{\"BosonicDetRoot\", \"[\", RowBox[{RowBox[{\"{\", RowBox[{SubscriptBox[StyleBox[\"m\", \"TI\"], \"1\"], \",\", SubscriptBox[StyleBox[\"m\", \"TI\"], \"2\"], \",\", \"\[Ellipsis]\"}], \"}\"}], \",\", StyleBox[\"d\", \"TI\"]}], \"]\"}]\) does the same for the product MatrixExp[\!\(\*SubscriptBox[StyleBox[\"m\", \"TI\"], \"1\"]\)].MatrixExp[\!\(\*SubscriptBox[StyleBox[\"m\", \"TI\"], \"2\"]\)]\[Ellipsis], continued along each factor in turn.";
 
-BosonicDetRoot[m_ ? (MatrixQ[#, NumericQ] && EvenQ[Length[#]] &), d_ ? NumericQ] :=
+generatorMatrixQ[m_] := MatrixQ[m, NumericQ] && EvenQ[Length[m]] && SquareMatrixQ[m]
+
+BosonicDetRoot[m_ ? generatorMatrixQ, d_ ? NumericQ] :=
     With[{k = halfTurns[m, d]}, (-1)^k d^(-1/2) /; IntegerQ[k]]
+
+(* a list of generators stands for the product exp[m1] exp[m2] ..., continued along each factor in turn *)
+BosonicDetRoot[ms : {__ ? generatorMatrixQ}, d_ ? NumericQ] /; SameQ @@ (Dimensions /@ ms) :=
+    With[{k = halfTurns[ms, d]}, (-1)^k d^(-1/2) /; IntegerQ[k]]
 
 (* the continued root is (-1)^k d^(-1/2) with k locally constant, so it differentiates as d^(-1/2) in d and not at all
    in the entries of m; Series in t of an ordered form then expands it as the root it is *)
@@ -259,6 +281,79 @@ multimodeQuadraticExp[g_, lv_, s_] :=
                 Exp[op[ys . yy . ys / 2 + Simplify[yy . lam + rho] . ys]]
             ]
         ]
+    ]
+
+(* A product of Gaussian exponentials e^(g1) e^(g2) ... is carried as data, not rewritten: e^(g) = e^(c) Q e^(u.xi), with Q the
+   exponential of g's quadratic part, xi = (ad, a) and u the shift that affineShift splits off.  Q is fixed by its matrix
+   exp[m] and the continued root, and Q^-1 e^(u.xi) Q = e^((exp[-k] u).xi) with k = adjointMatrix[W, P, Q], so moving each
+   shift to the right through the next factor is a matrix product, and two shifts merge as e^(u.xi) e^(v.xi) =
+   e^((u + v).xi) e^(u.om.v/2), om the commutator form of xi.  The product of the Q's has matrix exp[m1] exp[m2] ...,
+   normalisation e^(-Sum Tr W/2) and the root continued along the factors, so it is read off once with the formula of
+   multimodeQuadraticExp. *)
+gaussianFactor[g_, modes_, lv_, s_] :=
+    Module[{n = Length[modes], x, y, xs, ys, cr, an, poly, w, p, q, lam, rho, kap},
+        {xs, ys} = {Array[x, n], Array[y, n]};
+        {cr, an} = If[s == 1, Identity, Reverse] @ ladderVars[lv][[All, modes]];
+        poly = Expand @ dequantize[If[s == 1, BosonicNormalOrder, BosonicAntinormalOrder][g, ladderVars[lv]] /. $nonuls, Thread[Join[cr, an] -> Join[xs, s ys]]];
+        If[ ! PolynomialQ[poly, Join[xs, ys]] || ! FreeQ[poly, Alternatives @@ lv["Generators"]] ||
+            ! SubsetQ[{0, 1, 2}, Total /@ Keys @ CoefficientRules[poly, Join[xs, ys]]], Return[$Failed, Module]];
+        {w, p, q} = {D[poly, {xs}, {ys}], D[poly, {xs, 2}], D[poly, {ys, 2}]};
+        {lam, rho, kap} = affineShift[adjointMatrix[w, p, q], Flatten[{D[poly, {xs}], D[poly, {ys}]} /. Thread[Join[xs, ys] -> 0]], n];
+        <|"Scalar" -> (poly /. Thread[Join[xs, ys] -> 0]) + kap, "W" -> w, "P" -> p, "Q" -> q, "Shift" -> Join[lam, rho]|>
+    ]
+
+gaussianProduct[gs_List, lv_, s_] :=
+    Module[{modes = Union @@ (ladderModes[lv, #] & /@ gs), n, fs, x, y, xs, ys, cr, an, op, middle, om, sc, u, ms, lam, rho, e, d, yy, k},
+        n = Length[modes];
+        fs = gaussianFactor[#, modes, lv, s] & /@ gs;
+        If[n == 0 || MemberQ[fs, $Failed], Return[$Failed, Module]];
+        {xs, ys} = {Array[x, n], Array[y, n]};
+        {cr, an} = If[s == 1, Identity, Reverse] @ ladderVars[lv][[All, modes]];
+        op = ncPolynomial[Expand[# /. Thread[ys -> s ys]], Join[xs, ys], Join[cr, an]] &;
+        middle = If[ DiagonalMatrixQ[#],
+            Exp[op[Log[Diagonal[#]] . (xs ys)]],
+            If[s == 1, NormalOrdered, AntinormalOrdered][Exp[op[xs . (# - IdentityMatrix[n]) . ys]], ladderVars[lv]]
+        ] &;
+        om = ArrayFlatten[{{0, -IdentityMatrix[n]}, {IdentityMatrix[n], 0}}];
+        {sc, u} = Fold[
+            With[{v = mexp[-adjointMatrix[#2["W"], #2["P"], #2["Q"]]] . #1[[2]]}, {#1[[1]] + #2["Scalar"] + v . om . #2["Shift"] / 2, v + #2["Shift"]}] &,
+            {0, ConstantArray[0, 2 n]}, fs];
+        {lam, rho} = TakeDrop[Simplify[u], n];
+        ms = ArrayFlatten[{{#["W"], #["P"]}, {-#["Q"], -Transpose[#["W"]]}}] & /@ fs;
+        Exp[Simplify[sc] + lam . rho / 2] If[ AllTrue[Flatten[Lookup[fs, {"P", "Q"}]], PossibleZeroQ],
+            k = Simplify[Dot @@ (mexp /@ Lookup[fs, "W"])];
+            ncJoin[Exp[op[Simplify[k . lam] . xs]], middle[k], Exp[op[rho . ys]]],
+            e = If[Length[ms] == 1, mexp[First[ms]], Simplify[Dot @@ (mexp /@ ms)]];
+            d = Simplify[Inverse[e[[n + 1 ;;, n + 1 ;;]]]];
+            yy = Simplify[-d . e[[n + 1 ;;, ;; n]]];
+            E^(Simplify[lam . yy . lam] / 2 - Total[Tr /@ Lookup[fs, "W"]] / 2) BosonicDetRoot[If[Length[ms] == 1, First[ms], ms], Simplify[Det[e[[n + 1 ;;, n + 1 ;;]]]]] ncJoin[
+                Exp[op[xs . Simplify[e[[;; n, n + 1 ;;]] . d] . xs / 2 + Simplify[Transpose[d] . lam] . xs]],
+                middle[Transpose[d]],
+                Exp[op[ys . yy . ys / 2 + Simplify[yy . lam + rho] . ys]]
+            ]
+        ]
+    ]
+
+gaussianExponentQ[g_, lv_] :=
+    ! FreeQ[g, Alternatives @@ lv["Generators"]] && NonCommutativePolynomialQ[g, lv["Algebra"]] &&
+        Module[{z}, With[{zs = Array[z, Length[lv["Generators"]]]},
+            {p = Expand @ dequantize[BosonicNormalOrder[g, ladderVars[lv]] /. $nonuls, Thread[lv["Generators"] -> zs]]},
+            PolynomialQ[p, zs] && FreeQ[p, Alternatives @@ lv["Generators"]] && Max[Total /@ Keys @ CoefficientRules[p, zs]] <= 2]]
+
+(* an exponent with both creators and annihilators and a term that joins two modes, as in e^(-i t H) of coupled modes;
+   the wings and the number middle of an ordered form never are one *)
+couplingExponentQ[g_, lv_] :=
+    ladderRank[lv][g] === 2 && AnyTrue[Replace[Expand[g], {p_Plus :> List @@ p, p_ :> {p}}], Length[ladderModes[lv, #]] > 1 &]
+
+(* a run of two or more Gaussian factors, one of which couples modes in this way; other runs keep the closed one-mode
+   and two-factor rules, which give the shorter forms.  It is applied once, before the rule loop, so its output is
+   never taken apart again. *)
+gaussianRunRule[lv_, s_] :=
+    With[{gq = gaussianExponentQ[#, lv] &},
+        NonCommutativeMultiply[l___, run : Repeated[Power[E, _ ? gq], {2, Infinity}], r___] /;
+                ! MatchQ[{l}, {___, Power[E, _ ? gq]}] && ! MatchQ[{r}, {Power[E, _ ? gq], ___}] &&
+                    AnyTrue[Last /@ {run}, couplingExponentQ[#, lv] &] :>
+            With[{d = gaussianProduct[Last /@ {run}, lv, s]}, ncJoin[l, d, r] /; d =!= $Failed]
     ]
 
 wingSlope[p_, x_, lv_] :=
@@ -457,7 +552,7 @@ antinormalToNormal[f_, vv_] :=
 expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
     {AntinormalOrdered[f_, vv_] :> With[{w = antinormalToNormal[f, vv]}, w /; w =!= $Failed],
      n : (_NormalOrdered | _AntinormalOrdered) :> n,
-     f : _Times | _Plus /; ! MatchQ[f, c_. Exp[_] /; FreeQ[c, Alternatives @@ lv["Generators"]]] && AnyTrue[ladderPairs[lv], numberFunctionQ[f, #] &] :> f},
+     f : _Times | _Plus /; ! MatchQ[f, c_. Exp[_] /; FreeQ[c, Alternatives @@ lv["Generators"]]] && AnyTrue[ladderPairs[lv], Function[pair, numberFunctionQ[f, pair]]] :> f},
     Flatten @ Transpose[modeRulesNO[#, ladderVars[lv], lv] & /@ ladderPairs[lv]],
     Flatten[pairRulesNO[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
@@ -465,7 +560,7 @@ expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
     {modeSwap[lv, ladderRank[lv]], modeMerge[lv]},
     numberWingRules[lv, NormalOrdered],
     {numberPowerRules[lv, NormalOrdered],
-     m : NonCommutativeMultiply[___, _Plus, ___] /; MemberQ[m, f_ /; AnyTrue[ladderPairs[lv], numberFunctionQ[f, #] &]] :> LiftNCScalars[Distribute[m], lv["Generators"]]},
+     m : NonCommutativeMultiply[___, _Plus, ___] /; MemberQ[m, f_ /; AnyTrue[ladderPairs[lv], Function[pair, numberFunctionQ[f, pair]]]] :> LiftNCScalars[Distribute[m], lv["Generators"]]},
     Catenate[shiftRules /@ ladderPairs[lv]]
 ]
 
@@ -670,7 +765,10 @@ BosonicExpOrder[expr_, vars_, opts : OptionsPattern[]] :=
             $Failed,
             Replace[OptionValue["Ordering"], {
                 ord : "Normal" | "Antinormal" | "Disentangled" :>
-                    Replace[expApplyRules[expr, OptionValue[Assumptions], expRules[lv, Replace[ord, "Disentangled" -> "Normal"]], lv, OptionValue[TimeConstraint]], {
+                    Replace[expApplyRules[
+                        TimeConstrained[Assuming[OptionValue[Assumptions], expr /. gaussianRunRule[lv, If[ord === "Antinormal", -1, 1]]],
+                            OptionValue[TimeConstraint], expr],
+                        OptionValue[Assumptions], expRules[lv, Replace[ord, "Disentangled" -> "Normal"]], lv, OptionValue[TimeConstraint]], {
                         $Aborted :> (Message[BosonicExpOrder::time, OptionValue[TimeConstraint]]; expr),
                         r_ /; ord === "Normal" :> numberNormal[r, lv],
                         r_ /; ord === "Disentangled" :> (numberNormal[r, lv] /. m_NormalOrdered :> gaussMiddle[m, lv])
