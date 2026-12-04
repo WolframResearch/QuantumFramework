@@ -31,6 +31,7 @@ PackageScope[cssCorrection]
 PackageScope[cssCorrectionTable]
 PackageScope[correctionResidualWeights]
 PackageScope[$ancillaModes]
+PackageScope[blockGate]
 
 
 (* ============================================================================ *)

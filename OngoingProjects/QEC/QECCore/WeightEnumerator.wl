@@ -68,12 +68,7 @@ codeStabilizerGroup[a_Association] := qecMemoKey[codeStabilizerGroup[a]] = Fold[
     codeVectors[a]
 ]
 
-stabilizerGroupAllowedQ[a_Association] := With[{m = codeStabilizerCount[a]},
-    If[ 2^m <= $QECStabilizerGroupLimit,
-        True,
-        False
-    ]
-]
+stabilizerGroupAllowedQ[a_Association] := 2^codeStabilizerCount[a] <= $QECStabilizerGroupLimit
 
 rowWeights[rows_List] := With[{n = pauliQubits[First[rows]]},
     Total[BitOr[rows[[All, 1 ;; n]], rows[[All, n + 1 ;; 2 n]]], {2}]
@@ -85,24 +80,23 @@ rowSigns[rows_List] := I^rows[[All, -1]]
 
 (* ---- the three enumerators, as coefficient lists {c_0, ..., c_n} ---- *)
 
-codeWeightEnumerator[a_Association] := With[{w = rowWeights[codeStabilizerGroup[a]]},
-    Table[Count[w, j], {j, 0, a["Qubits"]}]
-]
+codeWeightEnumerator[a_Association] := BinCounts[rowWeights[codeStabilizerGroup[a]], {0, a["Qubits"] + 1, 1}]
 
 codeSignedWeightEnumerator[a_Association] := With[
     {rows = codeStabilizerGroup[a]},
-    With[{w = rowWeights[rows], s = rowSigns[rows]},
-        Table[Total[Pick[s, w, j]], {j, 0, a["Qubits"]}]
-    ]
+    {w = rowWeights[rows], s = rowSigns[rows]},
+    Total[Pick[s, w, #]] & /@ Range[0, a["Qubits"]]
 ]
 
 (* The MacWilliams identity, applied to A.  Exact integers come out because the
    identity is exact; Expand is enough, no simplification is guessed at. *)
-codeDualWeightEnumerator[a_Association] := Module[
-    {n = a["Qubits"], k = codeLogicalQubits[a], x, A, B},
-    A = codeWeightEnumerator[a] . x^Range[0, n];
-    B = Expand[Together[2^k / 2^n (1 + 3 x)^n (A /. x -> (1 - x) / (1 + 3 x))]];
-    CoefficientList[B, x, n + 1]
+codeDualWeightEnumerator[a_Association] := With[
+    {n = a["Qubits"], k = codeLogicalQubits[a], x = \[FormalX]},
+    CoefficientList[
+        Expand[Together[2^k / 2^n (1 + 3 x)^n enumeratorPolynomial[codeWeightEnumerator[a], (1 - x) / (1 + 3 x)]]],
+        x,
+        n + 1
+    ]
 ]
 
 enumeratorPolynomial[coeffs_List, x_] := coeffs . x^Range[0, Length[coeffs] - 1]
@@ -110,49 +104,44 @@ enumeratorPolynomial[coeffs_List, x_] := coeffs . x^Range[0, Length[coeffs] - 1]
 
 (* ---- the probability that n copies of a state land in the code space ---- *)
 
-blochVector[s_Wolfram`QuantumFramework`QuantumState] := If[
-    s["Qudits"] === 1 && s["Dimensions"] === {2},
-    With[{rho = Normal[s["DensityMatrix"]]},
-        Simplify[Tr[rho . PauliMatrix[#]] & /@ {1, 2, 3}]
-    ],
-    $Failed
-]
+blochVector[s_Wolfram`QuantumFramework`QuantumState] /; s["Qudits"] === 1 && s["Dimensions"] === {2} :=
+    Simplify[Tr[Normal[s["DensityMatrix"]] . PauliMatrix[#]] & /@ {1, 2, 3}]
 blochVector[r : {_, _, _}] := r
 blochVector[_] := $Failed
 
 (* tr[rho^(x)n Pi] = 2^-(n-k) Sum_M sign(M) Prod_q r_(M_q), with r_I = 1, r_X = x,
    r_Y = y, r_Z = z.  The row stores E(x, z) = i^(x z) X^x Z^z, which for x = z = 1 is
    Y itself, so the letter is read straight off the two bits. *)
-codeCodespaceProbability[a_Association, r_List] := Module[
-    {rows = codeStabilizerGroup[a], n = a["Qubits"], letter},
-    letter = <|{0, 0} -> 1, {1, 0} -> r[[1]], {1, 1} -> r[[2]], {0, 1} -> r[[3]]|>;
+codeCodespaceProbability[a_Association, r_List] := With[
+    {rows = codeStabilizerGroup[a],
+     letter = <|{0, 0} -> 1, {1, 0} -> r[[1]], {1, 1} -> r[[2]], {0, 1} -> r[[3]]|>},
     Simplify[
-        Total[
-            MapThread[
-                #2 Times @@ Lookup[letter, Transpose[{#1[[1 ;; n]], #1[[n + 1 ;; 2 n]]}]] &,
-                {rows, rowSigns[rows]}
-            ]
-        ] / Length[rows]
+        Total[MapThread[#2 Times @@ Lookup[letter, Transpose[xzParts[#1]]] &, {rows, rowSigns[rows]}]] / Length[rows]
     ]
 ]
 
 
 (* ---- properties ---- *)
 
-QECCode[a_Association]["WeightEnumerator"] :=
-    If[stabilizerGroupAllowedQ[a], codeWeightEnumerator[a], qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], $QECStabilizerGroupLimit]]
-QECCode[a_Association]["WeightEnumerator", x_] :=
-    If[stabilizerGroupAllowedQ[a], enumeratorPolynomial[codeWeightEnumerator[a], x], qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], $QECStabilizerGroupLimit]]
+(* The enumerators, refused when the stabilizer group is too big to list. *)
+QECCode[a_Association]["WeightEnumerator"] := groupProperty[a, "WeightEnumerator"]
+QECCode[a_Association]["WeightEnumerator", x_] := groupProperty[a, "WeightEnumerator", x]
+QECCode[a_Association]["SignedWeightEnumerator"] := groupProperty[a, "SignedWeightEnumerator"]
+QECCode[a_Association]["SignedWeightEnumerator", x_] := groupProperty[a, "SignedWeightEnumerator", x]
+QECCode[a_Association]["DualWeightEnumerator"] := groupProperty[a, "DualWeightEnumerator"]
+QECCode[a_Association]["DualWeightEnumerator", x_] := groupProperty[a, "DualWeightEnumerator", x]
 
-QECCode[a_Association]["SignedWeightEnumerator"] :=
-    If[stabilizerGroupAllowedQ[a], codeSignedWeightEnumerator[a], qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], $QECStabilizerGroupLimit]]
-QECCode[a_Association]["SignedWeightEnumerator", x_] :=
-    If[stabilizerGroupAllowedQ[a], enumeratorPolynomial[codeSignedWeightEnumerator[a], x], qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], $QECStabilizerGroupLimit]]
+groupProperty[a_Association, prop_String, args___] := If[
+    stabilizerGroupAllowedQ[a],
+    enumerator[a, prop, args],
+    qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], $QECStabilizerGroupLimit]
+]
 
-QECCode[a_Association]["DualWeightEnumerator"] :=
-    If[stabilizerGroupAllowedQ[a], codeDualWeightEnumerator[a], qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], $QECStabilizerGroupLimit]]
-QECCode[a_Association]["DualWeightEnumerator", x_] :=
-    If[stabilizerGroupAllowedQ[a], enumeratorPolynomial[codeDualWeightEnumerator[a], x], qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], $QECStabilizerGroupLimit]]
+(* the coefficients, or with a variable the polynomial *)
+enumerator[a_, "WeightEnumerator"] := codeWeightEnumerator[a]
+enumerator[a_, "SignedWeightEnumerator"] := codeSignedWeightEnumerator[a]
+enumerator[a_, "DualWeightEnumerator"] := codeDualWeightEnumerator[a]
+enumerator[a_, prop_String, x_] := enumeratorPolynomial[enumerator[a, prop], x]
 
 QECCode[a_Association]["CodespaceProbability", state_] := With[{r = blochVector[state]},
     Which[

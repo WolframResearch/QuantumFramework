@@ -90,25 +90,18 @@ QECCode::klerrors = "`1` is not an error set. Give a list of Pauli strings or ro
 QECCode::zbarsign = "The encoding circuit's output is not an eigenstate of Zbar_`1`; the codewords cannot be put in the code's logical basis.";
 
 
-denseAllowedQ[a_Association, prop_String] := If[
-    a["Qubits"] <= $QECDenseQubitLimit,
-    True,
-    False
-]
+denseAllowedQ[a_Association, _String] := a["Qubits"] <= $QECDenseQubitLimit
 
 
 (* ---- a Pauli row as a matrix ---- *)
 
 (* i^e times the tensor product of E(x, z) = i^(x z) X^x Z^z, qubit 1 most significant,
    which is the framework's own ordering.  Sparse, since every Pauli is. *)
-pauliRowMatrix[row_List] := With[{n = pauliQubits[row]},
-    I^Last[row] Fold[
-        KroneckerProduct,
-        Table[
-            SparseArray[I^(row[[q]] row[[n + q]]) *
-                MatrixPower[PauliMatrix[1], row[[q]]] . MatrixPower[PauliMatrix[3], row[[n + q]]]],
-            {q, n}
-        ]
+pauliRowMatrix[row_List] := I^Last[row] Fold[
+    KroneckerProduct,
+    MapThread[
+        SparseArray[I^(#1 #2) MatrixPower[PauliMatrix[1], #1] . MatrixPower[PauliMatrix[3], #2]] &,
+        xzParts[row]
     ]
 ]
 
@@ -118,55 +111,45 @@ pauliRowMatrix[row_List] := With[{n = pauliQubits[row]},
 (* The circuit's |0...0> output, moved into the +1 eigenspace of every Zbar_j, and the
    other codewords generated from it by the Xbar's.  Column c (0-based) is the codeword
    for logical input c, logical qubit 1 most significant. *)
-codeEncoderMatrix[a_Association] := qecMemoKey[codeEncoderMatrix[a]] = Module[
-    {n = a["Qubits"], k = codeLogicalQubits[a], u, v0, xs, zs, sign},
+codeEncoderMatrix[a_Association] := qecMemoKey[codeEncoderMatrix[a]] = encoderColumns[
+    a,
+    codeLogicalQubits[a],
+    Normal[Wolfram`QuantumFramework`QuantumCircuitOperator[
+        Join[Thread["I" -> Range[a["Qubits"]]], codeEncodingGates[a]]
+    ]["QuantumOperator"]["MatrixRepresentation"][[All, 1]]]
+]
 
-    u = Wolfram`QuantumFramework`QuantumCircuitOperator[
-        Join[Table["I" -> q, {q, n}], codeEncodingGates[a]]
-    ]["QuantumOperator"]["MatrixRepresentation"];
-    v0 = Normal[u[[All, 1]]];
+(* v0 is the circuit's |0...0> output.  With no logical qubits it is the codeword. *)
+encoderColumns[_Association, 0, v0_List] := Transpose[{v0}]
 
-    If[k === 0, Return[Transpose[{v0}]]];
-
-    xs = pauliRowMatrix /@ codeLogicalVectors[a]["X"];
-    zs = pauliRowMatrix /@ codeLogicalVectors[a]["Z"];
-
-    Do[
-        sign = Simplify[Conjugate[v0] . (zs[[j]] . v0)];
-        Which[
-            sign === 1, Null,
-            sign === -1, v0 = xs[[j]] . v0,
-            True, Return[qecMessageFailure[QECCode::zbarsign, j], Module]
-        ],
-        {j, k}
-    ];
-
-    Transpose @ Table[
-        Fold[#2 . #1 &, v0, Pick[xs, IntegerDigits[c, 2, k], 1]],
-        {c, 0, 2^k - 1}
+encoderColumns[a_Association, k_Integer, v0_List] := With[
+    {xs = pauliRowMatrix /@ codeLogicalVectors[a]["X"], zs = pauliRowMatrix /@ codeLogicalVectors[a]["Z"]},
+    Replace[
+        Catch[Fold[zbarEigenvector[#1, xs[[#2]], zs[[#2]], #2] &, v0, Range[k]], "zbar"],
+        v_List :> Transpose[Fold[#2 . #1 &, v, Pick[xs, IntegerDigits[#, 2, k], 1]] & /@ Range[0, 2^k - 1]]
     ]
 ]
 
-codeEncoderOperator[a_Association] := With[{v = codeEncoderMatrix[a]},
-    If[ FailureQ[v],
-        v,
-        Wolfram`QuantumFramework`QuantumOperator[
-            v, {Range[a["Qubits"]], Range[Max[codeLogicalQubits[a], 1]]}
-        ]
-    ]
+(* Into the +1 eigenspace of Zbar_j: kept if already there, flipped by Xbar_j if in the -1
+   one, and refused if the state is not an eigenstate at all. *)
+zbarEigenvector[v_List, x_, z_, j_Integer] := Replace[Simplify[Conjugate[v] . (z . v)], {
+    1 -> v,
+    -1 :> x . v,
+    _ :> Throw[qecMessageFailure[QECCode::zbarsign, j], "zbar"]
+}]
+
+codeEncoderOperator[a_Association] := Replace[codeEncoderMatrix[a],
+    v_List :> Wolfram`QuantumFramework`QuantumOperator[v, {Range[a["Qubits"]], Range[Max[codeLogicalQubits[a], 1]]}]
 ]
 
-codeCodewords[a_Association] := With[{v = codeEncoderMatrix[a]},
-    If[FailureQ[v], v, Wolfram`QuantumFramework`QuantumState /@ Transpose[v]]
+codeCodewords[a_Association] := Replace[codeEncoderMatrix[a],
+    v_List :> Wolfram`QuantumFramework`QuantumState /@ Transpose[v]
 ]
 
 (* P = V V^dagger.  The tests check it against the product of (1 + g)/2 over the
    generators, which is the same projector reached without the encoder. *)
-codeCodespace[a_Association] := With[{v = codeEncoderMatrix[a]},
-    If[ FailureQ[v],
-        v,
-        Wolfram`QuantumFramework`QuantumOperator[v . ConjugateTranspose[v], Range[a["Qubits"]]]
-    ]
+codeCodespace[a_Association] := Replace[codeEncoderMatrix[a],
+    v_List :> Wolfram`QuantumFramework`QuantumOperator[v . ConjugateTranspose[v], Range[a["Qubits"]]]
 ]
 
 
@@ -175,13 +158,10 @@ codeCodespace[a_Association] := With[{v = codeEncoderMatrix[a]},
 (* One projector per syndrome, P_s = Prod_i (1 + (-1)^(s_i) g_i) / 2.  Outcome i of the
    measurement is the syndrome IntegerDigits[i - 1, 2, m], the order code["Syndrome", e]
    reports its bits in. *)
-codeSyndromeProjectors[a_Association] := qecMemoKey[codeSyndromeProjectors[a]] = Module[
-    {n = a["Qubits"], gens = pauliRowMatrix /@ codeVectors[a], one},
-    one = IdentityMatrix[2^n, SparseArray];
-    Table[
-        Fold[#1 . ((one + (-1)^#2[[1]] #2[[2]]) / 2) &, one, Transpose[{s, gens}]],
-        {s, Tuples[{0, 1}, Length[gens]]}
-    ]
+codeSyndromeProjectors[a_Association] := qecMemoKey[codeSyndromeProjectors[a]] = With[
+    {gens = pauliRowMatrix /@ codeVectors[a], one = IdentityMatrix[2^a["Qubits"], SparseArray]},
+    Function[s, Fold[#1 . ((one + (-1)^#2[[1]] #2[[2]]) / 2) &, one, Transpose[{s, gens}]]] /@
+        Tuples[{0, 1}, Length[gens]]
 ]
 
 codeSyndromeMeasurement[a_Association] := With[{n = a["Qubits"]},
@@ -196,11 +176,8 @@ codeSyndromeMeasurement[a_Association] := With[{n = a["Qubits"]},
 
 (* The unitary channel of the correction the code's decoder applies for syndrome s:
    one Kraus operator, a Pauli, so it goes in as that operator (see krausChannel). *)
-codeRecovery[a_Association, syn_List] := With[{corr = codeDecode[a, syn]},
-    If[ FailureQ[corr] || MissingQ[corr],
-        corr,
-        krausChannel[{pauliRowMatrix[pauliVector[corr]]}, Range[a["Qubits"]]]
-    ]
+codeRecovery[a_Association, syn_List] := Replace[codeDecode[a, syn],
+    corr : Except[_ ? FailureQ | _Missing] :> krausChannel[{pauliRowMatrix[pauliVector[corr]]}, Range[a["Qubits"]]]
 ]
 
 
@@ -209,19 +186,13 @@ codeRecovery[a_Association, syn_List] := With[{corr = codeDecode[a, syn]},
 (* Which logical Pauli each class key names.  Read off by labelling a representative of
    every logical Pauli with the same function that labels errors, so the mapping cannot
    drift from the one the decoder and the rate use. *)
-codeLogicalClassPaulis[a_Association] := qecMemoKey[codeLogicalClassPaulis[a]] = Module[
-    {n = a["Qubits"], k = codeLogicalQubits[a], xs, zs, reps, keys},
-    xs = codeLogicalVectors[a]["X"];
-    zs = codeLogicalVectors[a]["Z"];
-    reps = Table[
-        With[{ex = IntegerDigits[c, 2, 2 k][[1 ;; k]], ez = IntegerDigits[c, 2, 2 k][[k + 1 ;; 2 k]]},
-            {Join[ex, ez, {0}],
-             Fold[pauliProduct, pauliIdentity[n], Join[Pick[xs, ex, 1], Pick[zs, ez, 1]]]}
-        ],
-        {c, 0, 4^k - 1}
-    ];
-    keys = Last @ codeLabelKeys[a, reps[[All, 2]]];
-    AssociationThread[keys, pauliString[#[[1]]] & /@ reps]
+codeLogicalClassPaulis[a_Association] := qecMemoKey[codeLogicalClassPaulis[a]] = With[
+    {n = a["Qubits"], k = codeLogicalQubits[a], xs = codeLogicalVectors[a]["X"], zs = codeLogicalVectors[a]["Z"]},
+    (* every logical Pauli as its exponents {ex | ez} and a representative row *)
+    {reps = Function[e,
+        {Append[e, 0], Fold[pauliProduct, pauliIdentity[n], Join[Pick[xs, e[[1 ;; k]], 1], Pick[zs, e[[k + 1 ;; 2 k]], 1]]]}
+    ] /@ Tuples[{0, 1}, 2 k]},
+    AssociationThread[Last @ codeLabelKeys[a, reps[[All, 2]]], pauliString[#[[1]]] & /@ reps]
 ]
 
 (* The 4^k probabilities of the logical residue, keyed by the logical Pauli (phase
@@ -232,54 +203,49 @@ codeLogicalClassPaulis[a_Association] := qecMemoKey[codeLogicalClassPaulis[a]] =
    no recovery, so its weight is not a logical Pauli; it is kept apart under
    "Undecoded", which is exactly the part QECLogicalErrorRate counts as failure on top
    of the wrong-class part.  So 1 - q_I equals the rate for every decoder. *)
-codeLogicalPauliProbabilities[a_Association, noise_Association, decoder_Association] := Module[
-    {names = logicalLetters /@ codeLogicalClassPaulis[a], probs, undecoded},
-    probs = Merge[
-        KeyValueMap[
-            With[{d = Lookup[decoder, #1[[1]], Missing[]]},
-                If[MissingQ[d], "Undecoded", BitXor[#1[[2]], d]] -> #2
-            ] &,
-            cosetProbabilities[a, noise]
-        ],
+codeLogicalPauliProbabilities[a_Association, noise_Association, decoder_Association] := With[
+    {probs = Merge[
+        KeyValueMap[residueClass[Lookup[decoder, #1[[1]], Missing[]], #1[[2]]] -> #2 &, cosetProbabilities[a, noise]],
         Total
-    ];
-    undecoded = Lookup[probs, "Undecoded", 0];
+    ]},
     Join[
-        KeySort @ Association @ KeyValueMap[#2 -> Simplify[Lookup[probs, #1, 0]] &, names],
-        If[PossibleZeroQ[undecoded], <||>, <|"Undecoded" -> Simplify[undecoded]|>]
+        KeySort @ Association @ KeyValueMap[#2 -> Simplify[Lookup[probs, #1, 0]] &, logicalLetters /@ codeLogicalClassPaulis[a]],
+        undecodedWeight[Lookup[probs, "Undecoded", 0]]
     ]
 ]
+
+(* the logical residue of class c under a decoder that picks d; no pick, no recovery *)
+residueClass[_Missing, _] := "Undecoded"
+residueClass[d_, c_] := BitXor[c, d]
+
+undecodedWeight[w_ /; PossibleZeroQ[w]] := <||>
+undecodedWeight[w_] := <|"Undecoded" -> Simplify[w]|>
 
 logicalLetters[s_String] := StringDelete[s, "+" | "-" | "i"]
 
 QECCode::undecoded = "The decoder leaves syndromes carrying probability `1` without a recovery, so the cycle does not return to the code space and has no logical channel. Use a decoder that covers every syndrome (the default on a code this size), or read that weight from code[\"LogicalPauliProbabilities\", noise].";
 
 (* sqrt(q_L) L for every logical Pauli with nonzero weight, on the k logical qubits. *)
-codeLogicalChannel[a_Association, noise_Association, decoder_Association] := Module[
-    {probs = codeLogicalPauliProbabilities[a, noise, decoder], k = codeLogicalQubits[a], kraus},
-    If[ KeyExistsQ[probs, "Undecoded"],
-        Return[qecMessageFailure[QECCode::undecoded, probs["Undecoded"]]]
-    ];
-    kraus = KeyValueMap[
-        If[ PossibleZeroQ[#2], Nothing,
-            Sqrt[#2] Normal[pauliRowMatrix[pauliVector[#1]]]
-        ] &,
-        probs
-    ];
-    krausChannel[kraus, Range[k]]
+codeLogicalChannel[a_Association, noise_Association, decoder_Association] :=
+    pauliChannel[codeLogicalPauliProbabilities[a, noise, decoder], codeLogicalQubits[a]]
+
+pauliChannel[probs_Association /; KeyExistsQ[probs, "Undecoded"], _] :=
+    qecMessageFailure[QECCode::undecoded, probs["Undecoded"]]
+
+(* one Kraus operator Sqrt[q_P] P per logical Pauli with nonzero weight *)
+pauliChannel[probs_Association, k_Integer] := krausChannel[
+    KeyValueMap[Sqrt[#2] Normal[pauliRowMatrix[pauliVector[#1]]] &, Select[probs, ! PossibleZeroQ[#] &]],
+    Range[k]
 ]
 
 
 (* ---- Knill-Laflamme, symplectically ---- *)
 
 knillLaflammeErrors[a_Association, "Weight"[t_Integer ? NonNegative]] :=
-    Catenate @ Table[weightKVectors[a["Qubits"], w], {w, 0, Min[t, a["Qubits"]]}]
+    Catenate[weightKVectors[a["Qubits"], #] & /@ Range[0, Min[t, a["Qubits"]]]]
 
-knillLaflammeErrors[a_Association, errs_List] := With[{rows = pauliVector /@ errs},
-    If[ AnyTrue[rows, FailureQ] || ! AllTrue[rows, Length[#] === 2 a["Qubits"] + 1 &],
-        $Failed,
-        rows
-    ]
+knillLaflammeErrors[a_Association, errs_List] := Replace[pauliVector /@ errs,
+    rows_ /; AnyTrue[rows, FailureQ] || ! AllTrue[rows, Length[#] === 2 a["Qubits"] + 1 &] :> $Failed
 ]
 
 knillLaflammeErrors[_, _] := $Failed
@@ -289,24 +255,19 @@ knillLaflammeErrors[_, _] := $Failed
 pauliDagger[row_List] := MapAt[Mod[-#, 4] &, row, -1]
 
 (* h_ab, or Missing naming the first pair whose product is a nontrivial logical. *)
-codeKnillLaflammeMatrix[a_Association, spec_] := Module[{rows, entry},
-    rows = knillLaflammeErrors[a, spec];
-    If[FailureQ[rows], Return[qecMessageFailure[QECCode::klerrors, spec]]];
-    entry[ea_, eb_] := With[{prod = pauliProduct[pauliDagger[ea], eb]},
-        If[ Total[codeSyndromeVector[a, prod]] > 0,
-            0,
-            With[{elt = codeStabilizerElement[a, prod]},
-                If[ MissingQ[elt],
-                    Throw[Missing["NotCorrectable", <|
-                        "Errors" -> pauliString /@ {ea, eb},
-                        "Product" -> pauliString[prod]|>], "kl"],
-                    I^Mod[Last[prod] - Last[elt], 4]
-                ]
-            ]
-        ]
-    ];
-    Catch[Table[entry[ea, eb], {ea, rows}, {eb, rows}], "kl"]
-]
+codeKnillLaflammeMatrix[a_Association, spec_] := Replace[knillLaflammeErrors[a, spec], {
+    _ ? FailureQ :> qecMessageFailure[QECCode::klerrors, spec],
+    rows_ :> Catch[Outer[klEntry[a, #1, #2, pauliProduct[pauliDagger[#1], #2]] &, rows, rows, 1], "kl"]
+}]
+
+(* <E_a^dagger E_b> on the code space: zero unless the product commutes with every check,
+   and then the product's phase against the stabilizer element it is -- or, if it is not
+   one, the pair is not correctable and the whole matrix answers that. *)
+klEntry[a_Association, _, _, prod_List] /; Total[codeSyndromeVector[a, prod]] > 0 := 0
+klEntry[a_Association, ea_List, eb_List, prod_List] := Replace[codeStabilizerElement[a, prod], {
+    _Missing :> Throw[Missing["NotCorrectable", <|"Errors" -> pauliString /@ {ea, eb}, "Product" -> pauliString[prod]|>], "kl"],
+    elt_ :> I^Mod[Last[prod] - Last[elt], 4]
+}]
 
 
 (* ---- the properties ---- *)
@@ -326,31 +287,42 @@ Options[codeOperationalChannel] = {"Decoder" -> Automatic, "DecoderReach" -> Aut
 (* The checks the exact rate makes on the enumeration route, in the same order and
    with the same messages.  The channel needs every error's coset, so it refuses a
    code past the enumeration limit even where the rate goes through the transform. *)
-operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperationalChannel]] := Module[
-    {noise = operationalNoise[spec], reach, decoder},
+operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperationalChannel]] := With[
+    {noise = operationalNoise[spec]},
     Which[
-        FailureQ[noise], Return[noise],
-        codeLogicalQubits[a] === 0, Return[qecMessageFailure[QECLogicalErrorRate::nological]],
+        FailureQ[noise], noise,
+        codeLogicalQubits[a] === 0, qecMessageFailure[QECLogicalErrorRate::nological],
         noiseLevel[noise] =!= "CodeCapacity",
-            Message[QECCode::nolevel, noiseLevel[noise]]; Return[Missing["NotAvailable", noiseLevel[noise]]],
+            Message[QECCode::nolevel, noiseLevel[noise]]; Missing["NotAvailable", noiseLevel[noise]],
         ! exactEnumerableQ[a],
-            Return[qecMessageFailure[QECLogicalErrorRate::toobig, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit]]
-    ];
-    reach = decoderReachFor[a, OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]];
-    decoder = decoderFor[a, noise, OptionValue[codeOperationalChannel, {opts}, "Decoder"], reach];
-    If[ FailureQ[decoder],
-        decoder,
-        {noise, decoderLookup[decoder, Keys[cosetProbabilities[a, noise]][[All, 1]]]}
+            qecMessageFailure[QECLogicalErrorRate::toobig, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
+        True,
+            Replace[
+                decoderFor[a, noise, OptionValue[codeOperationalChannel, {opts}, "Decoder"],
+                    decoderReachFor[a, OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]]],
+                decoder : Except[_ ? FailureQ] :> {noise, decoderLookup[decoder, Keys[cosetProbabilities[a, noise]][[All, 1]]]}
+            ]
     ]
 ]
 
-QECCode[a_Association]["Encoder"] := If[denseAllowedQ[a, "Encoder"], codeEncoderOperator[a], qecMessageFailure[QECCode::dense, "Encoder", a["Qubits"], $QECDenseQubitLimit]]
-QECCode[a_Association]["Codewords"] := If[denseAllowedQ[a, "Codewords"], codeCodewords[a], qecMessageFailure[QECCode::dense, "Codewords", a["Qubits"], $QECDenseQubitLimit]]
-QECCode[a_Association]["Codespace"] := If[denseAllowedQ[a, "Codespace"], codeCodespace[a], qecMessageFailure[QECCode::dense, "Codespace", a["Qubits"], $QECDenseQubitLimit]]
-QECCode[a_Association]["SyndromeMeasurement"] :=
-    If[denseAllowedQ[a, "SyndromeMeasurement"], codeSyndromeMeasurement[a], qecMessageFailure[QECCode::dense, "SyndromeMeasurement", a["Qubits"], $QECDenseQubitLimit]]
+(* The dense objects, refused past $QECDenseQubitLimit with the property named. *)
+QECCode[a_Association]["Encoder"] := denseProperty[a, "Encoder"]
+QECCode[a_Association]["Codewords"] := denseProperty[a, "Codewords"]
+QECCode[a_Association]["Codespace"] := denseProperty[a, "Codespace"]
+QECCode[a_Association]["SyndromeMeasurement"] := denseProperty[a, "SyndromeMeasurement"]
+QECCode[a_Association]["Recovery", syn_List] := denseProperty[a, "Recovery", syn]
 
-QECCode[a_Association]["Recovery", syn_List] := If[denseAllowedQ[a, "Recovery"], codeRecovery[a, syn], qecMessageFailure[QECCode::dense, "Recovery", a["Qubits"], $QECDenseQubitLimit]]
+denseProperty[a_Association, prop_String, args___] := If[
+    denseAllowedQ[a, prop],
+    denseValue[a, prop, args],
+    qecMessageFailure[QECCode::dense, prop, a["Qubits"], $QECDenseQubitLimit]
+]
+
+denseValue[a_, "Encoder"] := codeEncoderOperator[a]
+denseValue[a_, "Codewords"] := codeCodewords[a]
+denseValue[a_, "Codespace"] := codeCodespace[a]
+denseValue[a_, "SyndromeMeasurement"] := codeSyndromeMeasurement[a]
+denseValue[a_, "Recovery", syn_] := codeRecovery[a, syn]
 
 QECCode[a_Association]["LogicalPauliProbabilities", noise_, opts : OptionsPattern[codeOperationalChannel]] :=
     Replace[operationalChannelData[a, noise, opts], {
@@ -364,6 +336,7 @@ QECCode[a_Association]["LogicalChannel", noise_, opts : OptionsPattern[codeOpera
 
 QECCode[a_Association]["KnillLaflammeMatrix", errors_] := codeKnillLaflammeMatrix[a, errors]
 
-QECCode[a_Association]["CorrectableQ", errors_] := With[{h = codeKnillLaflammeMatrix[a, errors]},
-    If[FailureQ[h], h, ! MissingQ[h]]
-]
+QECCode[a_Association]["CorrectableQ", errors_] := Replace[codeKnillLaflammeMatrix[a, errors], {
+    f_ ? FailureQ :> f,
+    h_ :> ! MissingQ[h]
+}]
