@@ -11,6 +11,7 @@ PackageScope[registerLogicalVectors]
 PackageScope[registerTransversalCNOT]
 PackageScope[registerConjugate]
 PackageScope[registerData]
+PackageScope[blockRow]
 
 
 (* ============================================================================ *)
@@ -78,13 +79,12 @@ registerIndex[n_Integer, b_Integer, q_Integer] := (b - 1) n + q
 
 (* A single-block instruction list, moved into block b.  Op names and arity are
    untouched; only the qubit slots move. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-registerLift[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := registerLift[instructionTuples[instr], rest]
-
 registerLift[instr_List, n_Integer, b_Integer] := Replace[instr, {
     {op_String, q_Integer} :> {op, registerIndex[n, b, q]},
     {op_String, x_Integer, y_Integer} :> {op, registerIndex[n, b, x], registerIndex[n, b, y]}
 }, {1}]
+
+acceptEitherSpelling[registerLift];
 
 
 (* ---- the label matrix, block by block ---- *)
@@ -92,17 +92,17 @@ registerLift[instr_List, n_Integer, b_Integer] := Replace[instr, {
 (* The single-block matrix has 2n columns laid out as (z half | x half), so a row of
    block b occupies columns (b-1)n+1..bn of the first half and Bn+(b-1)n+1..Bn+bn of
    the second.  Two windows, not one. *)
+(* A 2n-column row of block b, each half spread into the matching half of the
+   register: zero on every other block. *)
+blockRow[row_List, n_Integer, b_Integer, blocks_Integer] := Join[
+    PadRight[PadLeft[row[[1 ;; n]], b n], blocks n],
+    PadRight[PadLeft[row[[n + 1 ;; 2 n]], b n], blocks n]
+]
+
 registerLabelMatrix[a_Association, blocks_Integer] :=
     qecMemoKey[registerLabelMatrix[a, blocks]] = With[
         {n = a["Qubits"], mat = codeLabelMatrix[a]},
-        Catenate @ Table[
-            Join[
-                PadRight[PadLeft[mat[[All, 1 ;; n]], {Length[mat], b n}], {Length[mat], blocks n}],
-                PadRight[PadLeft[mat[[All, n + 1 ;; 2 n]], {Length[mat], b n}], {Length[mat], blocks n}],
-                2
-            ],
-            {b, blocks}
-        ]
+        Catenate @ Table[blockRow[#, n, b, blocks] & /@ mat, {b, blocks}]
     ]
 
 (* Each block's logical operators, lifted into register-wide Pauli rows: block b's
@@ -110,18 +110,9 @@ registerLabelMatrix[a_Association, blocks_Integer] :=
 registerLogicalVectors[a_Association, blocks_Integer] :=
     qecMemoKey[registerLogicalVectors[a, blocks]] = With[
         {n = a["Qubits"], v = codeLogicalVectors[a]},
-        Association @ Table[
-            key -> Catenate @ Table[
-                With[{row = symplecticPart[#]},
-                    Join[
-                        PadRight[PadLeft[row[[1 ;; n]], b n], blocks n],
-                        PadRight[PadLeft[row[[n + 1 ;; 2 n]], b n], blocks n],
-                        {0}
-                    ]
-                ] & /@ v[key],
-                {b, blocks}
-            ],
-            {key, {"X", "Z"}}
+        AssociationMap[
+            Function[key, Catenate @ Table[Append[blockRow[symplecticPart[#], n, b, blocks], 0] & /@ v[key], {b, blocks}]],
+            {"X", "Z"}
         ]
     ]
 
@@ -133,36 +124,29 @@ registerLogicalVectors[a_Association, blocks_Integer] :=
    nothing else, which is the property that keeps a single fault from spreading
    inside either block. *)
 registerTransversalCNOT[n_Integer, c_Integer, t_Integer] :=
-    Table[{"CNOT", registerIndex[n, c, q], registerIndex[n, t, q]}, {q, n}]
+    {"CNOT", registerIndex[n, c, #], registerIndex[n, t, #]} & /@ Range[n]
 
 (* What a circuit does to a Pauli, by conjugation: put the Pauli in as the frame
    before the circuit starts and read the frame afterwards.  Phases are dropped, as
    everywhere in the frame propagator, so this is the action on the Pauli group
    modulo sign -- which is what "is this the logical CNOT" asks. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-registerConjugate[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := registerConjugate[instructionTuples[instr], rest]
-
 registerConjugate[instr_List, nq_Integer, row_List] := With[
-    {run = framePropagate[
-        instr, nq,
-        Table[
-            If[row[[q]] === 0 && row[[nq + q]] === 0, Nothing, {0, q, {row[[q]], row[[nq + q]]}}],
-            {q, nq}
-        ]
-    ]},
-    Join[run["Frame"][[1]], run["Frame"][[2]], {0}]
+    (* the Pauli as faults before the first instruction, one per qubit it acts on *)
+    {run = framePropagate[instr, nq,
+        {0, #1, {#2, #3}} & @@@ DeleteCases[Transpose[{Range[nq], row[[1 ;; nq]], row[[nq + 1 ;; 2 nq]]}], {_, 0, 0}]]},
+    Append[Flatten[run["Frame"]], 0]
 ]
+
+acceptEitherSpelling[registerConjugate];
 
 
 (* ---- construction ---- *)
 
 QECRegister[code_QECCode] := QECRegister[code, 1]
 
-QECRegister[code_QECCode, blocks_] := If[
-    ! (IntegerQ[blocks] && blocks > 0),
-    qecMessageFailure[QECRegister::blocks, blocks],
-    QECRegister[<|"Code" -> First[code], "Blocks" -> blocks|>]
-]
+QECRegister[code_QECCode, blocks_Integer ? Positive] := QECRegister[<|"Code" -> First[code], "Blocks" -> blocks|>]
+
+QECRegister[code_QECCode, blocks_] := qecMessageFailure[QECRegister::blocks, blocks]
 
 
 (* ---- properties ---- *)
@@ -191,24 +175,13 @@ QECRegister[a_Association]["LogicalVectors"] := registerLogicalVectors[a["Code"]
 (* Every block's generators, as register-wide Pauli strings. *)
 QECRegister[a_Association]["Generators"] := With[
     {n = a["Code"]["Qubits"], blocks = a["Blocks"]},
-    Catenate @ Table[
-        pauliString[
-            Join[
-                PadRight[PadLeft[#[[1 ;; n]], b n], blocks n],
-                PadRight[PadLeft[#[[n + 1 ;; 2 n]], b n], blocks n],
-                {0}
-            ]
-        ] & /@ a["Code"]["CheckMatrix"],
-        {b, blocks}
-    ]
+    Catenate @ Table[pauliString[Append[blockRow[#, n, b, blocks], 0]] & /@ a["Code"]["CheckMatrix"], {b, blocks}]
 ]
 
-QECRegister[a_Association]["BlockRange", b_Integer] := With[{n = a["Code"]["Qubits"]},
-    If[ 1 <= b <= a["Blocks"],
-        Range[registerIndex[n, b, 1], registerIndex[n, b, n]],
-        qecMessageFailure[QECRegister::block, b, a["Blocks"]]
-    ]
-]
+QECRegister[a_Association]["BlockRange", b_Integer] /; 1 <= b <= a["Blocks"] :=
+    With[{n = a["Code"]["Qubits"]}, Range[registerIndex[n, b, 1], registerIndex[n, b, n]]]
+
+QECRegister[a_Association]["BlockRange", b_Integer] := qecMessageFailure[QECRegister::block, b, a["Blocks"]]
 
 QECRegister[a_Association]["Index", b_Integer, q_Integer] :=
     registerIndex[a["Code"]["Qubits"], b, q]
@@ -233,20 +206,18 @@ QECRegister[a_Association]["TransversalCNOT", c_Integer, t_Integer] := Which[
    through the transversal CNOT and report the images.  For a CSS code these come
    back as the CNOT action on the logical pair; for a code where they do not, this
    says so, which is the point of computing it. *)
-QECRegister[a_Association]["LogicalAction", c_Integer, t_Integer] := Module[
-    {instr, nq, v, k},
-    instr = instructionTuples[QECRegister[a]["TransversalCNOT", c, t]];
-    If[FailureQ[instr], Return[instr]];
-    nq = QECRegister[a]["Qubits"];
-    v = registerLogicalVectors[a["Code"], a["Blocks"]];
-    k = codeLogicalQubits[a["Code"]];
-    (* Three iterators over a body that is a single Rule, so the Table is three
-       levels deep and Flatten takes it to a flat list of rules.  Flatten on an
-       Association is an error, not a no-op, which is how this was caught. *)
+QECRegister[a_Association]["LogicalAction", c_Integer, t_Integer] := Replace[
+    QECRegister[a]["TransversalCNOT", c, t],
+    gates_List :> registerLogicalAction[a, instructionTuples[gates], c, t]
+]
+
+(* Three iterators over a body that is a single Rule, so the Table is three levels
+   deep and Flatten takes it to a flat list of rules.  Flatten on an Association is
+   an error, not a no-op, which is how this was caught. *)
+registerLogicalAction[a_Association, instr_List, c_Integer, t_Integer] := With[
+    {nq = QECRegister[a]["Qubits"], v = registerLogicalVectors[a["Code"], a["Blocks"]], k = codeLogicalQubits[a["Code"]]},
     Association @ Flatten @ Table[
-        {name, b, j} -> pauliString[
-            registerConjugate[instr, nq, v[name][[(b - 1) k + j]]]
-        ],
+        {name, b, j} -> pauliString[registerConjugate[instr, nq, v[name][[(b - 1) k + j]]]],
         {name, {"X", "Z"}}, {b, {c, t}}, {j, k}
     ]
 ]

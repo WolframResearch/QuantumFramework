@@ -91,14 +91,17 @@ QECPauliMeasurement::eccss = "Steane error correction needs a CSS code, and this
    cat qubits are handed in already prepared and verified; this is only the part
    that spends them.  cat[[j]] pairs with the j-th qubit of P's support, which is
    the transversality the whole construction exists for. *)
+(* The qubits a Pauli row acts on. *)
+supportOf[v_List, n_Integer] := Select[Range[n], letterAt[v, n, #] =!= {0, 0} &]
+
 catMeasureInstructions[v_List, n_Integer, cat_List] := With[
-    {support = Select[Range[n], letterAt[v, n, #] =!= {0, 0} &]},
+    {support = supportOf[v, n]},
     Join[
         rotation[basisGate, v, n, support],
-        Table[{"CZ", cat[[j]], support[[j]]}, {j, Length[support]}],
+        Thread[{"CZ", Take[cat, Length[support]], support}],
         rotation[unbasisGate, v, n, support],
-        Table[{"H", q}, {q, cat}],
-        Table[{"M", q}, {q, cat}]
+        {"H", #} & /@ cat,
+        {"M", #} & /@ cat
     ]
 ]
 
@@ -113,23 +116,17 @@ pauliMeasureRepetitions[d_Integer] := 2 Floor[(d - 1) / 2] + 1
 (* Figure 12.5: repetitions of (fresh verified cat, transversal measurement,
    readout), with an error-correction sub-gadget between them.  The cat qubits are
    reset by each preparation, so the repetitions reuse them rather than needing
-   2t+1 separate cats worth of hardware.
-
-   Catenate, not Flatten at level 2: the Table has ONE iterator over a body that is
-   already a flat list of instructions, so exactly one level has to come off.  The
-   sibling functions in Cat.wl and DetectorModel.wl take Flatten[..., 2] because
-   their Tables carry two iterators.  Counting the iterators is the rule; copying
-   the neighbouring call is how this goes wrong, and it did here first time. *)
+   2t+1 separate cats worth of hardware. *)
 pauliMeasureInstructions[
     v_List, n_Integer, cat_List, check_Integer, pairs_List,
     catReps_Integer, reps_Integer, ec_
-] := Catenate @ Table[
+] := Catenate @ ConstantArray[
     Join[
         catInstructions[cat, check, pairs, catReps],
         catMeasureInstructions[v, n, cat],
         Replace[ec, None -> {}]
     ],
-    {reps}
+    reps
 ]
 
 
@@ -176,26 +173,26 @@ pauliMeasureOutcome[record_List, m_Integer, reps_Integer] := With[
    With all three in place a single fault leaves at most one data error, and
    dropping the herald filter is enough to see weight two reappear, so the checks
    are visibly load-bearing rather than decorative. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-pauliMeasureDataWeights[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := pauliMeasureDataWeights[instructionTuples[instr], rest]
-
 pauliMeasureDataWeights[instr_List, nq_Integer, n_Integer, v_List] :=
     pauliMeasureDataWeights[instr, nq, n, v, {}]
 
-pauliMeasureDataWeights[instr_List, nq_Integer, n_Integer, v_List, skip_List] := Module[
-    {rows, weight},
-    weight[r_] := Total @ Map[Max, Transpose[{Take[r, n], Take[r, -n]}]];
-    rows = Table[
-        With[{run = framePropagate[instr, nq, {{i, q, pauli}}]},
-            If[ Total[run["Heralds"]] > 0,
-                Nothing,
-                Join[Take[run["Frame"][[1]], n], Take[run["Frame"][[2]], n]]
-            ]
-        ],
-        {i, Complement[Range[0, Length[instr]], skip]}, {q, nq}, {pauli, $oneQubitPaulis}
-    ];
-    DeleteDuplicates[Min[weight[#], weight[BitXor[#, Take[v, 2 n]]]] & /@ Flatten[rows, 2]]
+pauliMeasureDataWeights[instr_List, nq_Integer, n_Integer, v_List, skip_List] := With[
+    (* every single fault outside the skipped indices, carried through in one batch *)
+    {run = framePropagateBatch[instr, nq,
+        List /@ Tuples[{Complement[Range[0, Length[instr]], skip], Range[nq], $oneQubitPaulis}]]},
+    (* the data part of the frame of every accepted run: no herald fired *)
+    {accepted = Pick[
+        Join[run["Frame"][[1, All, ;; n]], run["Frame"][[2, All, ;; n]], 2],
+        Total[run["Heralds"], {2}],
+        0
+    ]},
+    DeleteDuplicates[Min[dataWeight[#, n], dataWeight[BitXor[#, Take[v, 2 n]], n]] & /@ accepted]
 ]
+
+(* qubits where an x|z row acts *)
+dataWeight[r_List, n_Integer] := Count[BitOr[Take[r, n], Take[r, -n]], 1]
+
+acceptEitherSpelling[pauliMeasureDataWeights];
 
 
 (* ---- construction ---- *)
@@ -209,16 +206,14 @@ Options[QECPauliMeasurement] = {
 QECPauliMeasurement[code_QECCode, p_, opts : OptionsPattern[]] :=
     QECPauliMeasurement[code, p, pauliMeasureRepetitions[code["Distance"]], opts]
 
-QECPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[]] := Module[
-    {n = code["Qubits"], v, support, m, cat, check, pairs, catReps, ec, ecGadget, ecInstr},
-    ec = OptionValue["ErrorCorrection"];
-    catReps = OptionValue["CatRepetitions"];
-    (* QECPauliQ is the message-free guard the Pauli layer provides for exactly this
-       question, so asking it is what the house rule wants instead of silencing
-       pauliVector's complaint.  The size and phase conditions are separate because
-       they are different refusals: a Pauli on the wrong number of qubits, and a Pauli
-       carrying a phase, whose Hermitian representative is what this gadget measures. *)
-    v = If[QECPauliQ[p], pauliVector[p], $Failed];
+QECPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[]] := With[
+    {n = code["Qubits"], ec = OptionValue["ErrorCorrection"],
+     (* QECPauliQ is the message-free guard the Pauli layer provides for exactly this
+        question, so asking it is what the house rule wants instead of silencing
+        pauliVector's complaint.  The size and phase conditions are separate because
+        they are different refusals: a Pauli on the wrong number of qubits, and a Pauli
+        carrying a phase, whose Hermitian representative is what this gadget measures. *)
+     v = If[QECPauliQ[p], pauliVector[p], $Failed]},
     Which[
         FailureQ[v] || Length[v] =!= 2 n + 1 || Last[v] =!= 0,
             qecMessageFailure[QECPauliMeasurement::pauli, p, n],
@@ -228,39 +223,40 @@ QECPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[]] := Module[
             qecMessageFailure[QECPauliMeasurement::ec, ec],
         ec === "Steane" && ! codeCSSQ[First[code]],
             qecMessageFailure[QECPauliMeasurement::eccss],
+        supportOf[v, n] === {},
+            qecMessageFailure[QECPauliMeasurement::identity],
         True,
-            support = Select[Range[n], letterAt[v, n, #] =!= {0, 0} &];
-            m = Length[support];
-            If[ m === 0,
-                Return[qecMessageFailure[QECPauliMeasurement::identity]]
-            ];
-            cat = Range[n + 1, n + m];
-            check = n + m + 1;
-            pairs = Replace[OptionValue["Pairs"], Automatic :> catCheckPairs[m]];
-            (* The EC sub-gadget brings its own block of n ancillas, placed past the
-               cat's check qubit.  It is spliced AFTER each repetition and not before
-               the first: Got26 sec. 12.1.4 notes that one at the start would be
-               redundant, since the standard FT simulation (Def 10.6) already puts an
-               EC between every adjacent pair of gadgets. *)
-            ecGadget = If[ec === "Steane", QECErrorCorrection[code, check], None];
-            ecInstr = If[ecGadget === None, None, First[ecGadget]["Instructions"]];
-            QECPauliMeasurement[<|
-                "Code" -> First[code],
-                "Pauli" -> Take[v, 2 n],
-                "Support" -> support,
-                "DataQubits" -> n,
-                "CatQubits" -> cat,
-                "CheckQubit" -> check,
-                "Pairs" -> pairs,
-                "CatRepetitions" -> catReps,
-                "Repetitions" -> reps,
-                "ErrorCorrection" -> ec,
-                "Qubits" -> If[ecGadget === None, check, ecGadget["Qubits"]],
-                "Instructions" -> pauliMeasureInstructions[
-                    v, n, cat, check, pairs, catReps, reps, ecInstr
-                ]
-            |>]
+            pauliMeasurementGadget[code, v, reps, ec, OptionValue["Pairs"], OptionValue["CatRepetitions"]]
     ]
+]
+
+pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catReps_] := With[
+    {n = code["Qubits"], support = supportOf[v, code["Qubits"]]},
+    {cat = Range[n + 1, n + Length[support]], check = n + Length[support] + 1,
+     pairs = Replace[pairSpec, Automatic :> catCheckPairs[Length[support]]]},
+    (* The EC sub-gadget brings its own block of n ancillas, placed past the cat's
+       check qubit.  It is spliced AFTER each repetition and not before the first:
+       Got26 sec. 12.1.4 notes that one at the start would be redundant, since the
+       standard FT simulation (Def 10.6) already puts an EC between every adjacent
+       pair of gadgets. *)
+    {ecGadget = If[ec === "Steane", QECErrorCorrection[code, check], None]},
+    QECPauliMeasurement[<|
+        "Code" -> First[code],
+        "Pauli" -> Take[v, 2 n],
+        "Support" -> support,
+        "DataQubits" -> n,
+        "CatQubits" -> cat,
+        "CheckQubit" -> check,
+        "Pairs" -> pairs,
+        "CatRepetitions" -> catReps,
+        "Repetitions" -> reps,
+        "ErrorCorrection" -> ec,
+        "Qubits" -> If[ecGadget === None, check, ecGadget["Qubits"]],
+        "Instructions" -> pauliMeasureInstructions[
+            v, n, cat, check, pairs, catReps, reps,
+            If[ecGadget === None, None, First[ecGadget]["Instructions"]]
+        ]
+    |>]
 ]
 
 
@@ -322,28 +318,20 @@ QECPauliMeasurement[a_Association]["TransversalQ"] := With[
    one copy per repetition.  Each repetition is (cat, cat measurement, EC), so the
    EC block of repetition r starts at a fixed stride, and the EC gadget names which
    of its own indices are preparation. *)
-pauliMeasureSkipIndices[a_Association] := If[
-    a["ErrorCorrection"] === None,
-    {},
-    Module[{ec, prep, block, stride},
-        ec = QECErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]];
-        prep = steaneRegions[a["Code"], ec["Order"]]["Preparation"];
-        block = ec["InstructionCount"];
-        stride = Length[a["Instructions"]] / a["Repetitions"];
-        Catenate @ Table[
-            (r - 1) stride + (stride - block) + prep,
-            {r, a["Repetitions"]}
-        ]
-    ]
+pauliMeasureSkipIndices[a_Association] /; a["ErrorCorrection"] === None := {}
+
+pauliMeasureSkipIndices[a_Association] := With[
+    {ec = QECErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]]},
+    {prep = steaneRegions[a["Code"], ec["Order"]]["Preparation"],
+     stride = Length[a["Instructions"]] / a["Repetitions"]},
+    Catenate @ Table[(r - 1) stride + (stride - ec["InstructionCount"]) + prep, {r, a["Repetitions"]}]
 ]
 
-QECPauliMeasurement[a_Association]["DataWeights"] := Sort @ pauliMeasureDataWeights[
-    a["Instructions"], a["Qubits"], a["DataQubits"], a["Pauli"],
-    pauliMeasureSkipIndices[a]]
+measurementDataWeights[a_Association] := pauliMeasureDataWeights[
+    a["Instructions"], a["Qubits"], a["DataQubits"], a["Pauli"], pauliMeasureSkipIndices[a]]
 
-QECPauliMeasurement[a_Association]["MaxDataWeight"] := Max @ pauliMeasureDataWeights[
-    a["Instructions"], a["Qubits"], a["DataQubits"], a["Pauli"],
-    pauliMeasureSkipIndices[a]]
+QECPauliMeasurement[a_Association]["DataWeights"] := Sort[measurementDataWeights[a]]
+QECPauliMeasurement[a_Association]["MaxDataWeight"] := Max[measurementDataWeights[a]]
 
 (* Theorem 12.1 needs both halves: enough repetitions for the code's distance, and
    an FTEC sub-gadget between them.  The second is not built yet, so this is False
@@ -354,11 +342,11 @@ QECPauliMeasurement[a_Association]["MeasurementCorrectQ"] :=
 
 (* What the structure still rests on.  The EC sub-gadget carries its own, and the
    measurement gadget inherits them rather than hiding them behind a True above. *)
-QECPauliMeasurement[a_Association]["OpenAssumptions"] := If[
-    a["ErrorCorrection"] === None,
-    {"No error correction is spliced between repetitions, so a data error anticommuting with the measured Pauli defeats every repetition alike (Got26 sec. 12.1.4). The gadget handles ancilla faults only."},
+QECPauliMeasurement[a_Association]["OpenAssumptions"] /; a["ErrorCorrection"] === None :=
+    {"No error correction is spliced between repetitions, so a data error anticommuting with the measured Pauli defeats every repetition alike (Got26 sec. 12.1.4). The gadget handles ancilla faults only."}
+
+QECPauliMeasurement[a_Association]["OpenAssumptions"] :=
     QECErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]]["OpenAssumptions"]
-]
 
 
 
@@ -402,49 +390,37 @@ codeExtraction[a_Association, rounds_Integer, "BareAncilla"] := <|
 |>
 
 codeExtraction[a_Association, rounds_Integer, "Transversal"] :=
-    qecMemoKey[codeExtraction[a, rounds, "Transversal"]] = Module[
-        {n = a["Qubits"], mat = a["CheckMatrix"], supports, widest, cat, check},
-        supports = Table[
-            Select[Range[n], letterAt[v, n, #] =!= {0, 0} &],
-            {v, mat}
-        ];
-        widest = Max[Length /@ supports];
-        (* One cat block and one check qubit, reset and reused by every generator of
-           every round, exactly as the bare ancillas are.  A generator of weight w
-           takes the first w of them. *)
-        cat = Range[n + 1, n + widest];
-        check = n + widest + 1;
-        <|
-            "Instructions" -> Catenate @ Table[
-                Catenate @ Table[
-                    With[{w = Length[supports[[j]]], sub = Take[cat, Length[supports[[j]]]]},
-                        Join[
-                            catInstructions[sub, check, catCheckPairs[w], 1],
-                            catMeasureInstructions[mat[[j]], n, sub]
-                        ]
-                    ],
-                    {j, Length[mat]}
-                ],
-                {rounds}
-            ],
-            "Qubits" -> check,
-            "BlockSizes" -> Length /@ supports
-        |>
-    ]
+    qecMemoKey[codeExtraction[a, rounds, "Transversal"]] = With[
+    {n = a["Qubits"], mat = a["CheckMatrix"]},
+    {supports = supportOf[#, n] & /@ mat},
+    (* One cat block and one check qubit, reset and reused by every generator of every
+       round, exactly as the bare ancillas are.  A generator of weight w takes the
+       first w of them. *)
+    {cat = Range[n + 1, n + Max[Length /@ supports]], check = n + Max[Length /@ supports] + 1},
+    <|
+        "Instructions" -> Catenate @ ConstantArray[
+            Catenate @ MapThread[transversalCheck[#1, n, Take[cat, Length[#2]], check] &, {mat, supports}],
+            rounds
+        ],
+        "Qubits" -> check,
+        "BlockSizes" -> Length /@ supports
+    |>
+]
+
+(* One generator measured through its own verified cat. *)
+transversalCheck[v_List, n_Integer, sub_List, check_Integer] := Join[
+    catInstructions[sub, check, catCheckPairs[Length[sub]], 1],
+    catMeasureInstructions[v, n, sub]
+]
 
 (* A raw measurement record, reduced to one syndrome bit per generator per round.
    With one bit per block this is the identity, so the bare-ancilla path is
    untouched; with w bits it is their parity, which is the eigenvalue the Hadamard
    transform encodes and is linear, which is the whole point. *)
-recordSyndromes[record_List, blocks_List, rounds_Integer] := With[
-    {edges = Prepend[Accumulate[blocks], 0], per = Total[blocks]},
-    Catenate @ Table[
-        Table[
-            Mod[Total[record[[(r - 1) per + edges[[j]] + 1 ;; (r - 1) per + edges[[j + 1]]]]], 2],
-            {j, Length[blocks]}
-        ],
-        {r, rounds}
-    ]
+recordSyndromes[record_List, blocks : {1 ...}, rounds_Integer] := Take[record, rounds Length[blocks]]
+
+recordSyndromes[record_List, blocks_List, rounds_Integer] := Catenate[
+    Mod[Total /@ TakeList[#, blocks], 2] & /@ Partition[Take[record, rounds Total[blocks]], Total[blocks]]
 ]
 
 
