@@ -86,7 +86,7 @@ quadraticExp[g_, {cr_, an_}, lv_, s_] :=
             PossibleZeroQ[4 p q - w^2], Coefficient[Normal @ Series[# /. f -> 0, {l, 0, 0}], l, 0],
             True, # /. {l -> Sqrt[4 p q - w^2], f -> With[{x = {{w, 2 p}, {-2 q, -w}}},
                 Which[
-                    MatrixQ[x, NumericQ], With[{d = Cos[Sqrt[4 p q - w^2]] - w Sinc[Sqrt[4 p q - w^2]]}, {k = halfTurns[x, d]},
+                    MatrixQ[x, NumericQ], With[{d = Cos[Sqrt[4 p q - w^2]] - w Sinc[Sqrt[4 p q - w^2]]}, {k = halfTurns[{x}, d]},
                         If[IntegerQ[k], I (Arg[d] + 2 Pi k), Return[$Failed, Module]]],
                     MatrixQ[x / SelectFirst[Flatten[x], ! PossibleZeroQ[#] &], NumericQ], Replace[rootPhase[x], $Failed -> 0],
                     True, With[{d = Expand[4 p q - w^2]}, Piecewise[{{I Sign[Re[I w]] Sqrt[d], Im[d] == 0 && Re[d] > 0}}, 0]]]]} /. $nonuls
@@ -141,19 +141,17 @@ rootPhase[x_, tau_] /; MatrixQ[x / tau, NumericQ] :=
 
 rootPhase[__] := 0
 
-(* the number k of half-turns that the root of d = Det[D], D the lower-right block of MatrixExp[x], adds to its principal
-   root when continued along MatrixExp[s x], 0 <= s <= 1: (E F)_22 = E_22 (1 + X) F_22 with X = E_22^-1 E_21 F_12 F_22^-1,
-   so each step adds Tr Log(1 + X), branch-free while |X| <= 1/2; a step is halved until it is, and a step that cannot be
-   made small enough means D is singular on the path.  A list {x1, x2, ...} stands for MatrixExp[x1] . MatrixExp[x2] ...,
-   continued along each factor in turn. *)
-halfTurns[x_ ? MatrixQ, d_] := halfTurns[{x}, d]
-
-halfTurns[xs : {__ ? MatrixQ}, d_] :=
-    Module[{n = Length[First[xs]] / 2, step, factor, l},
-        step[y_, {e_, s_}, h_, depth_] := With[{f = MatrixExp[h y]},
-            With[{z = Inverse[e[[n + 1 ;;, n + 1 ;;]]] . e[[n + 1 ;;, ;; n]] . f[[;; n, n + 1 ;;]] . Inverse[f[[n + 1 ;;, n + 1 ;;]]]},
+(* the half-turns k that the root of d = Det[D], D the lower-right block of MatrixExp[x1] . MatrixExp[x2] ..., adds to its
+   principal root when continued along each MatrixExp[s xi] in turn: (E F)_22 = E_22 (1 + X) F_22, X = E_22^-1 E_21 F_12 F_22^-1,
+   so a step adds Tr Log(1 + X), branch-free while |X| <= 1/2; a step is halved until it is, and one that cannot be made
+   small enough means D is singular on the path. *)
+halfTurns[xs_, d_] :=
+    Module[{n = Length[First[xs]] / 2, ex, step, factor, l},
+        ex[y_, h_] := ex[y, h] = With[{f = MatrixExp[h y]}, {f, Total[Log[Eigenvalues[f[[n + 1 ;;, n + 1 ;;]]]]]}];
+        step[y_, {e_, s_}, h_, depth_] := With[{f = First[ex[y, h]]},
+            With[{z = Transpose @ LinearSolve[Transpose[f[[n + 1 ;;, n + 1 ;;]]], Transpose @ LinearSolve[e[[n + 1 ;;, n + 1 ;;]], e[[n + 1 ;;, ;; n]] . f[[;; n, n + 1 ;;]]]]},
                 Which[
-                    Norm[z] <= 1/2, {e . f, s + Total[Log[Eigenvalues[f[[n + 1 ;;, n + 1 ;;]]]]] + Total[Log[Eigenvalues[IdentityMatrix[n] + z]]]},
+                    Norm[z] <= 1/2, {e . f, s + Last[ex[y, h]] + Total[Log[Eigenvalues[IdentityMatrix[n] + z]]]},
                     depth >= 40, Throw[$Failed, halfTurns],
                     True, step[y, step[y, {e, s}, h / 2, depth + 1], h / 2, depth + 1]
                 ]]];
@@ -188,54 +186,7 @@ affineShift[m_, ell_, n_] :=
         Simplify @ Append[TakeDrop[aug[[2 n + 1 ;; 4 n, -1]], n], (aug[[2 n + 1 ;; 4 n, 2 n + 1 ;; 4 n]] . ell) . aug[[;; 2 n, -1]] / 2]
     ]
 
-(* e^(ad P ad/2 + ad W a + a Q a/2 + mu ad + nu a) over coupled modes, from the blocks {{A, B}, {C, D}} of exp[{{W, P}, {-Q, -W^T}}]:
-   e^(-Tr W/2) Det[D]^(-1/2) e^(ad B D^-1 ad/2) :e^(ad (D^-T - 1) a): e^(-a D^-1 C a/2), which for P = Q = 0 is
-   :e^(ad (e^W - 1) a):; linear terms come in through affineShift and braid to the wings.  Det[D]^(-1/2) is the root
-   continued along exp[s m]: counted by halfTurns for a numeric m, taken from the dominant term of rootPhase for numbers
-   times a symbol, and principal for symbolic coefficients.  Antinormal order is the same under a -> ad, ad -> -a.
-   Each block is simplified before it becomes an operator: combined first, exact radicals reach
-   10^5 leaves and the rule loop and the final Simplify then spend tens of seconds on them. *)
-multimodeQuadraticExp[g_, lv_, s_] :=
-    Module[{n = Length[ladderModes[lv, g]], x, y, xs, ys, cr, an, op, middle, poly, w, p, q, lam, rho, kap, m, k, e, d, yy, r},
-        {xs, ys} = {Array[x, n], Array[y, n]};
-        {cr, an} = If[s == 1, Identity, Reverse] @ ladderVars[lv][[All, ladderModes[lv, g]]];
-        op = ncPolynomial[Expand[# /. Thread[ys -> s ys]], Join[xs, ys], Join[cr, an]] &;
-        middle = If[ DiagonalMatrixQ[#],
-            Exp[op[Log[Diagonal[#]] . (xs ys)]],
-            If[s == 1, NormalOrdered, AntinormalOrdered][Exp[op[xs . (# - IdentityMatrix[n]) . ys]], ladderVars[lv]]
-        ] &;
-        poly = Expand @ dequantize[If[s == 1, BosonicNormalOrder, BosonicAntinormalOrder][g, ladderVars[lv]] /. $nonuls, Thread[Join[cr, an] -> Join[xs, s ys]]];
-        If[ n < 2 || FreeQ[poly, Alternatives @@ xs] || FreeQ[poly, Alternatives @@ ys] ||
-            ! PolynomialQ[poly, Join[xs, ys]] || ! SubsetQ[{0, 1, 2}, Total /@ Keys @ CoefficientRules[poly, Join[xs, ys]]], Return[$Failed, Module]];
-        {w, p, q} = {D[poly, {xs}, {ys}], D[poly, {xs, 2}], D[poly, {ys, 2}]};
-        m = ArrayFlatten[{{w, p}, {-q, -Transpose[w]}}];
-        {lam, rho, kap} = affineShift[adjointMatrix[w, p, q], Flatten[{D[poly, {xs}], D[poly, {ys}]} /. Thread[Join[xs, ys] -> 0]], n];
-        Exp[(poly /. Thread[Join[xs, ys] -> 0]) + kap + lam . rho / 2] If[ AllTrue[Flatten[{p, q}], PossibleZeroQ],
-            k = Simplify[mexp[w]];
-            ncJoin[Exp[op[Simplify[k . lam] . xs]], middle[k], Exp[op[rho . ys]]],
-            e = mexp[m];
-            d = Simplify[Inverse[e[[n + 1 ;;, n + 1 ;;]]]];
-            yy = Simplify[-d . e[[n + 1 ;;, ;; n]]];
-            r = Simplify[Det[e[[n + 1 ;;, n + 1 ;;]]]];
-            r = Which[
-                MatrixQ[m, NumericQ], (-1)^Replace[halfTurns[m, r], $Failed :> Return[$Failed, Module]] r^(-1/2),
-                MatrixQ[m / SelectFirst[Flatten[m], ! PossibleZeroQ[#] &], NumericQ],
-                    With[{f = Replace[rootPhase[m], $Failed :> (Message[BosonicExpOrder::branch, Replace[Variables[m], {z_} :> z]]; 0)]}, E^(-f/2) (E^-f r)^(-1/2)],
-                True, r^(-1/2)
-            ];
-            E^(Simplify[lam . yy . lam] / 2 - Tr[w] / 2) r ncJoin[
-                Exp[op[xs . Simplify[e[[;; n, n + 1 ;;]] . d] . xs / 2 + Simplify[Transpose[d] . lam] . xs]],
-                middle[Transpose[d]],
-                Exp[op[ys . yy . ys / 2 + Simplify[yy . lam + rho] . ys]]
-            ]
-        ]
-    ]
-
-(* A product of Gaussian exponentials e^(g1) e^(g2) ... is carried as data, not rewritten: e^(g) = e^(c) Q e^(u.xi), with Q the
-   exponential of g's quadratic part, xi = (ad, a) and u the shift that affineShift splits off.  Q^-1 e^(u.xi) Q =
-   e^((exp[-k] u).xi) with k = adjointMatrix[W, P, Q], so each shift moves right through the next factor by a matrix product,
-   and two shifts merge as e^(u.xi) e^(v.xi) = e^((u + v).xi) e^(u.om.v/2).  The product of the Q's has matrix
-   exp[m1] exp[m2] ..., normalisation e^(-Sum Tr W/2) and Det[D]^(-1/2) continued along the factors in turn. *)
+(* e^(g) for g = ad P ad/2 + ad W a + a Q a/2 + linear, kept as data: e^(c) Q e^(u.xi), xi = (ad, a), u from affineShift *)
 gaussianFactor[g_, modes_, lv_, s_] :=
     Module[{n = Length[modes], x, y, xs, ys, cr, an, poly, w, p, q, lam, rho, kap},
         {xs, ys} = {Array[x, n], Array[y, n]};
@@ -248,6 +199,10 @@ gaussianFactor[g_, modes_, lv_, s_] :=
         <|"Scalar" -> (poly /. Thread[Join[xs, ys] -> 0]) + kap, "W" -> w, "P" -> p, "Q" -> q, "Shift" -> Join[lam, rho]|>
     ]
 
+(* e^(g1) e^(g2) ... in one step: a shift moves right through a factor by exp[-adjointMatrix[W, P, Q]] and two merge with
+   e^(u.om.v/2); the blocks {{A, B}, {C, D}} of exp[m1] exp[m2] ... give e^(-Sum Tr W/2) Det[D]^(-1/2) e^(ad B D^-1 ad/2)
+   :e^(ad (D^-T - 1) a): e^(-a D^-1 C a/2), the root continued by halfTurns, or rootPhase for one factor times a symbol.
+   Antinormal order is the same under a -> ad, ad -> -a; blocks are simplified one by one, exact radicals blow up combined. *)
 gaussianProduct[gs_List, lv_, s_] :=
     Module[{modes = Union @@ (ladderModes[lv, #] & /@ gs), n, fs, x, y, xs, ys, cr, an, op, middle, om, sc, u, ms, lam, rho, e, d, yy, k, r},
         n = Length[modes];
@@ -277,8 +232,7 @@ gaussianProduct[gs_List, lv_, s_] :=
                 AllTrue[ms, MatrixQ[#, NumericQ] &], (-1)^Replace[halfTurns[ms, r], $Failed :> Return[$Failed, Module]] r^(-1/2),
                 Length[ms] == 1 && MatrixQ[First[ms] / SelectFirst[Flatten[First[ms]], ! PossibleZeroQ[#] &], NumericQ],
                     With[{f = Replace[rootPhase[First[ms]], $Failed :> (Message[BosonicExpOrder::branch, Replace[Variables[ms], {z_} :> z]]; 0)]}, E^(-f/2) (E^-f r)^(-1/2)],
-                Length[ms] == 1, r^(-1/2),
-                True, Message[BosonicExpOrder::branch, Replace[Variables[ms], {z_} :> z]]; r^(-1/2)
+                True, If[Length[ms] > 1, Message[BosonicExpOrder::branch, Replace[Variables[ms], {z_} :> z]]]; r^(-1/2)
             ];
             E^(Simplify[lam . yy . lam] / 2 - Total[Tr /@ Lookup[fs, "W"]] / 2) r ncJoin[
                 Exp[op[xs . Simplify[e[[;; n, n + 1 ;;]] . d] . xs / 2 + Simplify[Transpose[d] . lam] . xs]],
@@ -287,12 +241,6 @@ gaussianProduct[gs_List, lv_, s_] :=
             ]
         ]
     ]
-
-gaussianExponentQ[g_, lv_] :=
-    ! FreeQ[g, Alternatives @@ lv["Generators"]] && NonCommutativePolynomialQ[g, lv["Algebra"]] &&
-        Module[{z}, With[{zs = Array[z, Length[lv["Generators"]]]},
-            {p = Expand @ dequantize[BosonicNormalOrder[g, ladderVars[lv]] /. $nonuls, Thread[lv["Generators"] -> zs]]},
-            PolynomialQ[p, zs] && FreeQ[p, Alternatives @@ lv["Generators"]] && Max[Total /@ Keys @ CoefficientRules[p, zs]] <= 2]]
 
 (* an exponent with both creators and annihilators and a term that joins two modes, as in e^(-i t H) of coupled modes;
    the wings and the number middle of an ordered form never are one *)
@@ -303,7 +251,10 @@ couplingExponentQ[g_, lv_] :=
    and two-factor rules, which give the shorter forms.  It is applied once, before the rule loop, so its output is
    never taken apart again. *)
 gaussianRunRule[lv_, s_] :=
-    With[{gq = gaussianExponentQ[#, lv] &},
+    With[{gq = ! FreeQ[#, Alternatives @@ lv["Generators"]] && NonCommutativePolynomialQ[#, lv["Algebra"]] &&
+            Module[{z}, With[{zs = Array[z, Length[lv["Generators"]]]},
+                {p = Expand @ dequantize[BosonicNormalOrder[#, ladderVars[lv]] /. $nonuls, Thread[lv["Generators"] -> zs]]},
+                PolynomialQ[p, zs] && FreeQ[p, Alternatives @@ lv["Generators"]] && Max[Total /@ Keys @ CoefficientRules[p, zs]] <= 2]] &},
         NonCommutativeMultiply[l___, run : Repeated[Power[E, _ ? gq], {2, Infinity}], r___] /;
                 ! MatchQ[{l}, {___, Power[E, _ ? gq]}] && ! MatchQ[{r}, {Power[E, _ ? gq], ___}] &&
                     AnyTrue[Last /@ {run}, couplingExponentQ[#, lv] &] :>
@@ -505,7 +456,7 @@ expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
     Flatten @ Transpose[modeRulesNO[#, ladderVars[lv], lv] & /@ ladderPairs[lv]],
     Flatten[pairRulesNO[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
-     Exp[g_Plus] :> With[{d = multimodeQuadraticExp[g, lv, 1]}, d /; d =!= $Failed]},
+     Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, 1]}, d /; d =!= $Failed]},
     {modeSwap[lv, ladderRank[lv]], modeMerge[lv]},
     numberWingRules[lv, NormalOrdered],
     {numberPowerRules[lv, NormalOrdered],
@@ -518,7 +469,7 @@ expRules[lv_, "Antinormal"] := expRules[lv, "Antinormal"] = Join[
     Flatten @ Transpose[modeRulesAN[#, ladderVars[lv], lv] & /@ ladderPairs[lv]],
     Flatten[pairRulesAN[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
-     Exp[g_Plus] :> With[{d = multimodeQuadraticExp[g, lv, -1]}, d /; d =!= $Failed]},
+     Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, -1]}, d /; d =!= $Failed]},
     {modeSwap[lv, 4 - ladderRank[lv][#] &], modeMerge[lv]},
     numberWingRules[lv, AntinormalOrdered],
     {numberPowerRules[lv, AntinormalOrdered]}
