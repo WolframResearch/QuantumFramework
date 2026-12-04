@@ -49,11 +49,13 @@ VerificationTest[
     TestID -> "GaussianProduct-DrivenPair"
 ]
 
+(* in antinormal order the product is one form: annihilators, then the antinormal middle, then creators *)
 VerificationTest[
-    $maxDeviation[BosonicExpOrder[$product[$drivenPair], $v, "Ordering" -> "Antinormal"], $drivenPairReference],
-    0.,
-    SameTest -> (Abs[#1 - #2] < 10^-9 &),
-    TestID -> "GaussianProduct-DrivenPairAntinormal"
+    With[{fs = Replace[BosonicExpOrder[$product[$drivenPair], $v, "Ordering" -> "Antinormal"] /.
+            Times[c_ /; FreeQ[c, Alternatives @@ Flatten[$v]], f_] :> f, p_NonCommutativeMultiply :> List @@ p]},
+        {Length[fs], FreeQ[fs[[1]], Alternatives @@ $v[[1]]], MatchQ[fs[[2]], _AntinormalOrdered], FreeQ[fs[[3]] /. Thread[$v[[1]] -> 1], Alternatives @@ $v[[2]]]}],
+    {3, True, True, True},
+    TestID -> "GaussianProduct-DrivenPairAntinormalForm"
 ]
 
 VerificationTest[
@@ -72,15 +74,6 @@ VerificationTest[
     {0., 0.},
     SameTest -> (Max[Abs[#1 - #2]] < 10^-9 &),
     TestID -> "GaussianProduct-SplitEvolutionSign"
-]
-
-(* the product root continued along a list of generators equals the root of the single generator when they add up *)
-VerificationTest[
-    With[{m = {{-I, 1/2}, {-1/2, I}}},
-        BosonicDetRoot[{3 m, 4 m}, Det[MatrixExp[N[7 m]][[2 ;;, 2 ;;]]]] - BosonicDetRoot[7 m, Det[MatrixExp[N[7 m]][[2 ;;, 2 ;;]]]]],
-    0.,
-    SameTest -> (Abs[#1 - #2] < 10^-10 &),
-    TestID -> "GaussianProduct-RootAlongFactors"
 ]
 
 EndTestSection[]

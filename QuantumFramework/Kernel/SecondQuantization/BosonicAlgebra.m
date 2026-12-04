@@ -207,10 +207,8 @@ BosonicMatrixElement[{m_, n_}, e_, vars : Except[_Rule | _RuleDelayed], opts : O
                         Replace[normalProductElement[#, pair, m, n, j, coherentBasisQ[opts]], $Failed :> normalSymbolElement[#, pair, m, n, coherentBasisQ[opts]]] &,
                         symbolElement[#, lv, ms, ns, coherentBasisQ[opts]] &]},
                     Replace[sumProductElement[el, expr, lv["Generators"]],
-                        $Failed :> Replace[
-                            If[FreeQ[expr, AntinormalOrdered], $Failed, sumProductElement[el, antinormalAsNormal[expr, lv], lv["Generators"]]],
-                            $Failed :>
-                                sumProductElement[el, BosonicExpOrder[expr, {lv["Creators"], lv["Annihilators"]}, Assumptions -> OptionValue[Assumptions]], lv["Generators"]]]]
+                        $Failed :>
+                            sumProductElement[el, BosonicExpOrder[expr, {lv["Creators"], lv["Annihilators"]}, Assumptions -> OptionValue[Assumptions]], lv["Generators"]]]
                 ]
         ];
         r /; lv === $Failed || r =!= $Failed
@@ -358,27 +356,6 @@ normalSymbolElement[s_. NormalOrdered[f_, _], pair_, m_, n_, coherent_] /; FreeQ
     ]
 
 normalSymbolElement[___] := $Failed
-
-(* Factors that hold annihilators only, then antinormal-ordered factors, then factors that hold creators only make an
-   antinormally ordered product as a whole, whose antinormal symbol is the product of the factors' symbols;
-   antinormalToNormal turns it into the normal symbol that symbolElement reads.  The Gaussian smoothing there
-   converges only for a symbol that grows slower than e^(|alpha|^2), and antinormalToNormal fails otherwise. *)
-antinormalAsNormal[expr_, lv_] :=
-    expr /. term : (_NonCommutativeMultiply | _AntinormalOrdered) /; ! FreeQ[term, AntinormalOrdered] :>
-        With[{r = antinormalProduct[term, lv]}, r /; r =!= $Failed]
-
-antinormalProduct[term_, lv_] :=
-    With[{fs = Replace[term, {p_NonCommutativeMultiply :> List @@ p, f_ :> {f}}],
-            cr = Alternatives @@ lv["Creators"], an = Alternatives @@ lv["Annihilators"]},
-        (* a creator contains its annihilator, a^dag = SuperDagger[a], so creators are blanked before testing for annihilators *)
-        With[{ranks = Replace[#, {AntinormalOrdered[__] :> 2, f_ /; FreeQ[f, cr] :> 1,
-                f_ /; FreeQ[f /. Thread[lv["Creators"] -> 1], an] :> 3, _ :> 4}] & /@ fs},
-            If[ MemberQ[ranks, 4] || ! OrderedQ[ranks],
-                $Failed,
-                antinormalToNormal[Times @@ Replace[fs, AntinormalOrdered[f_, ___] :> f, {1}], {lv["Creators"], lv["Annihilators"]}]
-            ]
-        ]
-    ]
 
 sumProductElement[f_, expr_, gens_] :=
     With[{t = Expand[expr /. p_NonCommutativeMultiply :> Distribute[p]] //.
