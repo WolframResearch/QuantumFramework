@@ -142,4 +142,15 @@ VerificationTest[
     TestID -> "BosonicExpOrderBranch-SingularPath"
 ]
 
+(* e^(alpha a^2) e^(beta ad^2) diverges for real 4 alpha beta >= 1: its vacuum element is Sum Binomial[2n, n] (alpha beta)^n.
+   At 4 alpha beta = 2 the disentangled formula would give a finite value, so the product stays unordered with a message *)
+VerificationTest[
+    With[{v = FieldVariables[]},
+        With[{e = Exp[GeneralizedPower[NonCommutativeMultiply, v[[2, 1]], 2]] ** Exp[GeneralizedPower[NonCommutativeMultiply, v[[1, 1]], 2] / 2]},
+            BosonicExpOrder[e, v] === e]],
+    True,
+    {BosonicExpOrder::sing},
+    TestID -> "BosonicExpOrderBranch-DivergentProduct"
+]
+
 EndTestSection[]

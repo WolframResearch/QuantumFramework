@@ -245,7 +245,7 @@ modeRulesNO[{cr_, an_}, vv_, lv_] := {
         E^lambda NormalOrdered[Exp[(E^lambda - 1) cr ** an], vv],
 
     Exp[alpha_. (an ** an | GeneralizedPower[NonCommutativeMultiply, an, 2])] **
-            Exp[beta_. (cr ** cr | GeneralizedPower[NonCommutativeMultiply, cr, 2])] /; ! (NumericQ[alpha beta] && TrueQ[Im[4 alpha beta] == 0 && Re[4 alpha beta] >= 1]) :>
+            Exp[beta_. (cr ** cr | GeneralizedPower[NonCommutativeMultiply, cr, 2])] /; (! (NumericQ[alpha beta] && TrueQ[Im[4 alpha beta] == 0 && Re[4 alpha beta] >= 1]) || Message[BosonicExpOrder::sing]) :>
         Exp[(beta GeneralizedPower[NonCommutativeMultiply, cr, 2])/(1 - 4 alpha beta)] **
             Exp[-Log[1 - 4 alpha beta] cr ** an] **
             Exp[(alpha GeneralizedPower[NonCommutativeMultiply, an, 2])/(1 - 4 alpha beta)] / Sqrt[1 - 4 alpha beta],
@@ -312,7 +312,7 @@ modeRulesAN[{cr_, an_}, vv_, lv_] := {
         E^(-lambda) AntinormalOrdered[Exp[(1 - E^(-lambda)) an ** cr], vv],
 
     Exp[beta_. (cr ** cr | GeneralizedPower[NonCommutativeMultiply, cr, 2])] **
-            Exp[alpha_. (an ** an | GeneralizedPower[NonCommutativeMultiply, an, 2])] /; ! (NumericQ[alpha beta] && TrueQ[Im[4 alpha beta] == 0 && Re[4 alpha beta] >= 1]) :>
+            Exp[alpha_. (an ** an | GeneralizedPower[NonCommutativeMultiply, an, 2])] /; (! (NumericQ[alpha beta] && TrueQ[Im[4 alpha beta] == 0 && Re[4 alpha beta] >= 1]) || Message[BosonicExpOrder::sing]) :>
         Exp[(alpha GeneralizedPower[NonCommutativeMultiply, an, 2])/(1 - 4 alpha beta)] **
             Exp[Log[1 - 4 alpha beta] an ** cr] **
             Exp[(beta GeneralizedPower[NonCommutativeMultiply, cr, 2])/(1 - 4 alpha beta)] / Sqrt[1 - 4 alpha beta],
@@ -617,7 +617,7 @@ BosonicExpOrder::time = "Ordering stopped after the TimeConstraint of `1` second
 
 BosonicExpOrder::branch = "The ordered form takes the principal branch of a square root that may wind as `1` varies, so its sign can be wrong for some values of `1`; give `1` a numeric value before ordering to follow the root."
 
-BosonicExpOrder::sing = "The ordered form has a singular block along the evolution, so its square root has no continuation; the input is returned unordered."
+BosonicExpOrder::sing = "The ordered form does not exist: a block of the matrix exponential vanishes on the way from the identity, so the normal-ordering series diverges; the input is returned unordered."
 
 
 Options[BosonicExpOrder] = {
