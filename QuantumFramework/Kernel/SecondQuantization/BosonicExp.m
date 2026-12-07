@@ -261,9 +261,50 @@ gaussianRunRule[lv_, s_] :=
             With[{d = gaussianProduct[Last /@ {run}, lv, s]}, ncJoin[l, d, r] /; d =!= $Failed]
     ]
 
-wingSlope[p_, x_, lv_] :=
-    Module[{z, o}, With[{d = dequantize[p, If[# === x, # -> z, # -> o] & /@ lv["Generators"]]},
-        If[FreeQ[d, o] && ! FreeQ[d, z] && PolynomialQ[d, z], ncPolynomial[D[d, z], {z}, {x}], $Failed]]]
+(* the gradient of a wing p over the generators xs of one kind, $Failed if p holds any other generator *)
+wingSlope[p_, xs_, lv_] :=
+    Module[{z, o}, With[{zs = Array[z, Length[xs]]},
+        With[{d = dequantize[p, Join[Thread[xs -> zs], Thread[Complement[lv["Generators"], xs] -> o]]]},
+            If[FreeQ[d, o] && ! FreeQ[d, Alternatives @@ zs] && PolynomialQ[d, zs], ncPolynomial[D[d, #], zs, xs] & /@ zs, $Failed]]]]
+
+(* P ** e^p = e^p ** (e^-p P e^p) for a wing of one kind in any modes: e^-F a e^F = a + dF/dad, e^G ad e^-G = ad + dG/da;
+   antinormal order mirrors it with sign -1 *)
+wingRules[lv_, head_] :=
+    With[{g = Alternatives @@ lv["Generators"], vv = ladderVars[lv], sg = If[head === NormalOrdered, 1, -1],
+            ord = If[head === NormalOrdered, BosonicNormalOrder, BosonicAntinormalOrder], cr = lv["Creators"], an = lv["Annihilators"]},
+        With[{left = If[sg > 0, {3, an, cr}, {1, cr, an}], right = If[sg > 0, {1, cr, an}, {3, an, cr}],
+                shift = Thread[Join[#1, #2] -> Join[#1, #2 + sg #3]] &}, {
+            Exp[p_] ** expr_ /; ! FreeQ[p, g] && shiftPolynomialQ[expr, lv] && ladderRank[lv][p] === left[[1]] && ladderRank[lv][expr] =!= left[[1]] :>
+                With[{s = wingSlope[p, left[[2]], lv]}, ord[expr /. shift[left[[2]], left[[3]], s], vv] ** Exp[p] /; s =!= $Failed],
+            expr_ ** Exp[p_] /; ! FreeQ[p, g] && shiftPolynomialQ[expr, lv] && ladderRank[lv][p] === right[[1]] && ladderRank[lv][expr] =!= right[[1]] :>
+                With[{s = wingSlope[p, right[[2]], lv]}, Exp[p] ** ord[expr /. shift[right[[2]], right[[3]], s], vv] /; s =!= $Failed]
+        }]
+    ]
+
+(* {K, c} of a middle exponent ad K a + c, $Failed for any other *)
+middleMatrix[e_, lv_] :=
+    Module[{x, y, n = Length[lv["Creators"]], xs, ys, d, k},
+        {xs, ys} = Array[#, n] & /@ {x, y};
+        d = Expand[dequantize[e, Thread[lv["Generators"] -> Join[xs, ys]]]];
+        k = Outer[Coefficient[d, #1 #2] &, xs, ys];
+        If[FreeQ[Expand[d - xs . k . ys], Alternatives @@ Join[xs, ys]], {k, Expand[d - xs . k . ys]}, $Failed]
+    ]
+
+(* M = :e^(ad K a): maps M^-1 a M = (1 + K) a, M ad M^-1 = (1 + K)^T ad, so over the normal words c(ad) d(a) of P,
+   P ** M = c ** M ** d((1 + K) a) and M ** P = c((1 + K)^T ad) ** M ** d *)
+crossMiddle[{l___}, p_, m : NormalOrdered[_. Exp[e_], _], {r___}, side_, lv_] :=
+    Module[{n = Length[lv["Creators"]], x, y, mu, xs, ys, kk = middleMatrix[e, lv]},
+        {xs, ys} = Array[#, n] & /@ {x, y};
+        If[ kk === $Failed,
+            $Failed,
+            kk = IdentityMatrix[n] + First[kk];
+            LiftNCScalars[Distribute[ncJoin[l,
+                ncPolynomial[mu Expand[dequantize[BosonicNormalOrder[p, ladderVars[lv]], Thread[lv["Generators"] -> Join[xs, ys]]] /.
+                        If[side === Left, Thread[ys -> kk . ys], Thread[xs -> Transpose[kk] . xs]]],
+                    Join[xs, {mu}, ys], Join[lv["Creators"], {m}, lv["Annihilators"]]],
+                r]], lv["Generators"]]
+        ]
+    ]
 
 modeRulesNO[{cr_, an_}, vv_, lv_] := {
     Exp[alpha_. cr + beta_. an] :>
@@ -285,12 +326,6 @@ modeRulesNO[{cr_, an_}, vv_, lv_] := {
             Exp[(alpha GeneralizedPower[NonCommutativeMultiply, an, 2])/(1 - 4 alpha beta)] / Sqrt[1 - 4 alpha beta],
 
     Exp[g_Plus] :> With[{d = quadraticExp[g, {cr, an}, lv, 1]}, d /; d =!= $Failed],
-
-    Exp[p_] ** expr_ /; ! FreeQ[expr, cr] && shiftPolynomialQ[expr, lv] :>
-        With[{s = wingSlope[p, an, lv]}, BosonicNormalOrder[expr /. {cr -> cr + s}, vv] ** Exp[p] /; s =!= $Failed],
-
-    expr_ ** Exp[p_] /; ! FreeQ[expr, an] && shiftPolynomialQ[expr, lv] :>
-        With[{s = wingSlope[p, cr, lv]}, Exp[p] ** BosonicNormalOrder[expr /. {cr -> cr, an -> an + s}, vv] /; s =!= $Failed],
 
     Exp[lambda_. (adagL : (cr | GeneralizedPower[NonCommutativeMultiply, cr, _])) **
             an ** (adagR : (cr | GeneralizedPower[NonCommutativeMultiply, cr, _]))] :>
@@ -352,12 +387,6 @@ modeRulesAN[{cr_, an_}, vv_, lv_] := {
             Exp[(beta GeneralizedPower[NonCommutativeMultiply, cr, 2])/(1 - 4 alpha beta)] / Sqrt[1 - 4 alpha beta],
 
     Exp[g_Plus] :> With[{d = quadraticExp[g, {cr, an}, lv, -1]}, d /; d =!= $Failed],
-
-    expr_ ** Exp[p_] /; ! FreeQ[expr, cr] && shiftPolynomialQ[expr, lv] :>
-        With[{s = wingSlope[p, an, lv]}, Exp[p] ** BosonicAntinormalOrder[expr /. {cr -> cr - s}, vv] /; s =!= $Failed],
-
-    Exp[p_] ** expr_ /; ! FreeQ[expr, an] && shiftPolynomialQ[expr, lv] :>
-        With[{s = wingSlope[p, cr, lv]}, BosonicAntinormalOrder[expr /. {cr -> cr, an -> an - s}, vv] ** Exp[p] /; s =!= $Failed],
 
     Exp[lambda_. (aL : (an | GeneralizedPower[NonCommutativeMultiply, an, _])) **
             cr ** (aR : (an | GeneralizedPower[NonCommutativeMultiply, an, _]))] :>
@@ -454,11 +483,17 @@ expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
      n : (_NormalOrdered | _AntinormalOrdered) :> n,
      f : _Times | _Plus /; ! MatchQ[f, c_. Exp[_] /; FreeQ[c, Alternatives @@ lv["Generators"]]] && AnyTrue[ladderPairs[lv], Function[pair, numberFunctionQ[f, pair]]] :> f},
     Flatten @ Transpose[modeRulesNO[#, ladderVars[lv], lv] & /@ ladderPairs[lv]],
+    wingRules[lv, NormalOrdered],
     Flatten[pairRulesNO[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
      Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, 1]}, d /; d =!= $Failed]},
     {modeSwap[lv, ladderRank[lv]], modeMerge[lv]},
     numberWingRules[lv, NormalOrdered],
+    With[{g = Alternatives @@ lv["Generators"]}, {
+        NonCommutativeMultiply[l___, p_, m : NormalOrdered[k_. Exp[_], _], r___] /; FreeQ[k, g] && shiftPolynomialQ[p, lv] && ladderRank[lv][p] =!= 1 :>
+            With[{c = crossMiddle[{l}, p, m, {r}, Left, lv]}, c /; c =!= $Failed],
+        NonCommutativeMultiply[l___, m : NormalOrdered[k_. Exp[_], _], p_, r___] /; FreeQ[k, g] && shiftPolynomialQ[p, lv] && ladderRank[lv][p] =!= 3 :>
+            With[{c = crossMiddle[{l}, p, m, {r}, Right, lv]}, c /; c =!= $Failed]}],
     {numberPowerRules[lv, NormalOrdered],
      m : NonCommutativeMultiply[___, _Plus, ___] /; MemberQ[m, f_ /; AnyTrue[ladderPairs[lv], Function[pair, numberFunctionQ[f, pair]]]] :> LiftNCScalars[Distribute[m], lv["Generators"]]},
     Catenate[shiftRules /@ ladderPairs[lv]]
@@ -467,6 +502,7 @@ expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
 expRules[lv_, "Antinormal"] := expRules[lv, "Antinormal"] = Join[
     {n : (_NormalOrdered | _AntinormalOrdered) :> n},
     Flatten @ Transpose[modeRulesAN[#, ladderVars[lv], lv] & /@ ladderPairs[lv]],
+    wingRules[lv, AntinormalOrdered],
     Flatten[pairRulesAN[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
      Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, -1]}, d /; d =!= $Failed]},
@@ -601,16 +637,13 @@ gaussFactors[m_] :=
 
 
 gaussMiddle[NormalOrdered[c_. Exp[q_], _], lv_] /; FreeQ[c, Alternatives @@ lv["Generators"]] :=
-    Module[{x, y, n = Length[lv["Annihilators"]], xs, ys, d, k, s, g, log},
+    Module[{x, y, n = Length[lv["Annihilators"]], xs, ys, ks = middleMatrix[q, lv], g, log},
         {xs, ys} = Array[#, n] & /@ {x, y};
-        d = Expand[dequantize[q, Thread[lv["Generators"] -> Join[xs, ys]]]];
-        k = Outer[Coefficient[d, #1 #2] &, xs, ys];
-        s = Expand[d - xs . k . ys];
-        g = If[ FreeQ[s, Alternatives @@ Join[xs, ys]],
-            Simplify[gaussFactors[IdentityMatrix[n] + k] /. Sinc[z_] /; ! PossibleZeroQ[z] :> Sin[z] / z],
+        g = If[ ks =!= $Failed,
+            Simplify[gaussFactors[IdentityMatrix[n] + First[ks]] /. Sinc[z_] /; ! PossibleZeroQ[z] :> Sin[z] / z],
             $Failed];
         log = ConstantArray[0, {n, n}] + Sum[(-1)^(j + 1) MatrixPower[# - IdentityMatrix[n], j] / j, {j, n - 1}] &;
-        c Exp[s] ncJoin[
+        c Exp[Last[ks]] ncJoin[
             Exp[ncPolynomial[Expand[xs . log[g[[1]]] . ys], Join[xs, ys], lv["Generators"]]],
             Times @@ MapThread[Replace[#1, {Power[b_, e_] :> b^(e #2), b_ :> b^#2}] &, {g[[2]], MapThread[NonCommutativeMultiply, ladderVars[lv]]}],
             Exp[ncPolynomial[Expand[xs . log[g[[3]]] . ys], Join[xs, ys], lv["Generators"]]]

@@ -1231,6 +1231,69 @@ VerificationTest[
 EndTestSection[]
 
 
+BeginTestSection["BosonicExpOrder - ladder operators around multimode exponentials"]
+
+(* A wing in several modes shifts by its gradient: a_i e^(F(ad)) = e^F (a_i + dF/dad_i) and
+   e^(G(a)) ad_j = (ad_j + dG/da_j) e^G, the shift landing on the other mode for F = x ad bd. *)
+VerificationTest[
+    With[{a = \[FormalA], b = \[FormalB], ad = SuperDagger[\[FormalA]], bd = SuperDagger[\[FormalB]]},
+        {
+            BosonicExpOrder[a ** Exp[x ad ** bd], $vAB] === Exp[x ad ** bd] ** (a + x bd),
+            BosonicExpOrder[Exp[y a ** b] ** ad, $vAB] === (ad + y b) ** Exp[y a ** b],
+            BosonicExpOrder[a ** b ** Exp[x ad ** bd + z GeneralizedPower[NonCommutativeMultiply, ad, 2]], $vAB] ===
+                Exp[x ad ** bd + z GeneralizedPower[NonCommutativeMultiply, ad, 2]] **BosonicNormalOrder[(a + x bd + 2 z ad) ** (b + x ad), $vAB]
+        }
+    ],
+    {True, True, True},
+    TestID -> "MultimodeWingShift"
+]
+
+(* Antinormal order mirrors the shift with the opposite sign: e^(x ad bd) a = (a - x bd) e^(x ad bd). *)
+VerificationTest[
+    With[{a = \[FormalA], b = \[FormalB], ad = SuperDagger[\[FormalA]], bd = SuperDagger[\[FormalB]]},
+        {
+            BosonicExpOrder[Exp[x ad ** bd] ** a, $vAB, "Ordering" -> "Antinormal"] === (a - x bd) ** Exp[x ad ** bd],
+            BosonicExpOrder[ad ** Exp[y a ** b], $vAB, "Ordering" -> "Antinormal"] === Exp[y a ** b] ** (ad - y b)
+        }
+    ],
+    {True, True},
+    TestID -> "MultimodeWingShiftAntinormal"
+]
+
+(* A ladder operator crosses a middle as a :e^(ad K a): = :e^(ad K a): (1 + K) a and
+   :e^(ad K a): ad = ((1 + K)^T ad) :e^(ad K a):, for mixing and diagonal K. *)
+VerificationTest[
+    With[{a = \[FormalA], b = \[FormalB], ad = SuperDagger[\[FormalA]], bd = SuperDagger[\[FormalB]]},
+        With[{m = NormalOrdered[Exp[u (ad ** b + a ** bd)], $vAB],d = NormalOrdered[Exp[u ad ** a + w bd ** b], $vAB]},
+            {
+                BosonicExpOrder[a ** m, $vAB] === m ** a + u m ** b,
+                BosonicExpOrder[m ** ad, $vAB] === ad ** m + u bd ** m,
+                BosonicExpOrder[(a + bd) ** d, $vAB] === (1 + u) d ** a + bd ** d
+            }
+        ]
+    ],
+    {True, True, True},
+    TestID -> "LadderThroughMiddle"
+]
+
+(* Around a coupled Gaussian the order is readable: <m|a U|n> = Sqrt[m_a + 1] <m + e_a|U|n> and
+   <m|U bd|n> = Sqrt[n_b + 1] <m|U|n + e_b>, for a two-mode squeezer and a beamsplitter. *)
+VerificationTest[
+    With[{a = \[FormalA], b = \[FormalB], ad = SuperDagger[\[FormalA]], bd = SuperDagger[\[FormalB]], ks = {{0, 0}, {1, 0}, {0, 1}, {1, 1}}},
+        Union @ Flatten @ Table[
+            {
+                Simplify[BosonicMatrixElement[{m, n}, a ** Exp[g], $vAB] - Sqrt[m[[1]] + 1] BosonicMatrixElement[{m + {1, 0}, n}, Exp[g], $vAB], r > 0],
+                Simplify[BosonicMatrixElement[{m, n}, Exp[g] ** bd, $vAB] - Sqrt[n[[2]] + 1] BosonicMatrixElement[{m, n + {0, 1}}, Exp[g], $vAB], r > 0]
+            },
+            {g, {r (ad ** bd - a ** b), I r (ad ** b + bd ** a)}}, {m, ks}, {n, ks}]
+    ],
+    {0},
+    TestID -> "LadderAroundCoupledGaussian"
+]
+
+EndTestSection[]
+
+
 BeginTestSection["BosonicExpOrder - Series"]
 
 (* One index per monomial of the exponent, words with all creators left: :e^(x N_a + y N_b): has the
