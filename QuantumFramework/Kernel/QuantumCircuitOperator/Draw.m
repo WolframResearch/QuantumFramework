@@ -108,10 +108,17 @@ drawGate[{vposOut_, vposIn_, hpos_}, dims : {outDims : {___Rule}, inDims : {___R
 	boundaryStyle = Replace[label, gateBoundaryStyle];
 	drawControlWires = Function[{
 		boundaryStyle /. _AbsoluteThickness :> AbsoluteThickness[1],
-		With[{shift = Which[vposIn === {}, 1 / 3, vposOut === {}, - 1 / 3, True, 0] size},
+		With[{
+			stateQ = vposIn === {} || vposOut === {},
+			shift = Which[
+				vposIn === {}, If[NumericQ[roundingRadius], size / 2 - roundingRadius, size / 3],
+				vposOut === {}, If[NumericQ[roundingRadius], - size / 2 + roundingRadius, - size / 3],
+				True, 0
+			]
+		},
 			Line[{
-				{center[[1]] + shift, - vGapSize #1[[1]] - size Switch[#2[[1]], "NOT", 1 / 5, "SWAP", 0, "1" | "0", 1 / 8, _, 1 / 2]},
-				{center[[1]] + shift, - vGapSize #1[[2]] + size Switch[#2[[2]], "NOT", 1 / 5, "SWAP", 0, "1" | "0", 1 / 8, _, 1 / 2]}
+				{center[[1]] + shift, - vGapSize #1[[1]] - size If[stateQ, 1 / 2, Switch[#2[[1]], "NOT", 1 / 5, "SWAP", 0, "1" | "0", 1 / 8, _, 1 / 2]]},
+				{center[[1]] + shift, - vGapSize #1[[2]] + size If[stateQ, 1 / 2, Switch[#2[[2]], "NOT", 1 / 5, "SWAP", 0, "1" | "0", 1 / 8, _, 1 / 2]]}
 			}]
 		]
 	}];
@@ -399,7 +406,7 @@ drawGate[{vposOut_, vposIn_, hpos_}, dims : {outDims : {___Rule}, inDims : {___R
 				Automatic | None | False | "I" | Interpretation[_, Automatic | None | False | "I"] :> Nothing,
 				Interpretation[Style[_, style___], _] | _ :> If[gateLabelsQ, Text[Style[subLabel, style, labelStyleOpts], {hGapSize hpos[[1]], - vGapSize # - 2 size / 5}] & /@ vpos, Nothing]
 			}],
-			Dashed, drawControlWires[#, {subLabel, subLabel}] & /@ Partition[Sort[vpos], 2, 1]
+			Dashed, drawControlWires[#, {"Measurement", "Measurement"}] & /@ Partition[Sort[vpos], 2, 1]
 		},
 		"Channel"[subLabel_] :> {
 			Map[drawGate[{{#1}, hpos}, dims, subLabel,
@@ -409,26 +416,32 @@ drawGate[{vposOut_, vposIn_, hpos_}, dims : {outDims : {___Rule}, inDims : {___R
 				] &,
 				vpos
 			],
-			Dashed, drawControlWires[#, {subLabel, subLabel}] & /@ Partition[Sort[vpos], 2, 1],
+			Dashed, drawControlWires[#, {"Channel", "Channel"}] & /@ Partition[Sort[vpos], 2, 1],
 			If[gateLabelsQ, Text[Style[subLabel, labelStyleOpts], {hGapSize hpos[[1]], - vGapSize #}] & /@ vpos, Nothing]
 		},
 		subLabels_CircleTimes :> With[{
 			labels = Catenate @ Replace[List @@ subLabels, {Superscript[subSubLabel_, CircleTimes[n_Integer]] :> Table[subSubLabel, n], subSubLabel_ :> {subSubLabel}}, {1}]
 		},
 			{
-				With[{boundaryStyles = Replace[labels, gateBoundaryStyle, {1}]},
+				With[{
+					boundaryStyles = Replace[
+						If[vposIn === {} || vposOut === {}, ConstantArray[None, Length[labels]], labels],
+						gateBoundaryStyle,
+						{1}
+					]
+				},
 					If[	Equal @@ boundaryStyles,
 						boundaryStyle = First[boundaryStyles];
 					]
 				];
 				With[{index = First /@ PositionIndex[vpos]}, {
 					Map[drawGate[Which[vposIn === {}, {{#}, {}, hpos}, vposOut === {}, {{}, {#}, hpos}, True, {{#}, hpos}], dims, labels[[index[#]]], "IdentityGate" -> True, opts] &, vpos],
-					Dashed, drawControlWires[#, {labels[[index[#[[1]]]]], labels[[index[#[[1]]]]]}] & /@ Partition[Sort[vpos], 2, 1]
+					Dashed, drawControlWires[#, {labels[[index[#[[1]]]]], labels[[index[#[[2]]]]]}] & /@ Partition[Sort[vpos], 2, 1]
 				}]
 			} /; Length[labels] == Length[vpos]
 		],
 		Superscript[subLabel_, CircleTimes[n_Integer]] /; n == Length[vpos] :> {
-			boundaryStyle = Replace[subLabel, gateBoundaryStyle];
+			boundaryStyle = Replace[If[vposIn === {} || vposOut === {}, None, subLabel], gateBoundaryStyle];
 			If[thickWireQ, boundaryStyle = Directive[boundaryStyle, AbsoluteThickness[3]]];
 			Map[drawGate[Which[vposIn === {}, {{#}, {}, hpos}, vposOut === {}, {{}, {#}, hpos}, True, {{#}, hpos}], dims, subLabel, "IdentityGate" -> True, opts] &, vpos],
 			Dashed, drawControlWires[#, {subLabel, subLabel}] & /@ Partition[Sort[vpos], 2, 1]
