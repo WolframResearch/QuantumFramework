@@ -105,12 +105,6 @@ RelatedGuides: []
 | `"LeggettGarg"` | Leggett-Garg circuit for the Leggett-Garg inequality, with measurement angle $\theta$ (default $\pi/4$) |
 | `"WignerCHSH"` | CHSH circuit in the Wigner (WignerMIC) basis, with measurement angle $\theta$ (default $\pi/4$) |
 
-Tutorials
-
-Related Workflows
-
-XXXX
-
 ## Basic Examples
 
 ---
@@ -1557,6 +1551,7 @@ Define a quantum circuit for any objective function:
 
 ```wl
 ClearAll[\[Gamma], \[Beta], qaoa]
+SetAttributes[{\[Gamma], \[Beta]}, NHoldAll]
 qaoa[obj_?SquareMatrixQ, p_ : 1] := With[{l = Length[obj]},
   QuantumCircuitOperator[Join[
      Table["+" -> i, {i, l}],
@@ -1878,14 +1873,165 @@ QuantumCircuitOperator[{QuantumOperator["RandomUnitary", Range[10]],
 
 ## Neat Examples
 
-Design Discussion
+Implement measurement-based quantum computation (a one-way quantum computer) on a 5-qubit linear cluster state to realize an arbitrary single-qubit Euler rotation $R_X(\phi)R_Z(\theta)R_X(\alpha)$ purely through adaptive measurements and Pauli feedforward. First, define an $XY$-plane measurement operator $M(\theta)$ mapped to the computational basis so that outcomes $+1$ and $-1$ trigger standard $0$- and $1$-controlled gates:
 
-Application Notes
+```wl
+m = QuantumMeasurementOperator[
+    Cos[\[Theta]] QuantumOperator["X"] + Sin[\[Theta]] QuantumOperator["Y"],
+    "Parameter" -> \[Theta]
+];
+MM = FullSimplify[m["DiscardExtraQudits"], 0 <= \[Theta] < 2 Pi];
+M[\[Theta]_] := QuantumOperator[
+    QuantumOperator[Inverse[m[\[Theta]]["Eigenbasis"]["Matrix"]]][MM[\[Theta]]],
+    "Label" -> "Measurement"[\[Theta]]
+]
+```
 
-XXXX
+Assemble the 5-qubit MBQC circuit from cluster-state entanglement, classically controlled adaptive measurements, Pauli corrections on the output wire, and tracing out the four measured qubits:
 
-Test Cases
+```wl
+MBQC = QuantumCircuitOperator[{
+    Splice[("+" -> #) & /@ Range[2, 5]],
+    QuantumCircuitOperator[("CZ" -> #) & /@ Partition[Range[5], 2, 1], "Entanglement"],
+    QuantumCircuitOperator[{
+        M[0] -> 1,
+        "C"[M[-\[Alpha]] -> 2, {}, {1}],
+        "C"[M[\[Alpha]] -> 2, {1}],
+        "C"[M[-\[Theta]] -> 3, {}, {2}],
+        "C"[M[\[Theta]] -> 3, {2}],
+        "C"[M[-\[Phi]] -> 4, {1, 3}],
+        "C"[M[-\[Phi]] -> 4, {}, {1, 3}],
+        "C"[M[\[Phi]] -> 4, {1}, {3}],
+        "C"[M[\[Phi]] -> 4, {3}, {1}]
+    }, "Measurement"],
+    QuantumCircuitOperator[{
+        "C"["X" -> 5, {2}, {4}],
+        "C"["X" -> 5, {4}, {2}],
+        "C"["Z" -> 5, {1}, {3}],
+        "C"["Z" -> 5, {3}, {1}]
+    }, "Correction"],
+    Splice[("Trace" -> #) & /@ Range[4]]
+}, "Parameters" -> {\[Phi], \[Theta], \[Alpha]}];
+MBQC["Diagram", ImageSize -> Large]
+```
 
-Function Essay
+Define the equivalent gate-model Euler rotation circuit $R_X(\phi)R_Z(\theta)R_X(\alpha)$:
 
-XXXX
+```wl
+XZX = QuantumCircuitOperator[
+    {"RX"[\[Alpha]], "RZ"[\[Theta]], "RX"[\[Phi]]},
+    "Parameters" -> {\[Phi], \[Theta], \[Alpha]}
+];
+XZX["Diagram"]
+```
+
+Verify that both circuits produce the exact same output density matrix on an arbitrary mixed input state $\rho$:
+
+```wl
+SeedRandom[42];
+\[Rho] = QuantumState["RandomMixed"];
+XZX[0.1, 0.2, 0.3][\[Rho]] == MBQC[0.1, 0.2, 0.3][\[Rho]]
+```
+
+<!-- => True -->
+
+---
+
+Model the double-slit experiment and delayed-choice quantum eraser as parametrized circuits. Start with a single-qubit interferometer whose phase shift $\theta$ produces interference fringes:
+
+```wl
+doubleSlit = QuantumCircuitOperator[
+    {"H", "P"[\[Theta]], "H", "Barrier", {1}},
+    "Parameters" -> \[Theta]
+];
+doubleSlit["Diagram"]
+```
+
+Compute the detection probabilities symbolically as a function of $\theta$:
+
+```wl
+FullSimplify[doubleSlit[]["ProbabilitiesList"], Element[\[Theta], Reals]]
+```
+
+<!-- => {(1 + Cos[\[Theta]])/2, Sin[\[Theta]/2]^2} -->
+
+Entangle a second "which-way" qubit via `"CNOT"` to record path information; interference vanishes and all four joint outcomes become flat with probability $1/4$:
+
+```wl
+whichWay = QuantumCircuitOperator[
+    {"H", "0" -> 2, "CNOT", "P"[\[Theta]], "H", "Barrier", {1}, {2}},
+    "Parameters" -> \[Theta]
+];
+{whichWay["Diagram"], FullSimplify[whichWay[]["ProbabilitiesList"], Element[\[Theta], Reals]]}
+```
+
+Erase the which-way information after the interferometer by measuring the second qubit in the $X$ basis, rotating by an angle $\phi$, and post-selecting on $\langle 0|$:
+
+```wl
+eraser = QuantumCircuitOperator[{
+    "H", "0" -> 2, "CNOT", "P"[\[Theta]], "H", "Barrier",
+    {1}, "Measurement"["X"] -> 2, "RY"[\[Phi]] -> 2, SuperDagger["0"] -> 2
+}, "Parameters" -> {\[Theta], \[Phi]}];
+eraser["Diagram"]
+```
+
+Compute the conditional detection probabilities and plot how varying the eraser angle $\phi$ continuously restores or inverts the interference fringes:
+
+```wl
+probs = FullSimplify[eraser[]["ProbabilitiesList"], Element[{\[Theta], \[Phi]}, Reals]];
+Plot[
+    Evaluate[Table[First[probs] /. \[Phi] -> a, {a, {0, Pi/4, Pi/2, 3 Pi/2}}]],
+    {\[Theta], 0, 4 Pi},
+    PlotRange -> {0, 1},
+    AxesLabel -> {"\[Theta]", "P(0)"},
+    PlotLegends -> {
+        "\[Phi] = 0 (no erasure)",
+        "\[Phi] = \[Pi]/4",
+        "\[Phi] = \[Pi]/2 (fringes)",
+        "\[Phi] = 3\[Pi]/2 (anti-fringes)"
+    }
+]
+```
+
+---
+
+Implement a coherent controlled measurement using `"Copy"`, `"CSWAP"`, `"Trace"`, and post-selection on $\langle +|$: when the control qubit is $|0\rangle$ the target state $\rho$ passes through untouched, and when the control qubit is $|1\rangle$ it is dephased in the computational basis:
+
+```wl
+controlledMeasurement[ctrl_, state_] := QuantumCircuitOperator[{
+    ctrl, state -> 4, "Copy" -> 4 -> {4, 3}, "+" -> 2, "CSWAP",
+    "Trace" -> 2, SuperDagger["+"] -> 3, "Trace"
+}];
+SeedRandom[42];
+\[Rho] = QuantumState["RandomMixed"];
+controlledMeasurement["0", \[Rho]]["Diagram"]
+```
+
+Verify that control $|0\rangle$ leaves $\rho$ unchanged while control $|1\rangle$ removes its off-diagonal coherences and keeps its diagonal probabilities intact:
+
+```wl
+{
+    controlledMeasurement["0", \[Rho]][] == \[Rho],
+    MatrixForm[Normal[Chop[\[Rho]["DensityMatrix"]]]],
+    MatrixForm[Normal[Chop[controlledMeasurement["1", \[Rho]][]["DensityMatrix"]]]]
+}
+```
+
+---
+
+Use the Hadamard test to estimate $\operatorname{Re}\operatorname{Tr}(U)$ of a single-qubit unitary $U$ from ancilla measurement probabilities:
+
+```wl
+SeedRandom[42];
+U = QuantumOperator["RandomUnitary"];
+hadamardTest[b_] := QuantumCircuitOperator[{b -> 2, "H", "C"[U] -> {1, 2}, "H", {1}}];
+hadamardTest["0"]["Diagram"]
+```
+
+Compare the Hadamard-test estimate $2(p_0 + p_1 - 1)$ with $\operatorname{Re}\operatorname{Tr}(U)$:
+
+```wl
+p0 = hadamardTest["0"][]["ProbabilitiesList"][[1]];
+p1 = hadamardTest["1"][]["ProbabilitiesList"][[1]];
+{2 (p0 + p1 - 1), Re[Tr[U]]}
+```
