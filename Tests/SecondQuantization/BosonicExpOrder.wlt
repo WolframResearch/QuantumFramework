@@ -1291,6 +1291,22 @@ VerificationTest[
     TestID -> "LadderAroundCoupledGaussian"
 ]
 
+(* With ladder operators on both sides of a two-mode squeezer the word between them is sorted creators first,
+   so the order stays readable: <m|a U bd|n> = Sqrt[m_a + 1] Sqrt[n_b + 1] <m + e_a|U|n + e_b>. *)
+VerificationTest[
+    With[{a = \[FormalA], b = \[FormalB], ad = SuperDagger[\[FormalA]], bd = SuperDagger[\[FormalB]], ks = {{0, 0}, {1, 0}, {0, 1}, {1, 1}}},
+        With[{u = Exp[r (ad ** bd - a ** b)]},
+            With[{o = BosonicExpOrder[a ** u ** bd, $vAB, Assumptions -> r > 0], ou = BosonicExpOrder[u, $vAB, Assumptions -> r > 0]},
+                Union @ Flatten @ Table[
+                    Simplify[BosonicMatrixElement[{m, n}, o, $vAB] - Sqrt[m[[1]] + 1] Sqrt[n[[2]] + 1] BosonicMatrixElement[{m + {1, 0}, n + {0, 1}}, ou, $vAB], r > 0],
+                    {m, ks}, {n, ks}]
+            ]
+        ]
+    ],
+    {0},
+    TestID -> "LadderBothSidesCoupledGaussian"
+]
+
 EndTestSection[]
 
 

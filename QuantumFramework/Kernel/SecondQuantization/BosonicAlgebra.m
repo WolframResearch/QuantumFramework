@@ -358,7 +358,7 @@ normalSymbolElement[s_. NormalOrdered[f_, _], pair_, m_, n_, coherent_] /; FreeQ
 normalSymbolElement[___] := $Failed
 
 sumProductElement[f_, expr_, gens_] :=
-    With[{t = Expand[expr /. p_NonCommutativeMultiply :> Distribute[p]] //.
+    With[{t = FixedPoint[Expand[# /. p_NonCommutativeMultiply :> Distribute[p]] &, expr] //.
             NonCommutativeMultiply[l___, s_ x_, r___] /; FreeQ[s, Alternatives @@ gens] :> s NonCommutativeMultiply[l, x, r]},
         If[ Head[t] === Plus,
             With[{e = f /@ List @@ t}, If[MemberQ[e, $Failed], $Failed, Total[e]]],

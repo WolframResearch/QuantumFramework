@@ -31,7 +31,10 @@ ladderModes[lv_, (NormalOrdered | AntinormalOrdered)[f_, _]] := ladderModes[lv, 
 
 ladderModes[lv_, f_] := Union @ Lookup[lv["Modes"], Cases[f, Alternatives @@ lv["Generators"], {0, Infinity}]]
 
-modeSwap[lv_, rank_, f_ : (_Power | _NormalOrdered | _AntinormalOrdered)] := NonCommutativeMultiply[l___, x : f, y : f, r___] /;
+modeSwap[lv_, rank_] := modeSwap[lv, rank, With[{g = Alternatives @@ lv["Generators"]},
+    _Power | _NormalOrdered | _AntinormalOrdered | g | GeneralizedPower[NonCommutativeMultiply, g, _]]]
+
+modeSwap[lv_, rank_, f_] := NonCommutativeMultiply[l___, x : f, y : f, r___] /;
     ! FreeQ[x, Alternatives @@ lv["Generators"]] && ! FreeQ[y, Alternatives @@ lv["Generators"]] && rank[x] > rank[y] &&
         DisjointQ[ladderModes[lv, x], ladderModes[lv, y]] :>
     NonCommutativeMultiply[l, y, x, r];
@@ -815,7 +818,7 @@ conjugateParts[b_, GeneralizedPower[NonCommutativeMultiply, x_, n_Integer ? Posi
 
 conjugateParts[___] := $Failed
 
-numberFunctionQ[f_, {cr_, an_}] := Module[{k}, ! FreeQ[f, cr ** an] && FreeQ[f /. cr ** an -> k, cr | an]]
+numberFunctionQ[f_, {cr_, an_}] := Module[{k}, ! FreeQ[f, cr ** an] && FreeQ[Hold[f] /. cr ** an -> k, cr | an]]
 
 balancedWordQ[w_List, {cr_, an_}] :=
     MatchQ[w, {(cr | an | GeneralizedPower[NonCommutativeMultiply, cr | an, _Integer ? Positive]) ..}] &&
