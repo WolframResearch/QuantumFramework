@@ -109,6 +109,14 @@ quadraticExp[g_, {cr_, an_}, lv_, s_] :=
 
 ncPolynomial[poly_, vars_, ops_] := Total[#2 ncJoin @@ MapThread[ladderPower, {ops, #1}] & @@@ CoefficientRules[poly, vars]]
 
+(* us.k.us/2 + l.us for ladder operators us of one kind, written from the entries so no coefficient is multiplied out *)
+quadraticOperator[k_, l_, us_] :=
+    Sum[If[i == j, k[[i, i]] / 2 ladderPower[us[[i]], 2], (k[[i, j]] / 2 + k[[j, i]] / 2) us[[i]] ** us[[j]]], {i, Length[us]}, {j, i, Length[us]}] + l . us
+
+(* coefficients with more leaves are not simplified, and stand in as symbols while the rules run: exact matrix-function
+   entries swell under Simplify and Expand without getting smaller *)
+$coefficientLeafLimit = 2000;
+
 splitModes[g_, lv_] :=
     With[{parts = KeySort @ GroupBy[List @@ g, ladderModes[lv, #] &, Total]},
         If[ AllTrue[Keys[parts], Length[#] < 2 &] && Count[Keys[parts], {_}] > 1,
@@ -205,42 +213,41 @@ gaussianFactor[g_, modes_, lv_, s_] :=
 (* e^(g1) e^(g2) ... in one step: a shift moves right through a factor by exp[-adjointMatrix[W, P, Q]] and two merge with
    e^(u.om.v/2); the blocks {{A, B}, {C, D}} of exp[m1] exp[m2] ... give e^(-Sum Tr W/2) Det[D]^(-1/2) e^(ad B D^-1 ad/2)
    :e^(ad (D^-T - 1) a): e^(-a D^-1 C a/2), the root continued by halfTurns, or rootPhase for one factor times a symbol.
-   Antinormal order is the same under a -> ad, ad -> -a; blocks are simplified one by one, exact radicals blow up combined. *)
+   Antinormal order is the same under a -> ad, ad -> -a; blocks are simplified only below $coefficientLeafLimit. *)
 gaussianProduct[gs_List, lv_, s_] :=
-    Module[{modes = Union @@ (ladderModes[lv, #] & /@ gs), n, fs, x, y, xs, ys, cr, an, op, middle, om, sc, u, ms, lam, rho, e, d, yy, k, r},
+    Module[{modes = Union @@ (ladderModes[lv, #] & /@ gs), n, fs, cr, an, middle, om, sc, u, ms, lam, rho, e, d, yy, k, r, simp},
         n = Length[modes];
         fs = gaussianFactor[#, modes, lv, s] & /@ gs;
         If[n == 0 || MemberQ[fs, $Failed], Return[$Failed, Module]];
-        {xs, ys} = {Array[x, n], Array[y, n]};
         {cr, an} = If[s == 1, Identity, Reverse] @ ladderVars[lv][[All, modes]];
-        op = ncPolynomial[Expand[# /. Thread[ys -> s ys]], Join[xs, ys], Join[cr, an]] &;
+        simp = If[LeafCount[#] <= $coefficientLeafLimit, Simplify[#], #] &;
         middle = If[ DiagonalMatrixQ[#],
-            Exp[op[Log[Diagonal[#]] . (xs ys)]],
-            If[s == 1, NormalOrdered, AntinormalOrdered][Exp[op[xs . (# - IdentityMatrix[n]) . ys]], ladderVars[lv]]
+            Exp[(s Log[Diagonal[#]]) . MapThread[NonCommutativeMultiply, {cr, an}]],
+            If[s == 1, NormalOrdered, AntinormalOrdered][Exp[Total[Flatten[s (# - IdentityMatrix[n]) Outer[NonCommutativeMultiply, cr, an]]]], ladderVars[lv]]
         ] &;
         om = ArrayFlatten[{{0, -IdentityMatrix[n]}, {IdentityMatrix[n], 0}}];
         {sc, u} = Fold[
             With[{v = mexp[-adjointMatrix[#2["W"], #2["P"], #2["Q"]]] . #1[[2]]}, {#1[[1]] + #2["Scalar"] + v . om . #2["Shift"] / 2, v + #2["Shift"]}] &,
             {0, ConstantArray[0, 2 n]}, fs];
-        {lam, rho} = TakeDrop[Simplify[u], n];
+        {lam, rho} = TakeDrop[simp[u], n];
         ms = ArrayFlatten[{{#["W"], #["P"]}, {-#["Q"], -Transpose[#["W"]]}}] & /@ fs;
-        Exp[Simplify[sc] + lam . rho / 2] If[ AllTrue[Flatten[Lookup[fs, {"P", "Q"}]], PossibleZeroQ],
-            k = Simplify[Dot @@ (mexp /@ Lookup[fs, "W"])];
-            ncJoin[Exp[op[Simplify[k . lam] . xs]], middle[k], Exp[op[rho . ys]]],
-            e = If[Length[ms] == 1, mexp[First[ms]], Simplify[Dot @@ (mexp /@ ms)]];
-            d = Simplify[Inverse[e[[n + 1 ;;, n + 1 ;;]]]];
-            yy = Simplify[-d . e[[n + 1 ;;, ;; n]]];
-            r = Simplify[Det[e[[n + 1 ;;, n + 1 ;;]]]];
+        Exp[simp[sc] + lam . rho / 2] If[ AllTrue[Flatten[Lookup[fs, {"P", "Q"}]], PossibleZeroQ],
+            k = simp[Dot @@ (mexp /@ Lookup[fs, "W"])];
+            ncJoin[Exp[simp[k . lam] . cr], middle[k], Exp[(s rho) . an]],
+            e = If[Length[ms] == 1, mexp[First[ms]], simp[Dot @@ (mexp /@ ms)]];
+            d = simp[Inverse[e[[n + 1 ;;, n + 1 ;;]]]];
+            yy = simp[-d . e[[n + 1 ;;, ;; n]]];
+            r = simp[Det[e[[n + 1 ;;, n + 1 ;;]]]];
             r = Which[
                 AllTrue[ms, MatrixQ[#, NumericQ] &], (-1)^Replace[halfTurns[ms, r], $Failed :> Return[$Failed, Module]] r^(-1/2),
                 Length[ms] == 1 && MatrixQ[First[ms] / SelectFirst[Flatten[First[ms]], ! PossibleZeroQ[#] &], NumericQ],
                     With[{f = Replace[rootPhase[First[ms]], $Failed :> (Message[BosonicExpOrder::branch, Replace[Variables[ms], {z_} :> z]]; 0)]}, E^(-f/2) (E^-f r)^(-1/2)],
                 True, If[Length[ms] > 1, Message[BosonicExpOrder::branch, Replace[Variables[ms], {z_} :> z]]]; r^(-1/2)
             ];
-            E^(Simplify[lam . yy . lam] / 2 - Total[Tr /@ Lookup[fs, "W"]] / 2) r ncJoin[
-                Exp[op[xs . Simplify[e[[;; n, n + 1 ;;]] . d] . xs / 2 + Simplify[Transpose[d] . lam] . xs]],
+            E^(simp[lam . yy . lam] / 2 - Total[Tr /@ Lookup[fs, "W"]] / 2) r ncJoin[
+                Exp[quadraticOperator[simp[e[[;; n, n + 1 ;;]] . d], simp[Transpose[d] . lam], cr]],
                 middle[Transpose[d]],
-                Exp[op[ys . yy . ys / 2 + Simplify[yy . lam + rho] . ys]]
+                Exp[quadraticOperator[yy, s simp[yy . lam + rho], an]]
             ]
         ]
     ]
@@ -522,8 +529,8 @@ exponentTerm[t_, g_] :=
 
 canonicalizeGenerators[expr_, lv_] :=
     With[{g = Alternatives @@ lv["Generators"]},
-        (LiftNCScalars[expr, lv["Generators"]] /. Exp[e_] :> Exp[Total @ KeyValueMap[#1 #2 &,
-            GroupBy[exponentTerm[#, g] & /@ Replace[Expand[e], {s_Plus :> List @@ s, s_ :> {s}}], First -> Last, Total]]]) //. {
+        (LiftNCScalars[expr, lv["Generators"]] /. Exp[e_] /; ! FreeQ[e, g] :> Exp[Total @ KeyValueMap[#1 #2 &,
+            GroupBy[exponentTerm[#, g] & /@ Replace[Expand[e, g], {s_Plus :> List @@ s, s_ :> {s}}], First -> Last, Total]]]) //. {
             NonCommutativeMultiply[l___, x : g, y : g, r___] /; lv["Modes"][x] > lv["Modes"][y] :>
                 NonCommutativeMultiply[l, y, x, r],
             NonCommutativeMultiply[l___, x : (b_ | GeneralizedPower[NonCommutativeMultiply, b_, _]), y : (b_ | GeneralizedPower[NonCommutativeMultiply, b_, _]), r___] /; MatchQ[b, g] :>
@@ -656,25 +663,28 @@ gaussMiddle[NormalOrdered[c_. Exp[q_], _], lv_] /; FreeQ[c, Alternatives @@ lv["
 gaussMiddle[m_, _] := m
 
 
+(* coefficients over $coefficientLeafLimit stand in as symbols z[i] while the rules and the final Simplify run, then go back *)
 expApplyRules[expr_, assum_, rules_, lv_, tc_] :=
-    Assuming[assum,
-        Replace[
-            TimeConstrained[
-                FixedPoint[
-                    (# /. rules) //.
-                        (NonCommutativeMultiply[l___, Times[s_, m_NonCommutativeMultiply], r___] /; FreeQ[s, Alternatives @@ lv["Generators"]] :>
-                            s NonCommutativeMultiply[l, m, r]) &,
-                    canonicalizeGenerators[expr, lv]
-                ] /. pw_Piecewise :> Refine[pw],
-                tc
-            ],
-            r : Except[$Aborted] :> TimeConstrained[Simplify[r, ExcludedForms -> _GeneralizedPower | _Piecewise, Trig -> False], tc / 10,
+    Module[{z, i = 0, g = Alternatives @@ lv["Generators"], t},
+        t = Reap[expr /. c_ /; FreeQ[c, g] && LeafCount[c] > $coefficientLeafLimit :> (Sow[z[++i] -> c]; z[i])];
+        Assuming[assum,
+            Replace[
                 TimeConstrained[
-                    r /. {
-                        Power[E, e_] :> Power[E, Simplify[e, ExcludedForms -> _GeneralizedPower | _Piecewise, Trig -> False]],
-                        s_ /; FreeQ[s, Alternatives @@ lv["Generators"]] :> Simplify[s, ExcludedForms -> _Piecewise, Trig -> False]
-                    }, tc, r]]
-        ]
+                    FixedPoint[
+                        (# /. rules) //.
+                            (NonCommutativeMultiply[l___, Times[s_, m_NonCommutativeMultiply], r___] /; FreeQ[s, g] :> s NonCommutativeMultiply[l, m, r]) &,
+                        canonicalizeGenerators[First[t], lv]
+                    ] /. pw_Piecewise :> Refine[pw],
+                    tc
+                ],
+                r : Except[$Aborted] :> TimeConstrained[Simplify[r, ExcludedForms -> _GeneralizedPower | _Piecewise, Trig -> False], tc / 10,
+                    TimeConstrained[
+                        r /. {
+                            Power[E, e_] /; ! FreeQ[e, g] :> Power[E, Simplify[e, ExcludedForms -> _GeneralizedPower | _Piecewise, Trig -> False]],
+                            s_ /; FreeQ[s, g] :> Simplify[s, ExcludedForms -> _Piecewise, Trig -> False]
+                        }, tc, r]]
+            ]
+        ] /. Flatten[Last[t]]
     ]
 
 
