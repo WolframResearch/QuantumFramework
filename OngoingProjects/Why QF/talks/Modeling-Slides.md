@@ -1078,7 +1078,7 @@ noisyH = With[{ρv = (IdentityMatrix[2] + {x[t], y[t], z[t]} . PauliMatrix[{1, 2
 TraditionalForm[ItoProcess[noisyH]["Drift"] /. {x[t] -> x, y[t] -> y, z[t] -> z}]
 ```
 
-200 runs start from $z=1$ as alternating rotations, a random angle about $z$ and $\omega\,dt$ about $x$. Each panel draws three single runs (gray), the average of all 200 (dots) and the prediction of the Lindblad equation $\dot\rho=-i[\frac{\omega}{2}\hat\sigma_x,\rho]+\gamma\,\mathcal D[\hat\sigma_z]\rho$ (red); time is in units of $1/\omega$:
+200 runs start from $z=1$ as alternating rotations, a random angle about $z$ and $\omega\,dt$ about $x$. Each panel draws three single runs (gray), the average of all 200 (dots) and the prediction of the Lindblad equation $\dot\rho=-i[\frac{\omega}{2}\hat\sigma_x,\rho]+\gamma\,\mathcal D[\hat\sigma_z]\rho$ (line); time is in units of $1/\omega$:
 
 ```wl
 noisyRunsZ[γ_] := With[{dt = 0.01}, Transpose[FoldList[Function[{v, a}, With[{xr = v[[1]] Cos[a] - v[[2]] Sin[a], yr = v[[1]] Sin[a] + v[[2]] Cos[a]},
@@ -1086,18 +1086,212 @@ noisyRunsZ[γ_] := With[{dt = 0.01}, Transpose[FoldList[Function[{v, a}, With[{x
      RandomVariate[NormalDistribution[0, 2 Sqrt[γ dt]], {2000, 200}]][[All, 3]]]];
 lindbladNoisyH[γ_] := QuantumEvolve[QuantumOperator["X"]/2, {QuantumOperator["Z"]} -> {γ}, QuantumState["0"], {t, 0, 20}]["BlochVector"][[3]];
 noisyRunStyle = Directive[GrayLevel[0.6], Opacity[0.6], AbsoluteThickness[1]];
-panelNoisyH[γ_] := With[{zs = noisyRunsZ[γ]}, Show[
+panelNoisyH[γ_] := With[{zs = noisyRunsZ[γ], lz = lindbladNoisyH[γ]}, Show[
     ListLinePlot[Take[zs, 3], DataRange -> {0, 20}, PlotRange -> {-1, 1}, PlotStyle -> noisyRunStyle],
-    Plot[Evaluate[lindbladNoisyH[γ]], {t, 0, 20}, PlotRange -> {-1, 1}, PlotStyle -> Directive[Red, AbsoluteThickness[2]]],
-    ListPlot[Mean[zs][[;; ;; 40]], DataRange -> {0, 20}, PlotMarkers -> {"\[FilledCircle]", 7}, PlotStyle -> ColorData[97][1]],
+    ListPlot[{Transpose[{Range[0, 20, 0.4], Mean[zs][[;; ;; 40]]}], Table[{t, lz}, {t, 0, 20, 0.05}]}, Joined -> {False, True},
+     PlotMarkers -> {{"\[FilledCircle]", 7}, None}, PlotLegends -> {"average of 200 runs", "Lindblad"}],
     PlotRange -> {-1, 1}, Frame -> True, FrameLabel -> {"ω t", Row[{"\[LeftAngleBracket]", Subscript["\[Sigma]", "z"], "\[RightAngleBracket]"}]},
-    PlotLabel -> Row[{"γ/ω = ", γ}], ImageSize -> 300]];
-Legended[BlockRandom[SeedRandom[3]; PlotGrid[{panelNoisyH /@ {0.1, 0.5, 2}}, ImageSize -> 900]],
-  legendBelow[Column[{LineLegend[{noisyRunStyle}, {"single runs"}], PointLegend[{ColorData[97][1]}, {"average of 200 runs"}, LegendMarkers -> {"\[FilledCircle]", 7}],
-    LineLegend[{Directive[Red, AbsoluteThickness[2]]}, {"Lindblad"}]}]]]
+    PlotLabel -> Row[{"γ/ω = ", γ}], ImageSize -> 220]];
+BlockRandom[SeedRandom[3]; With[{panels = panelNoisyH /@ {0.1, 0.5, 2}},
+  Legended[Grid[{First /@ panels}, Spacings -> 0],
+   legendBelow[Column[{LineLegend[{noisyRunStyle}, {"single runs"}], Last[First[panels]]}]]]]]
 ```
 
 The conversion adds $-2\gamma x$ and $-2\gamma y$ to the drift: dephasing at rate $2\gamma$ about the noise axis. The average over runs follows the Lindblad curve, which relaxes toward $z=0$. The decay is fastest near $\gamma=\omega$; stronger noise slows it again, because the fast phase noise freezes the rotation.
+
+#| style: SlideShowNavigationBar
+#| tags: SlideShowHeader
+
+&nbsp;
+
+### A qubit shaken by white noise: where on the Bloch sphere does each run end?
+
+A qubit precesses about $x$ while a white-noise field turns it at random about $z$. Every run is a pure state, a point on the Bloch sphere. Where on the sphere do the runs end up after a long time?
+
+With $\hbar=1$, the Hamiltonian of one run is
+
+$$
+\hat H(t)=\frac{\omega}{2}\hat\sigma_x+\sqrt\gamma\,\xi(t)\,\hat\sigma_z,\qquad \langle\xi(t)\,\xi(t')\rangle=\delta(t-t'),
+$$
+
+and the run's state is $\rho=\frac12(1+\mathbf r\cdot\hat{\boldsymbol\sigma})$ with Bloch vector $\mathbf r=(x,y,z)$. White noise is the limit of smooth noise, so $d\rho=-i[\frac{\omega}{2}\hat\sigma_x,\rho]\,dt-i\sqrt\gamma\,[\hat\sigma_z,\rho]\circ dW$ is a Stratonovich equation. Averages over runs follow from its Itô form, whose drift and noise for $\mathbf r$ are:
+
+```wl
+(* the Bloch vector of a qubit operator *)
+sphBlochOf[m_] := Simplify[Tr[m . #] & /@ PauliMatrix[{1, 2, 3}]];
+sphRho = (IdentityMatrix[2] + {x[t], y[t], z[t]} . PauliMatrix[{1, 2, 3}])/2;
+sphRun = ItoProcess[StratonovichProcess[{
+     sphBlochOf[-I ω/2 (PauliMatrix[1] . sphRho - sphRho . PauliMatrix[1])],
+     List /@ sphBlochOf[-I Sqrt[γ] (PauliMatrix[3] . sphRho - sphRho . PauliMatrix[3])]}, {{x, y, z}, {0, 0, 1}}, t]];
+TraditionalForm[{sphRun["Drift"], sphRun["Diffusion"]} /. {x[t] -> x, y[t] -> y, z[t] -> z}]
+```
+
+Itô's rule gives the drift and the noise of any function of $\mathbf r$ along a run. For the length $|\mathbf r|^2$ both are zero, so every run stays on the sphere:
+
+```wl
+Simplify[sphRun["Derivative", x[t]^2 + y[t]^2 + z[t]^2]]
+```
+
+A product of $k$ components of $\mathbf r$ drifts into a sum of products of $k$ components, so the averages of these products obey closed linear equations. In the long-time limit their rates of change vanish; with $|\mathbf r|^2=1$ on every run, this fixes them degree by degree. Below: the long-time averages of the products of two components, whether those of degree 2, 4 and 6 equal the averages over points spread uniformly on the sphere, and the averages of degree 2 again at $\omega=0$:
+
+```wl
+(* the products of k components, and the drift of their averages *)
+sphProducts[k_] := Times @@@ (Power[{x[t], y[t], z[t]}, #] & /@ FrobeniusSolve[{1, 1, 1}, k]);
+sphAvg[e_] := Total[KeyValueMap[#2 sphMoment[Times @@ ({x[t], y[t], z[t]}^#1)] &, Association[CoefficientRules[Expand[e], {x[t], y[t], z[t]}]]]] /. sphMoment[1] -> 1;
+(* long-time conditions up to degree k: zero drift, and |r|^2 = 1 inside every average *)
+sphConditions[k_, rule_] := Join[
+   Flatten[Table[Thread[(sphAvg[sphRun["Derivative", #][[1, 1]] /. rule] & /@ sphProducts[j]) == 0], {j, 2, k, 2}]],
+   Flatten[Table[Thread[(sphAvg[(x[t]^2 + y[t]^2 + z[t]^2) #] & /@ sphProducts[j - 2]) == (sphAvg /@ sphProducts[j - 2])], {j, 2, k, 2}]]];
+sphLongTime[k_] := First[Solve[sphConditions[k, {}], sphMoment /@ Flatten[sphProducts /@ Range[2, k, 2]]]];
+(* averages over points spread uniformly on the sphere *)
+sphUniform[e_] := Integrate[(e /. {x[t] -> Sin[θ] Cos[φ], y[t] -> Sin[θ] Sin[φ], z[t] -> Cos[θ]}) Sin[θ], {θ, 0, Pi}, {φ, 0, 2 Pi}]/(4 Pi);
+sphShow[e_] := e /. {x[t] -> x, y[t] -> y, z[t] -> z} /. sphMoment[m_] :> HoldForm[m];
+<|"degree 2" -> AssociationThread[HoldForm /@ (sphProducts[2] /. {x[t] -> x, y[t] -> y, z[t] -> z}), sphMoment /@ sphProducts[2] /. sphLongTime[2]],
+  "uniform up to degree 6" -> ((sphMoment /@ Flatten[sphProducts /@ {2, 4, 6}] /. sphLongTime[6]) === (sphUniform /@ Flatten[sphProducts /@ {2, 4, 6}])),
+  "degree 2 at ω = 0" -> Reduce[sphConditions[2, ω -> 0], sphMoment /@ sphProducts[2]]|> // sphShow
+```
+
+For any $\omega$ and $\gamma$ the long-time averages are those of the uniform distribution, $\langle x^2\rangle=\langle y^2\rangle=\langle z^2\rangle=\frac13$ with no correlations, up to degree 6, and they do not depend on $\omega$, $\gamma$ or the starting point. At $\omega=0$ the same conditions leave $\langle z^2\rangle$ free: the noise alone only turns each run about $z$, so $z$ keeps its starting value. On a uniformly covered sphere $z$ is uniformly distributed on $[-1,1]$, with density $\frac12$ (Archimedes). Below, 2000 runs start at $z=1$ with $\gamma=\omega/2$; each is built from alternating small rotations, a random angle about $z$ and $\omega\,dt$ about $x$. The histograms of $z$ at three times are compared with the uniform density $\frac12$ (gridline):
+
+```wl
+(* 2000 runs from z = 1, steps of ω dt = 0.01, γ = ω/2: z of every run at ω t = 1, 5 and 50 *)
+sphStep[v_, a_] := With[{dt = 0.01, xr = v[[1]] Cos[a] - v[[2]] Sin[a], yr = v[[1]] Sin[a] + v[[2]] Cos[a]},
+   {xr, Cos[dt] yr - Sin[dt] v[[3]], Sin[dt] yr + Cos[dt] v[[3]]}];
+sphZs = BlockRandom[SeedRandom[7]; Rest[FoldList[Fold[sphStep, #1, RandomVariate[NormalDistribution[0, 2 Sqrt[0.5 0.01]], {#2, 2000}]] &,
+      {ConstantArray[0., 2000], ConstantArray[0., 2000], ConstantArray[1., 2000]}, {100, 400, 4500}]][[All, 3]]];
+Grid[{MapThread[Histogram[#1, {-1, 1, 0.1}, "PDF", PlotRange -> {{-1, 1}, {0, All}}, GridLines -> {None, {1/2}}, Frame -> True,
+     FrameLabel -> {"z", "density"}, PlotLabel -> Row[{"ω t = ", #2}], ImageSize -> 220] &, {sphZs, {1, 5, 50}}]}, Spacings -> 0]
+```
+
+At $\omega t=1$ the runs are still bunched together; by $\omega t=50$ the histogram is flat at $\frac12$. Each run stays a pure state on the sphere, and the runs spread evenly over it: the drive turns them about $x$ and the noise about $z$, and the two together turn them in every direction. Their average, the mixed state at the centre of the sphere, is the centre of this uniform cloud.
+
+#| style: SlideShowNavigationBar
+#| tags: SlideShowHeader
+
+&nbsp;
+
+### A qubit under telegraph noise: can its lost coherence come back?
+
+A charge hopping at random between two traps near a qubit shifts the qubit's frequency up or down. Averaged over many runs, does the qubit's coherence only decay, or can it come back?
+
+With $\hbar=1$, the Hamiltonian of one run is
+
+$$
+\hat H(t)=\frac a2\,\xi(t)\,\hat\sigma_z,
+$$
+
+where $\xi(t)$ is $+1$ or $-1$ and jumps to the other value at rate $\mu$. The qubit starts in $|+\rangle$, so in one run it picks up the phase $\varphi(t)=a\int_0^t\xi\,dt'$ and has $\langle\hat\sigma_x\rangle=\cos\varphi$; the coherence is the average over runs, $C(t)=\langle\cos\varphi\rangle$. Write $c_\pm(t)$ for the average of $e^{-i\varphi}$ over the runs with $\xi(t)=\pm1$, each weighted by the probability of that value. Between jumps $e^{-i\varphi}$ turns at the rate $\mp a$, and the jumps move weight between $c_+$ and $c_-$ at rate $\mu$:
+
+$$
+d_t\begin{pmatrix}c_+\\c_-\end{pmatrix}=\begin{pmatrix}-ia-\mu&\mu\\\mu&ia-\mu\end{pmatrix}\begin{pmatrix}c_+\\c_-\end{pmatrix},\qquad c_\pm(0)=\frac12 .
+$$
+
+Its solution gives $C=\mathrm{Re}(c_++c_-)$ exactly, for any $a$ and $\mu$:
+
+```wl
+telM = {{-I a - μ, μ}, {μ, I a - μ}};
+telC = FullSimplify[ComplexExpand[Re[Total[MatrixExp[telM t] . {1/2, 1/2}]]], a > 0 && μ > 0 && t > 0 && a < μ];
+TraditionalForm[telC]
+```
+
+The rate at which coherence is lost is $\Gamma(t)=-d_t\ln|C|$, so coherence comes back where $\Gamma<0$, that is, where $C$ and $d_tC$ have the same sign. For $a<\mu$ the formula holds as written and $d_tC<0<C$ at all times. For $a>\mu$ the square root is imaginary; with $a=\sqrt{\mu^2+\kappa^2}$ the hyperbolic functions turn into $\cos\kappa t$ and $\sin\kappa t$. Below: $d_tC$, and the times in the first period $0<t<2\pi/\kappa$ at which $\Gamma<0$, for any $\kappa$ and $\mu$:
+
+```wl
+telDC = FullSimplify[D[telC, t], a > 0 && μ > 0 && t > 0 && a < μ];
+telCk = FullSimplify[ExpToTrig[telC /. a -> Sqrt[μ^2 + κ^2]], κ > 0 && μ > 0 && t > 0];
+<|"dC/dt" -> TraditionalForm[telDC],
+  "C for a > μ" -> TraditionalForm[telCk],
+  "Γ < 0 for a > μ" -> FullSimplify[Reduce[telCk D[telCk, t] > 0 && 0 < t < 2 Pi/κ && κ > 0 && μ > 0, t], κ > 0 && μ > 0]|>
+```
+
+Is the return due to the noise remembering its value, or to its having only two values? The same switching gives the correlation $\langle\xi(t)\xi(0)\rangle$ below. A Gaussian noise with that correlation makes $\varphi$ Gaussian, so $C=e^{-\langle\varphi^2\rangle/2}$, and its rate of loss is:
+
+```wl
+(* the noise value: +1 and -1 swap with probability flow μ *)
+telCorr = FullSimplify[{1, -1} . MatrixExp[{{-μ, μ}, {μ, -μ}} τ] . {1/2, -1/2}, μ > 0 && τ > 0];
+telVar = a^2 Integrate[2 (telCorr /. τ -> t1 - t2), {t1, 0, t}, {t2, 0, t1}, Assumptions -> μ > 0 && t > 0];
+<|"correlation" -> telCorr, "Gaussian rate" -> FullSimplify[D[telVar/2, t], μ > 0 && t > 0]|>
+```
+
+The Gaussian rate is positive at every time: noise with the same memory but a Gaussian distribution only ever destroys coherence. Below, in units of $1/\mu$, for a weak shift $a=\mu/2$ and a strong one $a=3\mu$: the exact $C$, $C$ for Gaussian noise with the same correlation, and the average of $\cos\varphi$ over 2000 simulated runs of the telegraph noise:
+
+```wl
+(* 2000 runs of the telegraph noise, each starting from +1 or -1 at random, steps of 0.01/μ, μ = 1 *)
+telRuns[aa_] := BlockRandom[SeedRandom[5]; Mean[Table[With[{v = RandomChoice[{-1, 1}] RandomFunction[TelegraphProcess[1.], {0, 6, 0.01}]["Values"]},
+       Cos[aa 0.01 Prepend[Accumulate[Most[v]], 0.]]], {2000}]]];
+telPanel[aa_] := ListPlot[{Table[{t, telC /. a -> aa /. μ -> 1}, {t, 0.001, 6, 0.02}], Table[{t, Exp[-telVar/2] /. a -> aa /. μ -> 1}, {t, 0, 6, 0.02}],
+    Transpose[{Range[0, 6, 0.01], telRuns[aa]}][[;; ;; 15]]}, Joined -> {True, True, False}, PlotMarkers -> {None, None, {"\[FilledCircle]", 6}},
+   PlotLegends -> {"telegraph noise, exact", "Gaussian noise, same correlation", "2000 runs"}, PlotRange -> {-0.6, 1}, Frame -> True,
+   FrameLabel -> {"μ t", "C"}, PlotLabel -> Row[{"a/μ = ", aa}], ImageSize -> 320];
+With[{panels = telPanel /@ {1/2, 3}}, Legended[Grid[{First /@ panels}, Spacings -> 0], legendBelow[Last[First[panels]]]]]
+```
+
+For the weak shift all three curves fall together and never turn back. For the strong shift the exact $C$ and the runs swing below zero and return, while the Gaussian curve keeps falling. When the frequency shift beats the hopping, $a>\mu$, the noise holds each value long enough for the phase to swing past a half turn and come back, so coherence returns in every window from a zero of $C$ to the next multiple of $\pi/\kappa$. Noise with the same correlation but a Gaussian distribution cannot do this: the return comes from the noise taking only two values.
+
+#| style: SlideShowNavigationBar
+#| tags: SlideShowHeader
+
+&nbsp;
+
+### A driven qubit under telegraph noise: when does a single rate describe its decay?
+
+A qubit is driven about $x$ while a charge hopping at random between two traps shifts its frequency. Started along the drive, the qubit would stay there forever without the noise. Does its polarization along the drive, $\langle x\rangle$, then decay at a rate, as a master equation with a fixed rate assumes, and what sets that rate?
+
+With $\hbar=1$, the Hamiltonian of one run is
+
+$$
+\hat H(t)=\frac\omega2\hat\sigma_x+\frac a2\,\xi(t)\,\hat\sigma_z,
+$$
+
+where $\xi(t)$ is $+1$ or $-1$ and jumps to the other value at rate $\mu$. In one run the Bloch vector $\mathbf r$ turns about $x$ at rate $\omega$ and about $z$ at rate $a\xi$, starting from $\mathbf r=(1,0,0)$. Write $\mathbf r_\pm$ for the average of $\mathbf r$ over the runs with $\xi(t)=\pm1$, each weighted by the probability of that value, so $\langle\mathbf r\rangle=\mathbf r_++\mathbf r_-$. Between jumps $\mathbf r_\pm$ turn with the field of their noise value, and the jumps move weight between them at rate $\mu$; this linear equation, $d_t(\mathbf r_+,\mathbf r_-)=G\,(\mathbf r_+,\mathbf r_-)$, is exact:
+
+```wl
+(* rotations about x and z, acting on (x, y, z) *)
+drvLx = {{0, 0, 0}, {0, 0, -1}, {0, 1, 0}}; drvLz = {{0, -1, 0}, {1, 0, 0}, {0, 0, 0}};
+drvG0 = KroneckerProduct[ω drvLx, IdentityMatrix[2]] + KroneckerProduct[IdentityMatrix[3], {{-μ, μ}, {μ, -μ}}];
+drvV = KroneckerProduct[drvLz, DiagonalMatrix[{1, -1}]];
+drvG = drvG0 + a drvV;
+(* the average <r>: sum over the noise value; the start: r = (1,0,0), each noise value with probability 1/2 *)
+drvSum = KroneckerProduct[IdentityMatrix[3], {{1, 1}}]; drvStart = KroneckerProduct[IdentityMatrix[3], {{1/2}, {1/2}}];
+TraditionalForm[MatrixForm[drvG]]
+```
+
+A master equation instead asks for an equation for $\langle\mathbf r\rangle$ alone, $d_t\langle\mathbf r\rangle=K(t)\langle\mathbf r\rangle$. Its generator follows from $\langle\mathbf r(t)\rangle=\Phi(t)\langle\mathbf r(0)\rangle$ as $K=d_t\Phi\,\Phi^{-1}$, and expanding $\Phi$ in the noise strength $a$ gives $K$ order by order; odd orders vanish. The term of order $a^n$ in $\Phi$ is a corner block of one larger exponential, with $G_0$ on its diagonal and the noise term on the diagonal above it. Below: the long-time limit of the $xx$ entry of $K$, minus the decay rate of $\langle x\rangle$, at orders $a^2$ and $a^4$:
+
+```wl
+(* the order-a^n term of Φ: a corner block of one exponential *)
+drvPhi[n_] := drvSum . MatrixExp[ArrayFlatten[Table[Which[j == i, drvG0, j == i + 1, drvV, True, 0], {i, n + 1}, {j, n + 1}]] t][[1 ;; 6, -6 ;;]] . drvStart;
+drvR = MatrixExp[ω drvLx t];
+{drvPhi2, drvPhi4} = Simplify[drvPhi /@ {2, 4}, μ > 0 && ω > 0 && t > 0];
+(* K = dΦ/dt Φ^-1, order by order in a *)
+drvK2 = Simplify[(D[drvPhi2, t] - ω drvLx . drvPhi2) . Transpose[drvR]];
+drvK4 = Simplify[(D[drvPhi4, t] - ω drvLx . drvPhi4 - drvK2 . drvPhi2) . Transpose[drvR]];
+drvLong = Simplify[Limit[ExpToTrig[{drvK2[[1, 1]], drvK4[[1, 1]]}], t -> Infinity, Assumptions -> μ > 0 && ω > 0], μ > 0 && ω > 0];
+<|"order a^2" -> a^2 drvLong[[1]], "order a^4" -> a^4 drvLong[[2]]|>
+```
+
+The rate at order $a^2$ is the noise spectrum at the drive frequency. The noise correlation $\langle\xi(\tau)\xi(0)\rangle$ and its spectrum $S(\omega)=\int d\tau\,e^{i\omega\tau}\langle\xi(\tau)\xi(0)\rangle$ follow from the jumps; below, whether the order-$a^2$ rate equals $\frac{a^2}2S(\omega)$, and whether the order-$a^4$ term is at most $a^2/(4\mu^2+\omega^2)$ times the order-$a^2$ term for every $\mu$ and $\omega$:
+
+```wl
+drvCorr = FullSimplify[{1, -1} . MatrixExp[{{-μ, μ}, {μ, -μ}} Abs[τ]] . {1/2, -1/2}, μ > 0];
+drvS = FullSimplify[Integrate[Exp[I ω τ] drvCorr, {τ, -Infinity, Infinity}, Assumptions -> μ > 0 && ω > 0], μ > 0 && ω > 0];
+<|"spectrum S(ω)" -> drvS, "rate = a^2 S(ω)/2" -> FullSimplify[-drvLong[[1]] == drvS/2],
+  "|order a^4| ≤ a^2/(4μ^2+ω^2) |order a^2|" -> Resolve[ForAll[{μ, ω}, μ > 0 && ω > 0, Abs[drvLong[[2]]] <= Abs[drvLong[[1]]]/(4 μ^2 + ω^2)], Reals]|>
+```
+
+So the order-$a^4$ correction is smaller than the order-$a^2$ rate by at least the factor $a^2/(4\mu^2+\omega^2)$, and a drive faster than the hopping makes it small even when the noise is as strong as the hopping. Below, at $a=\mu$, in units of $1/\mu$: the exact $\langle x\rangle$ from the averaged equation, against the rate equation $d_t\langle x\rangle=K_{xx}(t)\langle x\rangle$ with $K$ kept to order $a^2$ and to order $a^4$, for a slow, a moderate and a fast drive:
+
+```wl
+drvExact[w_] := With[{g = N[drvG /. {a -> 1, μ -> 1, ω -> w}]}, Table[{s, (drvSum . MatrixExp[g s] . drvStart)[[1, 1]]}, {s, 0, 8, 0.05}]];
+drvRate[w_, order_] := With[{k = Total[Take[{drvK2[[1, 1]], drvK4[[1, 1]]}, order/2]] /. {a -> 1, μ -> 1, ω -> w}},
+   Table[{s, Exp[NIntegrate[k, {t, 0, s}]]}, {s, 0.05, 8, 0.05}]];
+drvPanel[w_] := ListPlot[{drvExact[w], drvRate[w, 2], drvRate[w, 4]}, Joined -> True, PlotRange -> {0, 1}, Frame -> True,
+   PlotLegends -> {"exact", Row[{"rate to order ", Superscript["a", 2]}], Row[{"rate to order ", Superscript["a", 4]}]},
+   FrameLabel -> {"μ t", "⟨x⟩"}, PlotLabel -> Row[{"ω/μ = ", w}], ImageSize -> 220];
+With[{panels = drvPanel /@ {1/2, 2, 6}}, Legended[Grid[{First /@ panels}, Spacings -> 0], legendBelow[Last[First[panels]]]]]
+```
+
+For the slow drive the order-$a^2$ rate decays too slowly, and the $a^4$ term brings it close to the exact curve. For the moderate and the fast drive both orders sit on the exact curve. At long times the polarization of a driven qubit decays at one rate, set by the noise spectrum at the drive frequency, $\frac{a^2}2S(\omega)$, whenever $a^2\ll4\mu^2+\omega^2$: a drive faster than the hopping reads the spectrum in its tail, where it is weak, and so keeps a single rate valid for noise as strong as the hopping.
 
 #| style: SlideShowNavigationBar
 #| tags: SlideShowHeader

@@ -1137,7 +1137,7 @@ noisyH = With[{ρv = (IdentityMatrix[2] + {x[t], y[t], z[t]} . PauliMatrix[{1, 2
 TraditionalForm[ItoProcess[noisyH]["Drift"] /. {x[t] -> x, y[t] -> y, z[t] -> z}]
 ```
 
-200 runs start from $z=1$ as alternating rotations, a random angle about $z$ and $\omega\,dt$ about $x$. Each panel draws three single runs (gray), the average of all 200 (dots) and the prediction of the Lindblad equation $\dot\rho=-i[\frac{\omega}{2}\hat\sigma_x,\rho]+\gamma\,\mathcal D[\hat\sigma_z]\rho$ (red); time is in units of $1/\omega$:
+200 runs start from $z=1$ as alternating rotations, a random angle about $z$ and $\omega\,dt$ about $x$. Each panel draws three single runs (gray), the average of all 200 (dots) and the prediction of the Lindblad equation $\dot\rho=-i[\frac{\omega}{2}\hat\sigma_x,\rho]+\gamma\,\mathcal D[\hat\sigma_z]\rho$ (line); time is in units of $1/\omega$:
 
 ```wl
 noisyRunsZ[γ_] := With[{dt = 0.01}, Transpose[FoldList[Function[{v, a}, With[{xr = v[[1]] Cos[a] - v[[2]] Sin[a], yr = v[[1]] Sin[a] + v[[2]] Cos[a]},
@@ -1145,15 +1145,15 @@ noisyRunsZ[γ_] := With[{dt = 0.01}, Transpose[FoldList[Function[{v, a}, With[{x
      RandomVariate[NormalDistribution[0, 2 Sqrt[γ dt]], {2000, 200}]][[All, 3]]]];
 lindbladNoisyH[γ_] := QuantumEvolve[QuantumOperator["X"]/2, {QuantumOperator["Z"]} -> {γ}, QuantumState["0"], {t, 0, 20}]["BlochVector"][[3]];
 noisyRunStyle = Directive[GrayLevel[0.6], Opacity[0.6], AbsoluteThickness[1]];
-panelNoisyH[γ_] := With[{zs = noisyRunsZ[γ]}, Show[
+panelNoisyH[γ_] := With[{zs = noisyRunsZ[γ], lz = lindbladNoisyH[γ]}, Show[
     ListLinePlot[Take[zs, 3], DataRange -> {0, 20}, PlotRange -> {-1, 1}, PlotStyle -> noisyRunStyle],
-    Plot[Evaluate[lindbladNoisyH[γ]], {t, 0, 20}, PlotRange -> {-1, 1}, PlotStyle -> Directive[Red, AbsoluteThickness[2]]],
-    ListPlot[Mean[zs][[;; ;; 40]], DataRange -> {0, 20}, PlotMarkers -> {"\[FilledCircle]", 7}, PlotStyle -> ColorData[97][1]],
+    ListPlot[{Transpose[{Range[0, 20, 0.4], Mean[zs][[;; ;; 40]]}], Table[{t, lz}, {t, 0, 20, 0.05}]}, Joined -> {False, True},
+     PlotMarkers -> {{"\[FilledCircle]", 7}, None}, PlotLegends -> {"average of 200 runs", "Lindblad"}],
     PlotRange -> {-1, 1}, Frame -> True, FrameLabel -> {"ω t", Row[{"\[LeftAngleBracket]", Subscript["\[Sigma]", "z"], "\[RightAngleBracket]"}]},
-    PlotLabel -> Row[{"γ/ω = ", γ}], ImageSize -> 300]];
-Legended[BlockRandom[SeedRandom[3]; PlotGrid[{panelNoisyH /@ {0.1, 0.5, 2}}, ImageSize -> 900]],
-  legendBelow[Column[{LineLegend[{noisyRunStyle}, {"single runs"}], PointLegend[{ColorData[97][1]}, {"average of 200 runs"}, LegendMarkers -> {"\[FilledCircle]", 7}],
-    LineLegend[{Directive[Red, AbsoluteThickness[2]]}, {"Lindblad"}]}]]]
+    PlotLabel -> Row[{"γ/ω = ", γ}], ImageSize -> 220]];
+BlockRandom[SeedRandom[3]; With[{panels = panelNoisyH /@ {0.1, 0.5, 2}},
+  Legended[Grid[{First /@ panels}, Spacings -> 0],
+   legendBelow[Column[{LineLegend[{noisyRunStyle}, {"single runs"}], Last[First[panels]]}]]]]]
 ```
 
 The conversion adds $-2\gamma x$ and $-2\gamma y$ to the drift: dephasing at rate $2\gamma$ about the noise axis. The average over runs follows the Lindblad curve, which relaxes toward $z=0$. The decay is fastest near $\gamma=\omega$; stronger noise slows it again, because the fast phase noise freezes the rotation.
