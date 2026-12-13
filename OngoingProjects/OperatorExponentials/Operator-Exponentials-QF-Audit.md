@@ -26,9 +26,11 @@ Needs["Wolfram`QuantumFramework`SecondQuantization`"];
 - Open: `BosonicNormalOrder[{e1, e2}, vars]` with a list as first argument returns a wrong value with no message (for example `{{0 &}, a† ** a}` for `{a ** a†, a† ** a}`). The usage documents a single expression; mapping over the list gives the right answer.
 - Missing rules (the call returns unevaluated or unchanged, never a wrong value):
   - `BosonicMatrixElement` in the coherent basis does not take exponentials of a or a† (`BosonicAlgebra.m:406`); with several modes it does not take exponentials in the Fock basis; with symbolic m it does not reduce {m, m} of D or {2m, 0} of S.
-  - `BosonicExpOrder` leaves exp(x a² + y a†² + w a†a), exp(c a†a + linear), a general quadratic with linear terms, the Kerr exponential exp(λ (a†a)²), and exp(−(w + μ) a†a) with a sum as coefficient unchanged.
+  - `BosonicExpOrder` leaves exp(x a² + y a†² + w a†a), exp(c a†a + linear), a general quadratic with linear terms, ~~the Kerr exponential exp(λ (a†a)²)~~ (ordered as a normal-ordered series since 2026-11-30, see G-076 to G-081), and exp(−(w + μ) a†a) with a sum as coefficient unchanged.
   - `BosonicExpSimplify` leaves conjugation of a sum of monomials, of a + f by a squeeze, by a mixed quadratic and linear generator, and two-mode conjugation by a general complex-symmetric squeeze unevaluated; it leaves `S(ξ) ** S(−ξ)` as `E^(X/2 − X/2)` uncombined.
   - `BosonicVEV` does not take a product of exponentials.
+  - Kerr, open (2026-12-12): `Exp[c a†² a²]` is returned unchanged, since a normally ordered word a†ᵏaᵏ in an exponent is not read as a function of n (G-078); the coherent element ⟨β|e^{−iKt n²}|α⟩ with symbolic t does not finish in 90 s (G-076); differences that are zero, such as G-077's operator identity and a(t) − e^{−2iKt n} a in G-079, order correctly but do not reduce to 0 (inactive series not combined, a sign or constant left inside `NormalOrdered`).
+- Fixed 2026-12-12 (`BosonicExp.m`, the rule that keeps a function of the number operators whole): with several modes, a sum or product that was a function of N_b but still held a loose ladder operator of another mode, such as U_CK† a U_CK + a, was returned as written instead of ordered. The rule now applies only to functions of the number operators alone.
 
 These gaps, and minimal ways to close them, are worked out in [Minimal-Bosonic-Design.md](Minimal-Bosonic-Design.md).
 
@@ -4956,8 +4958,17 @@ Self-Kerr evolution multiplies each Fock amplitude by e^{-i K t m^2}; at t = pi/
 
 $$ \hat U_K(t)=e^{-iKt \hat n^2},\quad \hat U_K(t)|\alpha\rangle=e^{-|\alpha|^2/2}\sum_{m\ge0}\frac{\alpha^m}{\sqrt{m!}}e^{-iKtm^2}|m\rangle,\quad \hat U_K(\pi/K)=\hat\Pi. $$
 
-Audit: Correct. Checked by: exact WL computation (script wl/075.wl): e^{-i pi m^2} = (-1)^m for integer m.
-QF code (exact): none. BosonicMatrixElement[{m, n}, Exp[-I K t nn ** nn]] returns unevaluated (no rule for the square of a^dagger a in an exponent).
+Audit: Correct. Checked by: exact WL computation (script wl/075.wl): e^{-i pi m^2} = (-1)^m for integer m; QF exact (2026-12-12).
+~~QF code (exact): none. BosonicMatrixElement[{m, n}, Exp[-I K t nn ** nn]] returns unevaluated (no rule for the square of a^dagger a in an exponent).~~ Works since the number-function normal form (2026-11-30).
+QF code (exact):
+```wl
+v = FieldVariables[{1}]; {{ad}, {a}} = v; nn = ad ** a;
+u = Exp[-I K t GeneralizedPower[NonCommutativeMultiply, nn, 2]];
+{BosonicMatrixElement[{m, m}, u, v], BosonicMatrixElement[{m, n}, u, v], BosonicMatrixElement[{1, 0}, u, v],
+ FullSimplify[BosonicMatrixElement[{be, al}, u /. t -> Pi/K, v, "Basis" -> "Coherent"] == BosonicMatrixElement[{be, -al}, 1, "Basis" -> "Coherent"]]}
+```
+Output: `{E^((-I)*K*m^2*t), KroneckerDelta[m, n]/E^(I*K*n^2*t), 0, True}`. Matches: U_K is diagonal with phase e^{-iKtm^2}, so <m|U_K|alpha> = e^{-iKtm^2}<m|alpha>, and at t = pi/K <beta|U_K|alpha> = <beta|-alpha>, the parity.
+Open: the general coherent element <beta|U_K(t)|alpha> (symbolic t) does not finish in 90 s.
 
 <a id="half-revival-cat-identity"></a>
 ### Half-revival cat identity
@@ -4968,7 +4979,17 @@ At the half revival the Kerr phase is 1 on even and -i on odd photon numbers, so
 $$ e^{-i\pi \hat n^2/2}=\frac{e^{-i\pi/4}}{\sqrt2}(\hat I+i\hat\Pi),\quad e^{-i\pi \hat n^2/2}|\alpha\rangle=\frac{e^{-i\pi/4}}{\sqrt2}(|\alpha\rangle+i|-\alpha\rangle). $$
 
 Audit: Correct; confirms the atlas's correction of printed Eq. (7.142). Checked by: exact WL computation (script wl/076.wl): e^{-i pi m^2/2} is 1 for m = 2k and -i for m = 2k+1, the same values as e^{-i pi/4}(1 + i(-1)^m)/sqrt(2); the printed +i on odd m is wrong.
-QF code (exact): none. same missing n^2 rule as the previous entry.
+~~QF code (exact): none. same missing n^2 rule as the previous entry.~~ Works since the number-function normal form (2026-11-30).
+QF code (exact):
+```wl
+v = FieldVariables[{1}]; {{ad}, {a}} = v; nn = ad ** a;
+h = Exp[-I Pi/2 GeneralizedPower[NonCommutativeMultiply, nn, 2]];
+ov[x_, y_] := BosonicMatrixElement[{x, y}, 1, "Basis" -> "Coherent"];
+{Table[Simplify[BosonicMatrixElement[{m, m}, h, v] == E^(-I Pi/4)/Sqrt[2] (1 + I (-1)^m)], {m, 0, 7}],
+ FullSimplify[BosonicMatrixElement[{be, al}, h, v, "Basis" -> "Coherent"] == E^(-I Pi/4)/Sqrt[2] (ov[be, al] + I ov[be, -al])]}
+```
+Output: `{{True, True, True, True, True, True, True, True}, True}`. Matches: the phases are 1 on even and -i on odd m, and <beta|e^{-i pi n^2/2}|alpha> = e^{-i pi/4}(<beta|alpha> + i<beta|-alpha>)/sqrt(2) for all alpha, beta, which fixes the operator identity.
+Open: `BosonicExpOrder` of the difference e^{-i pi n^2/2} - e^{-i pi/4}(1 + i e^{i pi n})/sqrt(2) gives two inactive series that are not combined, so it does not reduce to 0.
 
 <a id="normally-ordered-kerr-differs-by-a-rotation"></a>
 ### Normally ordered Kerr differs by a rotation
@@ -4986,6 +5007,7 @@ QF code (exact):
  Simplify[Exp[-I K t m (m - 1)] - Exp[-I K t m^2] Exp[I K t m]]}
 ```
 Output: `{0, 1, 0}`. Matches: n(n-1) = a^dagger^2 a^2, e^{-i pi m(m-1)} = 1, and e^{-iKt m(m-1)} = e^{-iKt m^2} e^{iKt m}.
+Open (2026-12-12): `BosonicExpOrder[Exp[-I K t ad ** ad ** a ** a], v]` returns its input and `BosonicMatrixElement` of it stays unevaluated; a normally ordered word a^dagger^k a^k in an exponent is not read as a function of n. The same generator written as `Exp[-I K t (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn)]` is ordered.
 
 <a id="number-function-conjugation-and-kerr-heisenberg-solution"></a>
 ### Number-function conjugation and Kerr Heisenberg solution
@@ -4995,8 +5017,18 @@ Conjugating a by any function of n multiplies it by the phase of the difference 
 
 $$ e^{itf(\hat n)}\hat ae^{-itf(\hat n)}=\hat a\,e^{-it[f(\hat n)-f(\hat n-\hat I)]},\qquad\hat a(t)=\hat a\,e^{-2iKt(\hat n-\hat I)}=e^{-2iKt\hat n}\hat a\quad(f=K\hat n(\hat n-\hat I)). $$
 
-Audit: Correct. Checked by: QF exact Fock elements with exact WL algebra for general f (both sides are compared on their only nonzero element <n-1|.|n>).
-QF code (exact):
+Audit: Correct. Checked by: QF exact Fock elements with exact WL algebra for general f (both sides are compared on their only nonzero element <n-1|.|n>); QF exact ordering of the Kerr case (2026-12-12).
+QF code (exact, direct since 2026-11-30):
+```wl
+v = FieldVariables[{1}]; {{ad}, {a}} = v; nn = ad ** a;
+f = K (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn);
+{BosonicExpOrder[Exp[I t f] ** a ** Exp[-I t f], v],
+ BosonicExpOrder[Exp[I t f] ** a ** Exp[-I t f], v] === BosonicExpOrder[Exp[-2 I K t nn] ** a, v],
+ Simplify[BosonicMatrixElement[{n - 1, n}, Exp[I t f] ** a ** Exp[-I t f], v] - BosonicMatrixElement[{n - 1, n}, a ** Exp[-2 I K t (nn - 1)], v]]}
+```
+Output: `{NormalOrdered[E^((-1 + E^((-2*I)*K*t))*SuperDagger[\[FormalA]1]**\[FormalA]1), {{SuperDagger[\[FormalA]1]}, {\[FormalA]1}}]**\[FormalA]1, True, 0}`. Matches: a(t) = :e^{(e^{-2iKt}-1)n}: a = e^{-2iKtn} a, the same normal form as e^{-2iKtn} a, and equal to a e^{-2iKt(n-1)} for symbolic n.
+Open: `BosonicExpOrder` of a(t) - e^{-2iKtn} a orders both terms but leaves -NormalOrdered[x] + NormalOrdered[x] (the sign stays inside `NormalOrdered`), so it does not reduce to 0.
+Earlier check, general f through Fock amplitudes (kept):
 ```wl
 {a, ad} = FieldVariables[{1}];
 amp = BosonicMatrixElement[{n - 1, n}, a];
@@ -5017,8 +5049,19 @@ Under the normally ordered Kerr Hamiltonian a coherent state's moments <a^m> acq
 $$ \langle \hat a^m\rangle_t=\alpha^m e^{-iKtm(m-1)}\exp\{N(e^{-2imKt}-1)\},\quad\operatorname{Var}\hat X(\vartheta)=\frac14\{1+2[\langle \hat n\rangle-|\langle \hat a\rangle|^2]+2\operatorname{Re}[e^{-2i\vartheta}(\langle \hat a^2\rangle-\langle \hat a\rangle^2)]\}. $$
 
 Conditions: normally ordered Kerr generator $K\hat n(\hat n-\hat I)$, $N=|\alpha|^2$.
-Audit: Correct. Checked by: QF exact Fock elements of a^m (m = 1, 2, 3) with exact WL sums over the coherent distribution; QF exact normal-ordered X(vartheta)^2 for the variance identity (hand: Var X = <X^2> - <X>^2 with that normal form).
-QF code (exact):
+Audit: Correct. Checked by: QF exact Fock elements of a^m (m = 1, 2, 3) with exact WL sums over the coherent distribution; QF exact normal-ordered X(vartheta)^2 for the variance identity (hand: Var X = <X^2> - <X>^2 with that normal form); QF exact coherent elements of the Heisenberg moments (2026-12-12).
+QF code (exact, direct since 2026-11-30):
+```wl
+v = FieldVariables[{1}]; {{ad}, {a}} = v; nn = ad ** a;
+f = K (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn);
+xv = (a E^(-I th) + ad E^(I th))/2;
+{Table[Simplify[BosonicMatrixElement[{al, al}, Exp[I t f] ** GeneralizedPower[NonCommutativeMultiply, a, m] ** Exp[-I t f], v, "Basis" -> "Coherent"] -
+    al^m E^(-I K t m (m - 1)) Exp[al Conjugate[al] (E^(-2 I m K t) - 1)]], {m, 1, 3}],
+ Simplify[BosonicMatrixElement[{al, al}, Exp[I t f] ** nn ** Exp[-I t f], v, "Basis" -> "Coherent"]],
+ BosonicNormalOrder[xv ** xv, v]}
+```
+Output: `{{0, 0, 0}, al*Conjugate[al], 1/4 + GeneralizedPower[NonCommutativeMultiply, \[FormalA]1, 2]/(4*E^((2*I)*th)) + (E^((2*I)*th)*GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalA]1], 2])/4 + SuperDagger[\[FormalA]1]**\[FormalA]1/2}`. Matches: <alpha|a(t)^m|alpha> is the stated moment for m = 1, 2, 3, <n> stays |alpha|^2 (Poissonian statistics unchanged), and X(vartheta)^2 normal-orders to (e^{-2i vartheta} a^2 + e^{2i vartheta} a^dagger^2 + 2 a^dagger a + 1)/4, which gives the stated variance.
+Earlier check through Fock elements and coherent sums (kept):
 ```wl
 {a, ad} = FieldVariables[{1}];
 f[x_] := K x (x - 1);
@@ -5039,8 +5082,18 @@ Cross-Kerr coupling rotates mode a by an angle proportional to the photon number
 
 $$ \hat U_{\rm CK}=e^{-iKt\hat n_a\hat n_b},\quad \hat U_{\rm CK}|\alpha\rangle_a|m\rangle_b=|\alpha e^{-iKtm}\rangle_a|m\rangle_b,\quad\hat U_{\rm CK}^\dagger \hat a\hat U_{\rm CK}=\hat a e^{-iKt\hat n_b}. $$
 
-Audit: Correct. Checked by: QF exact on each number sector of b (n_b = m), hand derivation that the cross-Kerr operator acts there as e^{-iKtm n_a}.
-QF code (exact):
+Audit: Correct. Checked by: QF exact on each number sector of b (n_b = m), hand derivation that the cross-Kerr operator acts there as e^{-iKtm n_a}; QF exact with both modes (2026-12-12).
+QF code (exact, both modes):
+```wl
+v2 = FieldVariables[{1, 2}]; {{ad, bd}, {a, b}} = v2; nn = ad ** a; nb = bd ** b;
+u = Exp[-I K t nn ** nb];
+{BosonicMatrixElement[{{k, m}, {k, m}}, u, v2], BosonicMatrixElement[{{k, m}, {k2, m2}}, u, v2],
+ BosonicExpOrder[Exp[I K t nn ** nb] ** a ** Exp[-I K t nn ** nb], v2],
+ BosonicExpOrder[Exp[I K t nn ** nb] ** a ** Exp[-I K t nn ** nb], v2] === BosonicExpOrder[Exp[-I K t nb] ** a, v2],
+ BosonicExpOrder[Exp[I K t nn ** nb] ** a ** Exp[-I K t nn ** nb] + a, v2]}
+```
+Output: `{E^((-I)*k*K*m*t), (KroneckerDelta[k, k2]*KroneckerDelta[m, m2])/E^(I*K*k2*m2*t), NormalOrdered[E^((-1 + E^((-I)*K*t))*SuperDagger[\[FormalA]2]**\[FormalA]2), {{SuperDagger[\[FormalA]1], SuperDagger[\[FormalA]2]}, {\[FormalA]1, \[FormalA]2}}]**\[FormalA]1, True, \[FormalA]1 + NormalOrdered[E^((-1 + E^((-I)*K*t))*SuperDagger[\[FormalA]2]**\[FormalA]2), {{SuperDagger[\[FormalA]1], SuperDagger[\[FormalA]2]}, {\[FormalA]1, \[FormalA]2}}]**\[FormalA]1}`. Matches: U_CK is diagonal with phase e^{-iKtkm}, so on |m>_b it is the rotation e^{-iKtm n_a}, and U_CK^dagger a U_CK = :e^{(e^{-iKt}-1)n_b}: a = a e^{-iKt n_b}. The last item, the conjugation inside a sum, came back unordered before the 2026-12-12 fix to the number-function rule in `BosonicExp.m`.
+Earlier check, one number sector of b at a time (kept):
 ```wl
 {a, ad} = FieldVariables[{1}];
 {FullSimplify[BosonicExpSimplify[Exp[I K t m ad ** a] ** a ** Exp[-I K t m ad ** a]], K > 0 && t > 0 && m > 0],

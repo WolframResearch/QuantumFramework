@@ -491,7 +491,8 @@ antinormalToNormal[f_, vv_] :=
 expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
     {AntinormalOrdered[f_, vv_] :> With[{w = antinormalToNormal[f, vv]}, w /; w =!= $Failed],
      n : (_NormalOrdered | _AntinormalOrdered) :> n,
-     f : _Times | _Plus /; ! MatchQ[f, c_. Exp[_] /; FreeQ[c, Alternatives @@ lv["Generators"]]] && AnyTrue[ladderPairs[lv], Function[pair, numberFunctionQ[f, pair]]] :> f},
+     f : _Times | _Plus /; ! MatchQ[f, c_. Exp[_] /; FreeQ[c, Alternatives @@ lv["Generators"]]] && AnyTrue[ladderPairs[lv], Function[pair, numberFunctionQ[f, pair]]] &&
+        FreeQ[Hold[f] //. Thread[NonCommutativeMultiply @@@ ladderPairs[lv] -> 1], Alternatives @@ lv["Generators"]] :> f},
     Flatten @ Transpose[modeRulesNO[#, ladderVars[lv], lv] & /@ ladderPairs[lv]],
     wingRules[lv, NormalOrdered],
     Flatten[pairRulesNO[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],

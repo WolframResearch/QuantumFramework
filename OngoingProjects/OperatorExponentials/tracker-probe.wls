@@ -256,5 +256,24 @@ chk["word beside e^(cN)", Module[{tau, ops},
     ops = BosonicExpOrder[#, v] & /@ {bd ** b ** Exp[-tau nn], Exp[-tau nn] ** bd ** b, b ** Exp[-tau nn] ** bd};
     FreeQ[ops, Times[___, _NonCommutativeMultiply | _NormalOrdered, ___, _NonCommutativeMultiply | _NormalOrdered, ___]] &&
         Table[Simplify[BosonicMatrixElement[{k, k}, #, v] & /@ ops - {k, k, k + 1} E^(-tau k) {1, 1, E^-tau}], {k, 0, 3}] === ConstantArray[0, {4, 3}]]];
+chk["G-076 self-Kerr", Module[{u = Exp[-I K t GeneralizedPower[NonCommutativeMultiply, nn, 2]]},
+    Simplify[BosonicMatrixElement[{m, n}, u, v] - KroneckerDelta[m, n] E^(-I K t n^2)] === 0 &&
+    FullSimplify[BosonicMatrixElement[{be, al}, u /. t -> Pi/K, v, "Basis" -> "Coherent"] == BosonicMatrixElement[{be, -al}, 1, v, "Basis" -> "Coherent"]]]];
+chk["G-077 half revival", Module[{h = Exp[-I Pi/2 GeneralizedPower[NonCommutativeMultiply, nn, 2]], ov = BosonicMatrixElement[{#1, #2}, 1, v, "Basis" -> "Coherent"] &},
+    And @@ Table[Simplify[BosonicMatrixElement[{j, j}, h, v] == E^(-I Pi/4)/Sqrt[2] (1 + I (-1)^j)], {j, 0, 7}] &&
+    FullSimplify[BosonicMatrixElement[{be, al}, h, v, "Basis" -> "Coherent"] == E^(-I Pi/4)/Sqrt[2] (ov[be, al] + I ov[be, -al])]]];
+chk["G-079 Kerr a(t)", Module[{f = K (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn)},
+    BosonicExpOrder[Exp[I t f] ** b ** Exp[-I t f], v] === BosonicExpOrder[Exp[-2 I K t nn] ** b, v] &&
+    Simplify[BosonicMatrixElement[{n - 1, n}, Exp[I t f] ** b ** Exp[-I t f], v] - BosonicMatrixElement[{n - 1, n}, b ** Exp[-2 I K t (nn - 1)], v]] === 0]];
+chk["G-080 Kerr moments", Module[{f = K (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn)},
+    Table[Simplify[BosonicMatrixElement[{al, al}, Exp[I t f] ** GeneralizedPower[NonCommutativeMultiply, b, j] ** Exp[-I t f], v, "Basis" -> "Coherent"] -
+        al^j E^(-I K t j (j - 1)) Exp[al Conjugate[al] (E^(-2 I j K t) - 1)]], {j, 1, 3}] === {0, 0, 0} &&
+    Simplify[BosonicMatrixElement[{al, al}, Exp[I t f] ** nn ** Exp[-I t f], v, "Basis" -> "Coherent"] - al Conjugate[al]] === 0]];
+chk["G-081 cross-Kerr", Module[{x = Exp[I K t bd1 ** b1 ** bd2 ** b2] ** b1 ** Exp[-I K t bd1 ** b1 ** bd2 ** b2], o = BosonicExpOrder[Exp[-I K t bd2 ** b2] ** b1, v2]},
+    Simplify[BosonicMatrixElement[{{k, m}, {k2, m2}}, Exp[-I K t bd1 ** b1 ** bd2 ** b2], v2] - KroneckerDelta[k, k2] KroneckerDelta[m, m2] E^(-I K t k2 m2)] === 0 &&
+    BosonicExpOrder[x, v2] === o && BosonicExpOrder[x + b1, v2] === b1 + o]];
 Print["--- ideas still open (expect FAIL / unevaluated) ---"];
 chk["mode between",BosonicExpSimplify[(nn + 1)^(-1/2) ** b ** bd2 ** bd ** (nn + 1)^(-1/2), {{bd, bd2}, {b, b2}}] === bd2];
+chk["G-078 a+^2 a^2 exponent", Simplify[BosonicMatrixElement[{2, 2}, Exp[c GeneralizedPower[NonCommutativeMultiply, bd, 2] ** GeneralizedPower[NonCommutativeMultiply, b, 2]], v] - E^(2 c)] === 0];
+chk["Kerr zero difference", Module[{f = K (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn)},
+    BosonicExpOrder[Exp[I t f] ** b ** Exp[-I t f] - Exp[-2 I K t nn] ** b, v] === 0]];

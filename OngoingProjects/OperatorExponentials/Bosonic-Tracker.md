@@ -1,4 +1,4 @@
-# Bosonic minimal design — status
+# Bosonic operator exponentials — status
 
 Tracks Mads's `Minimal-Bosonic-Design.md` in this folder. Every ✅ below was checked with the declared-vars API by `tracker-probe.wls` (run with `wolframscript -file tracker-probe.wls`); each check compares against the formula in Mads's table, not just "it evaluated".
 
@@ -8,9 +8,9 @@ Legend: ✅ works · 🟡 partly works · ⬜ needs development (idea number) ·
 
 | | Rows |
 |---|---|
-| ✅ works now | ~~44~~ ~~47~~ ~~49~~ ~~51~~ ~~52~~ 58 (his 29 class a, plus B-053 via Idea 7, B-020 via Ideas 2 and 5, G-012, G-038, G-041 via Idea 5, B-026, B-027, P-020, C-031, G-024 via Idea 2, G-040, B-106, X-003 via Idea 4, P-017 and G-027 from class d via Idea 2, C-029, C-032, C-050, X-006, P2-024 via Idea 1, C-022, C-054 via Ideas 1 and 2, X-007 via the normal symbol, C-015, C-016, C-030, C-049, C-053 via `SOrderedSymbol`, C-014 from class d via `SOrderedSymbol`) |
+| ✅ works now | ~~44~~ ~~47~~ ~~49~~ ~~51~~ ~~52~~ ~~58~~ 63 (58 of his 127 rows plus 5 Kerr rows beyond them, G-076, G-077, G-079, G-080, G-081; his 29 class a, plus B-053 via Idea 7, B-020 via Ideas 2 and 5, G-012, G-038, G-041 via Idea 5, B-026, B-027, P-020, C-031, G-024 via Idea 2, G-040, B-106, X-003 via Idea 4, P-017 and G-027 from class d via Idea 2, C-029, C-032, C-050, X-006, P2-024 via Idea 1, C-022, C-054 via Ideas 1 and 2, X-007 via the normal symbol, C-015, C-016, C-030, C-049, C-053 via `SOrderedSymbol`, C-014 from class d via `SOrderedSymbol`) |
 | 🟡 partly | ~~3 (P-026, P-030, X-007: one part works)~~ 2 (P-026, P-030) |
-| ⬜ needs an idea | ~~16~~ ~~13~~ ~~11~~ ~~9~~ 4 |
+| ⬜ needs an idea | ~~16~~ ~~13~~ ~~11~~ ~~9~~ ~~4~~ 5 (4 of his rows plus G-078, Kerr) |
 | ➖ out of scope | ~~66~~ 65 |
 
 ## Ideas
@@ -122,6 +122,19 @@ From the "QF problems found (exact layer)" section of `Operator-Exponentials-QF-
 | ✅ `BosonicExpOrder` of D(−α) ** e^{−itN} | fixed (found checking C-031) | ~~returned e^{−αa†} ** e^{ᾱa} ** :e^{(e^{−it}−1)N}:, not normal-ordered~~. Two rules per ordering in `modeRulesNO`/`modeRulesAN` move a ladder exponential past the number factor, from e^{−sN} a e^{sN} = eˢ a: normal e^{βa} :e^{cN}: = :e^{cN}: e^{β(1+c)a}, antinormal e^{βa†} ⋮e^{caa†}⋮ = ⋮e^{caa†}⋮ e^{β(1−c)a†}, and the mirrored pairs; checked against hand-written Fock elements |
 | ✅ symbolic Fock index with both wings, ⟨n\|e^{γa†} e^{−γ̄a}\|n⟩ | ~~open (found checking P-020)~~ fixed by `27e053bb` (rechecked 2026-11-30) | `LaguerreL[n, γγ̄]` for symbolic n, equal to L_n for n ≤ 5. ~~unevaluated: `normalProductElement` sums the middle only for integer m, n (BosonicAlgebra.m:324); the closed form is L_n(γγ̄). Polynomials already take symbolic n (⟨n\|a†² a²\|n⟩ = n(n−1))~~ |
 | ✅ coherent element of D(γ) ** a† | fixed (found checking P-017) | ~~`BosonicMatrixElement[{β, β}, disp ** bd, v, "Basis" -> "Coherent"]` unevaluated~~. `BosonicExpOrder` already gave e^{γa†} ** (a† − γ̄) ** e^{−γ̄a}; the element could not read the sum factor. `sumProductElement` distributes `**` over sums, pulls scalars out, and adds the elements of the terms, so D ** a†, D ** a ** a†, e^{ca} ** a† and sums like e^{ca} + a† now evaluate, Fock and coherent |
+
+## Kerr generators (atlas G-076 to G-081, beyond his 127 rows)
+
+From the atlas's Kerr section; the exact QF cells and outputs are in `Operator-Exponentials-QF-Audit.md` under each ID. Probe lines `G-076 self-Kerr` to `G-081 cross-Kerr`; the open parts are in the probe's open section.
+
+| Row | Formula | Status | Needs |
+|---|---|---|---|
+| ✅ G-076 | self-Kerr U_K = e^{−iKt n²}, U_K(π/K) = Π | Fock elements δ_{mn}e^{−iKtn²} for symbolic m, n, so ⟨m\|U_K\|α⟩ = e^{−iKtm²}⟨m\|α⟩; coherent element at t = π/K equals ⟨β\|−α⟩. The coherent element ⟨β\|U_K(t)\|α⟩ for symbolic t does not finish in 90 s (the formula does not need it) | — |
+| ✅ G-077 | e^{−iπn²/2} = e^{−iπ/4}(1 + iΠ)/√2 | Fock phases for m ≤ 7 and the coherent element equal to the cat e^{−iπ/4}(⟨β\|α⟩ + i⟨β\|−α⟩)/√2 for all α, β, which fixes the operator. `BosonicExpOrder` of the difference leaves two inactive series that do not combine to 0 | — |
+| ⬜ G-078 | a†²a² = n(n−1), e^{−iKt n(n−1)} = e^{−iKt n²}e^{iKt n} | the ordering identity and the phases ✅; e^{−iKt n(n−1)} written with n works, but `Exp[c a†² a²]` is returned unchanged: a normally ordered word a†ᵏaᵏ in an exponent is not read as a function of n | a†ᵏaᵏ = n(n−1)…(n−k+1) in `numberFunctionQ` |
+| ✅ G-079 | e^{itf(n)} a e^{−itf(n)} = a e^{−it[f(n)−f(n−1)]}, Kerr a(t) = e^{−2iKtn} a | `BosonicExpOrder` gives :e^{(e^{−2iKt}−1)n}: a, the same form as e^{−2iKtn} a, and the element ⟨n−1\|·\|n⟩ equals that of a e^{−2iKt(n−1)} for symbolic n. a(t) − e^{−2iKtn} a does not reduce to 0 (the sign stays inside `NormalOrdered`) | — |
+| ✅ G-080 | ⟨a^m⟩_t = α^m e^{−iKtm(m−1)} e^{N(e^{−2imKt}−1)}, Poissonian statistics | coherent elements of U†a^mU equal the formula for m = 1, 2, 3, ⟨n⟩_t = \|α\|²; the variance identity from the normal-ordered X(ϑ)² | — |
+| ✅ G-081 | cross-Kerr e^{−iKt n_a n_b}, U†aU = a e^{−iKt n_b} | Fock elements δδ e^{−iKtkm} for symbolic indices; U†aU = :e^{(e^{−iKt}−1)n_b}: a with both modes. Inside a sum (U†aU + a) it came back unordered until the 2026-12-12 fix in `BosonicExp.m` (the rule that keeps a function of the N_k whole froze any sum that was a function of N_b, even with a loose a in it) | — |
 
 ## ➖ Out of scope (his class d, ~~68~~ ~~67~~ ~~66~~ 65 rows)
 
@@ -235,3 +248,4 @@ For P-028, P-030 and P2-013 no bosonic rule is used: conjugation by e^{ζK₊} e
 - 2026-11-13: multimode `BosonicMatrixElement` reads ordered products through the normal symbol (`symbolElement`, committed `2b0e0988`), which also gives multimode coherent elements; the old number-operator shortcut gave 0 for a₁†(e^{N₁} − e)a₁ and is fixed. 4fa0e8d4 had broken C-022, C-054, P2-024, X-006 in form only (unexpanded `Piecewise` radicand, `Sinc`, unreadable pair middles); all four back. X-007 general M ✅ through the symbol. The beam-splitter rule now gives true normal and antinormal order; the SU(2) form of X-004 moved to the new `"Ordering" -> "Disentangled"` (LU of the passive middle, any number of modes). Probe adds `X-007 general M`; now 79 checks, all pass (the 3 open checks still open).
 - 2026-11-20: `SOrderedSymbol` gives C-014, C-015, C-016, C-030, C-049, C-053 ✅; C-014 moved from class d. The heat-step root is a product of eigenvalue roots, since the principal root of the whole determinant flips sign past the half period for two modes. Exact coefficients in a fully coupled multimode H do not finish (over 400 s, no compact form); the C-030 and C-015 two-mode checks use numeric coefficients. Probe adds 10 checks; now 90 pass, about 5 minutes in total (the new checks about 3).
 - 2026-11-30: `"Normal"` output of `BosonicExpOrder` is now strictly normal ordered: an f(N) left beside the ladders becomes :g(N): with g(z) = e^{−z}Σ f(n)zⁿ/n! (closed through `BellB` for polynomial × exponential f, an inactive series otherwise, read by `BosonicMatrixElement`, `ToTruncatedOperator` and `"Series"`); `"Disentangled"` keeps the x^N middle, so ten tests that assert the Sech[r]^{N+1/2} form and the probe's C-050 now ask for it. Kerr gap ✅, the symbolic-n wing gap found fixed by `27e053bb`, `SOrderedSymbol` carries its existence condition (Idea 3 row). Row count unchanged. 339 SecondQuantization tests pass (2 new). Probe 92 checks, all pass.
+- 2026-12-12: file renamed from `Bosonic-Minimal-Tracker.md`; it now also follows atlas rows beyond his 127. Kerr section added (G-076 to G-081): 5 ✅, G-078 ⬜. Probe adds five Kerr checks, all pass, and two open lines that fail as expected (`G-078 a+^2 a^2 exponent`, `Kerr zero difference`); 98 pass in total, `mode between` included.
