@@ -29,7 +29,7 @@ Needs["Wolfram`QuantumFramework`SecondQuantization`"];
   - `BosonicExpOrder` leaves exp(x a² + y a†² + w a†a), exp(c a†a + linear), a general quadratic with linear terms, ~~the Kerr exponential exp(λ (a†a)²)~~ (ordered as a normal-ordered series since 2026-11-30, see G-076 to G-081), and exp(−(w + μ) a†a) with a sum as coefficient unchanged.
   - `BosonicExpSimplify` leaves conjugation of a sum of monomials, of a + f by a squeeze, by a mixed quadratic and linear generator, and two-mode conjugation by a general complex-symmetric squeeze unevaluated; it leaves `S(ξ) ** S(−ξ)` as `E^(X/2 − X/2)` uncombined.
   - `BosonicVEV` does not take a product of exponentials.
-  - Kerr, open (2026-12-12): `Exp[c a†² a²]` is returned unchanged, since a normally ordered word a†ᵏaᵏ in an exponent is not read as a function of n (G-078); the coherent element ⟨β|e^{−iKt n²}|α⟩ with symbolic t does not finish in 90 s (G-076); differences that are zero, such as G-077's operator identity and a(t) − e^{−2iKt n} a in G-079, order correctly but do not reduce to 0 (inactive series not combined, a sign or constant left inside `NormalOrdered`).
+  - Kerr, open (2026-12-12): ~~`Exp[c a†² a²]` is returned unchanged, since a normally ordered word a†ᵏaᵏ in an exponent is not read as a function of n (G-078)~~ fixed 2026-12-13, one mode and several; the coherent element ⟨β|e^{−iKt n²}|α⟩ with symbolic t does not finish in 90 s (G-076); differences that are zero, such as G-077's operator identity and a(t) − e^{−2iKt n} a in G-079, order correctly but do not reduce to 0 (inactive series not combined, a sign or constant left inside `NormalOrdered`).
 - Fixed 2026-12-12 (`BosonicExp.m`, the rule that keeps a function of the number operators whole): with several modes, a sum or product that was a function of N_b but still held a loose ladder operator of another mode, such as U_CK† a U_CK + a, was returned as written instead of ordered. The rule now applies only to functions of the number operators alone.
 
 These gaps, and minimal ways to close them, are worked out in [Minimal-Bosonic-Design.md](Minimal-Bosonic-Design.md).
@@ -5007,7 +5007,15 @@ QF code (exact):
  Simplify[Exp[-I K t m (m - 1)] - Exp[-I K t m^2] Exp[I K t m]]}
 ```
 Output: `{0, 1, 0}`. Matches: n(n-1) = a^dagger^2 a^2, e^{-i pi m(m-1)} = 1, and e^{-iKt m(m-1)} = e^{-iKt m^2} e^{iKt m}.
-Open (2026-12-12): `BosonicExpOrder[Exp[-I K t ad ** ad ** a ** a], v]` returns its input and `BosonicMatrixElement` of it stays unevaluated; a normally ordered word a^dagger^k a^k in an exponent is not read as a function of n. The same generator written as `Exp[-I K t (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn)]` is ordered.
+~~Open (2026-12-12): `BosonicExpOrder[Exp[-I K t ad ** ad ** a ** a], v]` returns its input and `BosonicMatrixElement` of it stays unevaluated; a normally ordered word a^dagger^k a^k in an exponent is not read as a function of n.~~ Fixed 2026-12-13: an exponent of words with as many creators as annihilators in every mode is rewritten through a^dagger^k a^k = n(n-1)...(n-k+1) before ordering.
+QF code (exact, the exponential itself):
+```wl
+v = FieldVariables[{1}]; {{ad}, {a}} = v; nn = ad ** a;
+u = Exp[-I K t GeneralizedPower[NonCommutativeMultiply, ad, 2] ** GeneralizedPower[NonCommutativeMultiply, a, 2]];
+{BosonicExpOrder[u, v] === BosonicExpOrder[Exp[-I K t GeneralizedPower[NonCommutativeMultiply, nn, 2]] ** Exp[I K t nn], v],
+ Simplify[BosonicMatrixElement[{m, n}, u, v]], Table[BosonicMatrixElement[{m, m}, u /. t -> Pi/K, v], {m, 0, 5}]}
+```
+Output: `{True, KroneckerDelta[m, n]/E^(I*K*(-1 + n)*n*t), {1, 1, 1, 1, 1, 1}}`. Matches: e^{-iKt a^dagger^2 a^2} has the same normal form as e^{-iKt n^2} e^{iKt n}, its phase is e^{-iKt n(n-1)}, and it is the identity at t = pi/K. ~~Open: with several modes the same word, e.g. a1^dagger^2 a2^dagger a1^2 a2, is rewritten but written back in normal order, so its `BosonicMatrixElement` stays unevaluated.~~ Several modes since 2026-12-13: `BosonicMatrixElement[{{2, 1}, {2, 1}}, Exp[c a1^dagger^2 a2^dagger a1^2 a2], v2]` gives E^(2 c), and the word a1^dagger a2^dagger a1 a2 reads as the cross-Kerr n1 n2.
 
 <a id="number-function-conjugation-and-kerr-heisenberg-solution"></a>
 ### Number-function conjugation and Kerr Heisenberg solution

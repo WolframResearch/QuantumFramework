@@ -10,6 +10,8 @@ PackageExport["AntinormalOrdered"]
 
 PackageExport["BosonicExpSimplify"]
 
+PackageScope["numberExponent"]
+
 
 
 ladderVars[lv_] := {lv["Creators"], lv["Annihilators"]}
@@ -528,10 +530,34 @@ exponentTerm[t_, g_] :=
         Times @@ Select[f, ! FreeQ[#, g] &] -> Times @@ Select[f, FreeQ[#, g] &]
     ]
 
+(* a word with as many creators as annihilators in every mode is a product of falling factorials of the N_k,
+   ad^k a^k = N (N - 1) ... (N - k + 1): with ad -> x, a -> z/x such a word is z^k and any other keeps an x *)
+(* a ladder word is balanced when every mode it touches has as many creators as annihilators *)
+modeBalancedQ[fs_List, pair_] := With[{f = Select[fs, ! FreeQ[#, Alternatives @@ pair] &]}, f === {} || balancedWordQ[f, pair]]
+
+wordBalancedQ[fs_List, lv_] := AllTrue[ladderPairs[lv], modeBalancedQ[fs, #] &]
+
+numberExponent[e_, lv_] /; FreeQ[e, Alternatives @@ lv["Generators"]] ||
+    AnyTrue[Join[ladderPairs[lv], Reverse /@ ladderPairs[lv]], numberFunctionQ[e, #] &] ||
+    ! AllTrue[Flatten[Last[Reap[e /. w : (_NonCommutativeMultiply | GeneralizedPower[NonCommutativeMultiply, Alternatives @@ lv["Generators"], _] | Alternatives @@ lv["Generators"]) :>
+        (Sow[Replace[w, {m_NonCommutativeMultiply :> List @@ m, o_ :> {o}}]]; 1)]], 1], wordBalancedQ[#, lv] &] := $Failed
+
+numberExponent[e_, lv_] :=
+    Module[{x, z, n = Length[lv["Creators"]]},
+        With[{q = Expand[dequantize[#, Thread[Join @@ ladderVars[lv] -> Join[Array[x, n], Array[z, n] / Array[x, n]]]]] &},
+            If[ FreeQ[q[e], x],
+                ncPolynomial[Expand[FunctionExpand[q[BosonicNormalOrder[e, ladderVars[lv]]] /. z[k_]^c_. :> FactorialPower[z[k], c]]], Array[z, n], MapThread[NonCommutativeMultiply, ladderVars[lv]]],
+                $Failed
+            ]
+        ]
+    ]
+
 canonicalizeGenerators[expr_, lv_] :=
     With[{g = Alternatives @@ lv["Generators"]},
-        (LiftNCScalars[expr, lv["Generators"]] /. Exp[e_] /; ! FreeQ[e, g] :> Exp[Total @ KeyValueMap[#1 #2 &,
-            GroupBy[exponentTerm[#, g] & /@ Replace[Expand[e, g], {s_Plus :> List @@ s, s_ :> {s}}], First -> Last, Total]]]) //. {
+        (LiftNCScalars[expr, lv["Generators"]] /. {
+            Exp[e_] :> With[{n = numberExponent[e, lv]}, Exp[n] /; n =!= $Failed],
+            Exp[e_] /; ! FreeQ[e, g] :> Exp[Total @ KeyValueMap[#1 #2 &,
+                GroupBy[exponentTerm[#, g] & /@ Replace[Expand[e, g], {s_Plus :> List @@ s, s_ :> {s}}], First -> Last, Total]]]}) //. {
             NonCommutativeMultiply[l___, x : g, y : g, r___] /; lv["Modes"][x] > lv["Modes"][y] :>
                 NonCommutativeMultiply[l, y, x, r],
             NonCommutativeMultiply[l___, x : (b_ | GeneralizedPower[NonCommutativeMultiply, b_, _]), y : (b_ | GeneralizedPower[NonCommutativeMultiply, b_, _]), r___] /; MatchQ[b, g] :>

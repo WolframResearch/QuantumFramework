@@ -272,8 +272,11 @@ chk["G-080 Kerr moments", Module[{f = K (GeneralizedPower[NonCommutativeMultiply
 chk["G-081 cross-Kerr", Module[{x = Exp[I K t bd1 ** b1 ** bd2 ** b2] ** b1 ** Exp[-I K t bd1 ** b1 ** bd2 ** b2], o = BosonicExpOrder[Exp[-I K t bd2 ** b2] ** b1, v2]},
     Simplify[BosonicMatrixElement[{{k, m}, {k2, m2}}, Exp[-I K t bd1 ** b1 ** bd2 ** b2], v2] - KroneckerDelta[k, k2] KroneckerDelta[m, m2] E^(-I K t k2 m2)] === 0 &&
     BosonicExpOrder[x, v2] === o && BosonicExpOrder[x + b1, v2] === b1 + o]];
+chk["G-078 a+^2 a^2 exponent", Module[{u = Exp[-I K t GeneralizedPower[NonCommutativeMultiply, bd, 2] ** GeneralizedPower[NonCommutativeMultiply, b, 2]]},
+    BosonicExpOrder[u, v] === BosonicExpOrder[Exp[-I K t GeneralizedPower[NonCommutativeMultiply, nn, 2]] ** Exp[I K t nn], v] &&
+    Simplify[BosonicMatrixElement[{m, n}, u, v] - KroneckerDelta[m, n] E^(-I K t n (n - 1))] === 0 &&
+    Table[BosonicMatrixElement[{j, j}, u /. t -> Pi/K, v], {j, 0, 5}] === ConstantArray[1, 6]]];
 Print["--- ideas still open (expect FAIL / unevaluated) ---"];
 chk["mode between",BosonicExpSimplify[(nn + 1)^(-1/2) ** b ** bd2 ** bd ** (nn + 1)^(-1/2), {{bd, bd2}, {b, b2}}] === bd2];
-chk["G-078 a+^2 a^2 exponent", Simplify[BosonicMatrixElement[{2, 2}, Exp[c GeneralizedPower[NonCommutativeMultiply, bd, 2] ** GeneralizedPower[NonCommutativeMultiply, b, 2]], v] - E^(2 c)] === 0];
 chk["Kerr zero difference", Module[{f = K (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn)},
     BosonicExpOrder[Exp[I t f] ** b ** Exp[-I t f] - Exp[-2 I K t nn] ** b, v] === 0]];
