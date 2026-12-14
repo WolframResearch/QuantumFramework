@@ -29,7 +29,7 @@ Needs["Wolfram`QuantumFramework`SecondQuantization`"];
   - `BosonicExpOrder` leaves exp(x a² + y a†² + w a†a), exp(c a†a + linear), a general quadratic with linear terms, ~~the Kerr exponential exp(λ (a†a)²)~~ (ordered as a normal-ordered series since 2026-11-30, see G-076 to G-081), and exp(−(w + μ) a†a) with a sum as coefficient unchanged.
   - `BosonicExpSimplify` leaves conjugation of a sum of monomials, of a + f by a squeeze, by a mixed quadratic and linear generator, and two-mode conjugation by a general complex-symmetric squeeze unevaluated; it leaves `S(ξ) ** S(−ξ)` as `E^(X/2 − X/2)` uncombined.
   - `BosonicVEV` does not take a product of exponentials.
-  - Kerr, open (2026-12-12): ~~`Exp[c a†² a²]` is returned unchanged, since a normally ordered word a†ᵏaᵏ in an exponent is not read as a function of n (G-078)~~ fixed 2026-12-13, one mode and several; the coherent element ⟨β|e^{−iKt n²}|α⟩ with symbolic t does not finish in 90 s (G-076); differences that are zero, such as G-077's operator identity and a(t) − e^{−2iKt n} a in G-079, order correctly but do not reduce to 0 (inactive series not combined, a sign or constant left inside `NormalOrdered`).
+  - Kerr, open (2026-12-12): ~~`Exp[c a†² a²]` is returned unchanged, since a normally ordered word a†ᵏaᵏ in an exponent is not read as a function of n (G-078)~~ fixed 2026-12-13, one mode and several; the coherent element ⟨β|e^{−iKt n²}|α⟩ with symbolic t does not finish in 90 s (G-076); ~~differences that are zero, such as G-077's operator identity and a(t) − e^{−2iKt n} a in G-079, order correctly but do not reduce to 0 (inactive series not combined, a sign or constant left inside `NormalOrdered`)~~ zero differences are simplification, not ordering (2026-12-14): `BosonicExpSimplify` gives 0 for G-079, and leaves G-077's identity unchanged (it needs the integer spectrum of n).
 - Fixed 2026-12-12 (`BosonicExp.m`, the rule that keeps a function of the number operators whole): with several modes, a sum or product that was a function of N_b but still held a loose ladder operator of another mode, such as U_CK† a U_CK + a, was returned as written instead of ordered. The rule now applies only to functions of the number operators alone.
 
 These gaps, and minimal ways to close them, are worked out in [Minimal-Bosonic-Design.md](Minimal-Bosonic-Design.md).
@@ -4989,7 +4989,7 @@ ov[x_, y_] := BosonicMatrixElement[{x, y}, 1, "Basis" -> "Coherent"];
  FullSimplify[BosonicMatrixElement[{be, al}, h, v, "Basis" -> "Coherent"] == E^(-I Pi/4)/Sqrt[2] (ov[be, al] + I ov[be, -al])]}
 ```
 Output: `{{True, True, True, True, True, True, True, True}, True}`. Matches: the phases are 1 on even and -i on odd m, and <beta|e^{-i pi n^2/2}|alpha> = e^{-i pi/4}(<beta|alpha> + i<beta|-alpha>)/sqrt(2) for all alpha, beta, which fixes the operator identity.
-Open: `BosonicExpOrder` of the difference e^{-i pi n^2/2} - e^{-i pi/4}(1 + i e^{i pi n})/sqrt(2) gives two inactive series that are not combined, so it does not reduce to 0.
+Open: ~~`BosonicExpOrder` of the difference e^{-i pi n^2/2} - e^{-i pi/4}(1 + i e^{i pi n})/sqrt(2) gives two inactive series that are not combined, so it does not reduce to 0.~~ A zero difference is simplification, not ordering (2026-12-14): `BosonicExpSimplify` of the difference is returned unchanged, since the identity holds only because n has integer eigenvalues.
 
 <a id="normally-ordered-kerr-differs-by-a-rotation"></a>
 ### Normally ordered Kerr differs by a rotation
@@ -5035,7 +5035,7 @@ f = K (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn);
  Simplify[BosonicMatrixElement[{n - 1, n}, Exp[I t f] ** a ** Exp[-I t f], v] - BosonicMatrixElement[{n - 1, n}, a ** Exp[-2 I K t (nn - 1)], v]]}
 ```
 Output: `{NormalOrdered[E^((-1 + E^((-2*I)*K*t))*SuperDagger[\[FormalA]1]**\[FormalA]1), {{SuperDagger[\[FormalA]1]}, {\[FormalA]1}}]**\[FormalA]1, True, 0}`. Matches: a(t) = :e^{(e^{-2iKt}-1)n}: a = e^{-2iKtn} a, the same normal form as e^{-2iKtn} a, and equal to a e^{-2iKt(n-1)} for symbolic n.
-Open: `BosonicExpOrder` of a(t) - e^{-2iKtn} a orders both terms but leaves -NormalOrdered[x] + NormalOrdered[x] (the sign stays inside `NormalOrdered`), so it does not reduce to 0.
+~~Open: `BosonicExpOrder` of a(t) - e^{-2iKtn} a orders both terms but leaves -NormalOrdered[x] + NormalOrdered[x] (the sign stays inside `NormalOrdered`), so it does not reduce to 0.~~ Not an ordering question (2026-12-14): `BosonicExpSimplify` of a(t) - e^{-2iKtn} a gives 0.
 Earlier check, general f through Fock amplitudes (kept):
 ```wl
 {a, ad} = FieldVariables[{1}];

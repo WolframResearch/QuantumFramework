@@ -920,6 +920,10 @@ shiftNumber[f_, {cr_, an_}, q_] :=
 expReduceRules[lv_] := Join[{
     NonCommutativeMultiply[l___, 1, r___] :> ncJoin[l, r],
 
+    NonCommutativeMultiply[___, 0, ___] :> 0,
+
+    (h : NormalOrdered | AntinormalOrdered)[a_, v_] + h_[b_, v_] :> With[{s = a + b}, h[s, v] /; Head[s] =!= Plus],
+
     NonCommutativeMultiply[l___, Exp[b_], mid_, Exp[c_], r___] /; inverseExponentsQ[b, c] :>
         With[{g = expConjugate[b, mid, lv]},
             ncJoin[l, g, r] /; g =!= $Failed

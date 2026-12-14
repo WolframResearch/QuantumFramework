@@ -383,3 +383,24 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+BeginTestSection["BosonicExpSimplify - ordered terms"]
+
+(* Kerr a(t) = e^{itf(n)} a e^{-itf(n)} with f = K (n^2 - n) equals e^{-2iKtn} a: ordering
+   the difference gives :-X: a + :X: a, which simplifies to 0. *)
+VerificationTest[
+    Module[{f = K (GeneralizedPower[NonCommutativeMultiply, $n, 2] - $n)},
+        BosonicExpSimplify[BosonicExpOrder[Exp[I t f] ** $a ** Exp[-I t f] - Exp[-2 I K t $n] ** $a, $vars], $vars]
+    ],
+    0,
+    TestID -> "BosonicExpSimplify-OrderedKerrDifference"
+]
+
+(* Normal-ordered terms merge only when they combine: :X: - :X: cancels, :Y: + :Z: stay apart. *)
+VerificationTest[
+    BosonicExpSimplify[NormalOrdered[Exp[x $n], $vars] - NormalOrdered[Exp[x $n], $vars] + NormalOrdered[Exp[y $n], $vars] + NormalOrdered[Exp[z $n], $vars], $vars],
+    NormalOrdered[Exp[y $n], $vars] + NormalOrdered[Exp[z $n], $vars],
+    TestID -> "BosonicExpSimplify-OrderedTermsCombine"
+]
+
+EndTestSection[]
