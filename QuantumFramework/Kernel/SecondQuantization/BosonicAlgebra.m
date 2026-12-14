@@ -196,7 +196,7 @@ BosonicMatrixElement[{m_, n_}, e_, vars : Except[_Rule | _RuleDelayed], opts : O
                     Times @@ MapThread[coherentOverlap, {ms, ns}] ladderSum[ZeroLimitPower[Conjugate[#1], #3] ZeroLimitPower[#2, #4] &, {ms, ns}, expr, lv],
                     ladderSum[fockLadderElement, {ms, ns}, expr, lv]
                 ],
-            Length[ms] === Length[ns] === Length[lv["Annihilators"]] && Length[ms] > 1 && ! coherentBasisQ[opts] &&
+            Length[ms] === Length[ns] === Length[lv["Annihilators"]] && Length[ms] > 1 && ! coherentBasisQ[opts] && FreeQ[expr, _NormalOrdered | _AntinormalOrdered] &&
                     FreeQ[d = dequantize[expr /. Exp[s_] :> Exp[Replace[numberExponent[s, lv], $Failed -> s]], Thread[MapThread[NonCommutativeMultiply, {lv["Creators"], lv["Annihilators"]}] -> Array[j, Length[ns]]]],
                         Alternatives @@ lv["Generators"] | _NormalOrdered | _AntinormalOrdered],
                 (d /. Thread[Array[j, Length[ns]] -> ns]) Times @@ MapThread[KroneckerDelta, {ms, ns}],
