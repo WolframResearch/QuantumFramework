@@ -99,39 +99,46 @@ whtTransform[v_List, n_Integer] := Round[whtUnnormalised[v, n]]
 
 (* A basis of the span of the effects, taken from the effects themselves, and each
    effect's coordinates in it as a bit mask -- Gaussian elimination on the integers. *)
-whtSpan[vs_List] := Module[{red = {}, piv = {}, msk = {}, kept = {}, coords = {}, v, m, nk, o},
-    Do[
-        v = u; m = 0;
-        Do[
-            If[BitGet[v, piv[[i]]] == 1, v = BitXor[v, red[[i]]]; m = BitXor[m, msk[[i]]]],
-            {i, Length[red]}
-        ];
-        If[ v == 0,
-            AppendTo[coords, m],
-            nk = Length[kept];
-            AppendTo[kept, u];
-            AppendTo[red, v]; AppendTo[piv, BitLength[v] - 1]; AppendTo[msk, BitXor[m, 2^nk]];
-            AppendTo[coords, 2^nk];
-            o = Ordering[piv, All, Greater];
-            red = red[[o]]; piv = piv[[o]]; msk = msk[[o]]
-        ],
-        {u, vs}
-    ];
-    {kept, coords}
+whtSpan[vs_List] := Part[Fold[whtSpanStep, {{}, {}, {}, {}, {}}, vs], {4, 5}]
+
+(* One vector into the running elimination {reduced rows, their pivots, their masks,
+   kept vectors, coordinates}: reduce it against the rows, pivot first-highest, and
+   either record its coordinates or keep it as a new basis vector. *)
+whtSpanStep[{red_, piv_, msk_, kept_, coords_}, u_Integer] := With[
+    {r = Fold[
+        If[BitGet[#1[[1]], #2[[2]]] == 1, {BitXor[#1[[1]], #2[[1]]], BitXor[#1[[2]], #2[[3]]]}, #1] &,
+        {u, 0},
+        Transpose[{red, piv, msk}]
+    ]},
+    whtSpanKeep[{red, piv, msk, kept, coords}, u, First[r], Last[r]]
+]
+
+(* reduced to zero: in the span, with mask m *)
+whtSpanKeep[{red_, piv_, msk_, kept_, coords_}, _, 0, m_Integer] := {red, piv, msk, kept, Append[coords, m]}
+
+(* a new basis vector, the rows kept in order of decreasing pivot *)
+whtSpanKeep[{red_, piv_, msk_, kept_, coords_}, u_Integer, v_Integer, m_Integer] := With[
+    {o = Ordering[Append[piv, BitLength[v] - 1], All, Greater]},
+    {
+        Append[red, v][[o]],
+        Append[piv, BitLength[v] - 1][[o]],
+        Append[msk, BitXor[m, 2^Length[kept]]][[o]],
+        Append[kept, u],
+        Append[coords, 2^Length[kept]]
+    }
 ]
 
 (* {basis, factor for every code value}: the code's bit i is the parity of k against
    basis vector i, and an outcome is odd exactly when its coordinate mask meets the
    code in an odd number of bits. *)
 whtLocationTables[sigs_List, probs_List, groups_List] := Function[rows,
-    Module[{basis, coords},
-        {basis, coords} = whtSpan[sigs[[rows]]];
+    With[{span = whtSpan[sigs[[rows]]]},
+        {basis = First[span], coords = Last[span]},
         {
             basis,
-            Table[
-                Expand[1 - 2 Total[Pick[probs[[rows]], bitParity[BitAnd[coords, c]], 1]]],
-                {c, 0, 2^Length[basis] - 1}
-            ]
+            Function[c,
+                Expand[1 - 2 Total[Pick[probs[[rows]], bitParity[BitAnd[coords, c]], 1]]]
+            ] /@ Range[0, 2^Length[basis] - 1]
         }
     ]
 ] /@ groups
@@ -150,54 +157,65 @@ whtHalfCode[basis_List, shift_Integer, bits_Integer] := With[{ks = Range[0, 2^bi
 (* Batches of locations, each {bits, high-half codes, low-half codes, table}; the table
    is indexed by (high code, low code) and holds the batch's combined contribution, inc
    giving one location's contribution for each of its code values. *)
-whtBatches[tables_List, n_Integer, inc_, combine_] := Module[
-    {lo = Floor[n/2], hi, maxBits, batches = {}, cur = {}, curBits = 0},
-    hi = n - lo;
-    maxBits = Min[$whtBatchBits, Max[4, Floor[(n - 4)/2]]];
-    Do[
-        If[ t[[1]] =!= {},
-            If[curBits + Length[t[[1]]] > maxBits && cur =!= {}, AppendTo[batches, cur]; cur = {}; curBits = 0];
-            AppendTo[cur, t]; curBits += Length[t[[1]]]
+whtBatches[tables_List, n_Integer, inc_, combine_] := With[
+    {lo = Floor[n/2], hi = n - Floor[n/2]},
+    {maxBits = Min[$whtBatchBits, Max[4, Floor[(n - 4)/2]]]},
+    whtBatch[#, lo, hi, inc, combine] & /@ whtBatchRuns[Select[tables, #[[1]] =!= {} &], maxBits]
+]
+
+(* Consecutive tables, cut so that a batch's bits stay within maxBits; a table wider than
+   that on its own is a batch by itself. *)
+whtBatchRuns[tables_List, maxBits_Integer] := With[
+    {r = Reap[Fold[
+        Function[{st, t},
+            If[ st[[2]] + Length[t[[1]]] > maxBits && st[[1]] =!= {},
+                Sow[st[[1]]]; {{t}, Length[t[[1]]]},
+                {Append[st[[1]], t], st[[2]] + Length[t[[1]]]}
+            ]
         ],
-        {t, tables}
-    ];
-    If[cur =!= {}, AppendTo[batches, cur]];
-    Function[batch,
-        Module[{offs = Most[FoldList[Plus, 0, Length[#[[1]]] & /@ batch]], bb, xs},
-            bb = Total[Length[#[[1]]] & /@ batch];
-            xs = With[{rr = Range[0, 2^bb - 1]},
-                BitXor[Flatten[Transpose[ConstantArray[rr, 2^bb]]], Flatten[ConstantArray[rr, 2^bb]]]
-            ];
-            {
-                bb,
-                Total[MapThread[2^#2 whtHalfCode[#1[[1]], lo, hi] &, {batch, offs}]],
-                Total[MapThread[2^#2 whtHalfCode[#1[[1]], 0, lo] &, {batch, offs}]],
-                combine @@ MapThread[
-                    inc[#1][[BitAnd[BitShiftRight[xs, #2], 2^Length[#1[[1]]] - 1] + 1]] &,
-                    {batch, offs}
-                ]
-            }
+        {{}, 0},
+        tables
+    ]]},
+    DeleteCases[Append[Flatten[Last[r], 1], First[First[r]]], {}]
+]
+
+whtBatch[batch_List, lo_Integer, hi_Integer, inc_, combine_] := With[
+    {offs = Most[FoldList[Plus, 0, Length[#[[1]]] & /@ batch]], bb = Total[Length[#[[1]]] & /@ batch]},
+    {xs = With[{rr = Range[0, 2^bb - 1]},
+        BitXor[Flatten[Transpose[ConstantArray[rr, 2^bb]]], Flatten[ConstantArray[rr, 2^bb]]]
+    ]},
+    {
+        bb,
+        Total[MapThread[2^#2 whtHalfCode[#1[[1]], lo, hi] &, {batch, offs}]],
+        Total[MapThread[2^#2 whtHalfCode[#1[[1]], 0, lo] &, {batch, offs}]],
+        combine @@ MapThread[
+            inc[#1][[BitAnd[BitShiftRight[xs, #2], 2^Length[#1[[1]]] - 1] + 1]] &,
+            {batch, offs}
         ]
-    ] /@ batches
+    }
 ]
 
 (* f[{first, last}, values] for consecutive blocks of k, values being the combination
    over all batches. *)
-whtScan[batches_List, n_Integer, init_, combine_, f_] := Module[{lo = Floor[n/2], hi, step},
-    hi = n - lo;
-    step = Max[1, Quotient[$QECTransformChunk, 2^lo]];
-    Do[
-        With[{hs = Range[s + 1, Min[s + step, 2^hi]]},
-            f[
-                {s 2^lo + 1, Last[hs] 2^lo},
-                Fold[
-                    combine[#1, #2[[4]][[Flatten[Outer[Plus, 2^#2[[1]] #2[[2]][[hs]], #2[[3]]]] + 1]]] &,
-                    init,
-                    batches
+whtScan[batches_List, n_Integer, init_, combine_, f_, acc_] := With[
+    {lo = Floor[n/2], hi = n - Floor[n/2]},
+    {step = Max[1, Quotient[$QECTransformChunk, 2^lo]]},
+    Fold[
+        Function[{state, s},
+            With[{hs = Range[s + 1, Min[s + step, 2^hi]]},
+                f[
+                    state,
+                    {s 2^lo + 1, Last[hs] 2^lo},
+                    Fold[
+                        combine[#1, #2[[4]][[Flatten[Outer[Plus, 2^#2[[1]] #2[[2]][[hs]], #2[[3]]]] + 1]]] &,
+                        init,
+                        batches
+                    ]
                 ]
             ]
         ],
-        {s, 0, 2^hi - 1, step}
+        acc,
+        Range[0, 2^hi - 1, step]
     ]
 ]
 
@@ -215,38 +233,47 @@ demBits[a_Association] := a["Detectors"] + a["Observables"] + Lookup[a, "Heralds
 (* Group the k by how many locations contribute each distinct factor, and sum each
    integer vector in ws within the groups.  Returns the factors and, for every vector,
    an Association group -> sum.  A group is a mixed-radix integer of counts. *)
-whtGroupSums[a_Association, ws_List] := Module[
-    {n = demBits[a], tables, factors, ids, maxCount, radix, kmax, batches, sums, old},
+whtGroupSums[a_Association, ws_List] := With[
+    {n = demBits[a], tables = whtLocationTables[demSignatures[a], a["Probabilities"], demGroups[a]]},
+    {factors = DeleteCases[DeleteDuplicates[Catenate[tables[[All, 2]]]], 1]},
+    {maxCount = Function[f, Count[tables[[All, 2]], t_ /; MemberQ[t, f]]] /@ factors},
+    {radix = FoldList[Times, 1, Most[maxCount + 1]]},
+    {kmax = If[factors === {}, 1, Last[radix] (Last[maxCount] + 1)]},
+    If[ kmax > 2^60,
+        $Failed,
+        {
+            factors, radix, maxCount,
+            whtSums[
+                whtBatches[tables, n, Function[t, Prepend[radix, 0][[Lookup[AssociationThread[factors, Range[Length[factors]]], t[[2]], 0] + 1]]], Plus],
+                n, ws, kmax
+            ]
+        }
+    ]
+]
 
-    tables = whtLocationTables[demSignatures[a], a["Probabilities"], demGroups[a]];
-    factors = DeleteCases[DeleteDuplicates[Catenate[tables[[All, 2]]]], 1];
-    ids = AssociationThread[factors, Range[Length[factors]]];
-    maxCount = Table[Count[tables[[All, 2]], t_ /; MemberQ[t, f]], {f, factors}];
-    radix = FoldList[Times, 1, Most[maxCount + 1]];
-    kmax = If[factors === {}, 1, Last[radix] (Last[maxCount] + 1)];
-    If[kmax > 2^60, Return[$Failed, Module]];
-
-    batches = whtBatches[tables, n, Function[t, Prepend[radix, 0][[Lookup[ids, t[[2]], 0] + 1]]], Plus];
-    sums = ConstantArray[<||>, Length[ws]];
-    old = SystemOptions["SparseArrayOptions" -> "TreatRepeatedEntries"];
+(* For every vector in ws, the Association group -> sum, scanned in chunks. *)
+whtSums[batches_List, n_Integer, ws_List, kmax_Integer] := With[
+    {old = SystemOptions["SparseArrayOptions" -> "TreatRepeatedEntries"]},
     Internal`WithLocalSettings[
         (* repeated positions of a SparseArray are summed: a bucket sum without sorting *)
         SetSystemOptions["SparseArrayOptions" -> {"TreatRepeatedEntries" -> 1}],
         If[ batches === {},
-            sums = Function[w, <|0 -> Total[w]|>] /@ ws,
-            whtScan[batches, n, 0, Plus, Function[{span, keys},
-                sums = MapThread[
-                    Merge[{#1, Association[
-                        Most[ArrayRules[SparseArray[Transpose[{keys + 1}] -> #2[[span[[1]] ;; span[[2]]]], {kmax}]]] /.
-                            ({k_} -> v_) :> (k - 1 -> v)
-                    ]}, Total] &,
-                    {sums, ws}
-                ]
-            ]]
+            Function[w, <|0 -> Total[w]|>] /@ ws,
+            whtScan[batches, n, 0, Plus,
+                Function[{sums, span, keys},
+                    MapThread[
+                        Merge[{#1, Association[
+                            Most[ArrayRules[SparseArray[Transpose[{keys + 1}] -> #2[[span[[1]] ;; span[[2]]]], {kmax}]]] /.
+                                ({k_} -> v_) :> (k - 1 -> v)
+                        ]}, Total] &,
+                        {sums, ws}
+                    ]
+                ],
+                ConstantArray[<||>, Length[ws]]
+            ]
         ],
         SetSystemOptions[old]
-    ];
-    {factors, radix, maxCount, sums}
+    ]
 ]
 
 whtMonomial[key_Integer, factors_List, radix_List, maxCount_List] :=
@@ -265,24 +292,24 @@ demTableVector[a_Association, table_] := With[{keys = Range[0, 2^a["Detectors"] 
 (* {failure and acceptance, acceptance} probabilities of a decoder table, exactly:
    symbolic if the rates are.  $Failed when the factors are too varied to group, which
    needs a model whose locations nearly all have different rates. *)
-demTransformFailure[a_Association, table_] := Module[
-    {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0], n, vec, wrong, accept, ws, g},
-    n = nd + no + nh;
-    vec = demTableVector[a, table];
+demTransformFailure[a_Association, table_] := With[
+    {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0], vec = demTableVector[a, table]},
     (* failure over (syndrome, observables), then the heralds: only x with no herald
        fired is accepted *)
-    wrong = Unitize[Outer[Plus, vec, -Range[0, 2^no - 1]]];
-    ws = If[ nh === 0,
-        {whtTransform[Flatten[wrong], n]},
-        {
-            whtTransform[Flatten[Outer[Times, wrong, UnitVector[2^nh, 1]]], n],
-            whtTransform[Flatten[ConstantArray[UnitVector[2^nh, 1], 2^(nd + no)]], n]
-        }
-    ];
-    g = whtGroupSums[a, ws];
-    If[FailureQ[g], Return[g, Module]];
-    whtCollect[g, #, n] & /@ Last[g]
+    {n = nd + no + nh, wrong = Unitize[Outer[Plus, vec, -Range[0, 2^no - 1]]]},
+    Replace[
+        whtGroupSums[a, transformInputs[wrong, n, nd, no, nh]],
+        g_List :> (whtCollect[g, #, n] & /@ Last[g])
+    ]
 ]
+
+(* the failure vector alone, or with heralds the failure and the acceptance, each
+   accepted only where no herald fired *)
+transformInputs[wrong_, n_Integer, _, _, 0] := {whtTransform[Flatten[wrong], n]}
+transformInputs[wrong_, n_Integer, nd_Integer, no_Integer, nh_Integer] := {
+    whtTransform[Flatten[Outer[Times, wrong, UnitVector[2^nh, 1]]], n],
+    whtTransform[Flatten[ConstantArray[UnitVector[2^nh, 1], 2^(nd + no)]], n]
+}
 
 
 (* ---- numeric distribution and maximum likelihood ---- *)

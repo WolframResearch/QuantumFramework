@@ -67,19 +67,12 @@ QECDecoder[QECCode[a_Association], opts : OptionsPattern[]] := With[
 
 QECDecoder[QECCode[a_Association], QECNoiseModel[noise_Association], opts : OptionsPattern[]] := Which[
     OptionValue[QECDecoder, {opts}, "Method"] === "Matching" && noiseLevel[noise] === "CodeCapacity",
-        With[{m = codeMatching[a, noise]},
-            If[ FailureQ[m],
-                m,
-                QECDecoder[<|"Method" -> "Matching", "Code" -> a, "Noise" -> noise|>]
-            ]
-        ],
+        Replace[codeMatching[a, noise], _Association :> QECDecoder[<|"Method" -> "Matching", "Code" -> a, "Noise" -> noise|>]],
     noiseLevel[noise] =!= "CodeCapacity",
         With[{r = OptionValue[QECDecoder, {opts}, "Rounds"], e = OptionValue[QECDecoder, {opts}, "Extraction"]},
             QECDecoder[
-                If[ r === Automatic,
-                    QECDetectorModel[QECCode[a], QECNoiseModel[noise], "Extraction" -> e],
-                    QECDetectorModel[QECCode[a], QECNoiseModel[noise], r, "Extraction" -> e]
-                ],
+                (* Automatic rounds: the model's own default *)
+                QECDetectorModel[QECCode[a], QECNoiseModel[noise], Replace[r, Automatic -> Sequence[]], "Extraction" -> e],
                 "DecoderReach" -> OptionValue[QECDecoder, {opts}, "DecoderReach"],
                 "Method" -> OptionValue[QECDecoder, {opts}, "Method"]
             ]
@@ -93,15 +86,15 @@ QECDecoder[QECCode[a_Association], QECNoiseModel[noise_Association], opts : Opti
 QECDecoder[code_QECCode, qc_Wolfram`QuantumFramework`QuantumChannel, opts : OptionsPattern[]] :=
     Replace[QECNoiseModel[qc], {noise_QECNoiseModel :> QECDecoder[code, noise, opts], f_ ? FailureQ :> f, _ -> $Failed}]
 
-QECDecoder[QECDetectorModel[dem_Association], opts : OptionsPattern[]] := If[
-    OptionValue[QECDecoder, {opts}, "Method"] === "Matching",
-    If[ codeGraphlikeQ[dem["Code"]],
+QECDecoder[QECDetectorModel[dem_Association], opts : OptionsPattern[]] := Which[
+    OptionValue[QECDecoder, {opts}, "Method"] =!= "Matching",
+        With[{reach = decoderReachFor[dem["Code"], OptionValue[QECDecoder, {opts}, "DecoderReach"]]},
+            QECDecoder[<|"Method" -> "DetectorModel", "Code" -> dem["Code"], "Model" -> dem, "Reach" -> reach|>]
+        ],
+    codeGraphlikeQ[dem["Code"]],
         QECDecoder[<|"Method" -> "Matching", "Code" -> dem["Code"], "Model" -> dem|>],
+    True,
         notGraphlikeFailure[dem["Code"]]
-    ],
-    With[{reach = decoderReachFor[dem["Code"], OptionValue[QECDecoder, {opts}, "DecoderReach"]]},
-        QECDecoder[<|"Method" -> "DetectorModel", "Code" -> dem["Code"], "Model" -> dem, "Reach" -> reach|>]
-    ]
 ]
 
 QECDecoder[QECCode[a_Association], f : Except[_QECNoiseModel | _Wolfram`QuantumFramework`QuantumChannel | _Rule | _RuleDelayed | _String | _Integer | _List]] :=
@@ -114,11 +107,8 @@ QECDecoder[f_ ? FailureQ, ___] := f
 
 (* ---- decoding ---- *)
 
-decoderSyndromeLength[d_Association] := If[
-    KeyExistsQ[d, "Model"],
-    d["Model"]["Detectors"],
-    codeStabilizerCount[d["Code"]]
-]
+decoderSyndromeLength[d_Association /; KeyExistsQ[d, "Model"]] := d["Model"]["Detectors"]
+decoderSyndromeLength[d_Association] := codeStabilizerCount[d["Code"]]
 
 validSyndromeQ[d_Association, syn_] :=
     VectorQ[syn, MatchQ[0 | 1]] && Length[syn] === decoderSyndromeLength[d]
@@ -127,12 +117,9 @@ validSyndromeQ[d_Association, syn_] :=
    the decoder has no answer.  The detector-model decoder answers in its own terms, the
    logical observables to flip (a 0/1 list), since a circuit decoder never names a
    data-qubit correction -- it only needs the class. *)
-decoderDecode[d_Association, syn_] := Which[
-    ! validSyndromeQ[d, syn],
-        qecMessageFailure[QECDecoder::badsyn, decoderSyndromeLength[d]],
-    True,
-        decodeWith[d["Method"], d, syn]
-]
+decoderDecode[d_Association, syn_] /; ! validSyndromeQ[d, syn] :=
+    qecMessageFailure[QECDecoder::badsyn, decoderSyndromeLength[d]]
+decoderDecode[d_Association, syn_] := decodeWith[d["Method"], d, syn]
 
 decodeWith["MinimumWeight", d_, syn_] := Replace[
     Lookup[codeDecoderToWeight[d["Code"], d["Reach"]], Key[syn], Missing["UndecodableSyndrome", syn]],
@@ -144,14 +131,15 @@ decodeWith["MaximumLikelihood", d_, syn_] := Replace[
     v : {__Integer} :> pauliString[v]
 ]
 
-decodeWith["DetectorModel", d_, syn_] := With[
-    {obs = Lookup[demDecoderTable[d["Model"], d["Reach"]], FromDigits[syn, 2], Missing["UndecodableSyndrome", syn]]},
-    If[MissingQ[obs], obs, IntegerDigits[obs, 2, d["Model"]["Observables"]]]
+decodeWith["DetectorModel", d_, syn_] := Replace[
+    Lookup[demDecoderTable[d["Model"], d["Reach"]], FromDigits[syn, 2], Missing["UndecodableSyndrome", syn]],
+    obs_Integer :> IntegerDigits[obs, 2, d["Model"]["Observables"]]
 ]
 
 (* Matching answers in the decoder's own terms: a correction Pauli at code capacity,
    the observables to flip for a detector model. *)
-decoderMatching[d_Association] := If[KeyExistsQ[d, "Model"], demMatching[d["Model"]], codeMatching[d["Code"], d["Noise"]]]
+decoderMatching[d_Association /; KeyExistsQ[d, "Model"]] := demMatching[d["Model"]]
+decoderMatching[d_Association] := codeMatching[d["Code"], d["Noise"]]
 
 decodeWith["Matching", d_, syn_] := With[
     {r = matchingDecodeIndices[decoderMatching[d], Flatten @ Position[syn, 1]]},
@@ -177,44 +165,43 @@ decodeWith["Function", d_, syn_] := With[{n = d["Code"]["Qubits"], out = d["Func
 (* Every syndrome the decoder answers, with its answer.  For a function decoder this
    asks the function once per syndrome, all 2^m of them, which is what scoring it
    exactly needs anyway. *)
-decoderTable[d_Association] := Switch[d["Method"],
-    "MinimumWeight",
-        pauliString /@ codeDecoderToWeight[d["Code"], d["Reach"]],
-    "MaximumLikelihood",
-        With[{m = codeStabilizerCount[d["Code"]]},
-            KeyMap[IntegerDigits[#, 2, m] &, pauliString /@ codeCosetRepresentatives[d["Code"], d["Noise"]]]
-        ],
-    "DetectorModel",
-        With[{nd = d["Model"]["Detectors"], no = d["Model"]["Observables"]},
-            KeyMap[IntegerDigits[#, 2, nd] &, IntegerDigits[#, 2, no] & /@ demDecoderTable[d["Model"], d["Reach"]]]
-        ],
-    "Function",
-        DeleteMissing @ AssociationMap[
-            decodeWith["Function", d, #] &,
-            Tuples[{0, 1}, codeStabilizerCount[d["Code"]]]
-        ],
-    (* a matching decoder has no table to read; it is written out only while 2^m is small *)
-    "Matching",
-        With[{m = decoderSyndromeLength[d]},
-            If[ m <= 16,
-                DeleteMissing @ AssociationMap[decodeWith["Matching", d, #] &, Tuples[{0, 1}, m]],
-                Missing["TooLarge", 2^m]
-            ]
-        ]
+decoderTable[d_Association] := methodTable[d["Method"], d]
+
+methodTable["MinimumWeight", d_] := pauliString /@ codeDecoderToWeight[d["Code"], d["Reach"]]
+
+methodTable["MaximumLikelihood", d_] := With[{m = codeStabilizerCount[d["Code"]]},
+    KeyMap[IntegerDigits[#, 2, m] &, pauliString /@ codeCosetRepresentatives[d["Code"], d["Noise"]]]
+]
+
+methodTable["DetectorModel", d_] := With[{nd = d["Model"]["Detectors"], no = d["Model"]["Observables"]},
+    KeyMap[IntegerDigits[#, 2, nd] &, IntegerDigits[#, 2, no] & /@ demDecoderTable[d["Model"], d["Reach"]]]
+]
+
+methodTable["Function", d_] := DeleteMissing @ AssociationMap[
+    decodeWith["Function", d, #] &,
+    Tuples[{0, 1}, codeStabilizerCount[d["Code"]]]
+]
+
+(* a matching decoder has no table to read; it is written out only while 2^m is small *)
+methodTable["Matching", d_] := With[{m = decoderSyndromeLength[d]},
+    If[ m <= 16,
+        DeleteMissing @ AssociationMap[decodeWith["Matching", d, #] &, Tuples[{0, 1}, m]],
+        Missing["TooLarge", 2^m]
+    ]
 ]
 
 (* syndrome key -> class key, the form the exact and sampled rates consume.  A
    syndrome the decoder does not answer is absent, which the rate counts as a failure,
    exactly as it does for the built-in table. *)
-decoderClassTable[d_Association] := Switch[d["Method"],
-    "Matching", matchingLookup[codeMatching[d["Code"], d["Noise"]]],
-    "MaximumLikelihood", codeMaximumLikelihoodDecoder[d["Code"], d["Noise"]],
-    "MinimumWeight", codeMinimumWeightDecoder[d["Code"], d["Reach"]],
-    _, With[{table = decoderTable[d]},
-        If[ table === <||>, <||>,
-            With[{keys = codeLabelKeys[d["Code"], pauliVector /@ Values[table]]},
-                AssociationThread[bitRowsToIntegers[Keys[table]] -> Last[keys]]
-            ]
+decoderClassTable[d_Association] := methodClassTable[d["Method"], d]
+
+methodClassTable["Matching", d_] := matchingLookup[codeMatching[d["Code"], d["Noise"]]]
+methodClassTable["MaximumLikelihood", d_] := codeMaximumLikelihoodDecoder[d["Code"], d["Noise"]]
+methodClassTable["MinimumWeight", d_] := codeMinimumWeightDecoder[d["Code"], d["Reach"]]
+methodClassTable[_, d_] := With[{table = decoderTable[d]},
+    If[ table === <||>, <||>,
+        With[{keys = codeLabelKeys[d["Code"], pauliVector /@ Values[table]]},
+            AssociationThread[bitRowsToIntegers[Keys[table]] -> Last[keys]]
         ]
     ]
 ]
@@ -240,8 +227,8 @@ QECDecoder[_Association]["Properties"] := $decoderProperties
 QECDecoder[d_Association]["Method"] := d["Method"]
 QECDecoder[d_Association]["Code"] := QECCode[d["Code"]]
 QECDecoder[d_Association]["Reach"] := Lookup[d, "Reach", Missing["NotApplicable"]]
-QECDecoder[d_Association]["Noise"] := If[KeyExistsQ[d, "Noise"], QECNoiseModel[d["Noise"]], Missing["NotApplicable"]]
-QECDecoder[d_Association]["DetectorModel"] := If[KeyExistsQ[d, "Model"], QECDetectorModel[d["Model"]], Missing["NotApplicable"]]
+QECDecoder[d_Association]["Noise"] := Replace[Lookup[d, "Noise", Missing["NotApplicable"]], n_Association :> QECNoiseModel[n]]
+QECDecoder[d_Association]["DetectorModel"] := Replace[Lookup[d, "Model", Missing["NotApplicable"]], m_Association :> QECDetectorModel[m]]
 QECDecoder[d_Association]["Table"] := decoderTable[d]
 QECDecoder[d_Association]["Decode", syn_] := decoderDecode[d, syn]
 
@@ -250,7 +237,8 @@ QECDecoder[d_Association]["Decode", syn_] := decoderDecode[d, syn]
 QECDecoder[d_Association][syn : {(0 | 1) ...}] := decoderDecode[d, syn]
 (* The matching graph: detectors as vertices, the boundary as the last one, edges
    weighted by log((1 - p) / p). *)
-QECDecoder[d_Association]["Graph"] := If[d["Method"] === "Matching", decoderMatching[d]["Graph"], Missing["NotApplicable"]]
+QECDecoder[d_Association]["Graph"] /; d["Method"] === "Matching" := decoderMatching[d]["Graph"]
+QECDecoder[d_Association]["Graph"] := Missing["NotApplicable"]
 
 
 (* ---- formatting ---- *)

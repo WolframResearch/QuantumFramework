@@ -77,30 +77,24 @@ Options[QECExtendedRectangle] = {"Ancilla" -> "Verified", "Order" -> "BitFlipFir
    the first layer only because it schedules everything as early as it can.  This
    is "designed to minimize waiting times", the book's fig. 14.8a, done by the
    counting rather than by redrawing the circuit. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-exRecLiveWaits[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := exRecLiveWaits[instructionTuples[instr], rest]
-
-exRecLiveWaits[instr_List, nq_Integer] := Module[{layerOf, touches},
-    layerOf = circuitInstructionLayers[instr, nq];
-    touches = GroupBy[
-        Catenate @ Table[{q, layerOf[[i]], i, First[instr[[i]]]}, {i, Length[instr]}, {q, Rest[instr[[i]]]}],
-        First -> Rest
-    ];
-    Catenate @ KeyValueMap[
-        Function[{q, ts},
-            Catenate @ Table[
-                With[{now = ts[[j]], next = ts[[j + 1]]},
-                    If[ MemberQ[$circuitMeasureOps, now[[3]]] || now[[3]] === "R",
-                        {},
-                        Table[{now[[2]], L, q}, {L, now[[1]] + 1, next[[1]] - 1}]
-                    ]
-                ],
-                {j, Length[ts] - 1}
-            ]
-        ],
-        SortBy[#, First] & /@ touches
-    ]
+exRecLiveWaits[instr_List, nq_Integer] := With[
+    {touches = GroupBy[
+        Catenate @ MapThread[
+            Function[{g, layer, i}, {#, layer, i, First[g]} & /@ Rest[g]],
+            {instr, circuitInstructionLayers[instr, nq], Range[Length[instr]]}],
+        First -> Rest]},
+    Catenate @ KeyValueMap[qubitWaits, SortBy[#, First] & /@ touches]
 ]
+
+acceptEitherSpelling[exRecLiveWaits];
+
+(* The waits of one qubit, from its touches {layer, instruction, op} in time order:
+   every layer strictly between two touches, unless the first one left nothing to hold. *)
+qubitWaits[q_, touches_List] := Catenate[gapWaits[q, ##] & @@@ Partition[touches, 2, 1]]
+
+gapWaits[q_, {layer_, anchor_, op_}, {next_, __}] := If[op === "R" || MemberQ[$circuitMeasureOps, op],
+    {},
+    Table[{anchor, L, q}, {L, layer + 1, next - 1}]]
 
 
 (* ---- the layout ---- *)
@@ -109,106 +103,100 @@ exRecLiveWaits[instr_List, nq_Integer] := Module[{layerOf, touches},
    trailing EC in the second.  Each part of the exRec is kept with its name, so
    the leading EC, the gadget and the trailing EC can be told apart without
    reading the instructions. *)
-exRecLayout[a_Association, location_, mode_String, order_String] := Module[
-    {n = a["Qubits"], w = ancillaWidth[a, mode], blocks, ws, ec, ecChecks, parts, extraWaits = {}, gadget},
-
-    blocks = If[MemberQ[$circuitTwoQubitOps, location] || location === "T", 2, 1];
-    ws[b_, j_] := blocks n + (2 (b - 1) + (j - 1)) w;
-    ec[b_, j_] := ftRelocate[Catenate[steanePieces[a, n, order, mode][[All, 2]]], n, n, (b - 1) n, ws[b, j]];
-    ecChecks = Length[piecesHeraldChecks[steanePieces[a, n, order, mode]]];
-
-    parts = Switch[location,
-        "T",
-            (* data block 1..n, magic block n+1..2n; then the leading EC's workspace,
-               the magic block's EC workspace, the cat and its check, the trailing
-               EC's workspace *)
-            Module[{wl = blocks n, wm = blocks n + w, cat = blocks n + 2 w, chk = blocks n + 2 w + n + 1, wt = blocks n + 2 w + n + 1, ecAt},
-                ecAt[base_, wsb_] := ftRelocate[Catenate[steanePieces[a, n, order, mode][[All, 2]]], n, n, base, wsb];
-                {"LeadingEC" -> ecAt[0, wl],
-                 "MagicPreparation" -> Join[Table[{"R", n + q}, {q, n}], magicStateInstructions[a, n, "Tdg"]],
-                 "MagicEC" -> ecAt[n, wm],
-                 "MagicTest" -> magicTestInstructions[a, n, cat, chk],
-                 (* fig. 13.7: CNOT from the magic block into the data, the data read in
-                    Z, and on outcome 1 the correction -- logical X, kept in the frame,
-                    then a transversal S, which the state-vector check found to be the
-                    one that completes the gate.  Counted always, as the book does. *)
-                 "Injection" -> Join[Table[{"CNOT", n + q, q}, {q, n}], Table[{"M", q}, {q, n}],
-                    Table[{"S", n + q}, {q, n}]],
-                 "TrailingEC" -> ecAt[n, wt + 1]}
-            ],
-        "Preparation",
-            {"Preparation" -> If[ mode === "Verified",
-                verifiedZeroInstructions[a, 0, ws[1, 1]],
-                Join[Table[{"R", q}, {q, n}], codeEncodedZeroInstructions[a, 0]]],
-             "TrailingEC" -> ec[1, 2]},
-        "Measurement",
-            {"LeadingEC" -> ec[1, 1], "Measurement" -> ftMeasurement[a, 1]},
-        "Wait",
-            extraWaits = Range[n];
-            {"LeadingEC" -> ec[1, 1], "Wait" -> {}, "TrailingEC" -> ec[1, 2]},
-        _?(MemberQ[$circuitTwoQubitOps, #] &),
-            gadget = ftTwoQubitInstructions[a, location, 1, 2];
-            If[FailureQ[gadget], Return[gadget]];
-            {"LeadingEC" -> Join[ec[1, 1], ec[2, 1]], "Gate" -> gadget, "TrailingEC" -> Join[ec[1, 2], ec[2, 2]]},
-        _String,
-            gadget = ftGateInstructions[a, location, 1];
-            If[FailureQ[gadget], Return[gadget]];
-            {"LeadingEC" -> ec[1, 1], "Gate" -> gadget, "TrailingEC" -> ec[1, 2]},
-        _, Return[$Failed]
-    ];
-
-    <|
+exRecLayout[a_Association, location_, mode_String, order_String] := With[
+    {n = a["Qubits"], w = ancillaWidth[a, mode], ecInstructions = Catenate[steanePieces[a, a["Qubits"], order, mode][[All, 2]]]},
+    {blocks = If[MemberQ[$circuitTwoQubitOps, location] || location === "T", 2, 1],
+     (* an EC gadget on the block at base, in the workspace at ws *)
+     ec = Function[{base, ws}, ftRelocate[ecInstructions, n, n, base, ws]]},
+    (* the EC gadget of block b, leading (j = 1) or trailing (j = 2), in its own workspace *)
+    {blockEC = Function[{b, j}, ec[(b - 1) n, blocks n + (2 (b - 1) + (j - 1)) w]]},
+    Replace[exRecParts[location, a, mode, n, w, ec, blockEC], parts_List :> <|
         "Parts" -> Association[parts],
         "Instructions" -> Catenate[Values[parts]],
         "Qubits" -> If[location === "T", blocks n + 3 w + n + 2, blocks n + 2 blocks w],
         "Blocks" -> blocks,
         (* the wait gadget emits nothing; its n waits are located on the data at the
            seam between the two ECs *)
-        "GadgetWaits" -> extraWaits,
+        "GadgetWaits" -> If[location === "Wait", Range[n], {}],
         "HeraldChecks" -> exRecHeraldChecks[a, Association[parts], blocks, mode, order],
         (* post-selected ancillas: those of every EC gadget, and the preparation
            gadget's own when it is verified *)
-        "Verifications" -> ecChecks If[location === "T", 1, blocks] Count[Keys[parts], "LeadingEC" | "TrailingEC"] +
+        "Verifications" -> Length[piecesHeraldChecks[steanePieces[a, n, order, mode]]] If[location === "T", 1, blocks] Count[Keys[parts], "LeadingEC" | "TrailingEC"] +
             If[location === "Preparation" && mode === "Verified", 1, 0]
-    |>
+    |>]
 ]
+
+(* The parts of each exRec, in emission order, or a failure when the location has no gadget. *)
+exRecParts["T", a_, _, n_, w_, ec_, _] := With[
+    (* data block 1..n, magic block n+1..2n; then the leading EC's workspace,
+       the magic block's EC workspace, the cat and its check, the trailing
+       EC's workspace *)
+    {wl = 2 n, wm = 2 n + w, cat = 2 n + 2 w, chk = 2 n + 2 w + n + 1},
+    {"LeadingEC" -> ec[0, wl],
+     "MagicPreparation" -> Join[Thread[{"R", n + Range[n]}], magicStateInstructions[a, n, "Tdg"]],
+     "MagicEC" -> ec[n, wm],
+     "MagicTest" -> magicTestInstructions[a, n, cat, chk],
+     (* fig. 13.7: CNOT from the magic block into the data, the data read in
+        Z, and on outcome 1 the correction -- logical X, kept in the frame,
+        then a transversal S, which the state-vector check found to be the
+        one that completes the gate.  Counted always, as the book does. *)
+     "Injection" -> Join[Thread[{"CNOT", n + Range[n], Range[n]}], Thread[{"M", Range[n]}], Thread[{"S", n + Range[n]}]],
+     "TrailingEC" -> ec[n, chk + 1]}
+]
+exRecParts["Preparation", a_, mode_, n_, _, _, blockEC_] :=
+    {"Preparation" -> preparationGadget[mode, a], "TrailingEC" -> blockEC[1, 2]}
+exRecParts["Measurement", a_, _, _, _, _, blockEC_] :=
+    {"LeadingEC" -> blockEC[1, 1], "Measurement" -> ftMeasurement[a, 1]}
+exRecParts["Wait", _, _, _, _, _, blockEC_] :=
+    {"LeadingEC" -> blockEC[1, 1], "Wait" -> {}, "TrailingEC" -> blockEC[1, 2]}
+exRecParts[gate_String, a_, _, _, _, _, blockEC_] := If[MemberQ[$circuitTwoQubitOps, gate],
+    Replace[ftTwoQubitInstructions[a, gate, 1, 2], gadget : Except[_?FailureQ] :>
+        {"LeadingEC" -> Join[blockEC[1, 1], blockEC[2, 1]], "Gate" -> gadget, "TrailingEC" -> Join[blockEC[1, 2], blockEC[2, 2]]}],
+    Replace[ftGateInstructions[a, gate, 1], gadget : Except[_?FailureQ] :>
+        {"LeadingEC" -> blockEC[1, 1], "Gate" -> gadget, "TrailingEC" -> blockEC[1, 2]}]]
+exRecParts[___] := $Failed
+
+(* the |0_L> the preparation exRec starts from: verified, in the workspace right after
+   the block, or the bare encoder *)
+preparationGadget["Verified", a_] := verifiedZeroInstructions[a, 0, a["Qubits"]]
+preparationGadget[_, a_] := Join[Thread[{"R", Range[a["Qubits"]]}], codeEncodedZeroInstructions[a, 0]]
 
 (* The herald checks of the whole exRec, as {positions among its heralds, rows}:
    the verified preparation's own, then each EC gadget's, in emission order. *)
-exRecHeraldChecks[a_Association, parts_Association, blocks_Integer, mode_String, order_String] := Module[
-    {n = a["Qubits"], h = 0, out = {}, ecChecks, ecHeralds},
-    ecChecks = piecesHeraldChecks[steanePieces[a, n, order, mode]];
-    ecHeralds = Count[Catenate[steanePieces[a, n, order, mode][[All, 2]]], {"MH", _}];
-    Do[
-        Which[
-            part === "Preparation" && mode === "Verified",
-                AppendTo[out, {h + Range[n], verificationChecks[a, "Z"]}]; h += n,
-            MemberQ[{"LeadingEC", "TrailingEC"}, part],
-                Do[out = Join[out, {h + #[[1]], #[[2]]} & /@ ecChecks]; h += ecHeralds, {blocks}]
-        ],
-        {part, Keys[parts]}
-    ];
-    out
+exRecHeraldChecks[a_Association, parts_Association, blocks_Integer, mode_String, order_String] := With[
+    {n = a["Qubits"], pieces = steanePieces[a, a["Qubits"], order, mode]},
+    (* each part as {its checks, counted from its own first herald; its herald count} *)
+    {ec = {piecesHeraldChecks[pieces], Count[Catenate[pieces[[All, 2]]], {"MH", _}]}},
+    First @ Fold[appendHeraldChecks, {{}, 0}, Catenate @ Replace[Keys[parts], {
+        "Preparation" :> If[mode === "Verified", {{{{Range[n], verificationChecks[a, "Z"]}}, n}}, {}],
+        "LeadingEC" | "TrailingEC" :> ConstantArray[ec, blocks],
+        _ -> {}}, {1}]]
 ]
+
+appendHeraldChecks[{out_, h_}, {checks_, heralds_}] := {Join[out, {h + #[[1]], #[[2]]} & /@ checks], h + heralds}
 
 (* The locations of the exRec, each with the faults it can carry: the detector
    model's enumeration for the instructions, a single-qubit Pauli for each wait. *)
-exRecLocations[layout_Association] := Module[
-    {instr = layout["Instructions"], nq = layout["Qubits"], rates, ops, waits, seam},
-    rates = <|"OneQubit" -> 1, "TwoQubit" -> 1, "Measurement" -> 1, "Reset" -> 1, "Idle" -> 1|>;
-    ops = KeyValueMap[<|"Type" -> #1[[1]], "Index" -> #1[[2]], "Faults" -> #2|> &,
-        GroupBy[circuitMechanisms[instr, rates], #["Location"] &, #[[All, "Faults"]] &]];
-    waits = Function[slot, <|"Type" -> "Wait", "Index" -> slot[[1]],
-        "Faults" -> Table[{{slot[[1]], slot[[3]], p}}, {p, $oneQubitPaulis}]|>] /@ exRecLiveWaits[instr, nq];
-    seam = Length[Lookup[layout["Parts"], "LeadingEC", {}]];
-    (* the pi/8 gates, which the detector model has no mechanism for: a location each *)
-    ops = Join[ops, Function[i, <|"Type" -> "NonClifford", "Index" -> i,
-        "Faults" -> Table[{{i, instr[[i, 2]], p}}, {p, $oneQubitPaulis}]|>] /@
-        Flatten[Position[instr, {g_ /; MemberQ[$nonCliffordOps, g], _}, {1}, Heads -> False]]];
-    Join[ops, waits,
-        Function[q, <|"Type" -> "Wait", "Index" -> seam, "Gadget" -> True,
-            "Faults" -> Table[{{seam, q, p}}, {p, $oneQubitPaulis}]|>] /@ layout["GadgetWaits"]]
+exRecLocations[layout_Association] := With[
+    {instr = layout["Instructions"]},
+    {seam = Length[Lookup[layout["Parts"], "LeadingEC", {}]]},
+    Join[
+        KeyValueMap[<|"Type" -> #1[[1]], "Index" -> #1[[2]], "Faults" -> #2|> &,
+            GroupBy[circuitMechanisms[instr, $exRecUnitRates], #["Location"] &, #[[All, "Faults"]] &]],
+        (* the pi/8 gates, which the detector model has no mechanism for: a location each *)
+        Function[i, <|"Type" -> "NonClifford", "Index" -> i, "Faults" -> oneQubitFaults[i, instr[[i, 2]]]|>] /@
+            Flatten[Position[instr, {g_ /; MemberQ[$nonCliffordOps, g], _}, {1}, Heads -> False]],
+        Function[slot, <|"Type" -> "Wait", "Index" -> slot[[1]], "Faults" -> oneQubitFaults[slot[[1]], slot[[3]]]|>] /@
+            exRecLiveWaits[instr, layout["Qubits"]],
+        Function[q, <|"Type" -> "Wait", "Index" -> seam, "Gadget" -> True, "Faults" -> oneQubitFaults[seam, q]|>] /@
+            layout["GadgetWaits"]
+    ]
 ]
+
+$exRecUnitRates = <|"OneQubit" -> 1, "TwoQubit" -> 1, "Measurement" -> 1, "Reset" -> 1, "Idle" -> 1|>;
+
+(* the three Paulis a fault at instruction i can leave on qubit q *)
+oneQubitFaults[i_, q_] := Table[{{i, q, p}}, {p, $oneQubitPaulis}]
 
 $exRecTypeNames = <|"Reset" -> "Preparation", "Measurement" -> "Measurement", "OneQubit" -> "OneQubitGate",
     "TwoQubit" -> "TwoQubitGate", "Wait" -> "Wait", "NonClifford" -> "PiOver8Gate"|>;
@@ -218,19 +206,17 @@ $exRecTypeNames = <|"Reset" -> "Preparation", "Measurement" -> "Measurement", "O
    own circuit the same way. *)
 magicAttemptLocations[layout_Association] := With[
     {instr = Catenate[Lookup[layout["Parts"], {"MagicPreparation", "MagicEC", "MagicTest"}, {}]]},
-    If[instr === {}, 0, Length[instr] + Length[exRecLiveWaits[instr, layout["Qubits"]]]]
+    If[instr === {}, 0, locationCount[instr, layout["Qubits"]]]
 ]
+
+(* the locations of a circuit: every instruction, and every wait *)
+locationCount[instr_List, nq_Integer] := Length[instr] + Length[exRecLiveWaits[instr, nq]]
 
 (* B in Q = B p: the locations of ONE attempt at a post-selected ancilla, counted
    the same way, on that attempt's circuit alone. *)
 preparationAttemptLocations[a_Association, "Verified"] := With[{n = a["Qubits"]},
-    Max @ Table[
-        With[{instr = Catenate[pieces[[All, 2]]]},
-            Length[instr] + Length[exRecLiveWaits[instr, 2 n]]
-        ],
-        {pieces, {verifiedZeroPieces[a, 0, n],
-            If[hadamardIsLogicalQ[a], verifiedZeroPieces[a, 0, n], verifiedPlusPieces[a, 0, n]]}}
-    ]
+    Max[locationCount[Catenate[#[[All, 2]]], 2 n] & /@ {verifiedZeroPieces[a, 0, n],
+        If[hadamardIsLogicalQ[a], verifiedZeroPieces[a, 0, n], verifiedPlusPieces[a, 0, n]]}]
 ]
 preparationAttemptLocations[_Association, "Encoder"] := 0
 
@@ -240,26 +226,25 @@ preparationAttemptLocations[_Association, "Encoder"] := 0
 QECExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[]] /; ! FreeQ[location, _SuperDagger] :=
     QECExtendedRectangle[code, location /. SuperDagger[g_String] :> internalOp[SuperDagger[g]], opts]
 
-QECExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[]] := Module[
-    {a = First[code], mode = OptionValue["Ancilla"], order = OptionValue["Order"], layout, locs},
+QECExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[]] := With[
+    {a = First[code], mode = OptionValue["Ancilla"], order = OptionValue["Order"]},
     Which[
-        ! codeCSSQ[a] || codeLogicalQubits[a] =!= 1, Return[qecMessageFailure[QECExtendedRectangle::css]],
-        ! MemberQ[$ancillaModes, mode], Return[qecMessageFailure[QECErrorCorrection::ancilla, mode, $ancillaModes]],
-        ! MemberQ[{"BitFlipFirst", "PhaseFirst"}, order], Return[qecMessageFailure[QECErrorCorrection::order, order]]
-    ];
-    layout = Quiet[exRecLayout[a, location, mode, order]];
-    If[ FailureQ[layout], Return[qecMessageFailure[QECExtendedRectangle::location, location]]];
-    locs = exRecLocations[layout];
-    QECExtendedRectangle[Join[layout, <|
-        "Code" -> a,
-        "Location" -> location,
-        "Ancilla" -> mode,
-        "Order" -> order,
-        "LocationList" -> locs,
-        "PreparationLocations" -> preparationAttemptLocations[a, mode],
-        "MagicPreparationLocations" -> magicAttemptLocations[layout],
-        "Correctable" -> Quotient[codeDistance[a] - 1, 2]
-    |>]]
+        ! codeCSSQ[a] || codeLogicalQubits[a] =!= 1, qecMessageFailure[QECExtendedRectangle::css],
+        ! MemberQ[$ancillaModes, mode], qecMessageFailure[QECErrorCorrection::ancilla, mode, $ancillaModes],
+        ! MemberQ[{"BitFlipFirst", "PhaseFirst"}, order], qecMessageFailure[QECErrorCorrection::order, order],
+        True, Replace[Quiet[exRecLayout[a, location, mode, order]], {
+            _?FailureQ :> qecMessageFailure[QECExtendedRectangle::location, location],
+            layout_ :> QECExtendedRectangle[Join[layout, <|
+                "Code" -> a,
+                "Location" -> location,
+                "Ancilla" -> mode,
+                "Order" -> order,
+                "LocationList" -> exRecLocations[layout],
+                "PreparationLocations" -> preparationAttemptLocations[a, mode],
+                "MagicPreparationLocations" -> magicAttemptLocations[layout],
+                "Correctable" -> Quotient[codeDistance[a] - 1, 2]
+            |>]]}]
+    ]
 ]
 
 
@@ -279,11 +264,13 @@ magicFactor[d_Association, p_] := With[{qm = Lookup[d, "MagicPreparationLocation
    in (0, 1/Q); eq. 14.63 takes the CNOT exRec's and finds 3.6 x 10^-6. *)
 concatenationThreshold[{A_Integer, Q_Integer, k_Integer}, t_Integer] := concatenationThreshold[{A, Q, k, 0}, t]
 
-concatenationThreshold[{A_Integer, Q_Integer, k_Integer, Qm_Integer}, t_Integer] := Module[{p, roots},
-    roots = p /. Solve[Binomial[A, t + 1] p^t == (1 - Q p)^k If[Qm > 0, 1 - Qm p, 1] &&
-        0 < p < If[Max[Q, Qm] > 0, 1 / Max[Q, Qm], 1], p, Reals];
-    If[! FreeQ[roots, p] || roots === {}, Missing["NoFixedPoint"], First[SortBy[roots, N]]]
-]
+concatenationThreshold[{A_Integer, Q_Integer, k_Integer, Qm_Integer}, t_Integer] := smallestFixedPoint[
+    Binomial[A, t + 1] #^t == (1 - Q #)^k If[Qm > 0, 1 - Qm #, 1] &,
+    If[Max[Q, Qm] > 0, 1 / Max[Q, Qm], 1]]
+
+(* The smallest p in (0, upper) at which the equation eq[p] holds. *)
+smallestFixedPoint[eq_, upper_] := With[{roots = \[FormalP] /. Solve[eq[\[FormalP]] && 0 < \[FormalP] < upper, \[FormalP], Reals]},
+    If[! FreeQ[roots, \[FormalP]] || roots === {}, Missing["NoFixedPoint"], First[SortBy[roots, N]]]]
 
 
 (* With the malignant pairs counted (t = 1): eq. 14.32, every triple still
@@ -303,9 +290,8 @@ exRecMalignantBound[d_Association, p_] := If[ d["Correctable"] =!= 1,
 
 malignantThreshold[d_Association] := If[ d["Correctable"] =!= 1,
     Missing["NotCounted", "Malignant sets are counted for t = 1 only."],
-    Module[{p, roots, A = Length[d["LocationList"]], m = exRecMalignantCounts[d]["Pairs"], Q = d["PreparationLocations"], k = d["Verifications"]},
-        roots = p /. Solve[m p + Binomial[A, 3] p^2 == (1 - Q p)^k && 0 < p < If[Q > 0, 1 / Q, 1], p, Reals];
-        If[! FreeQ[roots, p] || roots === {}, Missing["NoFixedPoint"], First[SortBy[roots, N]]]
+    With[{A = Length[d["LocationList"]], m = exRecMalignantCounts[d]["Pairs"], Q = d["PreparationLocations"], k = d["Verifications"]},
+        smallestFixedPoint[m # + Binomial[A, 3] #^2 == (1 - Q #)^k &, If[Q > 0, 1 / Q, 1]]
     ]
 ]
 
@@ -342,10 +328,8 @@ QECExtendedRectangle[d_Association]["RectangleLocations"] := With[
 ]
 
 (* one EC gadget on its own, counted the same way *)
-ecGadgetLocations[a_Association, mode_String, order_String] := With[
-    {instr = Catenate[steanePieces[a, a["Qubits"], order, mode][[All, 2]]]},
-    Length[instr] + Length[exRecLiveWaits[instr, a["Qubits"] + ancillaWidth[a, mode]]]
-]
+ecGadgetLocations[a_Association, mode_String, order_String] :=
+    locationCount[Catenate[steanePieces[a, a["Qubits"], order, mode][[All, 2]]], a["Qubits"] + ancillaWidth[a, mode]]
 
 (* Theorem 14.1 in this circuit: no single location is malignant.  Zero is the
    check that the protocol really is fault tolerant; with the bare encoder it is

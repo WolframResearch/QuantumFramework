@@ -94,45 +94,46 @@ blockTables[a_Association] := qecMemoKey[blockTables[a]] = Module[
 (* For a list of elementary faults {index, qubit, {x, z}}, the effect of each as an
    association of integers.  Blocks are packed side by side, n bits (or m bits of
    syndrome) per block. *)
-exRecAtomEffects[d_Association, elementary_List] := Module[
-    {a = d["Code"], instr = d["Instructions"], nq = d["Qubits"], n = d["Code"]["Qubits"], B = d["Blocks"],
-     seam = Length[Lookup[d["Parts"], "LeadingEC", {}]], tb, rec, lead, trail, meas, order = d["Order"], hc = d["HeraldChecks"],
-     prefix, packFrame, packSyn},
-    tb = blockTables[a];
-    lead = Count[Lookup[d["Parts"], "LeadingEC", {}], {"M", _}];
-    meas = Count[Lookup[d["Parts"], "Measurement", {}], {"M", _}];
-    prefix = Take[instr, seam];
-    packFrame[fr_] := Total[Table[bitsToInt[fr[[(b - 1) n + 1 ;; b n]]] 2^((b - 1) n), {b, B}]];
-    (* the 2n records of each EC on each block -> the packed X and Z syndromes *)
-    packSyn[r_List] := If[ r === {}, {0, 0},
-        With[{perBlock = Partition[r, 2 n]},
-            With[{halves = If[order === "BitFlipFirst", {#[[1 ;; n]], #[[n + 1 ;; 2 n]]}, {#[[n + 1 ;; 2 n]], #[[1 ;; n]]}] & /@ perBlock},
-                {Total[Table[tb["SynZ"][[bitsToInt[halves[[b, 1]]] + 1]] 2^((b - 1) tb["mz"]), {b, Length[halves]}]],
-                 Total[Table[tb["SynX"][[bitsToInt[halves[[b, 2]]] + 1]] 2^((b - 1) tb["mx"]), {b, Length[halves]}]]}
-            ]
-        ]
-    ];
-    Table[
-        Module[{run = framePropagate[instr, nq, {e}], r, x, z, s1, s2, w},
-            r = run["Record"];
-            {x, z} = run["Frame"];
-            s1 = packSyn[r[[1 ;; lead]]];
-            s2 = packSyn[r[[lead + meas + 1 ;;]]];
-            w = If[ e[[1]] <= seam && lead > 0 && ! TrueQ[e[[4]]],
-                With[{pr = framePropagate[prefix, nq, {Most[e]}]["Frame"]}, {packFrame[pr[[1]]], packFrame[pr[[2]]]}],
-                {0, 0}
-            ];
-            <|
-                "H" -> bitsToInt[Catenate[Mod[#[[2]] . run["Heralds"][[#[[1]]]], 2] & /@ hc]],
-                "S1x" -> s1[[1]], "S1z" -> s1[[2]], "S2x" -> s2[[1]], "S2z" -> s2[[2]],
-                "Wx" -> w[[1]], "Wz" -> w[[2]],
-                "Fx" -> packFrame[x], "Fz" -> packFrame[z],
-                "R" -> bitsToInt[r[[lead + 1 ;; lead + meas]]]
-            |>
-        ],
-        {e, elementary}
-    ]
+exRecAtomEffects[d_Association, elementary_List] := With[
+    {instr = d["Instructions"], nq = d["Qubits"], n = d["Code"]["Qubits"], B = d["Blocks"], order = d["Order"],
+     hc = d["HeraldChecks"], tb = blockTables[d["Code"]],
+     seam = Length[Lookup[d["Parts"], "LeadingEC", {}]],
+     lead = Count[Lookup[d["Parts"], "LeadingEC", {}], {"M", _}],
+     meas = Count[Lookup[d["Parts"], "Measurement", {}], {"M", _}]},
+    {prefix = Take[instr, seam]},
+    Function[e, With[
+        {run = framePropagate[instr, nq, {e}]},
+        {r = run["Record"]},
+        {s1 = packSyndrome[r[[1 ;; lead]], n, order, tb],
+         s2 = packSyndrome[r[[lead + meas + 1 ;;]], n, order, tb],
+         (* the seam frame, for a part in the leading EC that does reach the seam *)
+         w = If[ e[[1]] <= seam && lead > 0 && ! TrueQ[e[[4]]],
+            packFrame[#, n, B] & /@ framePropagate[prefix, nq, {Most[e]}]["Frame"],
+            {0, 0}]},
+        <|
+            "H" -> bitsToInt[Catenate[Mod[#[[2]] . run["Heralds"][[#[[1]]]], 2] & /@ hc]],
+            "S1x" -> s1[[1]], "S1z" -> s1[[2]], "S2x" -> s2[[1]], "S2z" -> s2[[2]],
+            "Wx" -> w[[1]], "Wz" -> w[[2]],
+            "Fx" -> packFrame[run["Frame"][[1]], n, B], "Fz" -> packFrame[run["Frame"][[2]], n, B],
+            "R" -> bitsToInt[r[[lead + 1 ;; lead + meas]]]
+        |>
+    ]] /@ elementary
 ]
+
+(* A frame on B blocks as one integer, n bits per block. *)
+packFrame[fr_List, n_Integer, B_Integer] := Total[Table[bitsToInt[fr[[(b - 1) n + 1 ;; b n]]] 2^((b - 1) n), {b, B}]]
+
+(* The 2n records of each EC on each block -> the packed X and Z syndromes. *)
+packSyndrome[{}, __] := {0, 0}
+packSyndrome[r_List, n_Integer, order_String, tb_Association] := With[
+    {halves = ecRecordHalves[order, n] /@ Partition[r, 2 n]},
+    {Total[Table[tb["SynZ"][[bitsToInt[halves[[b, 1]]] + 1]] 2^((b - 1) tb["mz"]), {b, Length[halves]}]],
+     Total[Table[tb["SynX"][[bitsToInt[halves[[b, 2]]] + 1]] 2^((b - 1) tb["mx"]), {b, Length[halves]}]]}
+]
+
+(* one EC's records as {the half that reads the Z checks, the half that reads the X checks} *)
+ecRecordHalves["BitFlipFirst", n_][rec_] := {rec[[1 ;; n]], rec[[n + 1 ;; 2 n]]}
+ecRecordHalves[_, n_][rec_] := {rec[[n + 1 ;; 2 n]], rec[[1 ;; n]]}
 
 
 (* ---- counting ---- *)
@@ -145,8 +146,8 @@ $atomFields = {"H", "S1x", "S1z", "S2x", "S2z", "Wx", "Wz", "Fx", "Fz", "R"};
 exRecMalignantCounts[rect_QECExtendedRectangle] := exRecMalignantCounts[First[rect]]
 
 exRecMalignantCounts[d_Association] := qecMemoKey[exRecMalignantCounts[d]] = Module[
-    {a = d["Code"], n = d["Code"]["Qubits"], B = d["Blocks"], tb, locs, seam, layerOf, lastLead, elem, elemIndex,
-     effects, faultVec, faults, corrXP, corrZP, classXP, classZP, synZP, synXP, c1x, c1z, gadget, refTables,
+    {a = d["Code"], n = d["Code"]["Qubits"], B = d["Blocks"], tb, locs, seam, lastLead, elem, elemIndex,
+     effects, faultVec, faults, corrXP, corrZP, classXP, classZP, c1x, c1z, gadget, refTables,
      verdict, singles, pairs, kind = d["Location"], size, nloc},
 
     tb = blockTables[a];
@@ -162,27 +163,12 @@ exRecMalignantCounts[d_Association] := qecMemoKey[exRecMalignantCounts[d]] = Mod
         {q, n B}];
 
     (* every elementary X and Z, with a flag for parts that do not touch the seam *)
-    elem = DeleteDuplicates @ Flatten[Table[
-            With[{rectQ = loc["Type"] === "Wait" && f[[2]] <= n B && f[[1]] >= Lookup[lastLead, f[[2]], 0] && TrueQ[loc["Gadget"] || f[[1]] === Lookup[lastLead, f[[2]], -1]]},
-                DeleteCases[{
-                    If[f[[3, 1]] === 1, {f[[1]], f[[2]], {1, 0}, rectQ}, Nothing],
-                    If[f[[3, 2]] === 1, {f[[1]], f[[2]], {0, 1}, rectQ}, Nothing]}, Nothing]
-            ],
-            {loc, locs}, {choice, loc["Faults"]}, {f, choice}
-        ], 3];
+    elem = DeleteDuplicates @ Flatten[Table[faultParts[loc, f, lastLead, n B], {loc, locs}, {choice, loc["Faults"]}, {f, choice}], 3];
     elemIndex = AssociationThread[elem -> Range[Length[elem]]];
-    effects = exRecAtomEffects[d, elem];
-    effects = Transpose[Lookup[effects, $atomFields]];  (* field -> list over elem *)
+    effects = Transpose[Lookup[exRecAtomEffects[d, elem], $atomFields]];  (* field -> list over elem *)
 
     (* each fault choice as a vector of field integers *)
-    faultVec[loc_, choice_] := With[{ids = Catenate @ Table[
-            With[{rectQ = loc["Type"] === "Wait" && f[[2]] <= n B && f[[1]] >= Lookup[lastLead, f[[2]], 0] && TrueQ[loc["Gadget"] || f[[1]] === Lookup[lastLead, f[[2]], -1]]},
-                DeleteCases[{
-                    If[f[[3, 1]] === 1, elemIndex[{f[[1]], f[[2]], {1, 0}, rectQ}], Nothing],
-                    If[f[[3, 2]] === 1, elemIndex[{f[[1]], f[[2]], {0, 1}, rectQ}], Nothing]}, Nothing]],
-            {f, choice}]},
-        BitXor @@@ (effects[[All, ids]] /. {} -> {0})
-    ];
+    faultVec[loc_, choice_] := BitXor @@@ (effects[[All, Lookup[elemIndex, Catenate[faultParts[loc, #, lastLead, n B] & /@ choice]]]] /. {} -> {0});
     faults = Table[faultVec[loc, ch], {loc, locs}, {ch, loc["Faults"]}];   (* loc -> choice -> 10 ints *)
 
     (* packed tables over the blocks *)
@@ -215,52 +201,35 @@ exRecMalignantCounts[d_Association] := qecMemoKey[exRecMalignantCounts[d]] = Mod
 
     (* the verdict on a batch of combined faults, given as field arrays: True where
        the run is accepted and the exRec incorrect *)
-    verdict[v_List] := Module[{h, s1x, s1z, s2x, s2z, wx, wz, fx, fz, r, cx1, cz1, ex, ez, dx, dz, out, ref, mx, mz},
-        {h, s1x, s1z, s2x, s2z, wx, wz, fx, fz, r} = v;
-        cx1 = corrXP[[s1x + 1]]; cz1 = corrZP[[s1z + 1]];
+    verdict[{h_, s1x_, s1z_, s2x_, s2z_, wx_, wz_, fx_, fz_, r_}] := With[
+        {cx1 = corrXP[[s1x + 1]], cz1 = corrZP[[s1z + 1]]},
         (* downstream of the leading correction *)
-        dx = c1x[[cx1 + 1]]; dz = c1z[[cz1 + 1]];
-        s2x = BitXor[s2x, dx[[All, 1]], dz[[All, 1]]];
-        s2z = BitXor[s2z, dx[[All, 2]], dz[[All, 2]]];
-        fx = BitXor[fx, dx[[All, 3]], dz[[All, 3]], corrXP[[s2x + 1]]];
-        fz = BitXor[fz, dx[[All, 4]], dz[[All, 4]], corrZP[[s2z + 1]]];
-        mx = BitXor[wx, cx1]; mz = BitXor[wz, cz1];
-        Switch[kind,
-            "Preparation",
-                out = classXP[[fx + 1]]; ref = 0 out,
-            "Measurement",
-                out = classXP[[BitXor[r, cx1] + 1]]; ref = classXP[[mx + 1]],
-            _,
-                If[ refTables === None,
-                    {ex, ez} = {mx, mz},
-                    ex = BitXor[refTables[[1, mx + 1, 1]], refTables[[2, mz + 1, 1]]];
-                    ez = BitXor[refTables[[1, mx + 1, 2]], refTables[[2, mz + 1, 2]]]
-                ];
-                out = classXP[[fx + 1]] + 2^B classZP[[fz + 1]];
-                ref = classXP[[ex + 1]] + 2^B classZP[[ez + 1]]
-        ];
-        (1 - Unitize[h]) Unitize[BitXor[out, ref]]
+        {dx = c1x[[cx1 + 1]], dz = c1z[[cz1 + 1]]},
+        {s2xc = BitXor[s2x, dx[[All, 1]], dz[[All, 1]]], s2zc = BitXor[s2z, dx[[All, 2]], dz[[All, 2]]]},
+        {fxc = BitXor[fx, dx[[All, 3]], dz[[All, 3]], corrXP[[s2xc + 1]]], fzc = BitXor[fz, dx[[All, 4]], dz[[All, 4]], corrZP[[s2zc + 1]]],
+         mx = BitXor[wx, cx1], mz = BitXor[wz, cz1]},
+        (* {the decoded output, the ideal one} *)
+        (1 - Unitize[h]) Unitize[BitXor @@ Switch[kind,
+            "Preparation", {classXP[[fxc + 1]], 0},
+            "Measurement", {classXP[[BitXor[r, cx1] + 1]], classXP[[mx + 1]]},
+            _, With[{e = referenceFrame[refTables, mx, mz]},
+                {classXP[[fxc + 1]] + 2^B classZP[[fzc + 1]], classXP[[e[[1]] + 1]] + 2^B classZP[[e[[2]] + 1]]}]
+        ]]
     ];
 
     (* single locations: Theorem 14.1 says none is malignant, and this checks it *)
-    singles = Table[
-        Max[verdict[Transpose[faults[[i]]]]],
-        {i, nloc}
-    ];
+    singles = Max[verdict[Transpose[#]]] & /@ faults;
 
     (* pairs: every choice at i against every choice at every j > i, in one pass per i *)
     pairs = Catenate @ Table[
-        Module[{js = Range[i + 1, nloc], lens, flat, combo, flags, hit},
+        With[{js = Range[i + 1, nloc]},
             If[js === {}, {},
-                lens = Length /@ faults[[js]];
-                flat = Catenate[faults[[js]]];   (* list of 10-int vectors *)
-                hit = Total @ Table[
-                    combo = BitXor[ConstantArray[fi, Length[flat]], flat];
-                    flags = verdict[Transpose[combo]];
-                    Max /@ TakeList[flags, lens],
-                    {fi, faults[[i]]}
-                ];
-                {i, #} & /@ Pick[js, Unitize[hit], 1]
+                With[{lens = Length /@ faults[[js]], flat = Catenate[faults[[js]]]},   (* flat: list of 10-int vectors *)
+                    {hit = Total @ Table[
+                        Max /@ TakeList[verdict[Transpose[BitXor[ConstantArray[fi, Length[flat]], flat]]], lens],
+                        {fi, faults[[i]]}]},
+                    {i, #} & /@ Pick[js, Unitize[hit], 1]
+                ]
             ]
         ],
         {i, nloc}
@@ -270,3 +239,15 @@ exRecMalignantCounts[d_Association] := qecMemoKey[exRecMalignantCounts[d]] = Mod
       "SingleList" -> Flatten @ Position[singles, 1], "PairList" -> pairs,
       "PairsByType" -> KeySort @ Counts[Sort[{locs[[#[[1]]]]["Type"], locs[[#[[2]]]]["Type"]}] & /@ pairs]|>
 ]
+
+(* The elementary parts of one fault component f = {index, qubit, {x, z}} at loc: its X
+   and its Z, each flagged when it is a rectangle wait, one the seam frame must not see. *)
+faultParts[loc_Association, f_List, lastLead_Association, nB_Integer] := With[
+    {rectQ = loc["Type"] === "Wait" && f[[2]] <= nB && f[[1]] >= Lookup[lastLead, f[[2]], 0] && TrueQ[loc["Gadget"] || f[[1]] === Lookup[lastLead, f[[2]], -1]]},
+    {If[f[[3, 1]] === 1, {f[[1]], f[[2]], {1, 0}, rectQ}, Nothing],
+     If[f[[3, 2]] === 1, {f[[1]], f[[2]], {0, 1}, rectQ}, Nothing]}
+]
+
+(* E_ref: the seam frame pushed through the gate gadget alone, or left as it is when there is none. *)
+referenceFrame[None, mx_, mz_] := {mx, mz}
+referenceFrame[{tx_, tz_}, mx_, mz_] := {BitXor[tx[[mx + 1, 1]], tz[[mz + 1, 1]]], BitXor[tx[[mx + 1, 2]], tz[[mz + 1, 2]]]}

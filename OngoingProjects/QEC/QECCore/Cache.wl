@@ -59,11 +59,11 @@ cachedRuleQ[rule_] := FreeQ[First[rule], Pattern | Blank | BlankSequence | Blank
 
 QECClearCache[] := Total[
     Function[f,
-        With[{kept = DeleteCases[DownValues[Evaluate[f]], _ ? cachedRuleQ]},
-            With[{dropped = Length[DownValues[Evaluate[f]]] - Length[kept]},
-                DownValues[Evaluate[f]] = kept;
-                dropped
-            ]
+        With[
+            {kept = DeleteCases[DownValues[Evaluate[f]], _ ? cachedRuleQ]},
+            {dropped = Length[DownValues[Evaluate[f]]] - Length[kept]},
+            DownValues[Evaluate[f]] = kept;
+            dropped
         ]
     ] /@ $QECMemoisedFunctions
 ]

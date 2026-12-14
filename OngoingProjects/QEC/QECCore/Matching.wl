@@ -88,83 +88,84 @@ edgeWeight[p_] := With[{q = Clip[N[p], {10^-300, 1/2 - 10^-12}]}, Log[(1 - q) / 
 (* mechanisms: {detector indices, observable key, probability, payload}.  The payload is
    what the edge contributes to a correction: a symplectic vector at code capacity,
    0 for a detector model, where only the observable is ever reported. *)
-matchingFromMechanisms[nd_Integer, mechs_List] := Module[
-    {boundary = nd + 1, live, graphlike, hyper, edges, byEdge, keys, weights, graph,
-     dist, cache, dropped = 0, decompose, extra = <||>},
+matchingFromMechanisms[nd_Integer, mechs_List] := With[
+    {boundary = nd + 1, live = Select[mechs, Length[#[[1]]] > 0 && TrueQ[#[[3]] > 0] &]},
+    {edges = matchingEdges[Select[live, Length[#[[1]]] <= 2 &], boundary],
+     hyper = Select[live, Length[#[[1]]] > 2 &]},
+    (* a mechanism that trips more than two detectors is split into edges that carry
+       the same observable flip, when it can be; one that cannot is dropped *)
+    {parts = hyperDecompose[edges, boundary, #[[1]], #[[2]]] & /@ hyper},
+    {merged = addHyperProbabilities[
+        edges,
+        Catenate[MapThread[Function[{part, h}, If[FailureQ[part], {}, {#, h[[3]]} & /@ part[[All, 1]]]], {parts, hyper}]]
+    ]},
+    {graph = Graph[Range[boundary], UndirectedEdge @@@ Keys[merged], EdgeWeight -> (edgeWeight[#["Probability"]] & /@ Values[merged])]},
+    <|
+        "Detectors" -> nd, "Boundary" -> boundary, "Graph" -> graph, "Edges" -> merged,
+        "Distances" -> GraphDistanceMatrix[graph], "Paths" -> matchingPathCache[graph, merged],
+        "DroppedMechanisms" -> Count[parts, $Failed]
+    |>
+]
 
-    live = Select[mechs, Length[#[[1]]] > 0 && TrueQ[#[[3]] > 0] &];
-    graphlike = Select[live, Length[#[[1]]] <= 2 &];
-    hyper = Select[live, Length[#[[1]]] > 2 &];
+(* One edge per detector pair (or detector and boundary): among the mechanisms on it,
+   the observable flip with the most probability, the odd-parity total of that flip's
+   mechanisms, and the payload of its likeliest mechanism. *)
+matchingEdges[graphlike_List, boundary_Integer] := Map[
+    Function[group,
+        With[{best = First @ MaximalBy[
+                KeyValueMap[{#1, Fold[oddParity, 0, #2[[All, 3]]], First[MaximalBy[#2, #[[3]] &]][[4]]} &, GroupBy[group, #[[2]] &]],
+                #[[2]] &]},
+            <|"Observable" -> best[[1]], "Probability" -> best[[2]], "Payload" -> best[[3]]|>
+        ]
+    ],
+    GroupBy[graphlike, edgeKeyFor[#[[1]], boundary] &]
+]
 
-    (* merge parallel mechanisms on each edge *)
-    byEdge = GroupBy[graphlike, edgeKeyFor[#[[1]], boundary] &];
-    edges = Map[
-        Function[group,
-            With[{byObs = GroupBy[group, #[[2]] &]},
-                With[{best = First @ MaximalBy[
-                        KeyValueMap[{#1, Fold[oddParity, 0, #2[[All, 3]]], First[MaximalBy[#2, #[[3]] &]][[4]]} &, byObs],
-                        #[[2]] &]},
-                    <|"Observable" -> best[[1]], "Probability" -> best[[2]], "Payload" -> best[[3]]|>
-                ]
-            ]
+(* The detectors of a hyperedge as graph edges whose observables add up to its own:
+   the first such set found, depth first, or $Failed. *)
+hyperDecompose[edges_Association, boundary_Integer, dets_List, obs_] := decomposeFrom[edges, boundary, obs, dets, {}]
+
+decomposeFrom[_Association, _Integer, obs_, {}, acc_List] := If[BitXor @@ Append[acc[[All, 2]], 0] === obs, acc, $Failed]
+
+decomposeFrom[edges_Association, boundary_Integer, obs_, rest_List, acc_List] := With[
+    {d = First[rest]},
+    (* the first detector goes to the boundary, or pairs with a later one *)
+    {tries = Join[
+        If[KeyExistsQ[edges, {d, boundary}], {{{d, boundary}, Rest[rest]}}, {}],
+        If[KeyExistsQ[edges, Sort[{d, #}]], {Sort[{d, #}], DeleteCases[rest, d | #]}, Nothing] & /@ Rest[rest]
+    ]},
+    FirstCase[
+        tries,
+        t_ :> With[{r = decomposeFrom[edges, boundary, obs, t[[2]], Append[acc, {t[[1]], edges[t[[1]]]["Observable"]}]]},
+            r /; ! FailureQ[r]
         ],
-        byEdge
-    ];
+        $Failed
+    ]
+]
 
-    (* split a hyperedge into existing edges whose observables XOR to its own *)
-    decompose[dets_List, obs_] := Module[{go},
-        go[{}, acc_] := If[BitXor @@ Append[acc[[All, 2]], 0] === obs, acc, $Failed];
-        go[rest_List, acc_] := Module[{d = First[rest], tries},
-            tries = Join[
-                If[KeyExistsQ[edges, {d, boundary}], {{{d, boundary}, Rest[rest]}}, {}],
-                Table[
-                    If[KeyExistsQ[edges, Sort[{d, e}]], {Sort[{d, e}], DeleteCases[rest, d | e]}, Nothing],
-                    {e, Rest[rest]}
-                ]
-            ];
-            Catch[
-                Scan[
-                    Function[t, With[{r = go[t[[2]], Append[acc, {t[[1]], edges[t[[1]]]["Observable"]}]]},
-                        If[! FailureQ[r], Throw[r, "decomposed"]]]],
-                    tries
-                ];
-                $Failed,
-                "decomposed"
-            ]
-        ];
-        go[dets, {}]
-    ];
-    Scan[
-        Function[h, With[{parts = decompose[h[[1]], h[[2]]]},
-            If[ FailureQ[parts],
-                dropped++,
-                Scan[(extra[#[[1]]] = oddParity[Lookup[extra, Key[#[[1]]], 0], h[[3]]]) &, parts]
-            ]
-        ]],
-        hyper
-    ];
-    KeyValueMap[(edges[[Key[#1], "Probability"]] = oddParity[edges[[Key[#1], "Probability"]], #2]) &, extra];
+(* Each decomposed hyperedge's probability joins every edge it went into, as an odd
+   parity, in the order of the hyperedges. *)
+addHyperProbabilities[edges_Association, contributions_List] := With[
+    {extra = GroupBy[contributions, First -> Last, Fold[oddParity, 0, #] &]},
+    Association @ KeyValueMap[
+        #1 -> If[ KeyExistsQ[extra, #1],
+            ReplacePart[#2, "Probability" -> oddParity[#2["Probability"], Lookup[extra, Key[#1]]]],
+            #2
+        ] &,
+        edges
+    ]
+]
 
-    keys = Keys[edges];
-    weights = edgeWeight[#["Probability"]] & /@ Values[edges];
-    graph = Graph[Range[boundary], UndirectedEdge @@@ keys, EdgeWeight -> weights];
-    dist = GraphDistanceMatrix[graph];
-
-    (* shortest paths, found once per pair and remembered *)
-    cache = Unique["matchingPath"];
-    With[{c = cache, g = graph, e = edges},
-        c[u_, v_] := c[u, v] = With[{path = FindShortestPath[g, u, v]},
-            With[{steps = Sort /@ Partition[path, 2, 1]},
-                {BitXor @@ Append[e[#]["Observable"] & /@ steps, 0],
-                 If[steps === {}, 0, BitXor @@ (e[#]["Payload"] & /@ steps)]}
-            ]
+(* {observable, payload} of the shortest path between two nodes, worked out the
+   first time it is asked for and remembered. *)
+matchingPathCache[graph_Graph, edges_Association] := With[{c = Unique["matchingPath"]},
+    c[u_, v_] := c[u, v] = With[{path = FindShortestPath[graph, u, v]},
+        With[{steps = Sort /@ Partition[path, 2, 1]},
+            {BitXor @@ Append[edges[#]["Observable"] & /@ steps, 0],
+             If[steps === {}, 0, BitXor @@ (edges[#]["Payload"] & /@ steps)]}
         ]
     ];
-
-    <|
-        "Detectors" -> nd, "Boundary" -> boundary, "Graph" -> graph, "Edges" -> edges,
-        "Distances" -> dist, "Paths" -> cache, "DroppedMechanisms" -> dropped
-    |>
+    c
 ]
 
 
@@ -208,9 +209,9 @@ matchingDecodeIndices[m_Association, lit_List] := With[
 matchingDecodeSparse[m_Association, lit_List] := Module[
     {k = Length[lit], dist = m["Distances"], b = m["Boundary"], pairs, big, matching},
     pairs = Join[
-        Flatten[Table[{{i, j}, dist[[lit[[i]], lit[[j]]]]}, {i, k}, {j, i + 1, k}], 1],
-        Table[{{i, k + i}, dist[[lit[[i]], b]]}, {i, k}],
-        Flatten[Table[{{k + i, k + j}, 0}, {i, k}, {j, i + 1, k}], 1]
+        {#, dist[[lit[[#[[1]]]], lit[[#[[2]]]]]]} & /@ Subsets[Range[k], {2}],
+        {{#, k + #}, dist[[lit[[#]], b]]} & /@ Range[k],
+        {k + #, 0} & /@ Subsets[Range[k], {2}]
     ];
     pairs = Select[pairs, NumericQ[#[[2]]] && #[[2]] < Infinity &];
     big = 1 + Total[pairs[[All, 2]]];
@@ -256,21 +257,18 @@ matchingSpecQ[_] := False
 
 (* ---- the two sources of a graph ---- *)
 
-numericProbabilities[noise_Association] := With[{p = noise["Probabilities"]},
-    If[ noiseSymbolicQ[noise],
-        N[p /. Thread[noise["Parameters"] -> $QECDecoderProbeRate]],
-        N[p]
-    ]
-]
+numericProbabilities[noise_Association /; noiseSymbolicQ[noise]] :=
+    N[noise["Probabilities"] /. Thread[noise["Parameters"] -> $QECDecoderProbeRate]]
+numericProbabilities[noise_Association] := N[noise["Probabilities"]]
 
 (* The test comes first and is not memoised with the graph, so a refused code says
    why every time it is asked, not only the first. *)
-codeMatching[a_Association, noise_Association] := If[codeGraphlikeQ[a], codeMatchingGraph[a, noise], notGraphlikeFailure[a]]
+codeMatching[a_Association /; codeGraphlikeQ[a], noise_Association] := codeMatchingGraph[a, noise]
+codeMatching[a_Association, _Association] := notGraphlikeFailure[a]
 
-codeMatchingGraph[a_Association, noise_Association] := qecMemoKey[codeMatchingGraph[a, noise]] = Module[
-    {n = a["Qubits"], p, mechs, bad},
-    p = numericProbabilities[noise];
-    mechs = Flatten[Table[
+codeMatchingGraph[a_Association, noise_Association] := qecMemoKey[codeMatchingGraph[a, noise]] = With[
+    {n = a["Qubits"], p = numericProbabilities[noise]},
+    matchingFromMechanisms[codeStabilizerCount[a], Flatten[Table[
         With[{row = ReplacePart[pauliIdentity[n], If[letter === "X", q, n + q] -> 1]},
             {Flatten @ Position[codeSyndromeVector[a, row], 1],
              First[Last[codeLabelKeys[a, {row}]]],
@@ -278,8 +276,7 @@ codeMatchingGraph[a_Association, noise_Association] := qecMemoKey[codeMatchingGr
              Most[row]}
         ],
         {q, n}, {letter, {"X", "Z"}}
-    ], 1];
-    matchingFromMechanisms[codeStabilizerCount[a], mechs]
+    ], 1]]
 ]
 
 (* WHICH CODES MATCH.  Matching pairs up defects, so it needs every single-qubit X and
@@ -321,31 +318,41 @@ codeNonGraphlikeLetter[a_Association] := qecMemoKey[codeNonGraphlikeLetter[a]] =
    (round, i) is check i, rounds major; the observable bits are the Xbar products first,
    then the Zbar ones.  A part that trips no detector is an undetectable logical flip,
    and no decoder can see it, so it is left out of the graph. *)
-splitByBasis[mech_List, zCheckQ_List, k_Integer] := Module[
-    {dets = mech[[1]], bits = IntegerDigits[mech[[2]], 2, 2 k], dz, dx, xPart, zPart},
-    dz = Select[dets, zCheckQ[[#]] &];
-    dx = Select[dets, ! zCheckQ[[#]] &];
-    xPart = {dz, FromDigits[Join[ConstantArray[0, k], bits[[k + 1 ;; 2 k]]], 2], mech[[3]], 0};
-    zPart = {dx, FromDigits[Join[bits[[1 ;; k]], ConstantArray[0, k]], 2], mech[[3]], 0};
-    Select[{xPart, zPart}, #[[1]] =!= {} &]
+splitByBasis[mech_List, zCheckQ_List, k_Integer] := With[
+    {bits = IntegerDigits[mech[[2]], 2, 2 k]},
+    Select[
+        {
+            (* the X part: Z-check detectors, the Zbar bits *)
+            {Select[mech[[1]], zCheckQ[[#]] &], FromDigits[Join[ConstantArray[0, k], bits[[k + 1 ;; 2 k]]], 2], mech[[3]], 0},
+            (* the Z part: X-check detectors, the Xbar bits *)
+            {Select[mech[[1]], ! zCheckQ[[#]] &], FromDigits[Join[bits[[1 ;; k]], ConstantArray[0, k]], 2], mech[[3]], 0}
+        },
+        #[[1]] =!= {} &
+    ]
 ]
 
-demMatching[a_Association] := If[codeGraphlikeQ[a["Code"]], demMatchingGraph[a], notGraphlikeFailure[a["Code"]]]
+demMatching[a_Association /; codeGraphlikeQ[a["Code"]]] := demMatchingGraph[a]
+demMatching[a_Association] := notGraphlikeFailure[a["Code"]]
 
-demMatchingGraph[a_Association] := qecMemoKey[demMatchingGraph[a]] = Module[
-    {d, o, h, p, rows, mechs, code = a["Code"], m, zCheck},
-    {d, o, h} = demRowKeys[a];
-    p = If[AllTrue[a["Probabilities"], NumericQ], N[a["Probabilities"]],
-        N[a["Probabilities"] /. Thread[DeleteDuplicates[Cases[a["Probabilities"], _Symbol, Infinity]] -> $QECDecoderProbeRate]]];
-    rows = Select[Range[Length[d]], h[[#]] === 0 &];
-    mechs = Table[{Flatten @ Position[a["DetectorMatrix"][[r]], 1], o[[r]], p[[r]], 0}, {r, rows}];
-    (* a model kept to one basis has one kind of detector already *)
-    If[ codeCSSQ[code] && Lookup[a, "Basis", All] === All,
-        m = codeStabilizerCount[code];
-        (* a Z check is one with no X part *)
-        zCheck = With[{n = code["Qubits"]}, Total[#[[1 ;; n]]] === 0 & /@ code["CheckMatrix"]];
-        zCheck = zCheck[[Mod[Range[a["Detectors"]] - 1, m] + 1]];
-        mechs = Catenate[splitByBasis[#, zCheck, codeLogicalQubits[code]] & /@ mechs]
-    ];
-    matchingFromMechanisms[a["Detectors"], mechs]
+demMatchingGraph[a_Association] := qecMemoKey[demMatchingGraph[a]] = With[
+    {keys = demRowKeys[a], p = probeProbabilities[a["Probabilities"]]},
+    (* the rows no herald rejects *)
+    {mechs = {Flatten @ Position[a["DetectorMatrix"][[#]], 1], keys[[2, #]], p[[#]], 0} & /@ Pick[Range[Length[keys[[1]]]], keys[[3]], 0]},
+    matchingFromMechanisms[a["Detectors"], splitMechanisms[a, mechs]]
 ]
+
+(* numeric rates as they are; symbolic ones at $QECDecoderProbeRate *)
+probeProbabilities[p_List /; AllTrue[p, NumericQ]] := N[p]
+probeProbabilities[p_List] := N[p /. Thread[DeleteDuplicates[Cases[p, _Symbol, Infinity]] -> $QECDecoderProbeRate]]
+
+(* On a CSS code read in both bases every mechanism is split into its X and Z parts;
+   detector (round, i) is check i, rounds major.  A model kept to one basis has one
+   kind of detector already. *)
+splitMechanisms[a_Association, mechs_List] /; codeCSSQ[a["Code"]] && Lookup[a, "Basis", All] === All := With[
+    {code = a["Code"]},
+    (* a Z check is one with no X part *)
+    {zCheck = With[{n = code["Qubits"]}, Total[#[[1 ;; n]]] === 0 & /@ code["CheckMatrix"]][[
+        Mod[Range[a["Detectors"]] - 1, codeStabilizerCount[code]] + 1]]},
+    Catenate[splitByBasis[#, zCheck, codeLogicalQubits[code]] & /@ mechs]
+]
+splitMechanisms[_Association, mechs_List] := mechs

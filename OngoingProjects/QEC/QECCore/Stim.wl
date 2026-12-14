@@ -66,6 +66,10 @@ qbs[qs_List] := StringRiffle[qb /@ qs, " "]
 
 num[x_] := ToString[N[x], InputForm]
 
+(* A noise channel on its targets, or nothing when its rate is zero. *)
+noiseLine[_String, 0, _] := Nothing
+noiseLine[channel_String, rate_, targets_String] := channel <> "(" <> num[rate] <> ") " <> targets
+
 
 (* ---- pieces ---- *)
 
@@ -83,27 +87,17 @@ encoderLines[a_Association] := Replace[
 (* One instruction, with its noise attached.  A measurement carries its own flip
    probability in Stim (M(p)), which is exactly the readout error, so it needs no
    separate line. *)
-stepLines[step_List, rates_Association] := Switch[First[step],
-    "R",
-        {"R " <> qb[step[[2]]],
-         If[rates["Reset"] === 0, Nothing, "X_ERROR(" <> num[rates["Reset"]] <> ") " <> qb[step[[2]]]]},
-    "M",
-        {If[rates["Measurement"] === 0,
-            "M " <> qb[step[[2]]],
-            "M(" <> num[rates["Measurement"]] <> ") " <> qb[step[[2]]]]},
-    "CNOT",
-        {"CX " <> qbs[{step[[2]], step[[3]]}],
-         If[rates["TwoQubit"] === 0, Nothing,
-            "DEPOLARIZE2(" <> num[rates["TwoQubit"]] <> ") " <> qbs[{step[[2]], step[[3]]}]]},
-    "CZ",
-        {"CZ " <> qbs[{step[[2]], step[[3]]}],
-         If[rates["TwoQubit"] === 0, Nothing,
-            "DEPOLARIZE2(" <> num[rates["TwoQubit"]] <> ") " <> qbs[{step[[2]], step[[3]]}]]},
-    _,
-        {stimGateName[First[step]] <> " " <> qb[step[[2]]],
-         If[rates["OneQubit"] === 0, Nothing,
-            "DEPOLARIZE1(" <> num[rates["OneQubit"]] <> ") " <> qb[step[[2]]]]}
-]
+stepLines[{"R", q_, ___}, rates_Association] :=
+    {"R " <> qb[q], noiseLine["X_ERROR", rates["Reset"], qb[q]]}
+stepLines[{"M", q_, ___}, rates_Association] :=
+    {measureLine[rates["Measurement"], q]}
+stepLines[{gate : "CNOT" | "CZ", c_, t_, ___}, rates_Association] :=
+    {stimGateName[gate] <> " " <> qbs[{c, t}], noiseLine["DEPOLARIZE2", rates["TwoQubit"], qbs[{c, t}]]}
+stepLines[{gate_, q_, ___}, rates_Association] :=
+    {stimGateName[gate] <> " " <> qb[q], noiseLine["DEPOLARIZE1", rates["OneQubit"], qb[q]]}
+
+measureLine[0, q_] := "M " <> qb[q]
+measureLine[rate_, q_] := "M(" <> num[rate] <> ") " <> qb[q]
 
 (* Idling.  One DEPOLARIZE1 per idle slot, at the slot's anchor -- the same anchor
    circuitIdleSlots hands the detector model, so the exported circuit's error model
@@ -120,14 +114,7 @@ stepLines[step_List, rates_Association] := Switch[First[step],
    *emission* order, not layer order -- the two disagree, and reordering to fix that
    would move measurements relative to each other and silently invalidate every
    rec[-k] index the detectors are built from. *)
-idleLines[rates_Association, qs_List] := If[
-    rates["Idle"] === 0 || qs === {},
-    {},
-    "DEPOLARIZE1(" <> num[rates["Idle"]] <> ") " <> qb[#] & /@ qs
-]
-
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-instructionLines[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := instructionLines[instructionTuples[instr], rest]
+idleLines[rates_Association, qs_List] := noiseLine["DEPOLARIZE1", rates["Idle"], qb[#]] & /@ qs
 
 instructionLines[instr_List, rates_Association] := instructionLines[instr, rates, <||>, 0]
 
@@ -135,91 +122,84 @@ instructionLines[instr_List, rates_Association] := instructionLines[instr, rates
    per-round block can look up anchors computed over all rounds at once. *)
 instructionLines[instr_List, rates_Association, idleAt_Association, offset_Integer] := Join[
     If[offset === 0, idleLines[rates, Lookup[idleAt, 0, {}]], {}],
-    Catenate @ Table[
-        Join[
-            stepLines[instr[[i]], rates],
-            idleLines[rates, Lookup[idleAt, offset + i, {}]]
-        ],
-        {i, Length[instr]}
+    Catenate @ MapIndexed[
+        Join[stepLines[#1, rates], idleLines[rates, Lookup[idleAt, offset + First[#2], {}]]] &,
+        instr
     ]
 ]
+
+acceptEitherSpelling[instructionLines];
 
 $noRates = <|"OneQubit" -> 0, "TwoQubit" -> 0, "Measurement" -> 0, "Reset" -> 0, "Idle" -> 0|>;
 
 (* Detectors for the round just emitted.  The record grows by m entries per round,
    so generator j of the last round is rec[-(m - j + 1)] and its predecessor is
    another m further back. *)
-detectorLines[m_Integer, first_ : False] := Table[
-    If[ first,
-        "DETECTOR rec[" <> ToString[-(m - j + 1)] <> "]",
-        "DETECTOR rec[" <> ToString[-(m - j + 1)] <> "] rec[" <> ToString[-(2 m - j + 1)] <> "]"
-    ],
-    {j, m}
-]
+detectorLines[m_Integer, True] := Table["DETECTOR rec[" <> ToString[-(m - j + 1)] <> "]", {j, m}]
+detectorLines[m_Integer, _ : False] :=
+    Table["DETECTOR rec[" <> ToString[-(m - j + 1)] <> "] rec[" <> ToString[-(2 m - j + 1)] <> "]", {j, m}]
 
 
 (* ---- the circuit ---- *)
 
-codeStimCircuit[a_Association, noise_Association, rounds_Integer, basis_String] := Module[
-    {n = a["Qubits"], m = codeStabilizerCount[a], instr, rates, dataNoise, idleAt, logical, lines, round},
-
-    logical = First[codeLogicalVectors[a][basis]];
-
-    instr = codeCircuitInstructions[a, 1];
-    rates = If[noiseLevel[noise] === "Circuit", noiseCircuitRates[noise], $noRates];
+codeStimCircuit[a_Association, noise_Association, rounds_Integer, basis_String] := With[
+    {n = a["Qubits"], m = codeStabilizerCount[a], logical = First[codeLogicalVectors[a][basis]],
+     instr = codeCircuitInstructions[a, 1], rates = stimRates[noiseLevel[noise], noise]},
 
     (* Idle anchors are computed over the *whole* multi-round circuit, because the
        rounds pipeline: an ancilla's reset for round 2 schedules while the other
        ancilla of round 1 is still being measured, so r rounds are not r copies of
        one round's schedule.  The per-round blocks below index into it by offset. *)
-    idleAt = If[
+    {idleAt = If[
         rates["Idle"] === 0,
         <||>,
         GroupBy[circuitIdleSlots[codeCircuitInstructions[a, rounds], n + m], First -> Last]
-    ];
+     ],
+     dataNoise = stimDataNoise[noiseLevel[noise], noise, n]},
 
-    (* Phenomenological data noise: one Pauli channel across the data qubits at the
-       start of each round.  Circuit-level noise has none, because there the data is
-       hit by the gates themselves. *)
-    dataNoise = If[
-        noiseLevel[noise] === "Phenomenological",
-        With[{p = noise["Probabilities"]},
-            {"PAULI_CHANNEL_1(" <> StringRiffle[num /@ p[[2 ;; 4]], ", "] <> ") " <> qbs[Range[n]]}
+    StringRiffle[
+        Join[
+            {"# " <> ToString[n] <> " data qubits, " <> ToString[m] <> " check ancillas, " <>
+                ToString[rounds] <> " noisy rounds, " <> basis <> "-basis memory",
+             "# emitted by QECStim"},
+            {"# --- encode ---"},
+            encoderLines[a],
+            Catenate @ Map[
+                Function[r, Join[
+                    {"# --- round " <> ToString[r] <> " ---"},
+                    dataNoise,
+                    instructionLines[instr, rates, idleAt, (r - 1) Length[instr]],
+                    detectorLines[m, r === 1]
+                ]],
+                Range[rounds]
+            ],
+
+            (* the perfect final readout *)
+            {"# --- final noiseless round ---"},
+            instructionLines[instr, $noRates],
+            detectorLines[m, rounds === 0],
+
+            (* the logical operator, measured noiselessly through one more ancilla *)
+            {"# --- logical " <> basis <> " ---"},
+            instructionLines[generatorInstructions[symplecticPart[logical], n, n + m + 1], $noRates],
+            {"OBSERVABLE_INCLUDE(0) rec[-1]"}
         ],
-        {}
-    ];
-    If[ noiseLevel[noise] === "Phenomenological",
-        rates = <|$noRates, "Measurement" -> noiseMeasurementError[noise]|>
-    ];
-
-    round[r_] := Join[
-        {"# --- round " <> ToString[r] <> " ---"},
-        dataNoise,
-        instructionLines[instr, rates, idleAt, (r - 1) Length[instr]],
-        detectorLines[m, r === 1]
-    ];
-
-    lines = Join[
-        {"# " <> ToString[n] <> " data qubits, " <> ToString[m] <> " check ancillas, " <>
-            ToString[rounds] <> " noisy rounds, " <> basis <> "-basis memory",
-         "# emitted by QECStim"},
-        {"# --- encode ---"},
-        encoderLines[a],
-        Catenate[round /@ Range[rounds]],
-
-        (* the perfect final readout *)
-        {"# --- final noiseless round ---"},
-        instructionLines[instr, $noRates],
-        detectorLines[m, rounds === 0],
-
-        (* the logical operator, measured noiselessly through one more ancilla *)
-        {"# --- logical " <> basis <> " ---"},
-        instructionLines[generatorInstructions[symplecticPart[logical], n, n + m + 1], $noRates],
-        {"OBSERVABLE_INCLUDE(0) rec[-1]"}
-    ];
-
-    StringRiffle[lines, "\n"] <> "\n"
+        "\n"
+    ] <> "\n"
 ]
+
+(* The rates the circuit's lines carry.  Phenomenological noise keeps only the
+   readout error on them; its data noise is a separate channel per round. *)
+stimRates["Circuit", noise_Association] := noiseCircuitRates[noise]
+stimRates["Phenomenological", noise_Association] := <|$noRates, "Measurement" -> noiseMeasurementError[noise]|>
+stimRates[_, _] := $noRates
+
+(* Phenomenological data noise: one Pauli channel across the data qubits at the
+   start of each round.  Circuit-level noise has none, because there the data is
+   hit by the gates themselves. *)
+stimDataNoise["Phenomenological", noise_Association, n_Integer] :=
+    {"PAULI_CHANNEL_1(" <> StringRiffle[num /@ noise["Probabilities"][[2 ;; 4]], ", "] <> ") " <> qbs[Range[n]]}
+stimDataNoise[_, _, _] := {}
 
 
 (* ---- construction ---- *)

@@ -60,6 +60,9 @@ SetAttributes[qecObjectDataQ, HoldFirst];
 qecObjectDataQ[_[a_Association ? AssociationQ], keys_List] := AllTrue[keys, KeyExistsQ[a, #] &]
 qecObjectDataQ[___] := False
 
+(* the rules that pass q first, the others after them, each in its own order *)
+rulesFirst[rules_List, q_] := Join[Select[rules, q], Select[rules, ! q[#] &]]
+
 $undefpropTemplate = "`1` is not a property of `2`. Use obj[\"Properties\"] for the list.";
 
 Scan[
@@ -91,21 +94,11 @@ QECPauli[_List][prop_String, ___] /; (Message[QECPauli::undefprop, prop]; False)
    catch-all would then speak before a named property is tried.  Moving it to the end of
    every head's rules keeps the message for the properties that do not exist. *)
 qecCatchAllQ[rule_] := ! FreeQ[rule, "undefprop"]
-Scan[
-    With[{sv = SubValues[#]},
-        SubValues[#] = Join[Select[sv, ! qecCatchAllQ[#] &], Select[sv, qecCatchAllQ]]
-    ] &,
-    $QECObjectHeads
-];
+Scan[(SubValues[#] = rulesFirst[SubValues[#], ! qecCatchAllQ[#] &]) &, $QECObjectHeads];
 
 
 (* The rules acceptEitherSpelling (Code.wl) adds go before each function's own rules:
    a list in the public spelling is a List too, and an instr_List rule ordered first
    would take it for a list of tuples. *)
 spellingRuleQ[rule_] := ! FreeQ[First[rule], Verbatim[_Rule]]
-Scan[
-    With[{dv = DownValues[#]},
-        DownValues[#] = Join[Select[dv, spellingRuleQ], Select[dv, ! spellingRuleQ[#] &]]
-    ] &,
-    $eitherSpellingFunctions
-];
+Scan[(DownValues[#] = rulesFirst[DownValues[#], spellingRuleQ]) &, $eitherSpellingFunctions];

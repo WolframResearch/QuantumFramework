@@ -241,57 +241,42 @@ mostProbableFlip[sets_List] := With[{mass = GroupBy[sets, First -> Last, Total]}
    they trip are DISCARDED, and the answer becomes conditional -- so it comes back as
    an association carrying its own acceptance rather than as a bare number that could
    be mistaken for an unconditional probability. *)
-demSampledFailure[a_Association, count_Integer, reach_Integer, dec_ : Automatic] := Module[
-    {d, o, h, groups, table, dKeys, oKeys, hKeys,
-     detectors, observables, heralds, predicted, wrong, accepted, nAcc},
-
-    {d, o, h} = demRowKeys[a];
-    groups = demGroups[a];
-    table = If[dec === Automatic, demDecoderTable[a, reach], dec];
-
-    (* index 0 means no fault, so the key lists are padded at the front *)
-    dKeys = Prepend[d, 0];
-    oKeys = Prepend[o, 0];
-    hKeys = Prepend[h, 0];
-
-    {detectors, observables, heralds} = Transpose @ Map[
+demSampledFailure[a_Association, count_Integer, reach_Integer, dec_ : Automatic] := With[
+    {keys = Prepend[#, 0] & /@ demRowKeys[a], table = If[dec === Automatic, demDecoderTable[a, reach], dec]},
+    (* {detectors, observables, heralds} of every shot: one draw per location, each
+       draw's effect read off its row (row 0 is "nothing happened"), XORed over the
+       locations *)
+    {shots = Fold[
+        BitXor,
+        ConstantArray[0, {3, count}],
         Function[rows,
-            With[{draw = RandomChoice[
-                    Append[a["Probabilities"][[rows]], 1 - Total[a["Probabilities"][[rows]]]] ->
-                        Append[rows, 0],
-                    count]},
-                {dKeys[[draw + 1]], oKeys[[draw + 1]], hKeys[[draw + 1]]}
-            ]
-        ],
-        groups
-    ];
-
-    detectors = Fold[BitXor, ConstantArray[0, count], detectors];
-    observables = Fold[BitXor, ConstantArray[0, count], observables];
-    heralds = Fold[BitXor, ConstantArray[0, count], heralds];
-
+            keys[[All, RandomChoice[
+                Append[a["Probabilities"][[rows]], 1 - Total[a["Probabilities"][[rows]]]] -> Append[rows, 0],
+                count
+            ] + 1]]
+        ] /@ demGroups[a]
+    ]},
     (* A pattern the table does not reach is undecodable, hence a failure; -1 is
        never a real observable key, so those shots count as one. *)
-    predicted = Lookup[decoderLookup[table, detectors], detectors, -1];
-    wrong = MapThread[Boole[#1 =!= #2] &, {predicted, observables}];
-
-    If[ Lookup[a, "Heralds", 0] === 0,
-        Return[N[Total[wrong] / count]]
-    ];
-
-    accepted = Flatten[Position[heralds, 0]];
-    nAcc = Length[accepted];
-    If[ nAcc === 0,
-        Message[QECLogicalErrorRate::allrejected, count];
-        Return[<|"Rate" -> Indeterminate, "Acceptance" -> 0., "Accepted" -> 0, "Shots" -> count|>]
-    ];
-    <|
-        "Rate" -> N[Total[wrong[[accepted]]] / nAcc],
-        "Acceptance" -> N[nAcc / count],
-        "Accepted" -> nAcc,
-        "Shots" -> count
-    |>
+    {wrong = Unitize[Lookup[decoderLookup[table, shots[[1]]], shots[[1]], -1] - shots[[2]]]},
+    sampledRate[wrong, shots[[3]], count, Lookup[a, "Heralds", 0]]
 ]
+
+(* Without heralds every shot counts.  With them, the shots they trip are discarded and
+   the rate is conditional on acceptance. *)
+sampledRate[wrong_List, _, count_Integer, 0] := N[Total[wrong] / count]
+sampledRate[wrong_List, heralds_List, count_Integer, _] := acceptedReport[Pick[wrong, heralds, 0], count]
+
+acceptedReport[{}, count_Integer] := (
+    Message[QECLogicalErrorRate::allrejected, count];
+    <|"Rate" -> Indeterminate, "Acceptance" -> 0., "Accepted" -> 0, "Shots" -> count|>
+)
+acceptedReport[accepted_List, count_Integer] := <|
+    "Rate" -> N[Total[accepted] / Length[accepted]],
+    "Acceptance" -> N[Length[accepted] / count],
+    "Accepted" -> Length[accepted],
+    "Shots" -> count
+|>
 
 
 (* ---- exact ---- *)
@@ -306,97 +291,71 @@ demSampledFailure[a_Association, count_Integer, reach_Integer, dec_ : Automatic]
    spaces up to $QECExactDetectorLimit = 2^24 rather than 2^16.  The fold is kept as
    the reference the transform is tested against, and as the fallback for the rare
    model whose rates are too varied to group. *)
-demExactFailure[a_Association, reach_Integer, dec_ : Automatic] := Module[
-    {nd, no, nh, dim, table, r, num, den},
-
-    nd = a["Detectors"];
-    no = a["Observables"];
-    nh = Lookup[a, "Heralds", 0];
-    dim = 2^(nd + no + nh);
-
-    If[ dim > $QECExactDetectorLimit,
-        Return[qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, dim, $QECExactDetectorLimit]]
-    ];
-
-    table = If[dec === Automatic, demDecoderTable[a, reach], dec];
-    r = demTransformFailure[a, table];
-    If[FailureQ[r], Return[demExactFailureFold[a, reach, dec]]];
-
-    If[ nh === 0, Return[First[r]] ];
-
-    {num, den} = r;
-    If[ TrueQ[PossibleZeroQ[den]],
-        Message[QECLogicalErrorRate::noacceptance];
-        Return[<|"Rate" -> Indeterminate, "Acceptance" -> den, "Failure" -> num|>]
-    ];
-    <|
-        "Rate" -> Together[num / den],
-        "Acceptance" -> den,
-        "Failure" -> num
-    |>
+demExactFailure[a_Association, reach_Integer, dec_ : Automatic] := With[
+    {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
+    If[ 2^(nd + no + nh) > $QECExactDetectorLimit,
+        qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, 2^(nd + no + nh), $QECExactDetectorLimit],
+        Replace[
+            demTransformFailure[a, If[dec === Automatic, demDecoderTable[a, reach], dec]],
+            {_ ? FailureQ :> demExactFailureFold[a, reach, dec], r_List :> conditionalReport[r, nh]}
+        ]
+    ]
 ]
 
+(* The failure, or with heralds {failure, acceptance} and the rate conditional on it.
+   Acceptance can be exactly zero -- a herald that fires with certainty -- and then
+   there is no conditional rate to report.  The guard has to come before the division
+   and not after it, because the Association is built eagerly: without it, asking for
+   "Acceptance" alone still evaluates "Rate" and emits Power::infy.  Reported rather
+   than silent, to match the sampled route's ::allrejected. *)
+conditionalReport[{num_}, 0] := num
+conditionalReport[{num_, den_}, _] /; TrueQ[PossibleZeroQ[den]] := (
+    Message[QECLogicalErrorRate::noacceptance];
+    <|"Rate" -> Indeterminate, "Acceptance" -> den, "Failure" -> num|>
+)
+conditionalReport[{num_, den_}, _] := <|
+    "Rate" -> Together[num / den],
+    "Acceptance" -> den,
+    "Failure" -> num
+|>
+
 (* The fold: the distribution itself, one location at a time. *)
-demExactFailureFold[a_Association, reach_Integer, dec_ : Automatic] := Module[
-    {d, o, h, no, nd, nh, dim, sigs, groups, dist, idx, table, wrong, accept, num, den},
+demExactFailureFold[a_Association, reach_Integer, dec_ : Automatic] := With[
+    {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
+    If[ 2^(nd + no + nh) > $QECExactDetectorLimit,
+        qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, 2^(nd + no + nh), $QECExactDetectorLimit],
+        foldFailure[a, reach, dec, no, nh, 2^(nd + no + nh)]
+    ]
+]
 
-    nd = a["Detectors"];
-    no = a["Observables"];
-    nh = Lookup[a, "Heralds", 0];
-    dim = 2^(nd + no + nh);
-
-    If[ dim > $QECExactDetectorLimit,
-        Return[qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, dim, $QECExactDetectorLimit]]
-    ];
-
-    {d, o, h} = demRowKeys[a];
-    sigs = BitShiftLeft[d, no + nh] + BitShiftLeft[o, nh] + h;
-    groups = demGroups[a];
-    idx = Range[0, dim - 1];
-
-    dist = ConstantArray[0, dim];
-    dist[[1]] = 1;
-
-    Do[
-        dist = Expand[
-            dist (1 - Total[a["Probabilities"][[rows]]]) +
-            Sum[a["Probabilities"][[r]] dist[[BitXor[idx, sigs[[r]]] + 1]], {r, rows}]
+foldFailure[a_Association, reach_Integer, dec_, no_Integer, nh_Integer, dim_Integer] := With[
+    {keys = demRowKeys[a], idx = Range[0, dim - 1]},
+    {sigs = BitShiftLeft[keys[[1]], no + nh] + BitShiftLeft[keys[[2]], nh] + keys[[3]]},
+    (* the distribution over every state, one location at a time *)
+    {dist = Fold[
+        Function[{d, rows},
+            Expand[
+                d (1 - Total[a["Probabilities"][[rows]]]) +
+                Sum[a["Probabilities"][[r]] d[[BitXor[idx, sigs[[r]]] + 1]], {r, rows}]
+            ]
         ],
-        {rows, groups}
-    ];
-
-    table = If[ dec === Automatic,
+        UnitVector[dim, 1],
+        demGroups[a]
+     ],
+     table = If[ dec === Automatic,
         demDecoderTable[a, reach],
         decoderLookup[dec, DeleteDuplicates[BitShiftRight[idx, no + nh]]]
-    ];
-
+     ]},
     (* 1 on the states the decoder gets wrong, and 1 on the states that survive
        post-selection.  With no heralds every state is accepted and this reduces to
        what it was before. *)
-    wrong = Unitize[Lookup[table, BitShiftRight[idx, no + nh], -1] - BitAnd[BitShiftRight[idx, nh], 2^no - 1]];
-    accept = 1 - Unitize[BitAnd[idx, 2^nh - 1]];
-
-    If[ nh === 0, Return[Expand[wrong . dist]] ];
-
-    num = Expand[(wrong accept) . dist];
-    den = Expand[accept . dist];
-
-    (* Acceptance can be exactly zero -- a herald that fires with certainty -- and then
-       there is no conditional rate to report.  The guard has to come before the division
-       and not after it, because the Association is built eagerly: without it, asking for
-       "Acceptance" alone still evaluates "Rate" and emits Power::infy.  Reported rather
-       than silent, to match the sampled route's ::allrejected. *)
-    If[ TrueQ[PossibleZeroQ[den]],
-        Message[QECLogicalErrorRate::noacceptance];
-        Return[<|"Rate" -> Indeterminate, "Acceptance" -> den, "Failure" -> num|>]
-    ];
-
-    <|
-        "Rate" -> Together[num / den],
-        "Acceptance" -> den,
-        "Failure" -> num
-    |>
+    {wrong = Unitize[Lookup[table, BitShiftRight[idx, no + nh], -1] - BitAnd[BitShiftRight[idx, nh], 2^no - 1]],
+     accept = 1 - Unitize[BitAnd[idx, 2^nh - 1]]},
+    conditionalReport[foldTotals[wrong, accept, dist, nh], nh]
 ]
+
+foldTotals[wrong_, _, dist_, 0] := {Expand[wrong . dist]}
+foldTotals[wrong_, accept_, dist_, _] := {Expand[(wrong accept) . dist], Expand[accept . dist]}
 
 
 (* ---- any decoder as a table ---- *)
@@ -441,16 +400,14 @@ demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
     mode_String, spec_] := demRate[a, noise, rounds, count, reach, mode, spec, All]
 
 demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
-    mode_String, spec_, basis_] := Module[{dem, dec},
-    dem = demRestrictBasis[codeDetectorModel[a, noise, rounds, mode], basis];
-    If[ FailureQ[dem], Return[dem]];
-    dec = demDecoderFor[dem, spec];
-    If[ FailureQ[dec], Return[dec]];
-    If[ count === None,
-        demExactFailure[dem, reach, dec],
-        If[ noiseSymbolicQ[noise],
-            qecMessageFailure[QECLogicalErrorRate::symbolicshots],
-            demSampledFailure[dem, count, reach, dec]
+    mode_String, spec_, basis_] := Replace[
+    demRestrictBasis[codeDetectorModel[a, noise, rounds, mode], basis],
+    dem_Association :> Replace[
+        demDecoderFor[dem, spec],
+        dec : Except[_ ? FailureQ] :> Which[
+            count === None, demExactFailure[dem, reach, dec],
+            noiseSymbolicQ[noise], qecMessageFailure[QECLogicalErrorRate::symbolicshots],
+            True, demSampledFailure[dem, count, reach, dec]
         ]
     ]
 ]
@@ -461,13 +418,17 @@ demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
    rate; building it again at every point is what the sweep would otherwise spend
    nearly all its time on.  The report has the shape of QECLogicalErrorRate[..., All]
    whether or not anything was post-selected. *)
-demSampledReport[dem_Association, count_Integer, spec_, reachSpec_] := Module[{dec, reach, r},
-    dec = demDecoderFor[dem, spec];
-    If[FailureQ[dec], Return[dec]];
-    reach = If[matchingSpecQ[spec] || maximumLikelihoodSpecQ[spec], 1, decoderReachFor[dem["Code"], reachSpec]];
-    r = demSampledFailure[dem, count, reach, dec];
-    If[ AssociationQ[r], r, <|"Rate" -> r, "Acceptance" -> 1., "Accepted" -> count, "Shots" -> count|>]
+demSampledReport[dem_Association, count_Integer, spec_, reachSpec_] := Replace[
+    demDecoderFor[dem, spec],
+    dec : Except[_ ? FailureQ] :> shotsReport[
+        demSampledFailure[dem, count,
+            If[matchingSpecQ[spec] || maximumLikelihoodSpecQ[spec], 1, decoderReachFor[dem["Code"], reachSpec]], dec],
+        count
+    ]
 ]
+
+shotsReport[r_Association, _] := r
+shotsReport[r_, count_Integer] := <|"Rate" -> r, "Acceptance" -> 1., "Accepted" -> count, "Shots" -> count|>
 
 demDecoderFor[dem_Association, "Matching"] := Replace[demMatching[dem], m_Association :> matchingLookup[m]]
 demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "Matching" :=

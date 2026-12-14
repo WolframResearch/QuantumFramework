@@ -142,25 +142,34 @@ QECThreshold[code_QECCode, opts : OptionsPattern[]] := If[
     qecMessageFailure[QECThreshold::method, OptionValue["Method"]]
 ]
 
-concatenationThresholdObject[code_QECCode, opts : OptionsPattern[QECThreshold]] := Module[
+concatenationThresholdObject[code_QECCode, opts : OptionsPattern[QECThreshold]] := With[
     {mode = OptionValue[QECThreshold, {opts}, "Ancilla"], counting = OptionValue[QECThreshold, {opts}, "Counting"],
-     gates = OptionValue[QECThreshold, {opts}, "GateSet"], rects, rows, worst, countedBy},
-    If[ ! MemberQ[{"Clifford", "Universal"}, gates], Return[qecMessageFailure[QECThreshold::gateset, gates]]];
-    If[ ! MemberQ[{"Malignant", "BadSets"}, counting], Return[qecMessageFailure[QECThreshold::counting, counting]]];
-    rects = DeleteCases[
-        AssociationMap[Quiet[QECExtendedRectangle[code, #, "Ancilla" -> mode]] &, concatenationLocations[gates]],
-        _ ? FailureQ
-    ];
-    (* no location could be built: build the first again, unquieted, to say why *)
-    If[rects === <||>, Return[QECExtendedRectangle[code, First[concatenationLocations[gates]], "Ancilla" -> mode]]];
+     gates = OptionValue[QECThreshold, {opts}, "GateSet"]},
+    Which[
+        ! MemberQ[{"Clifford", "Universal"}, gates], qecMessageFailure[QECThreshold::gateset, gates],
+        ! MemberQ[{"Malignant", "BadSets"}, counting], qecMessageFailure[QECThreshold::counting, counting],
+        True, With[
+            {rects = DeleteCases[
+                AssociationMap[Quiet[QECExtendedRectangle[code, #, "Ancilla" -> mode]] &, concatenationLocations[gates]],
+                _ ? FailureQ]},
+            If[ rects === <||>,
+                (* no location could be built: build the first again, unquieted, to say why *)
+                QECExtendedRectangle[code, First[concatenationLocations[gates]], "Ancilla" -> mode],
+                concatenationObject[code, mode, counting, gates, rects]
+            ]
+        ]
+    ]
+]
+
+concatenationObject[code_QECCode, mode_, requested_String, gates_String, rects_Association] := With[
     (* the malignant count is only available for t = 1; otherwise the crude bound *)
-    If[ counting === "Malignant" && MissingQ[First[rects]["MalignantThresholdBound"]], counting = "BadSets"];
+    {counting = If[requested === "Malignant" && MissingQ[First[rects]["MalignantThresholdBound"]], "BadSets", requested]},
     (* an exRec the frame cannot search -- the pi/8 one -- falls back to bad sets,
        which is also how the book treats it *)
-    countedBy = Function[r, If[counting === "Malignant" && ! MissingQ[r["MalignantThresholdBound"]], "Malignant", "BadSets"]] /@ rects;
-    rows = AssociationThread[Keys[rects],
-        MapThread[If[#2 === "Malignant", #1["MalignantThresholdBound"], #1["ThresholdBound"]] &, {Values[rects], Values[countedBy]}]];
-    worst = First[Keys[TakeSmallestBy[rows, N, 1]]];
+    {countedBy = Function[r, If[counting === "Malignant" && ! MissingQ[r["MalignantThresholdBound"]], "Malignant", "BadSets"]] /@ rects},
+    {rows = AssociationThread[Keys[rects],
+        MapThread[If[#2 === "Malignant", #1["MalignantThresholdBound"], #1["ThresholdBound"]] &, {Values[rects], Values[countedBy]}]]},
+    {worst = First[Keys[TakeSmallestBy[rows, N, 1]]]},
     QECThreshold[<|
         "Value" -> rows[worst],
         "Method" -> "Concatenation",
@@ -191,32 +200,37 @@ concatenationThresholdObject[code_QECCode, opts : OptionsPattern[QECThreshold]] 
 QECThreshold[members_, qc_Wolfram`QuantumFramework`QuantumChannel, opts : OptionsPattern[]] :=
     Replace[QECNoiseModel[qc], {noise_QECNoiseModel :> QECThreshold[members, noise, opts], f_ ? FailureQ :> f, _ -> $Failed}]
 
-QECThreshold[members_, QECNoiseModel[n_Association], opts : OptionsPattern[]] := Module[
-    {m, symbols, p, level, shots, decoder, exactQ},
+QECThreshold[members_, QECNoiseModel[n_Association], opts : OptionsPattern[]] := Replace[
+    thresholdMembers[members],
+    {f_ ? FailureQ :> f,
+     m_ :> If[ Length[m["Codes"]] < 2,
+        qecMessageFailure[QECThreshold::codes, Length[m["Codes"]]],
+        With[{symbols = noiseSymbols[n]},
+            If[ Length[symbols] =!= 1,
+                qecMessageFailure[QECThreshold::params, symbols],
+                thresholdRoute[m, n, First[symbols], opts]
+            ]
+        ]
+     ]}
+]
 
-    m = thresholdMembers[members];
-    If[FailureQ[m], Return[m]];
-    If[ Length[m["Codes"]] < 2, Return[qecMessageFailure[QECThreshold::codes, Length[m["Codes"]]]]];
-
-    symbols = noiseSymbols[n];
-    If[ Length[symbols] =!= 1, Return[qecMessageFailure[QECThreshold::params, symbols]]];
-    p = First[symbols];
-    level = noiseLevel[n];
-    shots = OptionValue["Shots"];
+(* The exact route when it can be taken, the sampled one otherwise. *)
+thresholdRoute[m_Association, n_Association, p_Symbol, opts : OptionsPattern[QECThreshold]] := Module[
+    {level = noiseLevel[n], shots = OptionValue[QECThreshold, {opts}, "Shots"], exactQ},
 
     exactQ = shots === Automatic && level === "CodeCapacity" && AllTrue[m["Codes"], exactEnumerableQ[First[#]] || codeCapacityTransformQ[First[#]] &];
 
     (* The decoder: the rate's own default on the exact route, which is maximum
        likelihood; matching on the sampled one whenever every member is a graph. *)
-    decoder = Replace[OptionValue["Decoder"], Automatic :> If[
-        ! exactQ && AllTrue[m["Codes"], codeNonGraphlikeLetter[First[#]] === None &],
-        "Matching",
-        Automatic
-    ]];
-
-    If[ exactQ,
-        exactThreshold[m, n, p, decoder, opts],
-        sampledThreshold[m, n, p, level, Replace[shots, Automatic -> $thresholdShots], decoder, opts]
+    With[{decoder = Replace[OptionValue[QECThreshold, {opts}, "Decoder"], Automatic :> If[
+            ! exactQ && AllTrue[m["Codes"], codeNonGraphlikeLetter[First[#]] === None &],
+            "Matching",
+            Automatic
+        ]]},
+        If[ exactQ,
+            exactThreshold[m, n, p, decoder, opts],
+            sampledThreshold[m, n, p, level, Replace[shots, Automatic -> $thresholdShots], decoder, opts]
+        ]
     ]
 ]
 
@@ -224,18 +238,13 @@ QECThreshold[members_, QECNoiseModel[n_Association], opts : OptionsPattern[]] :=
 (* ---- the exact route ---- *)
 
 exactThreshold[m_Association, n_Association, p_Symbol, decoder_, opts : OptionsPattern[QECThreshold]] := Module[
-    {rates, pairs, crossings},
+    {rates},
     rates = Together[QECLogicalErrorRate[#, QECNoiseModel[n], All, "Decoder" -> decoder,
         "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"]]["Rate"]] & /@ m["Codes"];
-    pairs = Partition[Range[Length[rates]], 2, 1];
-    crossings = Association @ Table[
-        m["Sizes"][[pair]] -> exactCrossing[rates[[pair[[1]]]], rates[[pair[[2]]]], p],
-        {pair, pairs}
-    ];
     thresholdObject[m, n, p, <|
         "Method" -> "Exact",
         "Rates" -> AssociationThread[m["Sizes"], rates],
-        "Crossings" -> crossings,
+        "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], exactCrossing[##, p] & @@@ Partition[rates, 2, 1]],
         "Decoder" -> Replace[decoder, Automatic -> "MaximumLikelihood"],
         "Shots" -> None,
         "Range" -> None,
@@ -247,11 +256,10 @@ exactThreshold[m_Association, n_Association, p_Symbol, decoder_, opts : OptionsP
 (* The root where the larger code stops being better: the difference goes from
    negative just below it to positive just above.  A tangency, or a root where the
    order goes the other way, is not a threshold. *)
-exactCrossing[small_, large_, p_Symbol] := Module[{diff = Together[large - small], roots, eps},
-    roots = p /. Solve[diff == 0 && 0 < p < 1, p, Reals];
-    roots = If[! FreeQ[roots, p] || roots === {}, {}, SortBy[roots, N]];
-    eps = 10^-6;
-    SelectFirst[roots,
+exactCrossing[small_, large_, p_Symbol] := With[
+    {diff = Together[large - small], eps = 10^-6},
+    {roots = p /. Solve[diff == 0 && 0 < p < 1, p, Reals]},
+    SelectFirst[If[! FreeQ[roots, p] || roots === {}, {}, SortBy[roots, N]],
         Function[r, (diff /. p -> N[r - eps, 30]) < 0 && (diff /. p -> N[r + eps, 30]) > 0],
         If[ TrueQ[(diff /. p -> 1/1000) < 0], Missing["AboveRange"], Missing["BelowRange"]]
     ]
@@ -261,50 +269,45 @@ exactCrossing[small_, large_, p_Symbol] := Module[{diff = Together[large - small
 (* ---- the sampled route ---- *)
 
 sampledThreshold[m_Association, n_Association, p_Symbol, level_String, shots_Integer, decoder_,
-    opts : OptionsPattern[QECThreshold]] := Module[
-    {range, points, grid, rates, crossings, coarse, last, bracket},
-
-    range = OptionValue[QECThreshold, {opts}, "Range"];
-    points = OptionValue[QECThreshold, {opts}, "Points"];
+    opts : OptionsPattern[QECThreshold]] := With[
+    {range = OptionValue[QECThreshold, {opts}, "Range"], points = OptionValue[QECThreshold, {opts}, "Points"]},
     If[ ! (range === Automatic || MatchQ[range, {lo_ ? NumericQ, hi_ ? NumericQ} /; 0 < lo < hi < 1]),
-        Return[qecMessageFailure[QECThreshold::range, range]]
-    ];
+        qecMessageFailure[QECThreshold::range, range],
+        Replace[sampledRange[m, n, p, level, range, points, shots, decoder, opts], {
+            f_ ? FailureQ :> f,
+            r_ :> sampledOver[m, n, p, level, r, points, shots, decoder, opts]}]
+    ]
+]
 
-    (* With the default range, a coarse pass with a fifth of the shots finds the
-       bracket of the largest pair, and the fine pass is laid over it. *)
-    If[ range === Automatic,
-        range = thresholdDefaultRange[level];
-        grid = thresholdGrid[range, points];
-        coarse = sampleCurves[m, n, p, grid, Max[1000, Quotient[shots, 5]], decoder, opts];
-        If[FailureQ[coarse], Return[coarse]];
-        last = Length[m["Sizes"]];
-        bracket = crossingBracket[coarse[[last - 1]], coarse[[last]]];
-        If[ bracket =!= None,
-            range = {grid[[Max[1, bracket - 1]]], grid[[Min[Length[grid], bracket + 2]]]}
-        ]
-    ];
+(* With the default range, a coarse pass with a fifth of the shots finds the
+   bracket of the largest pair, and the fine pass is laid over it. *)
+sampledRange[m_, n_, p_, level_, Automatic, points_, shots_, decoder_, opts___] := With[
+    {grid = thresholdGrid[thresholdDefaultRange[level], points]},
+    Replace[sampleCurves[m, n, p, grid, Max[1000, Quotient[shots, 5]], decoder, opts], {
+        f_ ? FailureQ :> f,
+        coarse_ :> Replace[crossingBracket[coarse[[-2]], coarse[[-1]]], {
+            None -> thresholdDefaultRange[level],
+            bracket_ :> {grid[[Max[1, bracket - 1]]], grid[[Min[Length[grid], bracket + 2]]]}}]}]
+]
+sampledRange[_, _, _, _, range_, ___] := range
 
-    grid = thresholdGrid[range, points];
-    rates = sampleCurves[m, n, p, grid, shots, decoder, opts];
-    If[FailureQ[rates], Return[rates]];
-
-    crossings = Association @ Table[
-        m["Sizes"][[{i, i + 1}]] -> sampledCrossing[grid, rates[[i]], rates[[i + 1]]],
-        {i, Length[rates] - 1}
-    ];
-
-    thresholdObject[m, n, p, <|
-        "Method" -> "Sampled",
-        "Rates" -> AssociationThread[m["Sizes"], Function[curve, Transpose[{grid, curve}]] /@ rates],
-        "Crossings" -> crossings,
-        "Decoder" -> Replace[decoder, Automatic -> "Default"],
-        "Shots" -> shots,
-        "Range" -> range,
-        "Rounds" -> If[level === "CodeCapacity", None,
-            MapThread[Replace[Replace[OptionValue[QECThreshold, {opts}, "Rounds"], Automatic -> #1], Automatic :> defaultRounds[First[#2]]] &,
-                {m["Rounds"], m["Codes"]}]],
-        "Extraction" -> If[level === "CodeCapacity", None, OptionValue[QECThreshold, {opts}, "Extraction"]]
-    |>]
+(* The fine pass over the range, and the object. *)
+sampledOver[m_, n_, p_, level_, range_, points_, shots_, decoder_, opts___] := With[
+    {grid = thresholdGrid[range, points]},
+    Replace[sampleCurves[m, n, p, grid, shots, decoder, opts], {
+        f_ ? FailureQ :> f,
+        rates_ :> thresholdObject[m, n, p, <|
+            "Method" -> "Sampled",
+            "Rates" -> AssociationThread[m["Sizes"], Function[curve, Transpose[{grid, curve}]] /@ rates],
+            "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], sampledCrossing[grid, ##] & @@@ Partition[rates, 2, 1]],
+            "Decoder" -> Replace[decoder, Automatic -> "Default"],
+            "Shots" -> shots,
+            "Range" -> range,
+            "Rounds" -> If[level === "CodeCapacity", None,
+                MapThread[Replace[Replace[OptionValue[QECThreshold, {opts}, "Rounds"], Automatic -> #1], Automatic :> defaultRounds[First[#2]]] &,
+                    {m["Rounds"], m["Codes"]}]],
+            "Extraction" -> If[level === "CodeCapacity", None, OptionValue[QECThreshold, {opts}, "Extraction"]]
+        |>]}]
 ]
 
 (* Evenly spaced in log p: a threshold is a crossing of curves that are straight on
@@ -319,19 +322,16 @@ sampleCurves[m_Association, n_Association, p_Symbol, grid_List, shots_Integer, d
         Function[{code, rounds},
             With[{sampler = pointSampler[First[code], n, p, Replace[OptionValue[QECThreshold, {opts}, "Rounds"], Automatic -> rounds],
                     shots, decoder, opts]},
-                Table[
-                    With[{report = sampler[v]},
-                        If[ ! AssociationQ[report] || ! NumericQ[report["Rate"]], Throw[$Failed]];
-                        With[{r = report["Rate"], k = report["Accepted"]},
-                            Around[r, Sqrt[Max[r (1 - r), 1 / k] / k]]
-                        ]
-                    ],
-                    {v, grid}
-                ]
+                curvePoint[sampler[#]] & /@ grid
             ]
         ],
         {m["Codes"], m["Rounds"]}
     ]
+
+curvePoint[report_Association /; NumericQ[report["Rate"]]] := With[{r = report["Rate"], k = report["Accepted"]},
+    Around[r, Sqrt[Max[r (1 - r), 1 / k] / k]]
+]
+curvePoint[_] := Throw[$Failed]
 
 (* What one point of a curve costs.  At code capacity the rate is sampled directly.
    Below it, the detector model is built ONCE with p symbolic and each value is
@@ -343,13 +343,14 @@ pointSampler[a_Association, n_Association, p_Symbol, rounds_, shots_Integer, dec
     Function[v, QECLogicalErrorRate[QECCode[a], noiseAt[n, p, v], shots, All,
         "Decoder" -> decoder, "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"]]]
 
-pointSampler[a_Association, n_Association, p_Symbol, rounds_, shots_Integer, decoder_, opts : OptionsPattern[QECThreshold]] := Module[
-    {mode = OptionValue[QECThreshold, {opts}, "Extraction"], dem},
+pointSampler[a_Association, n_Association, p_Symbol, rounds_, shots_Integer, decoder_, opts : OptionsPattern[QECThreshold]] := With[
+    {mode = OptionValue[QECThreshold, {opts}, "Extraction"]},
     If[ ! MemberQ[$codeExtractions, mode],
-        Throw[qecMessageFailure[QECDetectorModel::extraction, mode, $codeExtractions]]
-    ];
-    dem = codeDetectorModel[a, n, Replace[rounds, Automatic :> defaultRounds[a]], mode];
-    Function[v, demSampledReport[dem /. p -> v, shots, decoder, OptionValue[QECThreshold, {opts}, "DecoderReach"]]]
+        Throw[qecMessageFailure[QECDetectorModel::extraction, mode, $codeExtractions]],
+        With[{dem = codeDetectorModel[a, n, Replace[rounds, Automatic :> defaultRounds[a]], mode]},
+            Function[v, demSampledReport[dem /. p -> v, shots, decoder, OptionValue[QECThreshold, {opts}, "DecoderReach"]]]
+        ]
+    ]
 ]
 
 (* The index k where the larger code is still better at grid point k and no longer
@@ -365,18 +366,18 @@ crossingBracket[small_List, large_List] := With[{diff = #["Value"] & /@ (large -
 
 (* Linear interpolation of the difference in log p between the two bracketing
    points, with the four rates' errors propagated to the root. *)
-sampledCrossing[grid_List, small_List, large_List] := Module[{k = crossingBracket[small, large], dLo, dHi, x},
+sampledCrossing[grid_List, small_List, large_List] := With[{k = crossingBracket[small, large]},
     If[ k === None,
         (* No change of sign from below: where the range ends decides which side the
            threshold is on, since a run that ends with the larger code ahead never
            saw it fall behind. *)
-        Return[If[Last[large - small]["Value"] < 0, Missing["AboveRange"], Missing["BelowRange"]]]
-    ];
-    x = AroundReplace[
-        Log[grid[[k]]] + (Log[grid[[k + 1]]] - Log[grid[[k]]]) dLo / (dLo - dHi),
-        {dLo -> large[[k]] - small[[k]], dHi -> large[[k + 1]] - small[[k + 1]]}
-    ];
-    Around[Exp[x["Value"]], Exp[x["Value"]] x["Uncertainty"]]
+        If[Last[large - small]["Value"] < 0, Missing["AboveRange"], Missing["BelowRange"]],
+        With[{x = AroundReplace[
+                Log[grid[[k]]] + (Log[grid[[k + 1]]] - Log[grid[[k]]]) dLo / (dLo - dHi),
+                {dLo -> large[[k]] - small[[k]], dHi -> large[[k + 1]] - small[[k + 1]]}]},
+            Around[Exp[x["Value"]], Exp[x["Value"]] x["Uncertainty"]]
+        ]
+    ]
 ]
 
 
@@ -409,28 +410,25 @@ thresholdCaveats[d_Association] /; d["Method"] === "Concatenation" := {
     ]
 }
 
-thresholdCaveats[d_Association] := DeleteCases[{
-    If[ d["Level"] === "CodeCapacity",
-        "At code capacity the checks are measured perfectly, so this is the threshold of the code family and the decoder, not a fault-tolerance threshold; a circuit-level threshold is typically an order of magnitude lower.",
-        "It belongs to this extraction circuit and these numbers of rounds; at the " <> d["Level"] <> " level both enter the rate."
-    ],
-    If[ d["Decoder"] === "MaximumLikelihood",
-        "It is the threshold of the maximum-likelihood decoder, the best any decoder can do on this noise at code capacity; a practical decoder's is lower.",
-        "It belongs to this decoder (" <> ToString[d["Decoder"]] <> "); a better decoder has a higher threshold, maximum likelihood the highest."
-    ],
-    If[ d["Method"] === "Sampled",
-        "The crossings drift with size and approach the threshold from finite sizes; the value is the crossing of the two largest members, and its error bar is statistical only, not this finite-size bias.",
-        "The crossings are exact roots of exact rates; with sizes this small they can still differ from the large-size threshold."
-    ],
-    If[ MissingQ[d["Value"]],
-        Switch[d["Value"],
-            Missing["AboveRange"], "The largest code was better everywhere sampled: the threshold lies above the range.",
-            Missing["BelowRange"], "The largest code was never better where sampled: the threshold lies below the range, or the family has none.",
-            _, Nothing
-        ],
-        Nothing
-    ]
-}, Nothing]
+thresholdCaveats[d_Association] := {
+    levelThresholdCaveat[d["Level"]],
+    decoderThresholdCaveat[d["Decoder"]],
+    methodThresholdCaveat[d["Method"]],
+    valueThresholdCaveat[d["Value"]]
+}
+
+levelThresholdCaveat["CodeCapacity"] := "At code capacity the checks are measured perfectly, so this is the threshold of the code family and the decoder, not a fault-tolerance threshold; a circuit-level threshold is typically an order of magnitude lower."
+levelThresholdCaveat[level_] := "It belongs to this extraction circuit and these numbers of rounds; at the " <> level <> " level both enter the rate."
+
+decoderThresholdCaveat["MaximumLikelihood"] := "It is the threshold of the maximum-likelihood decoder, the best any decoder can do on this noise at code capacity; a practical decoder's is lower."
+decoderThresholdCaveat[decoder_] := "It belongs to this decoder (" <> ToString[decoder] <> "); a better decoder has a higher threshold, maximum likelihood the highest."
+
+methodThresholdCaveat["Sampled"] := "The crossings drift with size and approach the threshold from finite sizes; the value is the crossing of the two largest members, and its error bar is statistical only, not this finite-size bias."
+methodThresholdCaveat[_] := "The crossings are exact roots of exact rates; with sizes this small they can still differ from the large-size threshold."
+
+valueThresholdCaveat[Missing["AboveRange"]] := "The largest code was better everywhere sampled: the threshold lies above the range."
+valueThresholdCaveat[Missing["BelowRange"]] := "The largest code was never better where sampled: the threshold lies below the range, or the family has none."
+valueThresholdCaveat[_] := Nothing
 
 
 (* ---- properties ---- *)
@@ -478,19 +476,24 @@ QECThreshold[d_Association]["Plot", opts___] /; d["Method"] === "Concatenation" 
 ]
 
 QECThreshold[d_Association]["Plot", opts___] := With[
-    {v = d["Value"], sizes = d["Sizes"], label = If[d["Family"] === None, "n = ", "d = "]},
-    With[{mark = If[MissingQ[v], {}, {Dashed, Gray, InfiniteLine[{{Log[N[#]], 0}, {Log[N[#]], 1}}] & @ If[Head[v] === Around, v["Value"], v]}]},
-        If[ d["Method"] === "Exact",
-            LogLogPlot[Evaluate[Values[d["Rates"]] /. d["Parameter"] -> \[FormalP]], {\[FormalP], 1/100, 1/2}, opts,
-                PlotLegends -> (label <> ToString[#] & /@ sizes),
-                AxesLabel -> {"p", "logical error rate"}, Epilog -> mark, ImageSize -> 380],
-            ListLogLogPlot[Values[d["Rates"]], opts,
-                Joined -> True, PlotMarkers -> Automatic,
-                PlotLegends -> (label <> ToString[#] & /@ sizes),
-                AxesLabel -> {"p", "logical error rate"}, Epilog -> mark, ImageSize -> 380]
-        ]
-    ]
+    {label = If[d["Family"] === None, "n = ", "d = "]},
+    thresholdPlot[d["Method"], d, label <> ToString[#] & /@ d["Sizes"], thresholdMark[d["Value"]], opts]
 ]
+
+thresholdPlot["Exact", d_, legends_, mark_, opts___] :=
+    LogLogPlot[Evaluate[Values[d["Rates"]] /. d["Parameter"] -> \[FormalP]], {\[FormalP], 1/100, 1/2}, opts,
+        PlotLegends -> legends,
+        AxesLabel -> {"p", "logical error rate"}, Epilog -> mark, ImageSize -> 380]
+thresholdPlot[_, d_, legends_, mark_, opts___] :=
+    ListLogLogPlot[Values[d["Rates"]], opts,
+        Joined -> True, PlotMarkers -> Automatic,
+        PlotLegends -> legends,
+        AxesLabel -> {"p", "logical error rate"}, Epilog -> mark, ImageSize -> 380]
+
+(* the threshold as a dashed vertical line, or nothing when there is none *)
+thresholdMark[_Missing] := {}
+thresholdMark[v_Around] := thresholdMark[v["Value"]]
+thresholdMark[v_] := {Dashed, Gray, InfiniteLine[{{Log[N[v]], 0}, {Log[N[v]], 1}}]}
 
 
 

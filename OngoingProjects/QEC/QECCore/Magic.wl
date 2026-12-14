@@ -50,11 +50,11 @@ $nonCliffordOps = {"T", "Tdg"};
 
 (* A logical X representative with no support on the pivots of the row-reduced X
    checks, so the fan-out never writes into a qubit the checks still need in |0>. *)
-magicWire[a_Association] := qecMemoKey[magicWire[a]] = With[{n = a["Qubits"]},
-    With[{basis = gf2Basis[Select[a["CheckMatrix"], Total[#[[n + 1 ;; 2 n]]] === 0 &][[All, 1 ;; n]]],
-          xbar = First[codeLogicalVectors[a]["X"]][[1 ;; n]]},
-        Flatten @ Position[gf2Reduce[basis, xbar], 1]
-    ]
+magicWire[a_Association] := qecMemoKey[magicWire[a]] = With[
+    {n = a["Qubits"]},
+    {basis = gf2Basis[Select[a["CheckMatrix"], Total[#[[n + 1 ;; 2 n]]] === 0 &][[All, 1 ;; n]]],
+     xbar = First[codeLogicalVectors[a]["X"]][[1 ;; n]]},
+    Flatten @ Position[gf2Reduce[basis, xbar], 1]
 ]
 
 (* T|+> (or T^dagger|+> for "Tdg") on the first qubit of that support, fanned out,
@@ -64,7 +64,7 @@ magicStateInstructions[a_Association, offset_Integer, gate_String : "T"] := With
     {support = magicWire[a]},
     Join[
         {{"H", offset + First[support]}, {gate, offset + First[support]}},
-        Table[{"CNOT", offset + First[support], offset + q}, {q, Rest[support]}],
+        Thread[{"CNOT", offset + First[support], offset + Rest[support]}],
         cssZeroInstructions[a, offset]
     ]
 ]
@@ -76,21 +76,24 @@ magicStateInstructions[a_Association, offset_Integer, gate_String : "T"] := With
    block + 1 .. block + n, cat qubits cat + 1 .. cat + n and one check qubit.  The
    readout is n heralds whose parity is the eigenvalue. *)
 magicTestInstructions[a_Association, block_Integer, cat_Integer, check_Integer] := With[
-    {n = a["Qubits"], cq = Range[cat + 1, cat + a["Qubits"]]},
+    {n = a["Qubits"]},
+    {cq = Range[cat + 1, cat + n]},
     Join[
         catInstructions[cq, check, catCheckPairs[n], 1],
         Catenate @ Table[
             {{"Sdg", block + i}, {"T", block + i}, {"CNOT", cat + i, block + i}, {"T", block + i}},
             {i, n}
         ],
-        Table[{"H", q}, {q, cq}],
-        Table[{"MH", q}, {q, cq}]
+        Thread[{"H", cq}],
+        Thread[{"MH", cq}]
     ]
 ]
 
 (* The cat's checks read zero one by one; the readout's parity must be even, i.e.
    the eigenvalue +1. *)
-magicTestHeraldChecks[a_Association] := With[{n = a["Qubits"], k = Length[catCheckPairs[a["Qubits"]]]},
+magicTestHeraldChecks[a_Association] := With[
+    {n = a["Qubits"]},
+    {k = Length[catCheckPairs[n]]},
     Join[
         Table[{{j}, {{1}}}, {j, k}],
         {{Range[k + 1, k + n], {ConstantArray[1, n]}}}
@@ -103,8 +106,7 @@ magicTestHeraldChecks[a_Association] := With[{n = a["Qubits"], k = Length[catChe
 (* The state an instruction list leaves, from |0...0>, as a vector over the 2^nq
    basis states, qubit 1 most significant.  Resets at the start are no-ops;
    measurements are not supported.  It exists to check what the frame cannot. *)
-(* either spelling of an instruction list; see instructionTuples (Gadget.wl) *)
-instructionStateVector[instr : {___, _Rule | _Wolfram`QuantumFramework`QuantumMeasurementOperator, ___}, rest___] := instructionStateVector[instructionTuples[instr], rest]
+acceptEitherSpelling[instructionStateVector];
 
 instructionStateVector[instr_List, nq_Integer] := Module[
     {v = UnitVector[2^nq, 1] + 0. I, one, bit, idx0, idx1, apply1},
