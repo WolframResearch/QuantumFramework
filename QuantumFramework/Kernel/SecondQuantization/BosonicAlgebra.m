@@ -144,11 +144,13 @@ BosonicVEV[expr_, vars_, opts : OptionsPattern[]] :=
 
 
 BosonicMatrixElement::usage =
-"\!\(\*RowBox[{\"BosonicMatrixElement\", \"[\", RowBox[{RowBox[{\"{\", RowBox[{StyleBox[\"m\", \"TI\"], \",\", StyleBox[\"n\", \"TI\"]}], \"}\"}], \",\", StyleBox[\"expr\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"]}], \"]\"}]\) gives \[LeftAngleBracket]m\[VerticalSeparator]expr\[VerticalSeparator]n\[RightAngleBracket] in the ladder operators vars.\n\!\(\*RowBox[{\"BosonicMatrixElement\", \"[\", RowBox[{RowBox[{\"{\", RowBox[{RowBox[{\"{\", RowBox[{SubscriptBox[StyleBox[\"m\", \"TI\"], \"1\"], \",\", \"\[Ellipsis]\"}], \"}\"}], \",\", RowBox[{\"{\", RowBox[{SubscriptBox[StyleBox[\"n\", \"TI\"], \"1\"], \",\", \"\[Ellipsis]\"}], \"}\"}]}], \"}\"}], \",\", StyleBox[\"poly\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"]}], \"]\"}]\) gives the element of poly between multimode Fock states.\n\!\(\*RowBox[{\"BosonicMatrixElement\", \"[\", RowBox[{RowBox[{\"{\", RowBox[{StyleBox[\"\[Alpha]\", \"TI\"], \",\", StyleBox[\"\[Beta]\", \"TI\"]}], \"}\"}], \",\", StyleBox[\"expr\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"], \",\", \"\\\"Basis\\\"->\\\"Coherent\\\"\"}], \"]\"}]\) gives \[LeftAngleBracket]\[Alpha]\[VerticalSeparator]expr\[VerticalSeparator]\[Beta]\[RightAngleBracket] between coherent states.";
+"\!\(\*RowBox[{\"BosonicMatrixElement\", \"[\", RowBox[{RowBox[{\"{\", RowBox[{StyleBox[\"m\", \"TI\"], \",\", StyleBox[\"n\", \"TI\"]}], \"}\"}], \",\", StyleBox[\"expr\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"]}], \"]\"}]\) gives \[LeftAngleBracket]m\[VerticalSeparator]expr\[VerticalSeparator]n\[RightAngleBracket] in the ladder operators vars.\n\!\(\*RowBox[{\"BosonicMatrixElement\", \"[\", RowBox[{RowBox[{\"{\", RowBox[{RowBox[{\"{\", RowBox[{SubscriptBox[StyleBox[\"m\", \"TI\"], \"1\"], \",\", \"\[Ellipsis]\"}], \"}\"}], \",\", RowBox[{\"{\", RowBox[{SubscriptBox[StyleBox[\"n\", \"TI\"], \"1\"], \",\", \"\[Ellipsis]\"}], \"}\"}]}], \"}\"}], \",\", StyleBox[\"poly\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"]}], \"]\"}]\) gives the element of poly between multimode Fock states.\n\!\(\*RowBox[{\"BosonicMatrixElement\", \"[\", RowBox[{RowBox[{\"{\", RowBox[{StyleBox[\"\[Alpha]\", \"TI\"], \",\", StyleBox[\"\[Beta]\", \"TI\"]}], \"}\"}], \",\", StyleBox[\"expr\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"], \",\", \"\\\"Basis\\\"->\\\"Coherent\\\"\"}], \"]\"}]\) gives \[LeftAngleBracket]\[Alpha]\[VerticalSeparator]expr\[VerticalSeparator]\[Beta]\[RightAngleBracket] between coherent states.\n\!\(\*RowBox[{\"BosonicMatrixElement\", \"[\", RowBox[{RowBox[{\"{\", RowBox[{StyleBox[\"x\", \"TI\"], \",\", StyleBox[\"y\", \"TI\"]}], \"}\"}], \",\", StyleBox[\"expr\", \"TI\"], \",\", StyleBox[\"vars\", \"TI\"], \",\", \"\\\"Basis\\\"->\\\"Position\\\"\"}], \"]\"}]\) gives the position kernel \[LeftAngleBracket]x\[VerticalSeparator]expr\[VerticalSeparator]y\[RightAngleBracket].";
 
 Options[BosonicMatrixElement] = {"Basis" -> "Fock", Assumptions :> $Assumptions}
 
 BosonicMatrixElement::matrix = "`1` holds a matrix operator; give it in the ladder operators, e.g. DisplacementOperator[\[Alpha], \[Infinity], vars].";
+
+BosonicMatrixElement::pos = "The position kernel of `1` has no closed form here.";
 
 SetAttributes[BosonicMatrixElement, HoldRest]
 
@@ -184,6 +186,27 @@ BosonicMatrixElement[{m_, n_}, c_ ? NumericQ, opts : OptionsPattern[]] /;
 
 BosonicMatrixElement[{_, _}, Except[_ ? NumericQ], OptionsPattern[]] :=
     (Message[BosonicMatrixElement::argrx, BosonicMatrixElement, 2, 3]; $Failed)
+
+(* a position eigenstate is the vacuum under a Gaussian creator wing (Hermite generating function),
+   |y> = Pi^(-1/4) e^(-y^2/2) e^(Sqrt[2] y ad - ad^2/2) |0>, so <x|e|y> is one vacuum element in every mode *)
+BosonicMatrixElement[{x_, y_}, e_, vars : Except[_Rule | _RuleDelayed], opts : OptionsPattern[]] /;
+        OptionValue[BosonicMatrixElement, {opts}, "Basis"] === "Position" :=
+    With[{lv = ResolveLadderVariables[BosonicMatrixElement, vars], xs = Flatten[{x}], ys = Flatten[{y}]},
+        If[ ! AssociationQ[lv] || ! (Length[xs] === Length[ys] === Length[lv["Annihilators"]]),
+            $Failed,
+            With[{r = BosonicMatrixElement[ConstantArray[0, {2, Length[xs]}],
+                    NonCommutativeMultiply @@ Join[
+                        MapThread[Exp[Sqrt[2] #1 #2 - GeneralizedPower[NonCommutativeMultiply, #2, 2]/2] &, {xs, lv["Annihilators"]}],
+                        {e},
+                        MapThread[Exp[Sqrt[2] #1 #2 - GeneralizedPower[NonCommutativeMultiply, #2, 2]/2] &, {ys, lv["Creators"]}]],
+                    vars, Assumptions -> OptionValue[BosonicMatrixElement, {opts}, Assumptions]]},
+                If[ FreeQ[r, BosonicMatrixElement],
+                    Pi^(-Length[xs]/2) Exp[-(xs . xs + ys . ys)/2] r,
+                    Message[BosonicMatrixElement::pos, HoldForm[e]]; $Failed
+                ]
+            ]
+        ]
+    ]
 
 BosonicMatrixElement[{m_, n_}, e_, vars : Except[_Rule | _RuleDelayed], opts : OptionsPattern[]] :=
     Module[{expr = e /. GeneralizedPower[NonCommutativeMultiply, _, 0] -> 1, lv = ResolveLadderVariables[BosonicMatrixElement, vars], ms = Flatten[{m}], ns = Flatten[{n}], pair, j, d, r},

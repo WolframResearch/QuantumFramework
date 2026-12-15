@@ -283,5 +283,16 @@ chk["Mehler from <0|.|0>", With[{as = tau > 0 && Element[{x, y}, Reals]},
     FullSimplify[Pi^(-1/2) Exp[-(x^2 + y^2)/2] BosonicMatrixElement[{0, 0}, BosonicExpOrder[Exp[Sqrt[2] x b - GeneralizedPower[NonCommutativeMultiply, b, 2]/2] ** Exp[-tau nn] **
         Exp[Sqrt[2] y bd - GeneralizedPower[NonCommutativeMultiply, bd, 2]/2], v, Assumptions -> as], v] /
         ((Pi (1 - E^(-2 tau)))^(-1/2) Exp[-((1 + E^(-2 tau)) (x^2 + y^2) - 4 E^-tau x y)/(2 (1 - E^(-2 tau)))]), as] === 1]];
+chk["C-012 position", With[{as = 0 < w < 1 && tau > 0 && Element[{x, y, x1, x2, y1, y2}, Reals]},
+    And[FullSimplify[BosonicMatrixElement[{{x1, x2}, {y1, y2}}, Exp[Log[w] (bd1 ** b1 + bd2 ** b2)], v2, "Basis" -> "Position", Assumptions -> as] /
+            (Pi^-1 (1 - w^2)^-1 Exp[-(1 + w^2)/(2 (1 - w^2)) (x1^2 + x2^2 + y1^2 + y2^2) + 2 w (x1 y1 + x2 y2)/(1 - w^2)]), as] === 1,
+        FullSimplify[BosonicMatrixElement[{x, y}, Exp[-tau (nn + 1/2)], v, "Basis" -> "Position", Assumptions -> as] /
+            ((2 Pi Sinh[tau])^(-1/2) Exp[-(x^2 + y^2)/(2 Tanh[tau]) + x y/Sinh[tau]]), as] === 1]]];
+chk["C-028 coordinate form", With[{as = Element[{x, y}, Reals] && Abs[w] < 1},
+    FullSimplify[BosonicMatrixElement[{x, y}, Exp[w GeneralizedPower[NonCommutativeMultiply, bd, 2]/2] ** NormalOrdered[Exp[-nn], v], v, "Basis" -> "Position", Assumptions -> as] /
+        (Pi^(-1/4) Exp[-y^2/2] Pi^(-1/4) (1 + w)^(-1/2) Exp[-(1 - w)/(1 + w) x^2/2]), as] === 1]];
+chk["P-013 <x|alpha>", With[{as = Element[{x, y}, Reals]},
+    FullSimplify[BosonicMatrixElement[{x, y}, Exp[al bd - Conjugate[al] b] ** NormalOrdered[Exp[-nn], v], v, "Basis" -> "Position", Assumptions -> as] /
+        (Pi^(-1/4) Exp[-y^2/2] Pi^(-1/4) Exp[-x^2/2 + Sqrt[2] al x - al^2/2 - al Conjugate[al]/2]), as] === 1]];
 Print["--- ideas still open (expect FAIL / unevaluated) ---"];
 chk["G-077 zero difference", BosonicExpSimplify[Exp[-I Pi/2 GeneralizedPower[NonCommutativeMultiply, nn, 2]] - E^(-I Pi/4)/Sqrt[2] (1 + I Exp[I Pi nn]), v] === 0];

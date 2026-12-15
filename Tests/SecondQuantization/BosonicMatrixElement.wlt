@@ -701,3 +701,46 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+BeginTestSection["BosonicMatrixElement - position basis"]
+
+(* the position kernel of e^(-tau N) is the Mehler kernel with q = e^-tau *)
+VerificationTest[
+    With[{q = E^-tau, as = tau > 0 && Element[{x, y}, Reals]},
+        FullSimplify[BosonicMatrixElement[{x, y}, Exp[-tau adv ** av], $v, "Basis" -> "Position", Assumptions -> as] /
+            ((Pi (1 - q^2))^(-1/2) Exp[-((1 + q^2) (x^2 + y^2) - 4 q x y)/(2 (1 - q^2))]), as]
+    ],
+    1,
+    TestID -> "BME-Position-Mehler"
+]
+
+(* the oscillator e^(-tau (N + 1/2)) has the kernel (2 Pi Sinh[tau])^(-1/2) e^(-(x^2 + y^2)/(2 Tanh[tau]) + x y/Sinh[tau]) *)
+VerificationTest[
+    With[{as = tau > 0 && Element[{x, y}, Reals]},
+        FullSimplify[BosonicMatrixElement[{x, y}, Exp[-tau (adv ** av + 1/2)], $v, "Basis" -> "Position", Assumptions -> as] /
+            ((2 Pi Sinh[tau])^(-1/2) Exp[-(x^2 + y^2)/(2 Tanh[tau]) + x y/Sinh[tau]]), as]
+    ],
+    1,
+    TestID -> "BME-Position-Oscillator"
+]
+
+(* modes that do not mix give a product of one-mode kernels *)
+VerificationTest[
+    With[{v2 = {{bd1, bd2}, {b1, b2}}, mehler = (Pi (1 - #3^2))^(-1/2) Exp[-((1 + #3^2) (#1^2 + #2^2) - 4 #3 #1 #2)/(2 (1 - #3^2))] &,
+            as = tau > 0 && tau2 > 0 && Element[{x1, x2, y1, y2}, Reals]},
+        FullSimplify[BosonicMatrixElement[{{x1, x2}, {y1, y2}}, Exp[-tau bd1 ** b1 - tau2 bd2 ** b2], v2, "Basis" -> "Position", Assumptions -> as] /
+            (mehler[x1, y1, E^-tau] mehler[x2, y2, E^-tau2]), as]
+    ],
+    1,
+    TestID -> "BME-Position-TwoModes"
+]
+
+(* the identity has the kernel DiracDelta[x - y]: no closed form, so a message and $Failed *)
+VerificationTest[
+    BosonicMatrixElement[{x, y}, 1 + 0 adv ** av, $v, "Basis" -> "Position"],
+    $Failed,
+    {BosonicExpOrder::sing, BosonicMatrixElement::pos},
+    TestID -> "BME-Position-Delta"
+]
+
+EndTestSection[]
