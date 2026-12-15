@@ -279,5 +279,9 @@ chk["G-078 a+^2 a^2 exponent", Module[{u = Exp[-I K t GeneralizedPower[NonCommut
 chk["G-079 zero difference", Module[{f = K (GeneralizedPower[NonCommutativeMultiply, nn, 2] - nn)},
     BosonicExpSimplify[Exp[I t f] ** b ** Exp[-I t f] - Exp[-2 I K t nn] ** b, v] === 0]];
 chk["mode between",BosonicExpSimplify[(nn + 1)^(-1/2) ** b ** bd2 ** bd ** (nn + 1)^(-1/2), {{bd, bd2}, {b, b2}}] === bd2];
+chk["Mehler from <0|.|0>", With[{as = tau > 0 && Element[{x, y}, Reals]},
+    FullSimplify[Pi^(-1/2) Exp[-(x^2 + y^2)/2] BosonicMatrixElement[{0, 0}, BosonicExpOrder[Exp[Sqrt[2] x b - GeneralizedPower[NonCommutativeMultiply, b, 2]/2] ** Exp[-tau nn] **
+        Exp[Sqrt[2] y bd - GeneralizedPower[NonCommutativeMultiply, bd, 2]/2], v, Assumptions -> as], v] /
+        ((Pi (1 - E^(-2 tau)))^(-1/2) Exp[-((1 + E^(-2 tau)) (x^2 + y^2) - 4 E^-tau x y)/(2 (1 - E^(-2 tau)))]), as] === 1]];
 Print["--- ideas still open (expect FAIL / unevaluated) ---"];
 chk["G-077 zero difference", BosonicExpSimplify[Exp[-I Pi/2 GeneralizedPower[NonCommutativeMultiply, nn, 2]] - E^(-I Pi/4)/Sqrt[2] (1 + I Exp[I Pi nn]), v] === 0];

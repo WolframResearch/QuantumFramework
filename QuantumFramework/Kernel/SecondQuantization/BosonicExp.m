@@ -318,24 +318,36 @@ crossMiddle[{l___}, p_, m : NormalOrdered[_. Exp[e_], _], {r___}, side_, lv_] :=
         ]
     ]
 
+(* {c0, c1, c2} of a wing c0 + c1 x + c2 x^2 in the one ladder operator x, $Failed for anything else *)
+wingCoefficients[p_, x_, gens_] :=
+    Module[{z}, With[{d = Expand[p /. {GeneralizedPower[NonCommutativeMultiply, x, k_] :> z^k, x -> z}]},
+        If[PolynomialQ[d, z] && Exponent[d, z] <= 2 && FreeQ[d, Alternatives @@ gens], CoefficientList[d, z, 3], $Failed]]]
+
+(* e^(al a + be a^2) e^(ga ad + de ad^2) = m^(-1/2) e^((al ga + al^2 de + be ga^2)/m) e^((de ad^2 + (ga + 2 al de) ad)/m)
+   e^(-Log[m] ad a) e^((be a^2 + (al + 2 be ga) a)/m), m = 1 - 4 be de; antinormal order under a -> ad, ad -> -a *)
+wingSwapRule[{cr_, an_}, lv_, s_] :=
+    With[{l = If[s == 1, an, cr], r = If[s == 1, cr, an]},
+        Exp[p_] ** Exp[q_] :> With[{u = wingCoefficients[p, l, lv["Generators"]], w = wingCoefficients[q, r, lv["Generators"]]},
+            With[{al = u[[2]], be = u[[3]], ga = s w[[2]], de = w[[3]], m = 1 - 4 u[[3]] w[[3]]},
+                E^(u[[1]] + w[[1]] + (al ga + al^2 de + be ga^2) / m) / Sqrt[m] ncJoin[
+                    Exp[(de ladderPower[r, 2] + s (ga + 2 al de) r) / m],
+                    Exp[-s Log[m] r ** l],
+                    Exp[(be ladderPower[l, 2] + (al + 2 be ga) l) / m]]
+            ] /; ListQ[u] && ListQ[w] && (! (NumericQ[u[[3]] w[[3]]] && TrueQ[Im[4 u[[3]] w[[3]]] == 0 && Re[4 u[[3]] w[[3]]] >= 1]) || Message[BosonicExpOrder::sing])
+        ]
+    ]
+
 modeRulesNO[{cr_, an_}, vv_, lv_] := {
     Exp[alpha_. cr + beta_. an] :>
         Exp[(alpha beta)/2] Exp[alpha cr] ** Exp[beta an],
 
-    Exp[alpha_. an] ** Exp[beta_. cr] :>
-        Exp[alpha beta] Exp[beta cr] ** Exp[alpha an],
+    wingSwapRule[{cr, an}, lv, 1],
 
     Exp[lambda_. cr ** an] :>
         NormalOrdered[Exp[(E^lambda - 1) cr ** an], vv],
 
     Exp[lambda_. an ** cr] :>
         E^lambda NormalOrdered[Exp[(E^lambda - 1) cr ** an], vv],
-
-    Exp[alpha_. (an ** an | GeneralizedPower[NonCommutativeMultiply, an, 2])] **
-            Exp[beta_. (cr ** cr | GeneralizedPower[NonCommutativeMultiply, cr, 2])] /; (! (NumericQ[alpha beta] && TrueQ[Im[4 alpha beta] == 0 && Re[4 alpha beta] >= 1]) || Message[BosonicExpOrder::sing]) :>
-        Exp[(beta GeneralizedPower[NonCommutativeMultiply, cr, 2])/(1 - 4 alpha beta)] **
-            Exp[-Log[1 - 4 alpha beta] cr ** an] **
-            Exp[(alpha GeneralizedPower[NonCommutativeMultiply, an, 2])/(1 - 4 alpha beta)] / Sqrt[1 - 4 alpha beta],
 
     Exp[g_Plus] :> With[{d = quadraticExp[g, {cr, an}, lv, 1]}, d /; d =!= $Failed],
 
@@ -383,20 +395,13 @@ modeRulesAN[{cr_, an_}, vv_, lv_] := {
     Exp[alpha_. cr + beta_. an] :>
         Exp[-(alpha beta)/2] Exp[beta an] ** Exp[alpha cr],
 
-    Exp[beta_. cr] ** Exp[alpha_. an] :>
-        Exp[-alpha beta] Exp[alpha an] ** Exp[beta cr],
+    wingSwapRule[{cr, an}, lv, -1],
 
     Exp[lambda_. an ** cr] :>
         AntinormalOrdered[Exp[(1 - E^(-lambda)) an ** cr], vv],
 
     Exp[lambda_. cr ** an] :>
         E^(-lambda) AntinormalOrdered[Exp[(1 - E^(-lambda)) an ** cr], vv],
-
-    Exp[beta_. (cr ** cr | GeneralizedPower[NonCommutativeMultiply, cr, 2])] **
-            Exp[alpha_. (an ** an | GeneralizedPower[NonCommutativeMultiply, an, 2])] /; (! (NumericQ[alpha beta] && TrueQ[Im[4 alpha beta] == 0 && Re[4 alpha beta] >= 1]) || Message[BosonicExpOrder::sing]) :>
-        Exp[(alpha GeneralizedPower[NonCommutativeMultiply, an, 2])/(1 - 4 alpha beta)] **
-            Exp[Log[1 - 4 alpha beta] an ** cr] **
-            Exp[(beta GeneralizedPower[NonCommutativeMultiply, cr, 2])/(1 - 4 alpha beta)] / Sqrt[1 - 4 alpha beta],
 
     Exp[g_Plus] :> With[{d = quadraticExp[g, {cr, an}, lv, -1]}, d /; d =!= $Failed],
 

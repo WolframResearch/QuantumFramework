@@ -1340,3 +1340,33 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+BeginTestSection["BosonicExpOrder - wings with linear and square terms"]
+
+(* e^(al a + be a^2) e^(ga ad + de ad^2) is ordered by one closed rule; its vacuum element is
+   (1 - 4 be de)^(-1/2) e^((al ga + al^2 de + be ga^2)/(1 - 4 be de)). *)
+VerificationTest[
+    With[{a = \[FormalA], ad = SuperDagger[\[FormalA]]},
+        Simplify[BosonicMatrixElement[{0, 0},
+            BosonicExpOrder[Exp[al a + be GeneralizedPower[NonCommutativeMultiply, a, 2]] ** Exp[ga ad + de GeneralizedPower[NonCommutativeMultiply, ad, 2]], $vA], $vA] -
+            (1 - 4 be de)^(-1/2) Exp[(al ga + al^2 de + be ga^2)/(1 - 4 be de)]]
+    ],
+    0,
+    TestID -> "MixedWingPair"
+]
+
+(* In antinormal order the creator wing on the left is the one out of order: the result starts with
+   the annihilator wing, and its coherent element is e^(ga ubar + de ubar^2 + al w + be w^2) <u|w>. *)
+VerificationTest[
+    With[{a = \[FormalA], ad = SuperDagger[\[FormalA]]},
+        With[{o = BosonicExpOrder[Exp[ga ad + de GeneralizedPower[NonCommutativeMultiply, ad, 2]] ** Exp[al a + be GeneralizedPower[NonCommutativeMultiply, a, 2]], $vA, "Ordering" -> "Antinormal"]},
+            {MatchQ[o, _. NonCommutativeMultiply[Power[E, p_ /; FreeQ[p, ad]], ___]],
+             Simplify[BosonicMatrixElement[{u, w}, o, $vA, "Basis" -> "Coherent"] -
+                Exp[ga Conjugate[u] + de Conjugate[u]^2 + al w + be w^2] BosonicMatrixElement[{u, w}, 1, $vA, "Basis" -> "Coherent"]]}
+        ]
+    ],
+    {True, 0},
+    TestID -> "MixedWingPairAntinormal"
+]
+
+EndTestSection[]
