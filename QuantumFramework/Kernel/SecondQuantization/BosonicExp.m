@@ -323,8 +323,7 @@ wingCoefficients[p_, x_, gens_] :=
     Module[{z}, With[{d = Expand[p /. {GeneralizedPower[NonCommutativeMultiply, x, k_] :> z^k, x -> z}]},
         If[PolynomialQ[d, z] && Exponent[d, z] <= 2 && FreeQ[d, Alternatives @@ gens], CoefficientList[d, z, 3], $Failed]]]
 
-(* e^(al a + be a^2) e^(ga ad + de ad^2) = m^(-1/2) e^((al ga + al^2 de + be ga^2)/m) e^((de ad^2 + (ga + 2 al de) ad)/m)
-   e^(-Log[m] ad a) e^((be a^2 + (al + 2 be ga) a)/m), m = 1 - 4 be de; antinormal order under a -> ad, ad -> -a *)
+
 wingSwapRule[{cr_, an_}, lv_, s_] :=
     With[{l = If[s == 1, an, cr], r = If[s == 1, cr, an]},
         Exp[p_] ** Exp[q_] :> With[{u = wingCoefficients[p, l, lv["Generators"]], w = wingCoefficients[q, r, lv["Generators"]]},
@@ -333,7 +332,7 @@ wingSwapRule[{cr_, an_}, lv_, s_] :=
                     Exp[(de ladderPower[r, 2] + s (ga + 2 al de) r) / m],
                     Exp[-s Log[m] r ** l],
                     Exp[(be ladderPower[l, 2] + (al + 2 be ga) l) / m]]
-            ] /; ListQ[u] && ListQ[w] && (! (NumericQ[u[[3]] w[[3]]] && TrueQ[Im[4 u[[3]] w[[3]]] == 0 && Re[4 u[[3]] w[[3]]] >= 1]) || Message[BosonicExpOrder::sing])
+            ] /; ListQ[u] && ListQ[w] && (! (PossibleZeroQ[1 - 4 u[[3]] w[[3]]] || NumericQ[u[[3]] w[[3]]] && TrueQ[Im[4 u[[3]] w[[3]]] == 0 && Re[4 u[[3]] w[[3]]] >= 1]) || Message[BosonicExpOrder::sing])
         ]
     ]
 

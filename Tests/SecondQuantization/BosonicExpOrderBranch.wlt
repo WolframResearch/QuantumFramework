@@ -153,4 +153,15 @@ VerificationTest[
     TestID -> "BosonicExpOrderBranch-DivergentProduct"
 ]
 
+(* <x|S(r)|y> written as a vacuum element: a real squeeze only rescales x, so the kernel is a delta and a wing pair
+   meets 1 - 4 be de = 1 - Sech[r]^2 - Tanh[r]^2, zero for every r; the product must stop with ::sing, not divide by it *)
+VerificationTest[
+    With[{v = FieldVariables[]},
+        With[{a = v[[2, 1]], ad = v[[1, 1]]},
+            Quiet[Check[BosonicExpOrder[Exp[Sqrt[2] x a - GeneralizedPower[NonCommutativeMultiply, a, 2]/2] ** Exp[r/2 (GeneralizedPower[NonCommutativeMultiply, a, 2] - GeneralizedPower[NonCommutativeMultiply, ad, 2])] **
+                Exp[Sqrt[2] y ad - GeneralizedPower[NonCommutativeMultiply, ad, 2]/2], v, Assumptions -> r > 0], "sing", BosonicExpOrder::sing], BosonicExpOrder::sing]]],
+    "sing",
+    TestID -> "BosonicExpOrderBranch-SymbolicSingularWings"
+]
+
 EndTestSection[]
