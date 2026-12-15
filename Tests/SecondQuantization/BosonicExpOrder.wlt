@@ -1370,3 +1370,32 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+BeginTestSection["BosonicExpOrder - adjacent normal-ordered middles"]
+
+(* :e^(ad K a): :e^(ad L a): = :e^(ad ((1 + K)(1 + L) - 1) a):, so two coupled middles become one, whose coherent element
+   is e^(ubar.((1 + K)(1 + L) - 1).w) <u|w> *)
+VerificationTest[
+    With[{ads = First[$vAB], as = Last[$vAB], k = {{1/5, 1/7}, {-1/6, 1/4}}, l = {{-1/3, 1/8}, {1/9, -1/5}}, u = {u1, u2}, w = {w1, w2}},
+        With[{o = BosonicExpOrder[NormalOrdered[Exp[Total[Flatten[k Outer[NonCommutativeMultiply, ads, as]]]], $vAB] **
+                NormalOrdered[Exp[Total[Flatten[l Outer[NonCommutativeMultiply, ads, as]]]], $vAB], $vAB]},
+            {Head[o], Simplify[BosonicMatrixElement[{u, w}, o, $vAB, "Basis" -> "Coherent"] -
+                Exp[Conjugate[u] . ((IdentityMatrix[2] + k) . (IdentityMatrix[2] + l) - IdentityMatrix[2]) . w] BosonicMatrixElement[{u, w}, 1, $vAB, "Basis" -> "Coherent"]]}
+        ]
+    ],
+    {NormalOrdered, 0},
+    TestID -> "NormalOrderedMiddlesMerge"
+]
+
+EndTestSection[]
+
+BeginTestSection["BosonicExpOrder - exponents with a constant term"]
+
+(* e^(c + X) = e^c e^X inside a product, so e^(d a^2) passes e^(-s - tau N) as it passes e^(-tau N), giving e^(d e^(-2 tau) a^2) *)
+VerificationTest[
+    BosonicExpOrder[Exp[d GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]] ** Exp[-s - tau SuperDagger[\[FormalA]] ** \[FormalA]], $vA],
+    E^-s NormalOrdered[Exp[(E^-tau - 1) SuperDagger[\[FormalA]] ** \[FormalA]], $vA] ** Exp[d E^(-2 tau) GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]],
+    TestID -> "ConstantTermBesideWing"
+]
+
+EndTestSection[]

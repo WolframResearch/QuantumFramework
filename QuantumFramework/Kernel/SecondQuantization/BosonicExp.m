@@ -510,7 +510,13 @@ expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
         NonCommutativeMultiply[l___, p_, m : NormalOrdered[k_. Exp[_], _], r___] /; FreeQ[k, g] && shiftPolynomialQ[p, lv] && ladderRank[lv][p] =!= 1 :>
             With[{c = crossMiddle[{l}, p, m, {r}, Left, lv]}, c /; c =!= $Failed],
         NonCommutativeMultiply[l___, m : NormalOrdered[k_. Exp[_], _], p_, r___] /; FreeQ[k, g] && shiftPolynomialQ[p, lv] && ladderRank[lv][p] =!= 3 :>
-            With[{c = crossMiddle[{l}, p, m, {r}, Right, lv]}, c /; c =!= $Failed]}],
+            With[{c = crossMiddle[{l}, p, m, {r}, Right, lv]}, c /; c =!= $Failed],
+        NonCommutativeMultiply[l___, NormalOrdered[k1_. Exp[e1_], vv_], NormalOrdered[k2_. Exp[e2_], vv_], r___] /; FreeQ[{k1, k2}, g] :>
+            With[{m1 = middleMatrix[e1, lv], m2 = middleMatrix[e2, lv]},
+                With[{id = IdentityMatrix[Length[lv["Creators"]]]},
+                    ncJoin[l, k1 k2 E^(m1[[2]] + m2[[2]]) NormalOrdered[Exp[Total[Flatten[Expand[(id + First[m1]) . (id + First[m2]) - id] Outer[NonCommutativeMultiply, lv["Creators"], lv["Annihilators"]]]]], vv], r]
+                ] /; m1 =!= $Failed && m2 =!= $Failed
+            ]}],
     {numberPowerRules[lv, NormalOrdered],
      m : NonCommutativeMultiply[___, _Plus, ___] /; MemberQ[m, f_ /; AnyTrue[ladderPairs[lv], Function[pair, numberFunctionQ[f, pair]]]] :> LiftNCScalars[Distribute[m], lv["Generators"]]},
     Catenate[shiftRules /@ ladderPairs[lv]]
@@ -562,6 +568,7 @@ canonicalizeGenerators[expr_, lv_] :=
             Exp[e_] :> With[{n = numberExponent[e, lv]}, Exp[n] /; n =!= $Failed],
             Exp[e_] /; ! FreeQ[e, g] :> Exp[Total @ KeyValueMap[#1 #2 &,
                 GroupBy[exponentTerm[#, g] & /@ Replace[Expand[e, g], {s_Plus :> List @@ s, s_ :> {s}}], First -> Last, Total]]]}) //. {
+            NonCommutativeMultiply[l___, Exp[e_Plus], r___] :> With[{c = Select[e, FreeQ[#, g] &]}, E^c ncJoin[l, Exp[e - c], r] /; c =!= 0 && ! FreeQ[e, g]],
             NonCommutativeMultiply[l___, x : g, y : g, r___] /; lv["Modes"][x] > lv["Modes"][y] :>
                 NonCommutativeMultiply[l, y, x, r],
             NonCommutativeMultiply[l___, x : (b_ | GeneralizedPower[NonCommutativeMultiply, b_, _]), y : (b_ | GeneralizedPower[NonCommutativeMultiply, b_, _]), r___] /; MatchQ[b, g] :>
