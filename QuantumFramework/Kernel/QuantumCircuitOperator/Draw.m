@@ -807,12 +807,12 @@ circuitDraw[circuit_QuantumCircuitOperator, Dynamic[qc_Symbol], position_List, o
 	outlineMin,
 	scalarPos = 1
 },
-	inputOrders = Map[If[QuantumChannelQ[#] || QuantumMeasurementOperatorQ[#], #["InputOrder"], Union @@ #["Order"]] &, circuit["Flatten"]["Operators"]];
+	inputOrders = circuitInputOrders[circuit];
 	extraQuditsQ = TrueQ[OptionValue["ShowExtraQudits"]] || AnyTrue[inputOrders, NonPositive, 2];
 	showMeasurementWireQ = TrueQ[OptionValue["ShowMeasurementWire"]] && ! extraQuditsQ && circuit["Measurements"] > 0;
 	labelCounter[label_, {out_, in_}] := If[MatchQ[label, ("Measurement" | "Channel")[_] | Subscript["C", ("Measurement" | "Channel")[_]][___]], label, label /. None :> (labelCount++; Subscript[If[out === {} || in === {}, "\[Psi]", "U"], labelCount])];
 	outlineMin = Which[showMeasurementWireQ, 1, AnyTrue[order, NonPositive] && extraQuditsQ, min, emptyWiresQ, 1, True, Min[inputOrders, max]];
-	positions = circuitPositions[circuit, level, MatchQ[OptionValue["GateOverlap"], Automatic | True], showMeasurementWireQ, extraQuditsQ];
+	positions = circuitPositions[circuit, level, MatchQ[OptionValue["GateOverlap"], Automatic | True], showMeasurementWireQ, extraQuditsQ, Flatten[{OptionValue["SubcircuitOptions"]}]];
 	height = Max[0, positions] + 1;
 	{outWires, inWires} = circuitWires[circuit];
 	If[ ! emptyWiresQ,
@@ -883,6 +883,9 @@ circuitDraw[circuit_QuantumCircuitOperator, Dynamic[qc_Symbol], position_List, o
 
 
 
+circuitInputOrders[circuit_QuantumCircuitOperator] :=
+	Map[If[QuantumChannelQ[#] || QuantumMeasurementOperatorQ[#], #["InputOrder"], Union @@ #["Order"]] &, circuit["Flatten"]["Operators"]]
+
 circuitElementPosition["Barrier", from_, to_, ___] := Range[to - from + 1]
 circuitElementPosition["Barrier"[order_ ? orderQ, ___], from_, to_, ___] := Select[order, Between[{from, to}]] - from + 1
 circuitElementPosition["Barrier"[span : Span[_Integer, _Integer | All], ___], from_, to_, ___] := Range @@ (Replace[List @@ span, {x_Integer :> Clip[x, {from ,to}], All -> to}, {1}] - from + 1)
@@ -891,7 +894,7 @@ circuitElementPosition[elem_Association, from_, to_] := circuitElementPosition[I
 circuitElementPosition[op_, from_, to_] := circuitElementPosition[op["Order"], from, to]
 
 
-circuitPositions[circuit_QuantumCircuitOperator, level_ : 1, defaultOverlapQ : True | False : False, showMeasurementWireQ : True | False : True, showExtraQuditsQ : True | False : True] := With[{
+circuitPositions[circuit_QuantumCircuitOperator, level_ : 1, defaultOverlapQ : True | False : False, showMeasurementWireQ : True | False : True, showExtraQuditsQ : True | False : True, subcircuitOpts_List : {}] := With[{
 	min = Min[1, circuit["Min"]],
 	max = circuit["Max"],
 	width = circuit["Width"]
@@ -922,7 +925,7 @@ circuitPositions[circuit_QuantumCircuitOperator, level_ : 1, defaultOverlapQ : T
 			overlapShift = Function[x, If[overlapQ, 0, NestWhile[# + 1 &, 0, ContainsAny[Lookup[ranges, x + #, {}], fullPos] &]]];
 			shift = If[
 				QuantumCircuitOperatorQ[op] && expandLevel[level, op["Expand"]] > 0,
-				ReplacePart[ConstantArray[0, width], Thread[pos -> Max[Replace[circuitPositions[op, level - 1, defaultOverlapQ, False, False], {{___, {_, o_}} :> o, _ -> 0}]]]],
+				ReplacePart[ConstantArray[0, width], Thread[pos -> Max[Replace[subcircuitPositions[op, level - 1, defaultOverlapQ, subcircuitOpts], {{___, {_, o_}} :> o, _ -> 0}]]]],
 				ReplacePart[ConstantArray[0, width], Thread[pos -> 1]]
 			];
 			{
@@ -935,6 +938,21 @@ circuitPositions[circuit_QuantumCircuitOperator, level_ : 1, defaultOverlapQ : T
 		circuit["NormalOperators", True]
 	][[All, ;; 2]]
 ]
+
+firstOptionValue[opts_List, name_, default_] := FirstCase[opts, (Rule | RuleDelayed)[name, v_] :> v, default]
+
+subcircuitPositions[op_QuantumCircuitOperator, level_, defaultOverlapQ_, subcircuitOpts_List] := With[{
+	opts = Flatten[{op["DiagramOptions"], subcircuitOpts}]
+}, With[{
+	extraQuditsQ = TrueQ[firstOptionValue[opts, "ShowExtraQudits", False]] || AnyTrue[circuitInputOrders[op], NonPositive, 2]
+},
+	circuitPositions[op, level,
+		MatchQ[firstOptionValue[opts, "GateOverlap", defaultOverlapQ], Automatic | True],
+		TrueQ[firstOptionValue[opts, "ShowMeasurementWire", False]] && ! extraQuditsQ && op["Measurements"] > 0,
+		extraQuditsQ,
+		Flatten[{firstOptionValue[opts, "SubcircuitOptions", subcircuitOpts]}]
+	]
+]]
 
 circuitWires[circuit_QuantumCircuitOperator] := Block[{
 	min = Min[1, circuit["Min"]],
