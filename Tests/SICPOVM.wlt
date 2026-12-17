@@ -15,7 +15,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QuantumMeasurementOperator["SICPOVM"[9]],
+    QuantumMeasurementOperator["SICPOVM"[1]],
     Failure["UnsupportedDimension", _],
     {QuantumMeasurementOperator::sicdim},
     SameTest -> MatchQ,
@@ -55,9 +55,27 @@ sicMeasurementQ[d_] := With[
 ]
 
 VerificationTest[
-    Block[{$AllowInternet = False}, Select[{2, 3, 4, 5, 6, 7, 8, 19}, ! sicMeasurementQ[#] &]],
+    Block[{$AllowInternet = False}, Select[{2, 3, 4, 5, 6, 7, 8, 9, 10, 19}, ! sicMeasurementQ[#] &]],
     {},
-    TestID -> "SICPOVM-all-dimensions-offline-Kraus-and-Gram"
+    TestID -> "SICPOVM-offline-Kraus-and-Gram"
+]
+
+VerificationTest[
+    With[{m = QuantumMeasurementOperator["SICPOVM"[8, Method -> "Stark", WorkingPrecision -> 180]]},
+        {p = 8 N[m["POVMElements"], 45]},
+        Precision[m["Tensor"]] === Infinity &&
+            Max[Abs[(Tr[First[p] . #] & /@ p) - (1 + 8 UnitVector[64, 1])/9]] < 10^-38
+    ],
+    True,
+    TestID -> "SICPOVM-Stark-even-dimension"
+]
+
+VerificationTest[
+    QuantumMeasurementOperator["SICPOVM"[5, Method -> "Stark", WorkingPrecision -> 5]],
+    Failure["SICConstruction", KeyValuePattern["Stage" -> "IntegerRelation"]],
+    {QuantumMeasurementOperator::siccert},
+    SameTest -> MatchQ,
+    TestID -> "SICPOVM-Stark-insufficient-precision"
 ]
 
 VerificationTest[

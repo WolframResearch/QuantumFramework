@@ -156,7 +156,7 @@ QuantumMeasurementOperator["QBismSICPOVM"]
 ```
 
 <!-- #| style: MathCaption -->
-Construct an exact symmetric informationally complete measurement (SIC-POVM) offline. The available dimensions are 2 through 8 and 19. Dimension 8 uses the three-qubit Hoggar lines:
+Construct an exact symmetric informationally complete measurement (SIC-POVM) offline. The default method supports dimensions 2 through 15 and 19. Dimension 8 uses the three-qubit Hoggar lines:
 
 ```wl
 sic = QuantumMeasurementOperator["SICPOVM"[5]];
@@ -169,6 +169,21 @@ The 25 effects are rank-one projectors divided by 5. Check the overlap of two di
 ```wl
 {p, q} = 5 N[Take[sic["POVMElements"], 2], 30];
 Tr[p . q]
+```
+
+<!-- #| style: MathCaption -->
+Construct a Weyl–Heisenberg SIC in dimension 9 using the [Stark-unit construction](https://arxiv.org/abs/2501.03970). The method uses [algebraic reconstruction](https://arxiv.org/abs/2612.04533) to derive a fiducial projector from the dimension and checks its defining equations in exact arithmetic.
+
+```wl
+sic9 = QuantumMeasurementOperator["SICPOVM"[9, Method -> "Stark"]];
+sic9["Dimensions"]
+```
+
+<!-- #| style: MathCaption -->
+The experimental `"Stark"` method accepts integer dimensions from 5 upward. Runtime and memory use grow rapidly. The constructor returns a failure if it cannot recover and verify the exact solution. Increasing `WorkingPrecision` inside `"SICPOVM"[...]` can help recover integer relations. The search currently limits the degree of the auxiliary base field to 8, so it may fail even at high precision. For numerical work, evaluate the exact measurement at the desired precision before applying it.
+
+```wl
+N[sic9, 30][QuantumState[UnitVector[9, 1], {9}]]["ProbabilitiesList"] // Total
 ```
 
 <!-- #| style: MathCaption -->

@@ -1,5 +1,31 @@
 BeginTestSection["SICPOVM - exact fiducial certificates"]
 
+(* Check the split-prime certificate independently of the direct
+   quotient-ring verifier used for the fully expanded measurement. *)
+VerificationTest[
+    Module[{data, verified, p, expected},
+        data = Wolfram`QuantumFramework`PackageScope`starkSICCertificate[8, 180];
+        verified = Wolfram`QuantumFramework`PackageScope`verifyStarkSICCertificate[8, data];
+        p = verified["ProjectorPreview"];
+        expected = 8 First[QuantumMeasurementOperator["SICPOVM"[8, Method -> "Stark",
+            WorkingPrecision -> 180]]["POVMElements"]];
+        verified["Branches"] == (Length[data[[1]]] - 1) (Length[data[[2]]] - 1) &&
+            Max[Abs[p - N[expected, 50]]] < 10^-38
+    ],
+    True,
+    TestID -> "SICPOVM-split-prime-even"
+]
+
+VerificationTest[
+    Module[{data = Wolfram`QuantumFramework`PackageScope`starkSICCertificate[7, 180]},
+        data[[3, 1, 1, 1]] += 1;
+        Wolfram`QuantumFramework`PackageScope`verifyStarkSICCertificate[7, data]
+    ],
+    Failure["SICConstruction", KeyValuePattern["Stage" -> "Norm"]],
+    SameTest -> MatchQ,
+    TestID -> "SICPOVM-reject-corrupt-overlap"
+]
+
 (* Fourier inversion along each cyclic diagonal of a WH fiducial projector
    turns the squared displacement overlaps into cyclic autocorrelations.
    They should be (delta[a,0] + delta[b,0])/(d+1). This avoids adjoining

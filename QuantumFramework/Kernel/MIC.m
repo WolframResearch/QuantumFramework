@@ -174,15 +174,21 @@ HoggarSICPOVM[] := FactoredWeylHeisenbergGroup @ Normalize @ {-1 + 2I, 1, 1, 1, 
 (* Exact SICs. For a rank-one projector P the effect is P/d and its positive
    square root is P/Sqrt[d]. Conjugation by X^b Z^a cancels the displacement
    phase. Form the clock translates once, then shift both matrix indices. *)
-exactSICKraus[d : 2 | 3 | 4 | 5 | 6 | 7 | 19] := With[
-    {k = sicProjector[d] / Sqrt[d], indices = Range[0, d - 1]},
+exactSICKraus[d_, method_, precision_] := With[
+    {p = If[method === "Stark" || (d > 8 && d != 19), starkSICProjector[d, precision], sicProjector[d]]},
+    If[FailureQ[p], p, sicOrbitKraus[p]]
+]
+
+sicOrbitKraus[p_] := With[
+    {d = Length[p]},
+    {k = p / Sqrt[d], indices = Range[0, d - 1]},
     {differences = Outer[Subtract, indices, indices]},
     {clocks = Table[k Exp[2 Pi I Mod[a differences, d] / d], {a, indices}]},
     Catenate[RotateRight[clocks, {0, #, #}] & /@ indices]
 ]
 
 (* The Hoggar lines use the three-qubit displacement group. *)
-exactSICKraus[8] := Sqrt[8] HoggarSICPOVM[]
+exactSICKraus[8, Automatic, _] := Sqrt[8] HoggarSICPOVM[]
 
 sicProjector[2] := (IdentityMatrix[2] + Total[PauliMatrix /@ Range[3]] / Sqrt[3]) / 2
 
