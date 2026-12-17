@@ -192,15 +192,26 @@ QuantumMeasurementProp[qm_, "States"] := If[
     Diagonal @ Partition[qm["MixedStates"], qm["Eigendimension"] qm["InputDimension"]]
 ]
 
-QuantumMeasurementProp[qm_, prop : "ProbabilityList" | "ProbabilitiesList"] :=
-    Normal @ Which[
+QuantumMeasurementProp[qm_, prop : "ProbabilityList" | "ProbabilitiesList"] := With[{
+    record = Which[
         MatchQ[qm["LabelHead"], "Computational" | Automatic],
-        qm["Computational"]["Eigenstate"],
+        qm["Computational"],
         MatchQ[qm["LabelHead"], "Eigen" | "Eigen"[_]],
-        qm["ReverseEigenQudits"]["Eigenstate"],
+        qm["ReverseEigenQudits"],
         True,
-        qm["Canonical"]["Eigenstate"]
-    ][prop]
+        qm["Canonical"]
+    ]},
+    {state = record["State"]["Canonical"]},
+    (* For an exact joint ket, the diagonal of the reduced record is just
+       the squared norm of each row. Avoid building a d^2 by d^2 matrix of
+       algebraic entries and testing its purity for a d-dimensional SIC. *)
+    If[state["VectorQ"] && state["InputDimensions"] === {} && state["NumericQ"] && Precision[state["State"]] === Infinity,
+        With[{rows = ArrayReshape[state["StateVector"], {record["Eigendimension"], record["StateDimension"]}]},
+            Normalize[Normal[Total[Abs[rows]^2, {2}]], Total]
+        ],
+        Normal[record["Eigenstate"][prop]]
+    ]
+]
 
 QuantumMeasurementProp[qm_, "Eigenvalues", args___] := QuditName /@ Replace[Normal /@ qm["Eigenbasis"]["Names", args], SuperStar[x_] :> x, {2}]
 

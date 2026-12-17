@@ -339,6 +339,7 @@
             "RandomHermitian",
             "WignerMICPOVM",
             "GellMannMICPOVM",
+            "SICPOVM",
             "TetrahedronSICPOVM",
             "QBismSICPOVM",
             "HesseSICPOVM",

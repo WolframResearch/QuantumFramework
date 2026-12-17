@@ -156,6 +156,22 @@ QuantumMeasurementOperator["QBismSICPOVM"]
 ```
 
 <!-- #| style: MathCaption -->
+Construct an exact symmetric informationally complete measurement (SIC-POVM) offline. The available dimensions are 2 through 8 and 19. Dimension 8 uses the three-qubit Hoggar lines:
+
+```wl
+sic = QuantumMeasurementOperator["SICPOVM"[5]];
+sic["Dimensions"]
+```
+
+<!-- #| style: MathCaption -->
+The 25 effects are rank-one projectors divided by 5. Check the overlap of two distinct projectors to 30 digits:
+
+```wl
+{p, q} = 5 N[Take[sic["POVMElements"], 2], 30];
+Tr[p . q]
+```
+
+<!-- #| style: MathCaption -->
 Define measurement operator by a [QuantumBasis]() object (as an eigenbasis) and a list of eigenvalues:
 
 ```wl

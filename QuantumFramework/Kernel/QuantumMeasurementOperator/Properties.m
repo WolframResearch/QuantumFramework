@@ -1,6 +1,7 @@
 Package["Wolfram`QuantumFramework`"]
 
 PackageScope["roundoffChopOperator"]
+PackageScope["cachePOVMElements"]
 
 
 
@@ -217,6 +218,15 @@ QuantumMeasurementOperatorProp[qmo_, "Type"] := Which[
 QuantumMeasurementOperatorProp[qmo_, "ProjectionQ"] := qmo["Type"] === "Projection"
 
 QuantumMeasurementOperatorProp[qmo_, "POVMQ"] := qmo["Type"] === "POVM"
+
+(* A constructor that already knows its effects can avoid expanding and
+   renormalizing squares of large algebraic Kraus matrices. *)
+cachePOVMElements[qmo_ ? QuantumMeasurementOperatorQ, effects_] := (
+    If[TrueQ[$QuantumFrameworkPropCache] && ! cachedPropertyQ[QuantumMeasurementOperatorProp[qmo, "POVMElements"]],
+        cacheProperty[QuantumMeasurementOperatorProp[qmo, "POVMElements"], effects]
+    ];
+    qmo
+)
 
 QuantumMeasurementOperatorProp[qmo_, "POVMElements"] := # / Mean[Diagonal[Total[#]]] & @ (# . # & /@ Through[Values[qmo["Operators"]]["MatrixRepresentation"]])
 
