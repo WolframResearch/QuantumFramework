@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       154,          7]
-NotebookDataLength[    516573,      10964]
-NotebookOptionsPosition[    491145,      10572]
-NotebookOutlinePosition[    492362,      10604]
-CellTagsIndexPosition[    492319,      10601]
+NotebookDataLength[    516873,      10972]
+NotebookOptionsPosition[    491444,      10580]
+NotebookOutlinePosition[    492661,      10612]
+CellTagsIndexPosition[    492618,      10609]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -1072,14 +1072,22 @@ Cell[BoxData[
 
 Cell[TextData[{
  "Four resets, a Hadamard and a chain of CNOTs \[LongDash] that is the cat. \
-Then a fifth qubit, two CNOTs from the pair being compared, and an ",
- Cell[BoxData["MH"], "InlineFormula",
+Then a fifth qubit, two CNOTs from the pair being compared, and a measurement \
+of the fifth qubit whose outcome is a ",
+ StyleBox["herald", "TI"],
+ ", deciding whether the shot is kept at all. Internally it is the \
+instruction ",
+ Cell[BoxData[
+  RowBox[{"{", 
+   RowBox[{"\"\<MH\>\"", ",", " ", "5"}], "}"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
   "48c794f4-84f6-2bfc-78fc-0dbe2c8379c6"],
- ": a measurement whose outcome is a ",
- StyleBox["herald", "TI"],
- ", deciding whether the shot is kept at all."
-}], "Text",ExpressionUUID->"58ee7ecb-1370-1005-0896-7795a605636f"],
+ "; in the public spelling it is a ",
+ Cell[BoxData["QuantumMeasurementOperator"], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "58ee7ecb-1370-1005-0896-7795a605636f"],
+ "."
+}], "Text",ExpressionUUID->"11d04a92-cbef-a8a5-47e0-63dfed9bfa8f"],
 
 Cell[TextData[{
  "Now the part that is derived rather than assumed. A single fault during \
@@ -1092,17 +1100,17 @@ of them are dangerous: ",
     RowBox[{"\[CircleTimes]", 
      StyleBox["m", "TI"]}]], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "11d04a92-cbef-a8a5-47e0-63dfed9bfa8f"],
+  "7d9821c9-0e61-bc6d-2ba7-b893ab1506b7"],
  " stabilises the cat state, so a pattern and its complement are the same \
 physical error, and only patterns of canonical weight ",
  Cell[BoxData[
   FormBox[
    RowBox[{"\[GreaterEqual]", "2"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7d9821c9-0e61-bc6d-2ba7-b893ab1506b7"],
+  "3181a460-bc62-f1ee-67be-3e4a3514c334"],
  " can hurt. The object computes that set, and whether the checks it was \
 given actually cover it:"
-}], "Text",ExpressionUUID->"3181a460-bc62-f1ee-67be-3e4a3514c334"],
+}], "Text",ExpressionUUID->"3937e1d4-04c3-e55a-68cc-f89ead77cfa0"],
 
 Cell[CellGroupData[{
 
@@ -1115,7 +1123,7 @@ Cell[BoxData[
     RowBox[{"cat", "[", "\"\<Pairs\>\"", "]"}]}], ",", "\n", "  ", 
    RowBox[{"\"\<covered\>\"", " ", "->", " ", 
     RowBox[{"cat", "[", "\"\<ChecksCoverQ\>\"", "]"}]}]}], "|>"}]], "Input",
- CellLabel->"In[6]:= ",ExpressionUUID->"3937e1d4-04c3-e55a-68cc-f89ead77cfa0"],
+ CellLabel->"In[6]:= ",ExpressionUUID->"6b45e796-37a7-eecc-197a-fed04253b416"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -1130,7 +1138,7 @@ Cell[BoxData[
       RowBox[{"2", ",", "3"}], "}"}], "}"}]}], ",", 
    RowBox[{"\<\"covered\"\>", "\[Rule]", "True"}]}], 
   "\[RightAssociation]"}]], "Output",
- CellLabel->"Out[6]= ",ExpressionUUID->"6b45e796-37a7-eecc-197a-fed04253b416"]
+ CellLabel->"Out[6]= ",ExpressionUUID->"5e187950-8ca2-2ab2-0638-711a25577898"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -1141,7 +1149,7 @@ Cell[TextData[{
     StyleBox["m", "TI"], "\[LongEqual]", "4"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5e187950-8ca2-2ab2-0638-711a25577898"],
+  "250a2d7c-9b81-05b0-5309-c5261e346f9a"],
  " the one dangerous pattern is ",
  Cell[BoxData[
   FormBox[
@@ -1149,10 +1157,10 @@ Cell[TextData[{
     RowBox[{"0", ",", "0", ",", "1", ",", "1"}], "}"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "250a2d7c-9b81-05b0-5309-c5261e346f9a"],
+  "15a9104d-5625-6af3-4356-8a1763d038d9"],
  " \[LongDash] exactly the error drawn in the book's figure 12.3b \[LongDash] \
 and comparing qubits 2 and 3 catches it. Sweeping the width gives the rule:"
-}], "Text",ExpressionUUID->"15a9104d-5625-6af3-4356-8a1763d038d9"],
+}], "Text",ExpressionUUID->"58c17d8b-1b7e-6f79-08ff-74d59e0b3243"],
 
 Cell[CellGroupData[{
 
@@ -1182,7 +1190,7 @@ Cell[BoxData[
      RowBox[{"{", 
       RowBox[{"m", ",", " ", "2", ",", " ", "6"}], "}"}]}], 
     "]"}]}]}]], "Input",
- CellLabel->"In[7]:= ",ExpressionUUID->"58c17d8b-1b7e-6f79-08ff-74d59e0b3243"],
+ CellLabel->"In[7]:= ",ExpressionUUID->"43821c38-6720-b4f9-71b1-966212da1ec3"],
 
 Cell[BoxData[
  TagBox[
@@ -2036,7 +2044,7 @@ lastPathIsLeafHeader, TypeSystem`NestedGrid`PackagePrivate`headerHidden$ = And[
   Editable->False,
   SelectWithContents->True,
   Selectable->False]], "Output",
- CellLabel->"Out[7]= ",ExpressionUUID->"43821c38-6720-b4f9-71b1-966212da1ec3"]
+ CellLabel->"Out[7]= ",ExpressionUUID->"341c54d9-3079-6bba-5c24-4d83410c3980"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -2045,7 +2053,7 @@ Cell[TextData[{
    RowBox[{
     StyleBox["m", "TI"], "-", "3"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "341c54d9-3079-6bba-5c24-4d83410c3980"],
+  "1dbf9c2b-d84a-d79b-4b44-1674d9fcbde1"],
  " checks suffice, and ",
  Cell[BoxData[
   FormBox[
@@ -2053,7 +2061,7 @@ Cell[TextData[{
     StyleBox["m", "TI"], "\[LongEqual]", "2"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1dbf9c2b-d84a-d79b-4b44-1674d9fcbde1"],
+  "0f449897-1a0e-51e7-357b-11d19fbb23cd"],
  " and ",
  Cell[BoxData[
   FormBox[
@@ -2061,15 +2069,15 @@ Cell[TextData[{
     StyleBox["m", "TI"], "\[LongEqual]", "3"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0f449897-1a0e-51e7-357b-11d19fbb23cd"],
+  "6d5a63ab-93b9-14f3-1b7a-7af5264c7ed9"],
  " need none at all. A small result, and the kind this layer exists for: the \
 book says a few checks are enough, and the object says how few."
-}], "Text",ExpressionUUID->"6d5a63ab-93b9-14f3-1b7a-7af5264c7ed9"],
+}], "Text",ExpressionUUID->"5077c06e-c394-b43c-000c-da4bf6261f06"],
 
 Cell["\<\
 The gadget can be placed anywhere, which is what the next section needs \
 \[LongDash] the cat has to sit somewhere above the data qubits:\
-\>", "Text",ExpressionUUID->"5077c06e-c394-b43c-000c-da4bf6261f06"],
+\>", "Text",ExpressionUUID->"07359582-e823-44a1-2eca-0cef89d62e8b"],
 
 Cell[CellGroupData[{
 
@@ -2080,7 +2088,7 @@ Cell[BoxData[
     RowBox[{"{", 
      RowBox[{"8", ",", " ", "9", ",", " ", "10", ",", " ", "11"}], "}"}], ",",
      " ", "12"}], "]"}], "[", "\"\<Instructions\>\"", "]"}]], "Input",
- CellLabel->"In[8]:= ",ExpressionUUID->"07359582-e823-44a1-2eca-0cef89d62e8b"],
+ CellLabel->"In[8]:= ",ExpressionUUID->"7c239bd0-3ff5-3b18-25d0-129ab9818662"],
 
 Cell[BoxData[
  RowBox[{"{", 
@@ -2372,16 +2380,16 @@ Cell[BoxData[
     Editable->False,
     SelectWithContents->True,
     Selectable->False]}], "}"}]], "Output",
- CellLabel->"Out[8]= ",ExpressionUUID->"7c239bd0-3ff5-3b18-25d0-129ab9818662"]
+ CellLabel->"Out[8]= ",ExpressionUUID->"68c76573-72ce-0c1a-18fd-7d3d077b5760"]
 }, Open  ]],
 
 Cell[TextData[{
  "2. ",
  Cell[BoxData["QECPauliMeasurement"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "68c76573-72ce-0c1a-18fd-7d3d077b5760"],
+  "6184d2f2-049e-728e-17bb-cbbcad2b40d4"],
  " \[LongDash] spending the cat"
-}], "Section",ExpressionUUID->"6184d2f2-049e-728e-17bb-cbbcad2b40d4"],
+}], "Section",ExpressionUUID->"4fd967ef-5008-0b29-75e7-7ec961bd5673"],
 
 Cell[TextData[{
  "With a verified cat, measuring a Pauli ",
@@ -2389,25 +2397,25 @@ Cell[TextData[{
   FormBox[
    StyleBox["P", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4fd967ef-5008-0b29-75e7-7ec961bd5673"],
+  "19bb1c5e-57ab-6e36-4f58-9618625e351c"],
  " of weight ",
  Cell[BoxData[
   FormBox[
    StyleBox["m", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "19bb1c5e-57ab-6e36-4f58-9618625e351c"],
+  "5c8dcc56-7aa9-964a-04b2-e6107f5dfc90"],
  " goes: prepare the cat, apply a controlled-",
  Cell[BoxData[
   FormBox[
    StyleBox["P", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5c8dcc56-7aa9-964a-04b2-e6107f5dfc90"],
+  "30baa1c8-66ad-75e0-6059-389213585fca"],
  " from each cat qubit to its own data qubit, read the cat out in the ",
  Cell[BoxData[
   FormBox[
    StyleBox["X", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "30baa1c8-66ad-75e0-6059-389213585fca"],
+  "52535901-cb26-8b9c-0261-516aeed0d9e6"],
  " basis, and take the ",
  StyleBox["parity",
   FontWeight->"Bold"],
@@ -2419,9 +2427,9 @@ repeated ",
    RowBox[{"2", 
     StyleBox["t", "TI"], "+", "1"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "52535901-cb26-8b9c-0261-516aeed0d9e6"],
+  "323a4b1c-b138-a791-63da-6359c0b20dfb"],
  " times and a majority taken (Theorem 12.1)."
-}], "Text",ExpressionUUID->"323a4b1c-b138-a791-63da-6359c0b20dfb"],
+}], "Text",ExpressionUUID->"7421cf44-a1ac-4319-1dde-e721d0592e63"],
 
 Cell[CellGroupData[{
 
@@ -2429,7 +2437,7 @@ Cell[BoxData[
  RowBox[{"meas", " ", "=", " ", 
   RowBox[{"QECPauliMeasurement", "[", 
    RowBox[{"five", ",", " ", "\"\<XZZXI\>\""}], "]"}]}]], "Input",
- CellLabel->"In[9]:= ",ExpressionUUID->"7421cf44-a1ac-4319-1dde-e721d0592e63"],
+ CellLabel->"In[9]:= ",ExpressionUUID->"511b3347-8d7d-ab60-0738-ab212409f64a"],
 
 Cell[BoxData[
  TagBox[
@@ -2913,7 +2921,7 @@ Cell[BoxData[
   Editable->False,
   SelectWithContents->True,
   Selectable->False]], "Output",
- CellLabel->"Out[9]= ",ExpressionUUID->"511b3347-8d7d-ab60-0738-ab212409f64a"]
+ CellLabel->"Out[9]= ",ExpressionUUID->"36c19c85-764d-0b01-5efe-15ef03f8566b"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -2929,7 +2937,7 @@ Cell[BoxData[
      " ", "\"\<Qubits\>\"", ",", " ", "\"\<Measurements\>\"", ",", 
      " ", "\"\<Depth\>\""}], "}"}]}], "]"}]], "Input",
  CellLabel->
-  "In[10]:= ",ExpressionUUID->"36c19c85-764d-0b01-5efe-15ef03f8566b"],
+  "In[10]:= ",ExpressionUUID->"6815cd54-0cd7-196f-182a-e51ea5626bb5"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -2951,7 +2959,7 @@ Cell[BoxData[
    RowBox[{"\<\"Depth\"\>", "\[Rule]", "23"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[10]= ",ExpressionUUID->"6815cd54-0cd7-196f-182a-e51ea5626bb5"]
+  "Out[10]= ",ExpressionUUID->"519775d4-d545-25f2-07ad-6c91dcf18fd8"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -2962,7 +2970,7 @@ Cell[TextData[{
     StyleBox["t", "TI"], "\[LongEqual]", "1"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "519775d4-d545-25f2-07ad-6c91dcf18fd8"],
+  "5900aac7-5263-773e-0f3f-43a167165a04"],
  " and ",
  Cell[BoxData[
   FormBox[
@@ -2970,10 +2978,10 @@ Cell[TextData[{
     StyleBox["t", "TI"], "+", "1", "\[LongEqual]", "3"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5900aac7-5263-773e-0f3f-43a167165a04"],
+  "06ecfdb3-2197-c9b0-2e93-f4fd50239b9a"],
  ". That count is derived from the code rather than typed in \[LongDash] and \
 it can be overridden when you want to see what a single unrepeated round does:"
-}], "Text",ExpressionUUID->"06ecfdb3-2197-c9b0-2e93-f4fd50239b9a"],
+}], "Text",ExpressionUUID->"12d95fcb-3316-2212-42e7-569546a37178"],
 
 Cell[CellGroupData[{
 
@@ -2989,20 +2997,20 @@ Cell[BoxData[
      RowBox[{"five", ",", " ", "\"\<XZZXI\>\"", ",", " ", "1"}], "]"}], 
     "[", "\"\<Repetitions\>\"", "]"}]}], "}"}]], "Input",
  CellLabel->
-  "In[11]:= ",ExpressionUUID->"12d95fcb-3316-2212-42e7-569546a37178"],
+  "In[11]:= ",ExpressionUUID->"733995c2-f5bf-78ee-22c6-0caffc4a4a34"],
 
 Cell[BoxData[
  RowBox[{"{", 
   RowBox[{"3", ",", "1"}], "}"}]], "Output",
  CellLabel->
-  "Out[11]= ",ExpressionUUID->"733995c2-f5bf-78ee-22c6-0caffc4a4a34"]
+  "Out[11]= ",ExpressionUUID->"4f8ab258-7e7f-0723-7589-34027b0a6a09"]
 }, Open  ]],
 
 Cell[TextData[{
  "Here is the number the gadget exists for. ",
  Cell[BoxData["\"\<DataWeights\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4f8ab258-7e7f-0723-7589-34027b0a6a09"],
+  "6b12ee74-9953-131d-1921-003e18e67e67"],
  " is the set of residual data errors left by ",
  StyleBox["every single fault",
   FontWeight->"Bold"],
@@ -3012,9 +3020,9 @@ modulo ",
   FormBox[
    StyleBox["P", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6b12ee74-9953-131d-1921-003e18e67e67"],
+  "65262d3c-fccc-1dc6-0cdd-c579f579672c"],
  " itself:"
-}], "Text",ExpressionUUID->"65262d3c-fccc-1dc6-0cdd-c579f579672c"],
+}], "Text",ExpressionUUID->"5e157ee2-48da-d240-062b-77cc696ca0aa"],
 
 Cell[CellGroupData[{
 
@@ -3030,7 +3038,7 @@ Cell[BoxData[
    RowBox[{"\"\<heralds\>\"", " ", "->", " ", 
     RowBox[{"meas", "[", "\"\<Heralds\>\"", "]"}]}]}], "|>"}]], "Input",
  CellLabel->
-  "In[12]:= ",ExpressionUUID->"5e157ee2-48da-d240-062b-77cc696ca0aa"],
+  "In[12]:= ",ExpressionUUID->"78287f93-0f12-7c52-2828-76ddaaa746b8"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -3043,7 +3051,7 @@ Cell[BoxData[
    RowBox[{"\<\"heralds\"\>", "\[Rule]", "3"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[12]= ",ExpressionUUID->"78287f93-0f12-7c52-2828-76ddaaa746b8"]
+  "Out[12]= ",ExpressionUUID->"08285353-0e0e-39f8-3828-4b1dabb88bc2"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -3062,18 +3070,18 @@ which is what ",
    RowBox[{"code", ",", " ", "noise", ",", " ", "All"}], "]"}]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "08285353-0e0e-39f8-3828-4b1dabb88bc2"],
+  "1daed7d3-93e8-7698-4b55-ce9d259d5ce2"],
  " and ",
  Cell[BoxData[
   RowBox[{"dem", "[", "\"\<Acceptance\>\"", "]"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1daed7d3-93e8-7698-4b55-ce9d259d5ce2"],
+  "187adc3d-3961-76c2-4819-d667b8145c28"],
  " report."
-}], "Text",ExpressionUUID->"187adc3d-3961-76c2-4819-d667b8145c28"],
+}], "Text",ExpressionUUID->"641c78eb-7f03-7846-0c24-71b57ab64aac"],
 
 Cell["\<\
 And now the thing worth pausing on, because the object refuses to overclaim:\
-\>", "Text",ExpressionUUID->"641c78eb-7f03-7846-0c24-71b57ab64aac"],
+\>", "Text",ExpressionUUID->"5bfcc75d-c21d-6fb0-0983-df06f7a8359a"],
 
 Cell[CellGroupData[{
 
@@ -3087,7 +3095,7 @@ Cell[BoxData[
     RowBox[{"meas", "[", "\"\<ErrorCorrection\>\"", "]"}]}]}], 
   "|>"}]], "Input",
  CellLabel->
-  "In[13]:= ",ExpressionUUID->"5bfcc75d-c21d-6fb0-0983-df06f7a8359a"],
+  "In[13]:= ",ExpressionUUID->"112ae6ec-4b5c-6ad2-4729-ffb66ee93838"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -3096,13 +3104,13 @@ Cell[BoxData[
    RowBox[{"\<\"error correction between repetitions\"\>", "\[Rule]", 
     "None"}]}], "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[13]= ",ExpressionUUID->"112ae6ec-4b5c-6ad2-4729-ffb66ee93838"]
+  "Out[13]= ",ExpressionUUID->"6121b9de-dddd-aca8-10de-309bd469f6f2"]
 }, Open  ]],
 
 Cell[TextData[{
  Cell[BoxData["False"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6121b9de-dddd-aca8-10de-309bd469f6f2"],
+  "30209679-023a-ee91-61df-0823b7ccb4fb"],
  ". Repetition plus majority handles faults in the ",
  StyleBox["ancilla", "TI"],
  ", and nothing else. A data error that anticommutes with ",
@@ -3110,11 +3118,11 @@ Cell[TextData[{
   FormBox[
    StyleBox["P", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "30209679-023a-ee91-61df-0823b7ccb4fb"],
+  "29bc1606-c22d-409d-5f43-8863f7d812e7"],
  " flips the true answer, so every repetition sees the same wrong value and \
 the majority is confidently wrong (sec. 12.1.4). The object says which \
 assumption it is standing on:"
-}], "Text",ExpressionUUID->"29bc1606-c22d-409d-5f43-8863f7d812e7"],
+}], "Text",ExpressionUUID->"7bf1e1bf-5b3e-c64b-298e-f8f95ec8ac91"],
 
 Cell[CellGroupData[{
 
@@ -3122,7 +3130,7 @@ Cell[BoxData[
  RowBox[{"Column", "[", 
   RowBox[{"meas", "[", "\"\<OpenAssumptions\>\"", "]"}], "]"}]], "Input",
  CellLabel->
-  "In[14]:= ",ExpressionUUID->"7bf1e1bf-5b3e-c64b-298e-f8f95ec8ac91"],
+  "In[14]:= ",ExpressionUUID->"3119d855-3ffd-7401-6726-d21fb9885f6b"],
 
 Cell[BoxData[
  TagBox[GridBox[{
@@ -3135,7 +3143,7 @@ sec. 12.1.4). The gadget handles ancilla faults only.\"\>"}
    GridBoxItemSize->{"Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}],
   "Column"]], "Output",
  CellLabel->
-  "Out[14]= ",ExpressionUUID->"3119d855-3ffd-7401-6726-d21fb9885f6b"]
+  "Out[14]= ",ExpressionUUID->"62a6d1b5-4e36-fa69-125d-c8ff6bc0c8b3"]
 }, Open  ]],
 
 Cell["\<\
@@ -3143,7 +3151,7 @@ That is also what Theorem 12.1 says to do about it: interleave fault-tolerant \
 error correction between the repetitions. Splice one in \[LongDash] which \
 needs a CSS code, for reasons the next section gives \[LongDash] and the \
 answer changes:\
-\>", "Text",ExpressionUUID->"62a6d1b5-4e36-fa69-125d-c8ff6bc0c8b3"],
+\>", "Text",ExpressionUUID->"7c41cdc9-5ab3-1ef5-247e-e4935f4664df"],
 
 Cell[CellGroupData[{
 
@@ -3167,7 +3175,7 @@ Cell[BoxData[{
    RowBox[{"\"\<depth\>\"", " ", "->", " ", 
     RowBox[{"withEC", "[", "\"\<Depth\>\"", "]"}]}]}], "|>"}]}], "Input",
  CellLabel->
-  "In[15]:= ",ExpressionUUID->"7c41cdc9-5ab3-1ef5-247e-e4935f4664df"],
+  "In[15]:= ",ExpressionUUID->"51fce014-dca1-0630-0783-fa51d5546d1a"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -3181,17 +3189,17 @@ Cell[BoxData[
    RowBox[{"\<\"depth\"\>", "\[Rule]", "77"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[15]= ",ExpressionUUID->"51fce014-dca1-0630-0783-fa51d5546d1a"]
+  "Out[15]= ",ExpressionUUID->"657c1c65-980e-511d-1303-964f19bb2067"]
 }, Open  ]],
 
 Cell[TextData[{
  Cell[BoxData["True"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "657c1c65-980e-511d-1303-964f19bb2067"],
+  "0f15dbd5-5f35-596c-352a-d29f5ac02bb6"],
  ", at the price of nineteen qubits and a depth of 77 for one measurement of \
 one generator. The open assumption that remains is the one every gadget in \
 this note inherits, and it is the honest one:"
-}], "Text",ExpressionUUID->"0f15dbd5-5f35-596c-352a-d29f5ac02bb6"],
+}], "Text",ExpressionUUID->"7e9b7e66-629a-1114-26b9-7040172f607e"],
 
 Cell[CellGroupData[{
 
@@ -3199,7 +3207,7 @@ Cell[BoxData[
  RowBox[{"Column", "[", 
   RowBox[{"withEC", "[", "\"\<OpenAssumptions\>\"", "]"}], "]"}]], "Input",
  CellLabel->
-  "In[16]:= ",ExpressionUUID->"7e9b7e66-629a-1114-26b9-7040172f607e"],
+  "In[16]:= ",ExpressionUUID->"585a51e6-774f-2dd2-087a-48c002fa7738"],
 
 Cell[BoxData[
  TagBox[GridBox[{
@@ -3213,16 +3221,16 @@ given a clean ancilla.\"\>"}
    GridBoxItemSize->{"Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}],
   "Column"]], "Output",
  CellLabel->
-  "Out[16]= ",ExpressionUUID->"585a51e6-774f-2dd2-087a-48c002fa7738"]
+  "Out[16]= ",ExpressionUUID->"1d7c0b5b-c40c-ea6a-4b03-a304edbeb8b0"]
 }, Open  ]],
 
 Cell[TextData[{
  "3. ",
  Cell[BoxData["QECErrorCorrection"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1d7c0b5b-c40c-ea6a-4b03-a304edbeb8b0"],
+  "370294fd-9e49-2d35-5d31-0da71bfc741f"],
  " \[LongDash] Steane EC"
-}], "Section",ExpressionUUID->"370294fd-9e49-2d35-5d31-0da71bfc741f"],
+}], "Section",ExpressionUUID->"2845529c-454d-b13b-587b-4bc66cf90001"],
 
 Cell[TextData[{
  "Measuring one Pauli is not error correction: for that you need every \
@@ -3231,7 +3239,7 @@ code, and with a different trick \[LongDash] instead of a cat, a whole ",
  StyleBox["encoded ancilla block",
   FontWeight->"Bold"],
  "."
-}], "Text",ExpressionUUID->"2845529c-454d-b13b-587b-4bc66cf90001"],
+}], "Text",ExpressionUUID->"7519012f-e657-215b-2326-988893e273a1"],
 
 Cell[TextData[{
  "The bit-flip half prepares an encoded ",
@@ -3241,7 +3249,7 @@ Cell[TextData[{
     RowBox[{"|", "+"}], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7519012f-e657-215b-2326-988893e273a1"],
+  "594776df-9e75-d16a-0f7d-6f991b01a3b0"],
  ", applies a transversal CNOT from data to ancilla and measures the ancilla, \
 so bit flips in the data copy over and are read there. The phase half is the \
 mirror image: an encoded ",
@@ -3251,15 +3259,15 @@ mirror image: an encoded ",
     RowBox[{"|", "0"}], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "594776df-9e75-d16a-0f7d-6f991b01a3b0"],
+  "6405505f-4b92-3bd6-0c3b-4a196e24893c"],
  ", the CNOT the other way, and a transversal Hadamard so the same ",
  Cell[BoxData[
   FormBox[
    StyleBox["Z", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6405505f-4b92-3bd6-0c3b-4a196e24893c"],
+  "6878c7f8-419e-9db5-1807-dea27028e79f"],
  "-basis readout sees phase errors."
-}], "Text",ExpressionUUID->"6878c7f8-419e-9db5-1807-dea27028e79f"],
+}], "Text",ExpressionUUID->"48a3d607-c312-9dd3-7850-c860f6a4e739"],
 
 Cell[CellGroupData[{
 
@@ -3267,7 +3275,7 @@ Cell[BoxData[
  RowBox[{"ec", " ", "=", " ", 
   RowBox[{"QECErrorCorrection", "[", "steane", "]"}]}]], "Input",
  CellLabel->
-  "In[17]:= ",ExpressionUUID->"48a3d607-c312-9dd3-7850-c860f6a4e739"],
+  "In[17]:= ",ExpressionUUID->"539491e8-328f-8d7b-01ab-08b2473bd441"],
 
 Cell[BoxData[
  TagBox[
@@ -3747,7 +3755,7 @@ Cell[BoxData[
   SelectWithContents->True,
   Selectable->False]], "Output",
  CellLabel->
-  "Out[17]= ",ExpressionUUID->"539491e8-328f-8d7b-01ab-08b2473bd441"]
+  "Out[17]= ",ExpressionUUID->"7fcf59b5-a5ca-2155-25f5-50fecc7f73bf"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -3762,7 +3770,7 @@ Cell[BoxData[
      " ", "\"\<Depth\>\"", ",", " ", "\"\<InstructionCount\>\"", ",", 
      " ", "\"\<RepetitionsNeeded\>\""}], "}"}]}], "]"}]], "Input",
  CellLabel->
-  "In[18]:= ",ExpressionUUID->"7fcf59b5-a5ca-2155-25f5-50fecc7f73bf"],
+  "In[18]:= ",ExpressionUUID->"023f49e2-a747-9723-33c5-60cfd2f3fa09"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -3782,13 +3790,13 @@ Cell[BoxData[
    RowBox[{"\<\"RepetitionsNeeded\"\>", "\[Rule]", "1"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[18]= ",ExpressionUUID->"023f49e2-a747-9723-33c5-60cfd2f3fa09"]
+  "Out[18]= ",ExpressionUUID->"21aa1c49-e16c-f406-57a9-9612901edf6c"]
 }, Open  ]],
 
 Cell[TextData[{
  Cell[BoxData["\"\<RepetitionsNeeded\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "21aa1c49-e16c-f406-57a9-9612901edf6c"],
+  "289b85cd-827f-9a9c-58b8-1c97370be8e6"],
  " is 1, and that is why this gadget and not Shor's fills the slot left open \
 in section 2: the errors are ",
  StyleBox["additive",
@@ -3801,25 +3809,25 @@ in section 2: the errors are ",
     StyleBox["f", "TI"], "+", 
     StyleBox["g", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "289b85cd-827f-9a9c-58b8-1c97370be8e6"],
+  "12f3dbee-abc4-6375-4280-d2cbce714e5f"],
  " for ",
  Cell[BoxData[
   FormBox[
    StyleBox["e", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "12f3dbee-abc4-6375-4280-d2cbce714e5f"],
+  "7ed5da6f-a344-b859-26ea-dc48d6f60aa3"],
  " the true data error, ",
  Cell[BoxData[
   FormBox[
    StyleBox["f", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7ed5da6f-a344-b859-26ea-dc48d6f60aa3"],
+  "2cfa2c34-ef50-7d46-5499-c6718ae547ac"],
  " the ancilla's and ",
  Cell[BoxData[
   FormBox[
    StyleBox["g", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2cfa2c34-ef50-7d46-5499-c6718ae547ac"],
+  "362a4e41-4988-041f-5e2a-602b683d6f65"],
  " the measurement's, so correcting by ",
  Cell[BoxData[
   FormBox[
@@ -3828,7 +3836,7 @@ in section 2: the errors are ",
     StyleBox["f", "TI"], "+", 
     StyleBox["g", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "362a4e41-4988-041f-5e2a-602b683d6f65"],
+  "01ed6b92-5a5f-fa78-3792-82dc5febc942"],
  " leaves ",
  Cell[BoxData[
   FormBox[
@@ -3836,15 +3844,15 @@ in section 2: the errors are ",
     StyleBox["f", "TI"], "+", 
     StyleBox["g", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "01ed6b92-5a5f-fa78-3792-82dc5febc942"],
+  "107fa29c-d013-1000-4004-3bd9e1a6636a"],
  " behind \[LongDash] a single fault can only leave a single error, with no \
 repetition and no majority vote at all (sec. 12.3.3)."
-}], "Text",ExpressionUUID->"107fa29c-d013-1000-4004-3bd9e1a6636a"],
+}], "Text",ExpressionUUID->"6798df62-4cc7-e4e1-0da7-d74c6573cecb"],
 
 Cell["\<\
 Measured in the same units as section 2, and split in two, because the gadget \
 is honest about which half is which:\
-\>", "Text",ExpressionUUID->"6798df62-4cc7-e4e1-0da7-d74c6573cecb"],
+\>", "Text",ExpressionUUID->"49f5450b-e8d1-97dd-7f8b-5d548965fd27"],
 
 Cell[CellGroupData[{
 
@@ -3861,7 +3869,7 @@ Cell[BoxData[
     RowBox[{"ec", "[", "\"\<PreparationDataWeights\>\"", "]"}]}]}], 
   "|>"}]], "Input",
  CellLabel->
-  "In[19]:= ",ExpressionUUID->"49f5450b-e8d1-97dd-7f8b-5d548965fd27"],
+  "In[19]:= ",ExpressionUUID->"2570a8a5-7a6f-59e7-530f-410f7f1a2bcd"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -3880,7 +3888,7 @@ Cell[BoxData[
      RowBox[{"0", ",", "1", ",", "2", ",", "3", ",", "4"}], "}"}]}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[19]= ",ExpressionUUID->"2570a8a5-7a6f-59e7-530f-410f7f1a2bcd"]
+  "Out[19]= ",ExpressionUUID->"0b990c23-b656-01a6-39a6-a58cc3e3538c"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -3895,9 +3903,9 @@ most one data error per fault, which is the additivity above. The ",
 code's ordinary, non-fault-tolerant encoder. That is chapter 13's work \
 appearing as a number instead of a caveat, and it is the open assumption \
 every gadget in this note carries \[LongDash] until section 7 pays it."
-}], "Text",ExpressionUUID->"0b990c23-b656-01a6-39a6-a58cc3e3538c"],
+}], "Text",ExpressionUUID->"52243646-2fbd-210e-03db-a8204a487054"],
 
-Cell["Each half is readable on its own:", "Text",ExpressionUUID->"52243646-2fbd-210e-03db-a8204a487054"],
+Cell["Each half is readable on its own:", "Text",ExpressionUUID->"1acd7f4d-3da3-7753-4af3-7717b4565db9"],
 
 Cell[CellGroupData[{
 
@@ -3907,7 +3915,7 @@ Cell[BoxData[
    RowBox[{"ec", "[", "\"\<BitFlipInstructions\>\"", "]"}], ",", " ", "10"}], 
   "]"}]], "Input",
  CellLabel->
-  "In[20]:= ",ExpressionUUID->"1acd7f4d-3da3-7753-4af3-7717b4565db9"],
+  "In[20]:= ",ExpressionUUID->"062d91f0-6326-41c0-2fd2-08ba16d3132a"],
 
 Cell[BoxData[
  RowBox[{"{", 
@@ -3923,12 +3931,12 @@ Cell[BoxData[
    RowBox[{"\<\"H\"\>", "\[Rule]", "13"}], ",", 
    RowBox[{"\<\"H\"\>", "\[Rule]", "12"}]}], "}"}]], "Output",
  CellLabel->
-  "Out[20]= ",ExpressionUUID->"062d91f0-6326-41c0-2fd2-08ba16d3132a"]
+  "Out[20]= ",ExpressionUUID->"1ac7f74a-ce09-be58-4afc-ef17ebbd04a2"]
 }, Open  ]],
 
 Cell["\<\
 and the order of the two halves is a choice with a consequence:\
-\>", "Text",ExpressionUUID->"1ac7f74a-ce09-be58-4afc-ef17ebbd04a2"],
+\>", "Text",ExpressionUUID->"6f6ad260-8ee1-565a-1569-d44a2a943ca0"],
 
 Cell[CellGroupData[{
 
@@ -3944,14 +3952,14 @@ Cell[BoxData[
       RowBox[{"\"\<Order\>\"", " ", "->", " ", "\"\<PhaseFirst\>\""}]}], 
      "]"}], "[", "\"\<Order\>\"", "]"}]}], "}"}]], "Input",
  CellLabel->
-  "In[21]:= ",ExpressionUUID->"6f6ad260-8ee1-565a-1569-d44a2a943ca0"],
+  "In[21]:= ",ExpressionUUID->"612fd791-c81e-86f2-10d4-cedae9a8ecd8"],
 
 Cell[BoxData[
  RowBox[{"{", 
   RowBox[{"\<\"BitFlipFirst\"\>", ",", "\<\"PhaseFirst\"\>"}], 
   "}"}]], "Output",
  CellLabel->
-  "Out[21]= ",ExpressionUUID->"612fd791-c81e-86f2-10d4-cedae9a8ecd8"]
+  "Out[21]= ",ExpressionUUID->"26dca2d1-2715-746d-4ee3-3b9b52a05eb7"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -3960,7 +3968,7 @@ Cell[TextData[{
 ",
  StyleBox["first", "TI"],
  ", since more locations follow it."
-}], "Text",ExpressionUUID->"26dca2d1-2715-746d-4ee3-3b9b52a05eb7"],
+}], "Text",ExpressionUUID->"296a77cd-8fa3-dd44-5f6a-6e972a57a7ae"],
 
 Cell[TextData[{
  "The construction rests on the transversal CNOT being the logical CNOT, \
@@ -3968,19 +3976,19 @@ which holds for CSS codes and fails in general, so ",
  Cell[BoxData[
   RowBox[{"QECErrorCorrection", "[", "five", "]"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "296a77cd-8fa3-dd44-5f6a-6e972a57a7ae"],
+  "6b853673-18d0-d9fa-19ba-a83d996aabc0"],
  " is refused with a message rather than assembled into something that \
 silently is not error correction. The next two sections are where that claim \
 stops being a citation."
-}], "Text",ExpressionUUID->"6b853673-18d0-d9fa-19ba-a83d996aabc0"],
+}], "Text",ExpressionUUID->"25b5b884-ef74-61b3-534a-31e18a013399"],
 
 Cell[TextData[{
  "4. ",
  Cell[BoxData["QECRegister"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "25b5b884-ef74-61b3-534a-31e18a013399"],
+  "574a2197-51ef-7938-7d49-b8d1679a4802"],
  " \[LongDash] a logical qubit is a block"
-}], "Section",ExpressionUUID->"574a2197-51ef-7938-7d49-b8d1679a4802"],
+}], "Section",ExpressionUUID->"6e85e9ed-427b-8528-16ba-00b7770fec72"],
 
 Cell[TextData[{
  "Everything so far lives on one block. A memory experiment needs no more, \
@@ -3993,26 +4001,26 @@ which is why the sections above never mentioned layout. Anything that ",
    RowBox[{"2", 
     StyleBox["m", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6e85e9ed-427b-8528-16ba-00b7770fec72"],
+  "73b76025-96bb-3fff-214d-798f234f85c5"],
  " blocks for a gate touching ",
  Cell[BoxData[
   FormBox[
    StyleBox["m", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "73b76025-96bb-3fff-214d-798f234f85c5"],
+  "31f4c073-8ff6-126f-678b-da3d298360b5"],
  " of them."
-}], "Text",ExpressionUUID->"31f4c073-8ff6-126f-678b-da3d298360b5"],
+}], "Text",ExpressionUUID->"72ff7667-e560-b2c0-2285-68408c1a002a"],
 
 Cell[TextData[{
  Cell[BoxData["QECRegister"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "72ff7667-e560-b2c0-2285-68408c1a002a"],
+  "7c9be80e-0554-61c1-24b8-0268ace1332b"],
  " fixes the layout once \[LongDash] block ",
  Cell[BoxData[
   FormBox[
    StyleBox["b", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7c9be80e-0554-61c1-24b8-0268ace1332b"],
+  "106b7ad8-6378-599b-4069-7382160d2be1"],
  " owns qubits ",
  Cell[BoxData[
   FormBox[
@@ -4024,9 +4032,9 @@ Cell[TextData[{
     StyleBox["b", "TI"], 
     StyleBox["n", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "106b7ad8-6378-599b-4069-7382160d2be1"],
+  "7e6f7c7a-fa8f-2da1-2615-7627ff3a778b"],
  " \[LongDash] so nothing downstream has to guess it:"
-}], "Text",ExpressionUUID->"7e6f7c7a-fa8f-2da1-2615-7627ff3a778b"],
+}], "Text",ExpressionUUID->"304452a4-201b-d64c-607c-4b0e51afbc96"],
 
 Cell[CellGroupData[{
 
@@ -4043,7 +4051,7 @@ Cell[BoxData[{
      " ", "\"\<LogicalQubits\>\"", ",", " ", "\"\<CSSQ\>\""}], "}"}]}], 
   "]"}]}], "Input",
  CellLabel->
-  "In[22]:= ",ExpressionUUID->"304452a4-201b-d64c-607c-4b0e51afbc96"],
+  "In[22]:= ",ExpressionUUID->"6beff1f8-c64a-83a6-1994-e8a5f3fcd18c"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -4056,7 +4064,7 @@ Cell[BoxData[
    RowBox[{"\<\"CSSQ\"\>", "\[Rule]", "True"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[22]= ",ExpressionUUID->"6beff1f8-c64a-83a6-1994-e8a5f3fcd18c"]
+  "Out[22]= ",ExpressionUUID->"4b5b9263-9199-4e16-7978-144d202c157c"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -4080,7 +4088,7 @@ Cell[BoxData[
          RowBox[{"1", ",", " ", "2"}], "}"}]}]}], "}"}], ",", " ", "2"}], 
     "]"}]}], "}"}]], "Input",
  CellLabel->
-  "In[23]:= ",ExpressionUUID->"4b5b9263-9199-4e16-7978-144d202c157c"],
+  "In[23]:= ",ExpressionUUID->"475d7054-346c-a3cc-6d63-6a1ebd1ef116"],
 
 Cell[BoxData[
  RowBox[{"{", 
@@ -4097,21 +4105,21 @@ Cell[BoxData[
       RowBox[{"{", 
        RowBox[{"8", ",", "9"}], "}"}]}]}], "}"}]}], "}"}]], "Output",
  CellLabel->
-  "Out[23]= ",ExpressionUUID->"475d7054-346c-a3cc-6d63-6a1ebd1ef116"]
+  "Out[23]= ",ExpressionUUID->"2ef71510-aa09-eca9-568c-8d5dcfbdb6f3"]
 }, Open  ]],
 
 Cell["\<\
 A register of one block is the identity on everything \[LongDash] same \
 generators, same label matrix, same circuits \[LongDash] which is what keeps \
 the rest of the layer unaffected by this object existing.\
-\>", "Text",ExpressionUUID->"2ef71510-aa09-eca9-568c-8d5dcfbdb6f3"],
+\>", "Text",ExpressionUUID->"3343f580-98d5-e31c-6170-ecea1961ce66"],
 
 Cell["\<\
 The gate between blocks is the transversal CNOT: qubit by qubit, so each \
 qubit of one block touches exactly the corresponding qubit of the other and \
 nothing else. That is the property that stops a single fault from spreading \
 inside either block.\
-\>", "Text",ExpressionUUID->"3343f580-98d5-e31c-6170-ecea1961ce66"],
+\>", "Text",ExpressionUUID->"20a7420b-376a-b23f-505d-6455421c0105"],
 
 Cell[CellGroupData[{
 
@@ -4120,7 +4128,7 @@ Cell[BoxData[
   RowBox[{"\"\<TransversalCNOT\>\"", ",", " ", "1", ",", " ", "2"}], 
   "]"}]], "Input",
  CellLabel->
-  "In[24]:= ",ExpressionUUID->"20a7420b-376a-b23f-505d-6455421c0105"],
+  "In[24]:= ",ExpressionUUID->"6af863a9-1098-c609-1a98-7af3a112ad53"],
 
 Cell[BoxData[
  RowBox[{"{", 
@@ -4147,14 +4155,14 @@ Cell[BoxData[
     RowBox[{"{", 
      RowBox[{"7", ",", "14"}], "}"}]}]}], "}"}]], "Output",
  CellLabel->
-  "Out[24]= ",ExpressionUUID->"6af863a9-1098-c609-1a98-7af3a112ad53"]
+  "Out[24]= ",ExpressionUUID->"055bc2ad-6b92-a3be-3378-dbf70e24f184"]
 }, Open  ]],
 
 Cell["\<\
 Steane EC was already resting on this being the logical CNOT. Here it is \
 computed, by conjugating the logical operators through the gate and reading \
 the images off:\
-\>", "Text",ExpressionUUID->"055bc2ad-6b92-a3be-3378-dbf70e24f184"],
+\>", "Text",ExpressionUUID->"2b0fb60e-2211-365f-5934-286857a59ca5"],
 
 Cell[CellGroupData[{
 
@@ -4163,7 +4171,7 @@ Cell[BoxData[
   RowBox[{"\"\<LogicalAction\>\"", ",", " ", "1", ",", " ", "2"}], 
   "]"}]], "Input",
  CellLabel->
-  "In[25]:= ",ExpressionUUID->"2b0fb60e-2211-365f-5934-286857a59ca5"],
+  "In[25]:= ",ExpressionUUID->"201a2509-bdd9-2fa1-5039-bd53346c758b"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -4186,7 +4194,7 @@ Cell[BoxData[
     "\[Rule]", "\<\"IZIZIZIIZIZIZI\"\>"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[25]= ",ExpressionUUID->"201a2509-bdd9-2fa1-5039-bd53346c758b"]
+  "Out[25]= ",ExpressionUUID->"7085d256-6adc-aa08-20ba-d4100f6ef952"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -4204,7 +4212,7 @@ Cell[TextData[{
      OverscriptBox[
       StyleBox["X", "TI"], "_"], "2"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7085d256-6adc-aa08-20ba-d4100f6ef952"],
+  "5f932952-49a5-d34f-05a0-c11c6851a195"],
  " (the image spans both blocks), ",
  Cell[BoxData[
   FormBox[
@@ -4216,7 +4224,7 @@ Cell[TextData[{
      OverscriptBox[
       StyleBox["X", "TI"], "_"], "2"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5f932952-49a5-d34f-05a0-c11c6851a195"],
+  "160f17c4-d31a-fe19-3e34-8ea1e6acc563"],
  ", ",
  Cell[BoxData[
   FormBox[
@@ -4228,7 +4236,7 @@ Cell[TextData[{
      OverscriptBox[
       StyleBox["Z", "TI"], "_"], "1"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "160f17c4-d31a-fe19-3e34-8ea1e6acc563"],
+  "10beb8bd-bdb6-ee93-4045-31e73440b4f9"],
  ", ",
  Cell[BoxData[
   FormBox[
@@ -4243,9 +4251,9 @@ Cell[TextData[{
      OverscriptBox[
       StyleBox["Z", "TI"], "_"], "2"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "10beb8bd-bdb6-ee93-4045-31e73440b4f9"],
+  "3fdc991b-fead-14b0-65e3-1144fb587e9a"],
  ". That is the action of a CNOT on the logical pair."
-}], "Text",ExpressionUUID->"3fdc991b-fead-14b0-65e3-1144fb587e9a"],
+}], "Text",ExpressionUUID->"3657d2c5-05c0-ac85-5e6c-cbafac7af6ef"],
 
 Cell[TextData[{
  "On the five-qubit code the same gate does something else, and ",
@@ -4255,25 +4263,25 @@ Cell[TextData[{
   FormBox[
    StyleBox["Z", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3657d2c5-05c0-ac85-5e6c-cbafac7af6ef"],
+  "0642d375-09f3-9942-2e71-cb3faf87eba8"],
  " half of the action still comes out right and only the ",
  Cell[BoxData[
   FormBox[
    StyleBox["X", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0642d375-09f3-9942-2e71-cb3faf87eba8"],
+  "0651775d-2bad-791b-2e6f-6f074e584861"],
  " half breaks, so a check that looked only at the logical operators would \
 have passed half the time. What decides is whether the gate maps the \
 stabilizer group to itself \[LongDash] the next section's question."
-}], "Text",ExpressionUUID->"0651775d-2bad-791b-2e6f-6f074e584861"],
+}], "Text",ExpressionUUID->"63b9e3d6-2298-231e-1146-fa9057128e64"],
 
 Cell[TextData[{
  "5. ",
  Cell[BoxData["QECTransversalGate"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "63b9e3d6-2298-231e-1146-fa9057128e64"],
+  "67c13665-f813-2f11-0dfe-a84ef9a6727b"],
  " \[LongDash] the gates a code performs for free"
-}], "Section",ExpressionUUID->"67c13665-f813-2f11-0dfe-a84ef9a6727b"],
+}], "Section",ExpressionUUID->"4c440104-ea8a-4285-747b-99618f3f10ef"],
 
 Cell[TextData[{
  "A gate applied to every qubit of a block separately cannot spread one fault \
@@ -4288,7 +4296,7 @@ are. Which ones a code admits is a question about the ",
     RowBox[{"\[CircleTimes]", 
      StyleBox["n", "TI"]}]], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4c440104-ea8a-4285-747b-99618f3f10ef"],
+  "66c9a615-af45-c085-0ef6-385ecaf192ef"],
  " is a valid gadget exactly when it maps the stabilizer group to itself, and \
 the logical gate you get is whatever it does to ",
  Cell[BoxData[
@@ -4296,16 +4304,16 @@ the logical gate you get is whatever it does to ",
    OverscriptBox[
     StyleBox["X", "TI"], "_"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "66c9a615-af45-c085-0ef6-385ecaf192ef"],
+  "0513e607-0f4c-1e20-3320-f861aaf9650a"],
  " and ",
  Cell[BoxData[
   FormBox[
    OverscriptBox[
     StyleBox["Z", "TI"], "_"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0513e607-0f4c-1e20-3320-f861aaf9650a"],
+  "0371ff35-cd30-cda2-310e-f77ee4ca9788"],
  "."
-}], "Text",ExpressionUUID->"0371ff35-cd30-cda2-310e-f77ee4ca9788"],
+}], "Text",ExpressionUUID->"6833ae6a-6ac5-a2c8-19c0-40340f71f012"],
 
 Cell[CellGroupData[{
 
@@ -4315,7 +4323,7 @@ Cell[BoxData[
    RowBox[{"steane", ",", " ", "\"\<H\>\""}], "]"}], 
   "[", "\"\<LogicalAction\>\"", "]"}]], "Input",
  CellLabel->
-  "In[26]:= ",ExpressionUUID->"6833ae6a-6ac5-a2c8-19c0-40340f71f012"],
+  "In[26]:= ",ExpressionUUID->"5f7f2999-1aee-25a5-0504-c0c39e988f8f"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -4328,7 +4336,7 @@ Cell[BoxData[
      RowBox[{"\<\"Z\"\>", ",", "1"}], "}"}], "\[Rule]", "\<\"X\"\>"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[26]= ",ExpressionUUID->"5f7f2999-1aee-25a5-0504-c0c39e988f8f"]
+  "Out[26]= ",ExpressionUUID->"128c7526-c883-085d-42b4-6c83e9365aa7"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -4338,9 +4346,9 @@ same question for ",
   FormBox[
    StyleBox["S", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "128c7526-c883-085d-42b4-6c83e9365aa7"],
+  "3279c00f-c9e2-8758-6206-da68ef94eda2"],
  ":"
-}], "Text",ExpressionUUID->"3279c00f-c9e2-8758-6206-da68ef94eda2"],
+}], "Text",ExpressionUUID->"50b12ff8-e606-85f7-004e-c6a593b0efdd"],
 
 Cell[CellGroupData[{
 
@@ -4362,7 +4370,7 @@ Cell[BoxData[
       RowBox[{"g", "[", "\"\<LogicalGate\>\"", "]"}]}]}], "|>"}]}], 
   "]"}]], "Input",
  CellLabel->
-  "In[27]:= ",ExpressionUUID->"50b12ff8-e606-85f7-004e-c6a593b0efdd"],
+  "In[27]:= ",ExpressionUUID->"640f47a5-4648-c62d-0c35-5e0f73e2ad77"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -4381,7 +4389,7 @@ Cell[BoxData[
    RowBox[{"\<\"logical gate\"\>", "\[Rule]", "\<\"Sdg\"\>"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[27]= ",ExpressionUUID->"640f47a5-4648-c62d-0c35-5e0f73e2ad77"]
+  "Out[27]= ",ExpressionUUID->"63a48922-0fac-666c-115b-208caa594cb6"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -4396,31 +4404,31 @@ Cell[TextData[{
     OverscriptBox[
      StyleBox["Y", "TI"], "_"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "63a48922-0fac-666c-115b-208caa594cb6"],
+  "387a9e0d-0234-0e73-6819-1057b7c15559"],
  " with ",
  Cell[BoxData[
   FormBox[
    OverscriptBox[
     StyleBox["Z", "TI"], "_"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "387a9e0d-0234-0e73-6819-1057b7c15559"],
+  "3f64ca0d-9927-5f44-651b-ec5718d225ae"],
  " fixed is the action of ",
  Cell[BoxData[
   FormBox[
    SuperscriptBox[
     StyleBox["S", "TI"], "\[Dagger]"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3f64ca0d-9927-5f44-651b-ec5718d225ae"],
+  "399d1ff3-4632-be92-6fa2-96bd73c404f8"],
  ": the transversal ",
  Cell[BoxData[
   FormBox[
    StyleBox["S", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "399d1ff3-4632-be92-6fa2-96bd73c404f8"],
+  "1170384d-2f38-2c50-470f-b2174acd76ba"],
  " performs the ",
  StyleBox["inverse", "TI"],
  " of the gate it is made of. The sign is one line of Pauli algebra:"
-}], "Text",ExpressionUUID->"1170384d-2f38-2c50-470f-b2174acd76ba"],
+}], "Text",ExpressionUUID->"6ce33075-6d34-44a7-1490-aa3f04c12e8d"],
 
 Cell[CellGroupData[{
 
@@ -4432,11 +4440,11 @@ Cell[BoxData[
     RowBox[{"QECPauli", "[", "\"\<ZZZZZZZ\>\"", "]"}]}], ")"}], 
   "[", "\"\<String\>\"", "]"}]], "Input",
  CellLabel->
-  "In[28]:= ",ExpressionUUID->"6ce33075-6d34-44a7-1490-aa3f04c12e8d"],
+  "In[28]:= ",ExpressionUUID->"54e2b6d5-0ba4-5b19-7c91-2f9fae512663"],
 
 Cell[BoxData["\<\"iYYYYYYY\"\>"], "Output",
  CellLabel->
-  "Out[28]= ",ExpressionUUID->"54e2b6d5-0ba4-5b19-7c91-2f9fae512663"]
+  "Out[28]= ",ExpressionUUID->"6334ac9c-43f1-85c0-12cb-45c67585ef2a"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -4452,7 +4460,7 @@ Cell[TextData[{
      StyleBox["Y", "TI"], 
      RowBox[{"\[CircleTimes]", "7"}]]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6334ac9c-43f1-85c0-12cb-45c67585ef2a"],
+  "74397683-04f4-1d4d-1dc7-6fedac816797"],
  " and ",
  Cell[BoxData[
   FormBox[
@@ -4465,7 +4473,7 @@ Cell[TextData[{
     OverscriptBox[
      StyleBox["Z", "TI"], "_"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "74397683-04f4-1d4d-1dc7-6fedac816797"],
+  "735e49d5-32a1-4a48-2166-609f47541892"],
  ", so ",
  Cell[BoxData[
   FormBox[
@@ -4476,7 +4484,7 @@ Cell[TextData[{
     OverscriptBox[
      StyleBox["Y", "TI"], "_"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "735e49d5-32a1-4a48-2166-609f47541892"],
+  "335d55a2-cf9b-493d-6163-4c0fea2e1807"],
  " (eq. 11.22). Everywhere else in this layer a conjugation modulo sign is \
 enough; here the sign ",
  StyleBox["is", "TI"],
@@ -4487,16 +4495,16 @@ enough; here the sign ",
     StyleBox["Z",
      FontSlant->"Plain"], "4"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "335d55a2-cf9b-493d-6163-4c0fea2e1807"],
+  "3bfbbd45-edb8-1b0b-6998-352e844d6651"],
  " phase through every step and asks membership of a routine that knows a \
 generator's true phase."
-}], "Text",ExpressionUUID->"3bfbbd45-edb8-1b0b-6998-352e844d6651"],
+}], "Text",ExpressionUUID->"045023ab-c37d-b770-2c6f-baf4f6091a5a"],
 
 Cell["\<\
 Being a gate gadget at all is the other half, and it is reported generator by \
 generator rather than as one boolean, because the interesting failures are \
 partial:\
-\>", "Text",ExpressionUUID->"045023ab-c37d-b770-2c6f-baf4f6091a5a"],
+\>", "Text",ExpressionUUID->"73e8aeff-5b91-f8f4-2197-47b95e25cade"],
 
 Cell[CellGroupData[{
 
@@ -4506,7 +4514,7 @@ Cell[BoxData[
    RowBox[{"steane", ",", " ", "\"\<S\>\""}], "]"}], 
   "[", "\"\<StabilizerImages\>\"", "]"}]], "Input",
  CellLabel->
-  "In[29]:= ",ExpressionUUID->"73e8aeff-5b91-f8f4-2197-47b95e25cade"],
+  "In[29]:= ",ExpressionUUID->"33e490f1-5bc8-e939-619b-09bb5e62b803"],
 
 Cell[BoxData[
  TagBox[
@@ -5169,7 +5177,7 @@ lastPathIsLeafHeader, TypeSystem`NestedGrid`PackagePrivate`headerHidden$ = And[
   SelectWithContents->True,
   Selectable->False]], "Output",
  CellLabel->
-  "Out[29]= ",ExpressionUUID->"33e490f1-5bc8-e939-619b-09bb5e62b803"]
+  "Out[29]= ",ExpressionUUID->"794a4309-908b-2549-2f4a-5b53213f8f93"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -5180,7 +5188,7 @@ Cell[TextData[{
     StyleBox["X", "TI"], 
     RowBox[{"\[CircleTimes]", "4"}]], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "794a4309-908b-2549-2f4a-5b53213f8f93"],
+  "167ebcf0-2b32-2a61-3e05-35ba4ec7794b"],
  " goes to ",
  Cell[BoxData[
   FormBox[
@@ -5188,15 +5196,15 @@ Cell[TextData[{
     StyleBox["Y", "TI"], 
     RowBox[{"\[CircleTimes]", "4"}]], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "167ebcf0-2b32-2a61-3e05-35ba4ec7794b"],
+  "15eb24b6-b946-3a65-43e8-bdf038f0894f"],
  ", which is in the group ",
  StyleBox["with the right sign", "TI"],
  " because every element of this stabilizer has weight 4 \[LongDash] the \
 book's \"the phases will take care of themselves\", checked instead of \
 assumed."
-}], "Text",ExpressionUUID->"15eb24b6-b946-3a65-43e8-bdf038f0894f"],
+}], "Text",ExpressionUUID->"27d2a24c-1e84-19ee-4de1-44169b316b34"],
 
-Cell["Asking a code which Cliffords it admits is one call:", "Text",ExpressionUUID->"27d2a24c-1e84-19ee-4de1-44169b316b34"],
+Cell["Asking a code which Cliffords it admits is one call:", "Text",ExpressionUUID->"285985c7-a1c8-13eb-5866-1ca0d07d6131"],
 
 Cell[CellGroupData[{
 
@@ -5215,7 +5223,7 @@ Cell[BoxData[
        RowBox[{"five", ",", " ", "All"}], "]"}], "]"}]}]}], "|>"}]}]], "Input",\
 
  CellLabel->
-  "In[30]:= ",ExpressionUUID->"285985c7-a1c8-13eb-5866-1ca0d07d6131"],
+  "In[30]:= ",ExpressionUUID->"57868ed1-450c-c474-7dbd-279b6cbeaf5e"],
 
 Cell[BoxData[
  TagBox[
@@ -5652,7 +5660,7 @@ lastPathIsLeafHeader, TypeSystem`NestedGrid`PackagePrivate`headerHidden$ = And[
   SelectWithContents->True,
   Selectable->False]], "Output",
  CellLabel->
-  "Out[30]= ",ExpressionUUID->"57868ed1-450c-c474-7dbd-279b6cbeaf5e"]
+  "Out[30]= ",ExpressionUUID->"0c5e608e-35dc-f74f-3466-79e8bc6edd95"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -5664,13 +5672,13 @@ seeing: no ",
   FormBox[
    StyleBox["H", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0c5e608e-35dc-f74f-3466-79e8bc6edd95"],
+  "1a1e4090-3303-05ed-4a26-59da46b66f37"],
  ", no ",
  Cell[BoxData[
   FormBox[
    StyleBox["S", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1a1e4090-3303-05ed-4a26-59da46b66f37"],
+  "10256af3-3972-af7a-41da-83bdb804f240"],
  ", but the cyclic Clifford ",
  Cell[BoxData[
   FormBox[
@@ -5680,21 +5688,21 @@ seeing: no ",
     StyleBox["Z", "TI"], "\[Rule]", 
     StyleBox["X", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "10256af3-3972-af7a-41da-83bdb804f240"],
+  "457602f1-d86e-ac86-730d-9bbad918f6ec"],
  ", which is ",
  Cell[BoxData[
   FormBox[
    StyleBox["S", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "457602f1-d86e-ac86-730d-9bbad918f6ec"],
+  "499f95c1-a958-6c18-7fa4-0caac8ed3762"],
  " followed by ",
  Cell[BoxData[
   FormBox[
    StyleBox["H", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "499f95c1-a958-6c18-7fa4-0caac8ed3762"],
+  "0f1e874b-6d22-b8ab-3525-1f1504d40af1"],
  ":"
-}], "Text",ExpressionUUID->"0f1e874b-6d22-b8ab-3525-1f1504d40af1"],
+}], "Text",ExpressionUUID->"0c02104f-9807-e6c4-3431-8a2919b3cc2e"],
 
 Cell[CellGroupData[{
 
@@ -5721,7 +5729,7 @@ Cell[BoxData[
       RowBox[{"g", "[", "\"\<LogicalAction\>\"", "]"}]}]}], "|>"}]}], 
   "]"}]], "Input",
  CellLabel->
-  "In[31]:= ",ExpressionUUID->"0c02104f-9807-e6c4-3431-8a2919b3cc2e"],
+  "In[31]:= ",ExpressionUUID->"6f909018-5ea1-6a32-15af-0a425b543918"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -5739,13 +5747,13 @@ Cell[BoxData[
         RowBox[{"\<\"Z\"\>", ",", "1"}], "}"}], "\[Rule]", "\<\"-X\"\>"}]}], 
      "\[RightAssociation]"}]}]}], "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[31]= ",ExpressionUUID->"6f909018-5ea1-6a32-15af-0a425b543918"]
+  "Out[31]= ",ExpressionUUID->"2f4595f3-090a-1216-557a-0cbda8bf617c"]
 }, Open  ]],
 
 Cell["\<\
 Between two blocks the answer is the CNOT, with the signs now carried, and \
 two more gates come free with the same symmetry:\
-\>", "Text",ExpressionUUID->"2f4595f3-090a-1216-557a-0cbda8bf617c"],
+\>", "Text",ExpressionUUID->"06385f5e-e9d4-4e6c-2fd8-571b886114b6"],
 
 Cell[CellGroupData[{
 
@@ -5762,7 +5770,7 @@ Cell[BoxData[
      RowBox[{"\"\<CNOT\>\"", ",", " ", "\"\<CZ\>\"", ",", 
       " ", "\"\<SWAP\>\""}], "}"}]}], "]"}]}]], "Input",
  CellLabel->
-  "In[32]:= ",ExpressionUUID->"06385f5e-e9d4-4e6c-2fd8-571b886114b6"],
+  "In[32]:= ",ExpressionUUID->"25d2fb85-296f-82e5-53e1-f2ef481bd0cf"],
 
 Cell[BoxData[
  TagBox[
@@ -6242,7 +6250,7 @@ lastPathIsLeafHeader, TypeSystem`NestedGrid`PackagePrivate`headerHidden$ = And[
   SelectWithContents->True,
   Selectable->False]], "Output",
  CellLabel->
-  "Out[32]= ",ExpressionUUID->"25d2fb85-296f-82e5-53e1-f2ef481bd0cf"]
+  "Out[32]= ",ExpressionUUID->"3b9a140e-d97a-4136-69b9-8e6bd80f101c"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -6253,39 +6261,39 @@ to be ",
   FormBox[
    StyleBox["X", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3b9a140e-d97a-4136-69b9-8e6bd80f101c"],
+  "4f9438da-b80f-a114-75ab-b18439bbf07e"],
  "-only or ",
  Cell[BoxData[
   FormBox[
    StyleBox["Z", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4f9438da-b80f-a114-75ab-b18439bbf07e"],
+  "7281c19b-2602-dcd4-22be-d8c553b4a63e"],
  "-only, which is what being CSS means \[LongDash] and therefore why Steane \
 EC, and the spliced-in correction of section 2, are CSS-only. ",
  Cell[BoxData[
   FormBox[
    StyleBox["H", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7281c19b-2602-dcd4-22be-d8c553b4a63e"],
+  "3c8746fc-db76-c487-64bd-5fb9de00aeed"],
  ", ",
  Cell[BoxData[
   FormBox[
    StyleBox["S", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3c8746fc-db76-c487-64bd-5fb9de00aeed"],
+  "11f0f87a-e6f0-91cd-478f-f227928ae317"],
  " and CNOT generate the Clifford group, so the seven-qubit code performs the \
 whole logical Clifford group transversally, each gate arriving conjugated per \
 the sign above. Nothing outside that group is transversal on any code of this \
 kind; that is chapter 13's problem, not this note's."
-}], "Text",ExpressionUUID->"11f0f87a-e6f0-91cd-478f-f227928ae317"],
+}], "Text",ExpressionUUID->"473164ce-b547-c1f4-6ecf-7da83cf393de"],
 
 Cell[TextData[{
  "6. ",
  Cell[BoxData["QECFaultTolerantCircuit"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "473164ce-b547-c1f4-6ecf-7da83cf393de"],
+  "12c4fc3b-e00c-2bba-42fb-f66491b97980"],
  " \[LongDash] spending all of it on a circuit"
-}], "Section",ExpressionUUID->"12c4fc3b-e00c-2bba-42fb-f66491b97980"],
+}], "Section",ExpressionUUID->"1d7e6892-18cd-6f45-4b05-81dc997835af"],
 
 Cell[TextData[{
  "Definition 10.6 says how to put the gadgets together. Take an ideal circuit \
@@ -6294,7 +6302,7 @@ Cell[TextData[{
   FormBox[
    StyleBox["C", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1d7e6892-18cd-6f45-4b05-81dc997835af"],
+  "325c8f47-cd85-89da-6263-2720e431db20"],
  ", replace each of its qubits with a ",
  StyleBox["block",
   FontWeight->"Bold"],
@@ -6302,7 +6310,7 @@ Cell[TextData[{
 every preparation, gate and storage gadget put an error correction gadget on \
 each block involved \[LongDash] never after a measurement gadget, whose \
 output is classical."
-}], "Text",ExpressionUUID->"325c8f47-cd85-89da-6263-2720e431db20"],
+}], "Text",ExpressionUUID->"43fcea2e-12ab-c026-7183-0388a75f930c"],
 
 Cell[CellGroupData[{
 
@@ -6323,7 +6331,7 @@ Cell[BoxData[{
   RowBox[{"QECFaultTolerantCircuit", "[", 
    RowBox[{"circuit", ",", " ", "steane"}], "]"}]}]}], "Input",
  CellLabel->
-  "In[33]:= ",ExpressionUUID->"43fcea2e-12ab-c026-7183-0388a75f930c"],
+  "In[33]:= ",ExpressionUUID->"5b416c07-c3d3-bf4f-097e-8660f6670595"],
 
 Cell[BoxData[
  TagBox[
@@ -6447,7 +6455,7 @@ Cell[BoxData[
   SelectWithContents->True,
   Selectable->False]], "Output",
  CellLabel->
-  "Out[33]= ",ExpressionUUID->"5b416c07-c3d3-bf4f-097e-8660f6670595"]
+  "Out[33]= ",ExpressionUUID->"5add4728-e92e-eff1-0ae3-5f7588d8b5db"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -6455,7 +6463,7 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{"ft", "[", "\"\<Gadgets\>\"", "]"}]], "Input",
  CellLabel->
-  "In[34]:= ",ExpressionUUID->"5add4728-e92e-eff1-0ae3-5f7588d8b5db"],
+  "In[34]:= ",ExpressionUUID->"621761a3-d300-b412-122d-780ce6ba1f78"],
 
 Cell[BoxData[
  TagBox[
@@ -8048,7 +8056,7 @@ lastPathIsLeafHeader, TypeSystem`NestedGrid`PackagePrivate`headerHidden$ = And[
   SelectWithContents->True,
   Selectable->False]], "Output",
  CellLabel->
-  "Out[34]= ",ExpressionUUID->"621761a3-d300-b412-122d-780ce6ba1f78"]
+  "Out[34]= ",ExpressionUUID->"5b08d465-1dcc-fb87-0937-ce4f947ec9ed"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -8056,7 +8064,7 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{"ft", "[", "\"\<GadgetCounts\>\"", "]"}]], "Input",
  CellLabel->
-  "In[35]:= ",ExpressionUUID->"5b08d465-1dcc-fb87-0937-ce4f947ec9ed"],
+  "In[35]:= ",ExpressionUUID->"7d3ffb2e-09a8-fc78-24c4-f288a842c742"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -8068,7 +8076,7 @@ Cell[BoxData[
    RowBox[{"\<\"Measurement\"\>", "\[Rule]", "2"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[35]= ",ExpressionUUID->"7d3ffb2e-09a8-fc78-24c4-f288a842c742"]
+  "Out[35]= ",ExpressionUUID->"4139b36b-52b1-2977-70c6-2b356744785d"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8083,18 +8091,18 @@ emits no instructions and it still costs. And there are ",
   FontWeight->"Bold"],
  " corrections rather than four \[LongDash] one per live block per layer, \
 stopping when a block is measured."
-}], "Text",ExpressionUUID->"4139b36b-52b1-2977-70c6-2b356744785d"],
+}], "Text",ExpressionUUID->"494d6e39-7750-b6eb-7f72-806302ea1c31"],
 
 Cell["\<\
 Definition 10.6 also defines what that costs, in three ratios:\
-\>", "Text",ExpressionUUID->"494d6e39-7750-b6eb-7f72-806302ea1c31"],
+\>", "Text",ExpressionUUID->"39b01e29-d171-5c92-6f4f-9072e00426f8"],
 
 Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{"ft", "[", "\"\<Overheads\>\"", "]"}]], "Input",
  CellLabel->
-  "In[36]:= ",ExpressionUUID->"39b01e29-d171-5c92-6f4f-9072e00426f8"],
+  "In[36]:= ",ExpressionUUID->"4f6d713e-2461-11c8-7513-69784d146312"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -8104,7 +8112,7 @@ Cell[BoxData[
    RowBox[{"\<\"Depth\"\>", "\[Rule]", 
     FractionBox["77", "4"]}]}], "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[36]= ",ExpressionUUID->"4f6d713e-2461-11c8-7513-69784d146312"]
+  "Out[36]= ",ExpressionUUID->"14ad582f-66ff-93eb-3c53-5189128be131"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -8117,13 +8125,13 @@ Cell[BoxData[
    RowBox[{"ft", "[", "\"\<Depth\>\"", "]"}], ",", " ", 
    RowBox[{"ft", "[", "\"\<InstructionCount\>\"", "]"}]}], "}"}]], "Input",
  CellLabel->
-  "In[37]:= ",ExpressionUUID->"14ad582f-66ff-93eb-3c53-5189128be131"],
+  "In[37]:= ",ExpressionUUID->"4f7ea056-2d28-85ec-7505-3a1044c2ef36"],
 
 Cell[BoxData[
  RowBox[{"{", 
   RowBox[{"7", ",", "1841", ",", "77", ",", "692"}], "}"}]], "Output",
  CellLabel->
-  "Out[37]= ",ExpressionUUID->"4f7ea056-2d28-85ec-7505-3a1044c2ef36"]
+  "Out[37]= ",ExpressionUUID->"16b00368-b832-202d-3e4f-9b3239c77377"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8138,7 +8146,7 @@ numbers a fault-tolerance threshold has to beat, and they are why the subject \
 is about ",
  StyleBox["rates", "TI"],
  " rather than counts."
-}], "Text",ExpressionUUID->"16b00368-b832-202d-3e4f-9b3239c77377"],
+}], "Text",ExpressionUUID->"06d00634-a672-f252-2eef-9871d304c0b8"],
 
 Cell[TextData[{
  "Now the detail that makes this more than bookkeeping. Asked for a logical \
@@ -8147,16 +8155,16 @@ Cell[TextData[{
   FormBox[
    StyleBox["S", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "06d00634-a672-f252-2eef-9871d304c0b8"],
+  "05feeeaf-4f58-f7b7-3385-07096ad2dd9d"],
  ", the assembler emits a transversal ",
  Cell[BoxData[
   FormBox[
    SuperscriptBox[
     StyleBox["S", "TI"], "\[Dagger]"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "05feeeaf-4f58-f7b7-3385-07096ad2dd9d"],
+  "583a98af-415b-100e-09d9-110970ee6354"],
  ":"
-}], "Text",ExpressionUUID->"583a98af-415b-100e-09d9-110970ee6354"],
+}], "Text",ExpressionUUID->"07beae85-a317-6bf9-2d45-47eed6a239c3"],
 
 Cell[CellGroupData[{
 
@@ -8175,13 +8183,13 @@ Cell[BoxData[
      RowBox[{"\"\<GadgetInstructions\>\"", ",", " ", "\"\<Gate\>\""}], 
      "]"}]}], "]"}]}]], "Input",
  CellLabel->
-  "In[38]:= ",ExpressionUUID->"07beae85-a317-6bf9-2d45-47eed6a239c3"],
+  "In[38]:= ",ExpressionUUID->"503c05d1-55e8-8c5e-01c3-9c9b6382d6a4"],
 
 Cell[BoxData[
  RowBox[{"{", 
   SuperscriptBox["\<\"S\"\>", "\[Dagger]"], "}"}]], "Output",
  CellLabel->
-  "Out[38]= ",ExpressionUUID->"503c05d1-55e8-8c5e-01c3-9c9b6382d6a4"]
+  "Out[38]= ",ExpressionUUID->"60049622-f570-0e0e-103b-0f8ffc055554"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8196,28 +8204,28 @@ the ",
   FormBox[
    RowBox[{"+", "1"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "60049622-f570-0e0e-103b-0f8ffc055554"],
+  "40ea559d-da93-7842-70ea-4cc6df264aa8"],
  " eigenstate of ",
  Cell[BoxData[
   FormBox[
    OverscriptBox[
     StyleBox["Y", "TI"], "_"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "40ea559d-da93-7842-70ea-4cc6df264aa8"],
+  "23ccc6ee-92c0-e596-51f3-dfc8277acffc"],
  ", and assembled by name in the ",
  Cell[BoxData[
   FormBox[
    RowBox[{"-", "1"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "23ccc6ee-92c0-e596-51f3-dfc8277acffc"],
+  "114d8d02-b276-9c05-4772-256fc700e76f"],
  " eigenstate."
-}], "Text",ExpressionUUID->"114d8d02-b276-9c05-4772-256fc700e76f"],
+}], "Text",ExpressionUUID->"2dc22b63-32d1-862f-5bf1-c34d4765ed75"],
 
 Cell["\<\
 The classical side is tracked too. A measurement gadget's outcomes sit in a \
 record otherwise full of error-correction syndromes, so a decoder has to be \
 told which ones make the logical bit:\
-\>", "Text",ExpressionUUID->"2dc22b63-32d1-862f-5bf1-c34d4765ed75"],
+\>", "Text",ExpressionUUID->"36ea7e2c-072a-2221-5eea-7076b2df710b"],
 
 Cell[CellGroupData[{
 
@@ -8235,7 +8243,7 @@ Cell[BoxData[
      RowBox[{"ft", "[", "\"\<Readouts\>\"", "]"}], "[", "2", "]"}]}]}], 
   "|>"}]], "Input",
  CellLabel->
-  "In[39]:= ",ExpressionUUID->"36ea7e2c-072a-2221-5eea-7076b2df710b"],
+  "In[39]:= ",ExpressionUUID->"5b23761c-2477-64e8-0ad1-68464d024e32"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -8249,7 +8257,7 @@ Cell[BoxData[
      RowBox[{"93", ",", "95", ",", "97"}], "}"}]}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[39]= ",ExpressionUUID->"5b23761c-2477-64e8-0ad1-68464d024e32"]
+  "Out[39]= ",ExpressionUUID->"73216bcf-7cf1-61ac-22de-82a9748433f6"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8267,14 +8275,14 @@ Cell[TextData[{
     StyleBox["Z", "TI"], 
     StyleBox["I", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "73216bcf-7cf1-61ac-22de-82a9748433f6"],
+  "69fa63e8-c0ca-4913-1f9a-7ab5f17f1879"],
  " inside that block's own measurements."
-}], "Text",ExpressionUUID->"69fa63e8-c0ca-4913-1f9a-7ab5f17f1879"],
+}], "Text",ExpressionUUID->"409bca18-cbd6-e54d-70b8-ec45ee60cf97"],
 
 Cell["\<\
 And what the protocol is not, said by the object rather than left to the \
 reader:\
-\>", "Text",ExpressionUUID->"409bca18-cbd6-e54d-70b8-ec45ee60cf97"],
+\>", "Text",ExpressionUUID->"10b62b5f-1d3f-f012-404d-c31994cbc378"],
 
 Cell[CellGroupData[{
 
@@ -8284,7 +8292,7 @@ Cell[BoxData[
    RowBox[{"ft", "[", "\"\<OpenAssumptions\>\"", "]"}], ",", " ", 
    RowBox[{"Spacings", " ", "->", " ", "1"}]}], "]"}]], "Input",
  CellLabel->
-  "In[40]:= ",ExpressionUUID->"10b62b5f-1d3f-f012-404d-c31994cbc378"],
+  "In[40]:= ",ExpressionUUID->"79984792-c453-565a-2fb8-5edfede63ca0"],
 
 Cell[BoxData[
  TagBox[GridBox[{
@@ -8303,7 +8311,7 @@ instruction.\"\>"}
    GridBoxSpacings->{"Columns" -> {{Automatic}}, "Rows" -> {{1}}}],
   "Column"]], "Output",
  CellLabel->
-  "Out[40]= ",ExpressionUUID->"79984792-c453-565a-2fb8-5edfede63ca0"]
+  "Out[40]= ",ExpressionUUID->"1d45428e-8fa1-6801-4b7b-5be82a543b6b"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8314,7 +8322,7 @@ of every correction \[LongDash] the same debt section 3 measured as ",
    RowBox[{"0", ",", "1", ",", "2", ",", "3", ",", "4"}], "}"}]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1d45428e-8fa1-6801-4b7b-5be82a543b6b"],
+  "604bb87d-3174-a116-1048-32274006f07c"],
  ". The gate gadgets are transversal, so the gate set is Clifford: Definition \
 10.5 asks for a ",
  StyleBox["universal", "TI"],
@@ -8323,14 +8331,14 @@ of every correction \[LongDash] the same debt section 3 measured as ",
   FormBox[
    StyleBox["T", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "604bb87d-3174-a116-1048-32274006f07c"],
+  "763191a2-6f8b-197a-1fce-080c0a3e6840"],
  " in it is refused rather than approximated. And corrections stay in the \
 Pauli frame, so nothing in the emitted circuit is classically conditioned \
 \[LongDash] which is what real experiments do, and one fewer location that \
 can fail."
-}], "Text",ExpressionUUID->"763191a2-6f8b-197a-1fce-080c0a3e6840"],
+}], "Text",ExpressionUUID->"635fdfdb-2856-deda-1164-d68549e0a420"],
 
-Cell["7. Verified ancillas \[LongDash] the debt, paid", "Section",ExpressionUUID->"635fdfdb-2856-deda-1164-d68549e0a420"],
+Cell["7. Verified ancillas \[LongDash] the debt, paid", "Section",ExpressionUUID->"0f6eb37a-d9e9-6713-3515-2b27df9c4a79"],
 
 Cell[TextData[{
  "Every gadget above rests on encoded ",
@@ -8340,7 +8348,7 @@ Cell[TextData[{
     RowBox[{"|", "0"}], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0f6eb37a-d9e9-6713-3515-2b27df9c4a79"],
+  "5c8469dd-bfc7-2a7a-04bb-80873a727940"],
  " and ",
  Cell[BoxData[
   FormBox[
@@ -8348,7 +8356,7 @@ Cell[TextData[{
     RowBox[{"|", "+"}], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5c8469dd-bfc7-2a7a-04bb-80873a727940"],
+  "182ee0c1-720e-fc83-49d5-f9ab07b8c6e9"],
  " blocks made by the code's own encoder, and one fault in that encoder can \
 spread over several qubits. Section 13.1.2 makes them fault tolerant by ",
  StyleBox["checking one copy against another",
@@ -8360,12 +8368,12 @@ spread over several qubits. Section 13.1.2 makes them fault tolerant by ",
     RowBox[{"|", "0"}], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "182ee0c1-720e-fc83-49d5-f9ab07b8c6e9"],
+  "3921e4bb-f5e4-3596-68de-fde483969ffc"],
  " twice, apply a transversal CNOT from the copy to be kept into the other, \
 measure the other, and keep the copy only if the comparison sees nothing. Bit \
 flips on the kept copy are copied into the checker and seen there; so are \
 faults in the checker's own encoder."
-}], "Text",ExpressionUUID->"3921e4bb-f5e4-3596-68de-fde483969ffc"],
+}], "Text",ExpressionUUID->"13db9173-5387-1c16-41f8-093d6632677c"],
 
 Cell[TextData[{
  "\"Sees nothing\" is a set of parities, not all zeros: the checker's \
@@ -8374,19 +8382,19 @@ outcomes are a random codeword, so the test is that its ",
   FormBox[
    StyleBox["Z", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "13db9173-5387-1c16-41f8-093d6632677c"],
+  "6804c0ab-fd16-b7db-183b-d9f4f4a01d21"],
  "-type checks and its logical ",
  Cell[BoxData[
   FormBox[
    StyleBox["Z", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6804c0ab-fd16-b7db-183b-d9f4f4a01d21"],
+  "77076ae4-09e5-8344-1d3c-83ceaf91d1ae"],
  " all read zero. The gadget carries those parities as ",
  Cell[BoxData["\"\<HeraldChecks\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "77076ae4-09e5-8344-1d3c-83ceaf91d1ae"],
+  "4289b0c6-8043-1b93-72b6-29a031f669f9"],
  ", one block of rows per verified ancilla:"
-}], "Text",ExpressionUUID->"4289b0c6-8043-1b93-72b6-29a031f669f9"],
+}], "Text",ExpressionUUID->"070f3e08-556d-9d60-2d34-b0525c19e44a"],
 
 Cell[CellGroupData[{
 
@@ -8404,7 +8412,7 @@ Cell[BoxData[{
      " ", "\"\<Verifications\>\"", ",", " ", "\"\<InstructionCount\>\"", ",", 
      " ", "\"\<Depth\>\""}], "}"}]}], "]"}]}], "Input",
  CellLabel->
-  "In[41]:= ",ExpressionUUID->"070f3e08-556d-9d60-2d34-b0525c19e44a"],
+  "In[41]:= ",ExpressionUUID->"6d593b15-c37a-9c59-1b66-b35ef60ce6a3"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -8416,7 +8424,7 @@ Cell[BoxData[
    RowBox[{"\<\"Depth\"\>", "\[Rule]", "13"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[41]= ",ExpressionUUID->"6d593b15-c37a-9c59-1b66-b35ef60ce6a3"]
+  "Out[41]= ",ExpressionUUID->"4140e475-1e41-1f16-777f-fe3f9bf4627c"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8435,15 +8443,15 @@ error, and on ",
      StyleBox["L", "TI"]], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4140e475-1e41-1f16-777f-fe3f9bf4627c"],
+  "67f13035-938c-831a-0d8e-aa7f263eee60"],
  " a logical phase error is no error."
-}], "Text",ExpressionUUID->"67f13035-938c-831a-0d8e-aa7f263eee60"],
+}], "Text",ExpressionUUID->"16b44e14-0404-e868-3e4c-605eadb6bab2"],
 
 Cell["\<\
 The claim is checked, not assumed. Every single fault in the gadget, in every \
 run the comparison accepts, with the gadget's own correction applied, and the \
 residual weighed modulo the stabilizer:\
-\>", "Text",ExpressionUUID->"16b44e14-0404-e868-3e4c-605eadb6bab2"],
+\>", "Text",ExpressionUUID->"70bc3c38-1a7f-2cd8-2043-b6629f0a7622"],
 
 Cell[CellGroupData[{
 
@@ -8457,7 +8465,7 @@ Cell[BoxData[
      RowBox[{"QECErrorCorrection", "[", "steane", "]"}], 
      "[", "\"\<ResidualWeights\>\"", "]"}]}]}], "|>"}]], "Input",
  CellLabel->
-  "In[42]:= ",ExpressionUUID->"70bc3c38-1a7f-2cd8-2043-b6629f0a7622"],
+  "In[42]:= ",ExpressionUUID->"7e10bd94-ae42-3b4d-262f-34d1cbf48997"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -8491,7 +8499,7 @@ Cell[BoxData[
         RowBox[{"0", ",", "1", ",", "2", ",", "3"}], "}"}]}]}], 
      "\[RightAssociation]"}]}]}], "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[42]= ",ExpressionUUID->"7e10bd94-ae42-3b4d-262f-34d1cbf48997"]
+  "Out[42]= ",ExpressionUUID->"5fdf5ac0-01aa-1326-05e5-53aab05f7e0c"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8505,7 +8513,7 @@ sections 3 and 6 becomes a post-selection whose cost is counted below. ",
     RowBox[{"\"\<Ancilla\>\"", " ", "->", " ", "\"\<Verified\>\""}]}], "]"}]],
    "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5fdf5ac0-01aa-1326-05e5-53aab05f7e0c"],
+  "013c2307-fb8b-27c7-30c3-bb60fe3f8d2d"],
  " builds the whole of ",
  Cell[BoxData[
   FormBox[
@@ -8515,17 +8523,17 @@ sections 3 and 6 becomes a post-selection whose cost is counted below. ",
     RowBox[{"(", 
      StyleBox["C", "TI"], ")"}]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "013c2307-fb8b-27c7-30c3-bb60fe3f8d2d"],
+  "4b734859-75e7-efa6-7901-62030393b58c"],
  " this way, its preparation gadgets included."
-}], "Text",ExpressionUUID->"4b734859-75e7-efa6-7901-62030393b58c"],
+}], "Text",ExpressionUUID->"4ae31c17-eefa-a706-7a90-96508a8c0a6c"],
 
 Cell[TextData[{
  "8. ",
  Cell[BoxData["QECExtendedRectangle"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4ae31c17-eefa-a706-7a90-96508a8c0a6c"],
+  "00844d77-2817-3ec6-30bc-653149a3842c"],
  " \[LongDash] the proof, one piece at a time"
-}], "Section",ExpressionUUID->"00844d77-2817-3ec6-30bc-653149a3842c"],
+}], "Section",ExpressionUUID->"20b97f64-b973-0c8a-5047-774e380656d0"],
 
 Cell[TextData[{
  "The threshold theorem is proved one piece of ",
@@ -8537,7 +8545,7 @@ Cell[TextData[{
     RowBox[{"(", 
      StyleBox["C", "TI"], ")"}]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "20b97f64-b973-0c8a-5047-774e380656d0"],
+  "04469009-6b02-dcc3-2c7d-0a530eb4a629"],
  " at a time. An ",
  StyleBox["extended rectangle",
   FontWeight->"Bold"],
@@ -8549,7 +8557,7 @@ it (Def 14.2). It is ",
   FormBox[
    StyleBox["t", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "04469009-6b02-dcc3-2c7d-0a530eb4a629"],
+  "4e35d333-5bd5-ef26-77ca-cb7d5e61b20c"],
  " faults (Def 14.4), and a good exRec is ",
  StyleBox["correct", "TI"],
  " \[LongDash] it does to the encoded state what the ideal location does \
@@ -8560,10 +8568,10 @@ a union bound over its sets of ",
    RowBox[{
     StyleBox["t", "TI"], "+", "1"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4e35d333-5bd5-ef26-77ca-cb7d5e61b20c"],
+  "5547dfb6-0e84-e145-037c-d6f0ab36b3af"],
  " locations bounds the chance of that (eq. 14.29), divided by the acceptance \
 of each post-selected ancilla (eq. 14.33):"
-}], "Text",ExpressionUUID->"5547dfb6-0e84-e145-037c-d6f0ab36b3af"],
+}], "Text",ExpressionUUID->"12b61bfc-9cd7-eca9-424d-92a61563b6f3"],
 
 Cell[BoxData[
  PaneBox[
@@ -8590,7 +8598,7 @@ Cell[BoxData[
        StyleBox["k", "TI"]]]}]}],
    TraditionalForm],
   Alignment->Center,
-  ImageSize->Full]], "DisplayFormula",ExpressionUUID->"12b61bfc-9cd7-eca9-424d-92a61563b6f3"],
+  ImageSize->Full]], "DisplayFormula",ExpressionUUID->"451364b5-819d-fb99-7321-7dff3029c9e3"],
 
 Cell[TextData[{
  "with ",
@@ -8598,7 +8606,7 @@ Cell[TextData[{
   FormBox[
    StyleBox["A", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "451364b5-819d-fb99-7321-7dff3029c9e3"],
+  "13b49e24-0fb7-4441-414b-178eaa422eab"],
  " the exRec's locations, ",
  Cell[BoxData[
   FormBox[
@@ -8606,16 +8614,16 @@ Cell[TextData[{
     StyleBox["Q", "TI"], " ", 
     StyleBox["p", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "13b49e24-0fb7-4441-414b-178eaa422eab"],
+  "445bf28f-7a5a-ecd1-6c78-ebe97fecb63b"],
  " the chance of a fault in one preparation attempt, and ",
  Cell[BoxData[
   FormBox[
    StyleBox["k", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "445bf28f-7a5a-ecd1-6c78-ebe97fecb63b"],
+  "089aa42d-ce49-3603-38b9-3e76ebfd9d69"],
  " the post-selections. The CNOT exRec of the 7-qubit code, from this layer's \
 own circuit:"
-}], "Text",ExpressionUUID->"089aa42d-ce49-3603-38b9-3e76ebfd9d69"],
+}], "Text",ExpressionUUID->"48fccab3-b886-a0f7-7883-e3fd3930f2dd"],
 
 Cell[CellGroupData[{
 
@@ -8638,7 +8646,7 @@ Cell[BoxData[{
     RowBox[{"rect", "[", "\"\<PreparationLocations\>\"", "]"}]}]}], 
   "|>"}]}], "Input",
  CellLabel->
-  "In[43]:= ",ExpressionUUID->"48fccab3-b886-a0f7-7883-e3fd3930f2dd"],
+  "In[43]:= ",ExpressionUUID->"0cdaad60-2181-5e26-34f9-454a5034250c"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -8664,7 +8672,7 @@ Cell[BoxData[
    RowBox[{"\<\"Q / p\"\>", "\[Rule]", "58"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[43]= ",ExpressionUUID->"0cdaad60-2181-5e26-34f9-454a5034250c"]
+  "Out[43]= ",ExpressionUUID->"542cff75-84e0-b601-7dd3-f73f2c9a1d6b"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8683,12 +8691,12 @@ state through a step in which nothing touches it. So ",
     StyleBox["A", "TI"], "\[LongEqual]", "735"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "542cff75-84e0-b601-7dd3-f73f2c9a1d6b"],
+  "00dd9d4d-f7ec-565f-30e2-151681993ca5"],
  " there and ",
  Cell[BoxData[
   FormBox["779", TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "00dd9d4d-f7ec-565f-30e2-151681993ca5"],
+  "0d66b502-775d-ec4c-3b1d-2d6c02e9b696"],
  " here, ",
  Cell[BoxData[
   FormBox[
@@ -8696,16 +8704,16 @@ state through a step in which nothing touches it. So ",
     StyleBox["Q", "TI"], "\[LongEqual]", "63", 
     StyleBox["p", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0d66b502-775d-ec4c-3b1d-2d6c02e9b696"],
+  "3a3bfee8-9a0e-4a4b-6bd8-f7b21fbb1891"],
  " there and ",
  Cell[BoxData[
   FormBox[
    RowBox[{"58", 
     StyleBox["p", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3a3bfee8-9a0e-4a4b-6bd8-f7b21fbb1891"],
+  "333832e2-8bec-4128-62c7-abcc2d991072"],
  " here."
-}], "Text",ExpressionUUID->"333832e2-8bec-4128-62c7-abcc2d991072"],
+}], "Text",ExpressionUUID->"78cf51d6-d7cd-4672-28f5-4893e2782d58"],
 
 Cell[TextData[{
  "The bound gives a threshold: if every exRec at one level fails with \
@@ -8717,7 +8725,7 @@ probability at most ",
      StyleBox["p", "TI"], ")"}], "<", 
     StyleBox["p", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "78cf51d6-d7cd-4672-28f5-4893e2782d58"],
+  "1d9e3d6f-99f1-7c1e-4ba5-b5491f844764"],
  ", the next level of concatenation squares the ratio, so the threshold is at \
 least the fixed point ",
  Cell[BoxData[
@@ -8727,7 +8735,7 @@ least the fixed point ",
      StyleBox["p", "TI"], ")"}], "\[LongEqual]", 
     StyleBox["p", "TI"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1d9e3d6f-99f1-7c1e-4ba5-b5491f844764"],
+  "710db4a8-d877-0db2-2732-2df5d9025798"],
  " of the worst exRec (eq. 14.63). With the book's counts that is its ",
  Cell[BoxData[
   FormBox[
@@ -8735,9 +8743,9 @@ least the fixed point ",
     SuperscriptBox["10", 
      RowBox[{"-", "6"}]]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "710db4a8-d877-0db2-2732-2df5d9025798"],
+  "71e12f72-3ad4-a92f-279e-c73cbf66f875"],
  "; with ours:"
-}], "Text",ExpressionUUID->"71e12f72-3ad4-a92f-279e-c73cbf66f875"],
+}], "Text",ExpressionUUID->"06ea8612-dd18-b4f0-2ee9-185fd4921eda"],
 
 Cell[CellGroupData[{
 
@@ -8754,14 +8762,14 @@ Cell[BoxData[
     RowBox[{"rect", "[", "\"\<ThresholdBound\>\"", "]"}]}], "}"}]}]], "Input",\
 
  CellLabel->
-  "In[44]:= ",ExpressionUUID->"06ea8612-dd18-b4f0-2ee9-185fd4921eda"],
+  "In[44]:= ",ExpressionUUID->"0b02f270-2101-5c3d-3931-f43a50b42707"],
 
 Cell[BoxData[
  RowBox[{"{", 
   RowBox[{"3.700296840809644`*^-6", ",", "3.294950566643438`*^-6"}], 
   "}"}]], "Output",
  CellLabel->
-  "Out[44]= ",ExpressionUUID->"0b02f270-2101-5c3d-3931-f43a50b42707"]
+  "Out[44]= ",ExpressionUUID->"2d1868bf-f524-2aaf-5b27-81f8fcd178f5"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8776,20 +8784,20 @@ the exRec incorrect, and ",
 are not. ",
  Cell[BoxData["\"\<MalignantPairs\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2d1868bf-f524-2aaf-5b27-81f8fcd178f5"],
+  "669caa83-24d6-d7e9-0ea3-43ed4d60bd33"],
  " counts the ones that are, by trying every Pauli on every pair: each \
 single-qubit ",
  Cell[BoxData[
   FormBox[
    StyleBox["X", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "669caa83-24d6-d7e9-0ea3-43ed4d60bd33"],
+  "5ae50fd0-6d1f-8fa4-0a9a-a69a04abd58e"],
  " and ",
  Cell[BoxData[
   FormBox[
    StyleBox["Z", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5ae50fd0-6d1f-8fa4-0a9a-a69a04abd58e"],
+  "66e7a4a8-d710-64fe-0e9c-3df5e2a54ec4"],
  " at each place is propagated once and kept as a handful of integers \
 \[LongDash] herald parities, syndromes, frames \[LongDash] so a pair is an \
 XOR and the decoders are table lookups. The input to the exRec can be taken \
@@ -8797,7 +8805,7 @@ to be a perfect codeword, and that is an argument, not a shortcut: the \
 leading EC leaves a residual whose syndrome does not depend on what came in, \
 and the logical part of what came in passes through both sides of the \
 comparison alike."
-}], "Text",ExpressionUUID->"66e7a4a8-d710-64fe-0e9c-3df5e2a54ec4"],
+}], "Text",ExpressionUUID->"3e73fafe-05d0-7203-6600-f3b8ac654169"],
 
 Cell[CellGroupData[{
 
@@ -8814,7 +8822,7 @@ Cell[BoxData[
       RowBox[{"rect", "[", "\"\<Locations\>\"", "]"}], ",", " ", "2"}], 
      "]"}]}]}], "|>"}]], "Input",
  CellLabel->
-  "In[45]:= ",ExpressionUUID->"3e73fafe-05d0-7203-6600-f3b8ac654169"],
+  "In[45]:= ",ExpressionUUID->"7fb7b09a-ac3b-ef52-254c-29c7c5cfb5b8"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -8824,7 +8832,7 @@ Cell[BoxData[
    RowBox[{"\<\"of\"\>", "\[Rule]", "303031"}]}], 
   "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[45]= ",ExpressionUUID->"7fb7b09a-ac3b-ef52-254c-29c7c5cfb5b8"]
+  "Out[45]= ",ExpressionUUID->"12c044c4-b778-74e1-42f0-5da1c20d5ecb"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8837,14 +8845,14 @@ circuit, and with the bare encoder it fails (",
      RowBox[{"\"\<Ancilla\>\"", " ", "->", " ", "\"\<Encoder\>\""}]}], "]"}], 
    "[", "\"\<MalignantSingles\>\"", "]"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "12c044c4-b778-74e1-42f0-5da1c20d5ecb"],
+  "3d9aa029-60a8-273a-6bb9-3a7311428a00"],
  " is 42). Of the 303 031 pairs, 67 051 are malignant, about one in four."
-}], "Text",ExpressionUUID->"3d9aa029-60a8-273a-6bb9-3a7311428a00"],
+}], "Text",ExpressionUUID->"64adc082-4122-deff-0c52-d9ec70d4a4c5"],
 
 Cell["\<\
 The threshold with malignant pairs counted, and every triple still charged as \
 fatal (eq. 14.32), over all the exRecs of the protocol:\
-\>", "Text",ExpressionUUID->"64adc082-4122-deff-0c52-d9ec70d4a4c5"],
+\>", "Text",ExpressionUUID->"7e451771-8a55-ceec-267a-8f3b2fe19436"],
 
 Cell[CellGroupData[{
 
@@ -8870,7 +8878,7 @@ Cell[BoxData[{
       RowBox[{"thc", "[", "\"\<ExtendedRectangles\>\"", "]"}]}], ")"}]}]}], 
   "|>"}]}], "Input",
  CellLabel->
-  "In[46]:= ",ExpressionUUID->"7e451771-8a55-ceec-267a-8f3b2fe19436"],
+  "In[46]:= ",ExpressionUUID->"4670f053-f537-0b3f-6e0f-ea1cfcc25605"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -8888,7 +8896,7 @@ Cell[BoxData[
       RowBox[{"\<\"CNOT\"\>", "\[Rule]", "0.000014565203727264702`"}]}], 
      "\[RightAssociation]"}]}]}], "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[46]= ",ExpressionUUID->"4670f053-f537-0b3f-6e0f-ea1cfcc25605"]
+  "Out[46]= ",ExpressionUUID->"330aabc0-bdd5-22a3-6109-42aa34607089"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8898,7 +8906,7 @@ Cell[TextData[{
     SuperscriptBox["10", 
      RowBox[{"-", "5"}]]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "330aabc0-bdd5-22a3-6109-42aa34607089"],
+  "38c8cb12-19a5-fbf9-68f7-e35c9851c9c3"],
  ", against ",
  Cell[BoxData[
   FormBox[
@@ -8906,7 +8914,7 @@ Cell[TextData[{
     SuperscriptBox["10", 
      RowBox[{"-", "6"}]]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "38c8cb12-19a5-fbf9-68f7-e35c9851c9c3"],
+  "70d705b8-410a-1477-20ec-9ce270bf7f5d"],
  " from bad sets. The book reaches ",
  Cell[BoxData[
   FormBox[
@@ -8914,19 +8922,19 @@ Cell[TextData[{
     SuperscriptBox["10", 
      RowBox[{"-", "5"}]]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "70d705b8-410a-1477-20ec-9ce270bf7f5d"],
+  "737c509e-bc52-eefb-2104-49d835e4b4c1"],
  " for its protocol with malignant counting ",
  StyleBox["and", "TI"],
  " circuit optimizations; the extra waits of an ASAP layout, and the triples \
 still charged in full, are where the remaining factor lies."
-}], "Text",ExpressionUUID->"737c509e-bc52-eefb-2104-49d835e4b4c1"],
+}], "Text",ExpressionUUID->"01a44b6b-c85f-9e0e-375c-6334e9ebe554"],
 
 Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{"thc", "[", "\"\<Caveats\>\"", "]"}]], "Input",
  CellLabel->
-  "In[47]:= ",ExpressionUUID->"01a44b6b-c85f-9e0e-375c-6334e9ebe554"],
+  "In[47]:= ",ExpressionUUID->"10bcaec6-cc03-bcfd-4043-47a3e5b706c7"],
 
 Cell[BoxData[
  RowBox[{"{", 
@@ -8946,7 +8954,7 @@ different bound.\"\>",
 the pi/8 exRec, which makes the protocol universal and lowers the \
 bound.\"\>"}], "}"}]], "Output",
  CellLabel->
-  "Out[47]= ",ExpressionUUID->"10bcaec6-cc03-bcfd-4043-47a3e5b706c7"]
+  "Out[47]= ",ExpressionUUID->"25120901-cfbc-a8e6-5321-a16aea4efacc"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -8958,10 +8966,10 @@ the roughly ",
   FormBox[
    RowBox[{"0.7", "%"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "25120901-cfbc-a8e6-5321-a16aea4efacc"],
+  "3ee7491f-72c3-8814-669d-61590777db7e"],
  " that simulations give for the surface code (sec. 14.7.4): a proof that a \
 threshold exists is not an estimate of where it is."
-}], "Text",ExpressionUUID->"3ee7491f-72c3-8814-669d-61590777db7e"],
+}], "Text",ExpressionUUID->"67860241-8011-89c8-0dbd-a42b31a5db12"],
 
 Cell[TextData[{
  "9. The ",
@@ -8969,9 +8977,9 @@ Cell[TextData[{
   FormBox[
    RowBox[{"\[Pi]", "/", "8"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "67860241-8011-89c8-0dbd-a42b31a5db12"],
+  "1318f44b-7a0d-b86f-4127-ee157fb90ab5"],
  " gate, and what it all costs"
-}], "Section",ExpressionUUID->"1318f44b-7a0d-b86f-4127-ee157fb90ab5"],
+}], "Section",ExpressionUUID->"221ecbfd-1ed7-d323-5225-e2a79b63be09"],
 
 Cell[TextData[{
  "Transversal gates are Clifford, and the Clifford group is not universal: \
@@ -8984,13 +8992,13 @@ the missing gate is ",
      StyleBox["R", "TI"], 
      RowBox[{"\[Pi]", "/", "8"}]]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "221ecbfd-1ed7-d323-5225-e2a79b63be09"],
+  "3f067a83-888f-4db3-653e-73ed293a1799"],
  ". It is done without a transversal ",
  Cell[BoxData[
   FormBox[
    StyleBox["T", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3f067a83-888f-4db3-653e-73ed293a1799"],
+  "287fc527-5526-9e30-5804-dc815cd0e51a"],
  " at all (sec. 13.3): prepare an encoded ",
  StyleBox["magic state",
   FontWeight->"Bold"],
@@ -9006,17 +9014,17 @@ the missing gate is ",
      StyleBox["L", "TI"]], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "287fc527-5526-9e30-5804-dc815cd0e51a"],
+  "2207e002-80f7-0285-523c-fa6c308250ef"],
  ", check it, and spend it. Spending it is fig. 13.7 \[LongDash] a \
 transversal CNOT from the magic block into the data, a transversal ",
  Cell[BoxData[
   FormBox[
    StyleBox["Z", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2207e002-80f7-0285-523c-fa6c308250ef"],
+  "440467ae-8db5-79b4-6c3c-7e0824404b9e"],
  " measurement of the data, and on outcome 1 a Clifford correction \
 \[LongDash] so the injection uses only gates the protocol already has."
-}], "Text",ExpressionUUID->"440467ae-8db5-79b4-6c3c-7e0824404b9e"],
+}], "Text",ExpressionUUID->"141585f4-d1c1-5bbd-3c2a-1cb1e0742987"],
 
 Cell[TextData[{
  "The magic state is made by the CSS encoder with one more wire (fig. 14.8b): \
@@ -9026,7 +9034,7 @@ a qubit carrying a representative of ",
    OverscriptBox[
     StyleBox["X", "TI"], "_"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "141585f4-d1c1-5bbd-3c2a-1cb1e0742987"],
+  "3d27d006-86b8-9131-64dc-ca603332e01b"],
  " is put in ",
  Cell[BoxData[
   FormBox[
@@ -9035,13 +9043,13 @@ a qubit carrying a representative of ",
     RowBox[{"|", "+"}], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3d27d006-86b8-9131-64dc-ca603332e01b"],
+  "3e44340b-ef5c-51d5-667b-ae548ae9233f"],
  " and fanned out. Four Hadamards, one ",
  Cell[BoxData[
   FormBox[
    StyleBox["T", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3e44340b-ef5c-51d5-667b-ae548ae9233f"],
+  "321034f4-436e-dcec-622f-adbe7618a636"],
  ", eleven CNOTs \[LongDash] the book's counts \[LongDash] and on state \
 vectors the result is exactly ",
  Cell[BoxData[
@@ -9055,7 +9063,7 @@ vectors the result is exactly ",
      StyleBox["L", "TI"]], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "321034f4-436e-dcec-622f-adbe7618a636"],
+  "1287d3f9-6500-de4e-42bc-caa30cbaa494"],
  ". It is not fault tolerant, so it is ",
  StyleBox["tested",
   FontWeight->"Bold"],
@@ -9064,7 +9072,7 @@ vectors the result is exactly ",
   FormBox[
    RowBox[{"+", "1"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1287d3f9-6500-de4e-42bc-caa30cbaa494"],
+  "3035d7f6-28ea-dcd5-61ca-ceb0489ca63f"],
  " eigenstate of ",
  Cell[BoxData[
   FormBox[
@@ -9074,7 +9082,7 @@ vectors the result is exactly ",
     SuperscriptBox[
      StyleBox["T", "TI"], "\[Dagger]"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3035d7f6-28ea-dcd5-61ca-ceb0489ca63f"],
+  "087f5f2f-6486-1b59-3805-56890d3369a3"],
  ", a Clifford up to phase, which a verified cat state can measure (fig. \
 14.9). On this code the transversal test operator certifies ",
  Cell[BoxData[
@@ -9088,7 +9096,7 @@ vectors the result is exactly ",
      StyleBox["L", "TI"]], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "087f5f2f-6486-1b59-3805-56890d3369a3"],
+  "7ddf1aac-cdaa-cd7e-2be4-9309e45c9444"],
  " rather than ",
  Cell[BoxData[
   FormBox[
@@ -9101,27 +9109,27 @@ vectors the result is exactly ",
      StyleBox["L", "TI"]], "\[RightAngleBracket]"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7ddf1aac-cdaa-cd7e-2be4-9309e45c9444"],
+  "2b41c4a9-15e8-1804-597e-ddf3a39d6b6e"],
  " \[LongDash] the transversal map conjugates, as transversal ",
  Cell[BoxData[
   FormBox[
    StyleBox["S", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2b41c4a9-15e8-1804-597e-ddf3a39d6b6e"],
+  "13ecd9ee-6506-67bb-4193-d0c80cb34d81"],
  " is logical ",
  Cell[BoxData[
   FormBox[
    SuperscriptBox[
     StyleBox["S", "TI"], "\[Dagger]"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "13ecd9ee-6506-67bb-4193-d0c80cb34d81"],
+  "6724c974-bdf1-27a5-0edb-e13e3b858d8f"],
  " \[LongDash] so the protocol injects ",
  Cell[BoxData[
   FormBox[
    SuperscriptBox[
     StyleBox["T", "TI"], "\[Dagger]"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6724c974-bdf1-27a5-0edb-e13e3b858d8f"],
+  "2b52875c-0948-9ae8-5961-1f06a8e2e832"],
  ", and ",
  Cell[BoxData[
   FormBox[
@@ -9131,21 +9139,21 @@ vectors the result is exactly ",
     SuperscriptBox[
      StyleBox["T", "TI"], "\[Dagger]"]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2b52875c-0948-9ae8-5961-1f06a8e2e832"],
+  "53412643-5a68-df00-017e-b82d5f02a26a"],
  " costs one more Clifford. On outcome 1 the correction is a transversal ",
  Cell[BoxData[
   FormBox[
    StyleBox["X", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "53412643-5a68-df00-017e-b82d5f02a26a"],
+  "696f5b1d-d56b-3a26-1f15-5346dc1f890c"],
  ", kept in the frame, then a transversal ",
  Cell[BoxData[
   FormBox[
    StyleBox["S", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "696f5b1d-d56b-3a26-1f15-5346dc1f890c"],
+  "0eb02373-2484-618c-364f-bb3d4d3133d6"],
  "; both branches were checked on state vectors."
-}], "Text",ExpressionUUID->"0eb02373-2484-618c-364f-bb3d4d3133d6"],
+}], "Text",ExpressionUUID->"640353f1-ff8e-e9b3-0c31-4abafa38bb99"],
 
 Cell[CellGroupData[{
 
@@ -9166,7 +9174,7 @@ Cell[BoxData[{
     RowBox[{"rT", "[", "\"\<MalignantPairs\>\"", "]"}]}]}], "|>"}]}], "Input",\
 
  CellLabel->
-  "In[48]:= ",ExpressionUUID->"640353f1-ff8e-e9b3-0c31-4abafa38bb99"],
+  "In[48]:= ",ExpressionUUID->"37161f66-4600-a3a8-5d2d-974073baf1f2"],
 
 Cell[BoxData[
  RowBox[{"\[LeftAssociation]", 
@@ -9198,7 +9206,7 @@ Cell[BoxData[
       ",", "\<\"A Pauli frame cannot follow a fault through a pi/8 \
 gate.\"\>"}], "]"}]}]}], "\[RightAssociation]"}]], "Output",
  CellLabel->
-  "Out[48]= ",ExpressionUUID->"37161f66-4600-a3a8-5d2d-974073baf1f2"]
+  "Out[48]= ",ExpressionUUID->"2e44757e-c407-f813-567c-6d3bedb3cb79"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -9207,27 +9215,27 @@ Cell[TextData[{
   FormBox[
    StyleBox["T", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2e44757e-c407-f813-567c-6d3bedb3cb79"],
+  "07a61755-6475-fbf7-2d5d-8f1f0d01c9dd"],
  " is not a Pauli, so the frame cannot search this exRec for malignant sets, \
 and ",
  Cell[BoxData["framePropagate"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "07a61755-6475-fbf7-2d5d-8f1f0d01c9dd"],
+  "539b0e4e-9e5a-5525-01b8-a0281bef3c0f"],
  " refuses a ",
  Cell[BoxData[
   FormBox[
    StyleBox["T", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "539b0e4e-9e5a-5525-01b8-a0281bef3c0f"],
+  "1cd82739-42e3-b7ed-44e7-bf6376971d37"],
  " rather than dropping it. The ",
  Cell[BoxData[
   FormBox[
    RowBox[{"\[Pi]", "/", "8"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1cd82739-42e3-b7ed-44e7-bf6376971d37"],
+  "0971a20b-7913-467e-3f0e-445578a62d44"],
  " exRec is bounded by bad sets, which is what sec. 14.5.3 does too \
 \[LongDash] and then it is the worst exRec of the universal protocol:"
-}], "Text",ExpressionUUID->"0971a20b-7913-467e-3f0e-445578a62d44"],
+}], "Text",ExpressionUUID->"09df342d-d743-5809-3fe4-ae76e2f62b53"],
 
 Cell[CellGroupData[{
 
@@ -9246,13 +9254,13 @@ Cell[BoxData[{
     RowBox[{"thu", "[", "\"\<Value\>\"", "]"}], "]"}], ",", " ", 
    RowBox[{"thu", "[", "\"\<Worst\>\"", "]"}]}], "}"}]}], "Input",
  CellLabel->
-  "In[49]:= ",ExpressionUUID->"09df342d-d743-5809-3fe4-ae76e2f62b53"],
+  "In[49]:= ",ExpressionUUID->"0a0cc1e9-e2ca-26d9-3a33-d8b2977c8c23"],
 
 Cell[BoxData[
  RowBox[{"{", 
   RowBox[{"2.3520017163188833`*^-6", ",", "\<\"T\"\>"}], "}"}]], "Output",
  CellLabel->
-  "Out[49]= ",ExpressionUUID->"0a0cc1e9-e2ca-26d9-3a33-d8b2977c8c23"]
+  "Out[49]= ",ExpressionUUID->"21fdaace-430e-f3f9-5782-43a876b8c1c3"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -9263,7 +9271,7 @@ Cell[TextData[{
   FormBox[
    StyleBox["l", "TI"], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "21fdaace-430e-f3f9-5782-43a876b8c1c3"],
+  "1b4e2dea-4a49-bf2e-4975-c4b46ffd0274"],
  " levels of concatenation fail per location with probability at most ",
  Cell[BoxData[
   FormBox[
@@ -9281,7 +9289,7 @@ Cell[TextData[{
      SuperscriptBox["2", 
       StyleBox["l", "TI"]]]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1b4e2dea-4a49-bf2e-4975-c4b46ffd0274"],
+  "10b057f0-cb39-4e6e-4040-4ebdeecc14b4"],
  ", so a circuit of up to ",
  Cell[BoxData[
   FormBox[
@@ -9301,12 +9309,12 @@ Cell[TextData[{
        SuperscriptBox["2", 
         StyleBox["l", "TI"]]]}], ")"}]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "10b057f0-cb39-4e6e-4040-4ebdeecc14b4"],
+  "41c6bfc6-0792-5005-77fd-36a0b227236f"],
  " locations fails with probability at most ",
  Cell[BoxData[
   FormBox["\[Epsilon]", TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "41c6bfc6-0792-5005-77fd-36a0b227236f"],
+  "62752e4e-571f-d961-120a-c02862aba84b"],
  "; and each level multiplies the size by the largest ",
  StyleBox["rectangle",
   FontWeight->"Bold"],
@@ -9319,7 +9327,7 @@ Cell[TextData[{
     RowBox[{"(", 
      StyleBox["C", "TI"], ")"}]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "62752e4e-571f-d961-120a-c02862aba84b"],
+  "34ee5221-bb14-cc46-5c96-4b8b3ea696ac"],
  " is cut into without overlap. With the book's inputs (",
  Cell[BoxData[
   FormBox[
@@ -9330,7 +9338,7 @@ Cell[TextData[{
     SuperscriptBox["10", 
      RowBox[{"-", "5"}]]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "34ee5221-bb14-cc46-5c96-4b8b3ea696ac"],
+  "166277e1-e8de-815f-3e12-6eca8968d3a5"],
  ", ",
  Cell[BoxData[
   FormBox[
@@ -9340,14 +9348,14 @@ Cell[TextData[{
      StyleBox["p", "TI"], 
      StyleBox["T", "TI"]], "/", "10"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "166277e1-e8de-815f-3e12-6eca8968d3a5"],
+  "0ae7a534-7379-468c-3a9c-3d7e060c2cd6"],
  ", ",
  Cell[BoxData[
   FormBox[
    RowBox[{"\[Epsilon]", "\[LongEqual]", "0.01"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0ae7a534-7379-468c-3a9c-3d7e060c2cd6"],
+  "34baef30-7963-b757-5c59-077a78171dbd"],
  ", ",
  Cell[BoxData[
   FormBox[
@@ -9355,15 +9363,15 @@ Cell[TextData[{
     StyleBox["B", "TI"], "\[LongEqual]", "492"}], TraditionalForm]], 
   "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "34baef30-7963-b757-5c59-077a78171dbd"],
+  "15ce0314-20ee-2b64-43f5-9b5e509b764e"],
  ") that is its table 14.1 exactly; with this protocol's own bound and its ",
  Cell[BoxData[
   FormBox[
    RowBox[{"\[Pi]", "/", "8"}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "15ce0314-20ee-2b64-43f5-9b5e509b764e"],
+  "38a9ac88-4644-6c0e-6856-45d273f13754"],
  " rectangle of 750 locations:"
-}], "Text",ExpressionUUID->"38a9ac88-4644-6c0e-6856-45d273f13754"],
+}], "Text",ExpressionUUID->"64802aa2-b136-451c-0cbf-c30fc0c32c66"],
 
 Cell[CellGroupData[{
 
@@ -9375,7 +9383,7 @@ Cell[BoxData[
      RowBox[{"thu", "[", "\"\<Value\>\"", "]"}], "]"}], " ", "/", " ", "10"}],
     ",", " ", "0.01", ",", " ", "4"}], "]"}]], "Input",
  CellLabel->
-  "In[50]:= ",ExpressionUUID->"64802aa2-b136-451c-0cbf-c30fc0c32c66"],
+  "In[50]:= ",ExpressionUUID->"67771ff6-ea2e-a98b-0d0c-96b38fd8fbd1"],
 
 Cell[BoxData[
  TagBox[
@@ -10012,7 +10020,7 @@ lastPathIsLeafHeader, TypeSystem`NestedGrid`PackagePrivate`headerHidden$ = And[
   SelectWithContents->True,
   Selectable->False]], "Output",
  CellLabel->
-  "Out[50]= ",ExpressionUUID->"67771ff6-ea2e-a98b-0d0c-96b38fd8fbd1"]
+  "Out[50]= ",ExpressionUUID->"233ecb8e-17f3-8d32-52c5-e2e8a187d418"]
 }, Open  ]],
 
 Cell["\<\
@@ -10020,129 +10028,129 @@ Three levels already cost over a hundred million physical locations per \
 logical one, which is the book's own conclusion: the threshold theorem is a \
 feasibility result, and the codes that are practical (chapter 17) are \
 practical because their overhead is far smaller.\
-\>", "Text",ExpressionUUID->"233ecb8e-17f3-8d32-52c5-e2e8a187d418"],
+\>", "Text",ExpressionUUID->"7dd949a9-d8cf-50b3-2be7-60f2d97a2299"],
 
-Cell["The six, side by side", "Section",ExpressionUUID->"7dd949a9-d8cf-50b3-2be7-60f2d97a2299"],
+Cell["The six, side by side", "Section",ExpressionUUID->"4a74bc9f-39f4-5114-7a0b-35d9bf81207e"],
 
 Cell[BoxData[GridBox[{
    {Cell["function", "TableText",
-     FontWeight->Bold,ExpressionUUID->"4a74bc9f-39f4-5114-7a0b-35d9bf81207e"],
-     Cell["takes", "TableText",
      FontWeight->Bold,ExpressionUUID->"598f41e5-f1df-a461-0fb5-58ce806b0f4b"],
-     Cell["gives back", "TableText",
+     Cell["takes", "TableText",
      FontWeight->Bold,ExpressionUUID->"1e0f0df5-2071-c96f-4634-a4bf51059bb5"],
+     Cell["gives back", "TableText",
+     FontWeight->Bold,ExpressionUUID->"7f6e12d5-e3b9-0bb9-2515-8b9e964c5983"],
      Cell["the one thing it is for", "TableText",
-     FontWeight->Bold,ExpressionUUID->"7f6e12d5-e3b9-0bb9-2515-8b9e964c5983"]},
+     FontWeight->Bold,ExpressionUUID->"41ecc127-3c02-05fa-7793-d881b5b76fc0"]},
    {Cell[TextData[Cell[BoxData[
      RowBox[{"QECCatState", "[", "m", "]"}]], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "41ecc127-3c02-05fa-7793-d881b5b76fc0"]], "TableText",ExpressionUUID->
-     "1190ff72-a9fe-60f8-47af-f73fcf8b32c2"], Cell[TextData[{
+     "1190ff72-a9fe-60f8-47af-f73fcf8b32c2"]], "TableText",ExpressionUUID->
+     "19c80315-d7de-7125-4ff7-9b5ee26b400f"], Cell[TextData[{
      "the width ",
      Cell[BoxData[
       FormBox[
        StyleBox["m", "TI"], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "19c80315-d7de-7125-4ff7-9b5ee26b400f"],
+      "6fdf78a7-59a9-97d9-15e5-7101585dfd23"],
      ", or explicit qubits and a check qubit; options ",
      Cell[BoxData["\"\<Pairs\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "6fdf78a7-59a9-97d9-15e5-7101585dfd23"],
+      "7a87483f-bfa4-2eb6-2abd-62793a51749c"],
      ", ",
      Cell[BoxData["\"\<Repetitions\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "7a87483f-bfa4-2eb6-2abd-62793a51749c"]
-    }], "TableText",ExpressionUUID->"09b26917-59e6-8729-3f41-81515f90ea73"], 
+      "09b26917-59e6-8729-3f41-81515f90ea73"]
+    }], "TableText",ExpressionUUID->"521ad179-838d-ce9b-0239-c923363994e1"], 
     Cell["\<\
 the preparation and its checks, the dangerous patterns, whether the checks \
 cover them\
-\>", "TableText",ExpressionUUID->"521ad179-838d-ce9b-0239-c923363994e1"], 
+\>", "TableText",ExpressionUUID->"136d7364-bcfb-8461-4113-6b4e348fef4b"], 
     Cell["an ancilla a single fault cannot corrupt undetected", "TableText",
-     ExpressionUUID->"136d7364-bcfb-8461-4113-6b4e348fef4b"]},
+     ExpressionUUID->"2b78534b-7a52-d624-5918-4b157fe4bd0e"]},
    {Cell[TextData[Cell[BoxData[
      RowBox[{"QECPauliMeasurement", "[", 
       RowBox[{"code", ",", " ", "P"}], "]"}]], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "2b78534b-7a52-d624-5918-4b157fe4bd0e"]], "TableText",ExpressionUUID->
-     "30c454b2-bdb8-e427-60fc-4dfc3432cf0d"], Cell[TextData[{
+     "30c454b2-bdb8-e427-60fc-4dfc3432cf0d"]], "TableText",ExpressionUUID->
+     "6879dfe8-0276-0c7b-1806-d6b2b7035741"], Cell[TextData[{
      "a code and a Pauli; an optional repetition count; options ",
      Cell[BoxData["\"\<Pairs\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "6879dfe8-0276-0c7b-1806-d6b2b7035741"],
+      "7cc522fa-6a93-e579-24fa-bba40f27cc43"],
      ", ",
      Cell[BoxData["\"\<CatRepetitions\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "7cc522fa-6a93-e579-24fa-bba40f27cc43"],
+      "5b82e386-6ff5-c0ee-09b1-fae009819234"],
      ", ",
      Cell[BoxData["\"\<ErrorCorrection\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "5b82e386-6ff5-c0ee-09b1-fae009819234"]
-    }], "TableText",ExpressionUUID->"34a39a2f-b372-ffce-5c50-1388c604c514"], 
+      "34a39a2f-b372-ffce-5c50-1388c604c514"]
+    }], "TableText",ExpressionUUID->"66ca9132-7812-8248-0ec9-097c79a4d092"], 
     Cell["\<\
 the circuit, the heralds, the residual data weights, whether the majority is \
 right\
-\>", "TableText",ExpressionUUID->"66ca9132-7812-8248-0ec9-097c79a4d092"], 
+\>", "TableText",ExpressionUUID->"023b1c4a-5b09-a8c9-33d8-96145ebdfa13"], 
     Cell["measuring one Pauli without spreading errors", "TableText",
-     ExpressionUUID->"023b1c4a-5b09-a8c9-33d8-96145ebdfa13"]},
+     ExpressionUUID->"29a4f364-fd74-7ca4-5f5b-eb41f401468e"]},
    {Cell[TextData[Cell[BoxData[
      RowBox[{"QECErrorCorrection", "[", "code", "]"}]], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "29a4f364-fd74-7ca4-5f5b-eb41f401468e"]], "TableText",ExpressionUUID->
-     "47740231-7fc8-4299-6d0b-a47b7a7d10e3"], Cell[TextData[{
+     "47740231-7fc8-4299-6d0b-a47b7a7d10e3"]], "TableText",ExpressionUUID->
+     "1af52337-5e42-c8c3-4a8a-bb715bf49a29"], Cell[TextData[{
      "a CSS code; an optional ancilla offset; option ",
      Cell[BoxData["\"\<Order\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "1af52337-5e42-c8c3-4a8a-bb715bf49a29"]
-    }], "TableText",ExpressionUUID->"2fdb82dc-2353-e9b3-55f8-1b8656e7bb99"], 
+      "2fdb82dc-2353-e9b3-55f8-1b8656e7bb99"]
+    }], "TableText",ExpressionUUID->"5782d92f-a790-094a-7db1-d088d2255b90"], 
     Cell["\<\
 the two halves, the two regions, and the data weights of each\
-\>", "TableText",ExpressionUUID->"5782d92f-a790-094a-7db1-d088d2255b90"], 
+\>", "TableText",ExpressionUUID->"05d48452-325d-a277-33eb-1e1c47e9f15d"], 
     Cell["correcting a whole block, with no repetition needed", "TableText",
-     ExpressionUUID->"05d48452-325d-a277-33eb-1e1c47e9f15d"]},
+     ExpressionUUID->"087ffcf6-194e-431e-3804-f5b098fb2e64"]},
    {Cell[TextData[Cell[BoxData[
      RowBox[{"QECRegister", "[", 
       RowBox[{"code", ",", " ", "b"}], "]"}]], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "087ffcf6-194e-431e-3804-f5b098fb2e64"]], "TableText",ExpressionUUID->
-     "615fadf7-df9a-5675-1764-44b0da2f3d5f"], Cell[
+     "615fadf7-df9a-5675-1764-44b0da2f3d5f"]], "TableText",ExpressionUUID->
+     "5de452e3-5fd7-a751-0b9c-4bcd5a630dbb"], Cell[
     "a code and a number of blocks", "TableText",ExpressionUUID->
-     "5de452e3-5fd7-a751-0b9c-4bcd5a630dbb"], Cell["\<\
+     "2d0df906-1ebb-1081-5b32-f1609b4e62eb"], Cell["\<\
 the layout, the lift, the transversal CNOT and what it does logically\
-\>", "TableText",ExpressionUUID->"2d0df906-1ebb-1081-5b32-f1609b4e62eb"], 
+\>", "TableText",ExpressionUUID->"519a4e0d-3467-bfb9-07ba-6057bd130583"], 
     Cell["making a logical qubit addressable", "TableText",ExpressionUUID->
-     "519a4e0d-3467-bfb9-07ba-6057bd130583"]},
+     "3a891815-8c00-cf41-6ab6-925f25ba95ab"]},
    {Cell[TextData[Cell[BoxData[
      RowBox[{"QECTransversalGate", "[", 
       RowBox[{"code", ",", " ", "gate"}], "]"}]], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "3a891815-8c00-cf41-6ab6-925f25ba95ab"]], "TableText",ExpressionUUID->
-     "0dbacffa-31b0-43f6-3b59-e6a4404511dc"], Cell[TextData[{
+     "0dbacffa-31b0-43f6-3b59-e6a4404511dc"]], "TableText",ExpressionUUID->
+     "196a859c-b643-c1b3-4f69-1cd9c3f79399"], Cell[TextData[{
      "a code and a gate, a sequence of gates, or ",
      Cell[BoxData["All"], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "196a859c-b643-c1b3-4f69-1cd9c3f79399"]
-    }], "TableText",ExpressionUUID->"48c8a383-1e42-ef31-78f7-3aed9bf4b21b"], 
+      "48c8a383-1e42-ef31-78f7-3aed9bf4b21b"]
+    }], "TableText",ExpressionUUID->"50735439-04fd-dee7-0001-4e63ac89a4cd"], 
     Cell["\<\
 whether it is a gadget, the images of the generators, the logical action and \
 its name\
-\>", "TableText",ExpressionUUID->"50735439-04fd-dee7-0001-4e63ac89a4cd"], 
+\>", "TableText",ExpressionUUID->"3597ba8d-914b-928f-63ac-33d720ffe0d5"], 
     Cell["knowing which logical gate you actually performed", "TableText",
-     ExpressionUUID->"3597ba8d-914b-928f-63ac-33d720ffe0d5"]},
+     ExpressionUUID->"056fda38-a5bc-2884-3314-dc65cc497aee"]},
    {Cell[TextData[Cell[BoxData[
      RowBox[{"QECFaultTolerantCircuit", "[", 
       RowBox[{"circuit", ",", " ", "code"}], "]"}]], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "056fda38-a5bc-2884-3314-dc65cc497aee"]], "TableText",ExpressionUUID->
-     "383c4a9f-130c-f8c1-69c4-63d9a6beca2b"], Cell[TextData[{
+     "383c4a9f-130c-f8c1-69c4-63d9a6beca2b"]], "TableText",ExpressionUUID->
+     "7b649e79-a2e1-7610-291b-1022d6945d7a"], Cell[TextData[{
      "an ideal Clifford circuit on logical qubits, and a CSS code; options ",
      Cell[BoxData["\"\<Order\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "7b649e79-a2e1-7610-291b-1022d6945d7a"],
+      "09cb884c-5fc8-b209-3fc8-22165a620153"],
      ", ",
      Cell[BoxData["\"\<Ancilla\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "09cb884c-5fc8-b209-3fc8-22165a620153"]
-    }], "TableText",ExpressionUUID->"376c6589-bcca-29e8-5d14-7cd3357f7b32"], 
+      "376c6589-bcca-29e8-5d14-7cd3357f7b32"]
+    }], "TableText",ExpressionUUID->"667bb688-7420-22c7-0e18-2fd27dd5702d"], 
     Cell[TextData[{
      Cell[BoxData[
       FormBox[
@@ -10152,109 +10160,109 @@ its name\
         RowBox[{"(", 
          StyleBox["C", "TI"], ")"}]}], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "667bb688-7420-22c7-0e18-2fd27dd5702d"],
+      "72002252-da4c-5210-223f-c41fdff9217a"],
      ", its gadget table, its readouts, its herald checks, and the three \
 overheads"
-    }], "TableText",ExpressionUUID->"72002252-da4c-5210-223f-c41fdff9217a"], 
+    }], "TableText",ExpressionUUID->"084561a7-5440-aaee-387b-78015dfaf834"], 
     Cell["turning a circuit into its fault-tolerant simulation", "TableText",
-     ExpressionUUID->"084561a7-5440-aaee-387b-78015dfaf834"]},
+     ExpressionUUID->"721e71e5-9ca7-ded5-2226-68cf1553a43f"]},
    {Cell[TextData[Cell[BoxData[
      RowBox[{"QECExtendedRectangle", "[", 
       RowBox[{"code", ",", " ", "location"}], "]"}]], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "721e71e5-9ca7-ded5-2226-68cf1553a43f"]], "TableText",ExpressionUUID->
-     "0a84e7eb-55e0-1894-3abb-feb563956afe"], Cell[TextData[{
+     "0a84e7eb-55e0-1894-3abb-feb563956afe"]], "TableText",ExpressionUUID->
+     "3261920b-7b77-02d6-621e-14557e02503c"], Cell[TextData[{
      "a CSS code and a location: ",
      Cell[BoxData["\"\<Preparation\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "3261920b-7b77-02d6-621e-14557e02503c"],
+      "4ebe3b2c-9c8f-bd2d-7645-b376153b0477"],
      ", ",
      Cell[BoxData["\"\<Measurement\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "4ebe3b2c-9c8f-bd2d-7645-b376153b0477"],
+      "7d6a0058-fb4a-caff-2b69-9a05fefc98c5"],
      ", ",
      Cell[BoxData["\"\<Wait\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "7d6a0058-fb4a-caff-2b69-9a05fefc98c5"],
+      "41d92934-9aba-8299-77e6-c17e1f4cd0e3"],
      ", a one-qubit Clifford, ",
      Cell[BoxData["\"\<CNOT\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "41d92934-9aba-8299-77e6-c17e1f4cd0e3"],
+      "5cc23ff5-bf0f-f019-04f1-b6bf3abbc363"],
      ", or ",
      Cell[BoxData["\"\<T\>\""], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "5cc23ff5-bf0f-f019-04f1-b6bf3abbc363"],
+      "29880975-91f0-008f-5fb7-a13f278552d5"],
      " (by magic-state injection)"
-    }], "TableText",ExpressionUUID->"29880975-91f0-008f-5fb7-a13f278552d5"], 
+    }], "TableText",ExpressionUUID->"551c00cf-fc58-99c4-0323-99a8f5d2eb2e"], 
     Cell["\<\
 the exRec's locations by type, its post-selections, the bad-set bound, the \
 malignant pairs and their bound\
-\>", "TableText",ExpressionUUID->"551c00cf-fc58-99c4-0323-99a8f5d2eb2e"], 
+\>", "TableText",ExpressionUUID->"22235db8-54be-42b7-53d1-54e25d4b109d"], 
     Cell["the threshold theorem's unit of proof, counted", "TableText",
-     ExpressionUUID->"22235db8-54be-42b7-53d1-54e25d4b109d"]}
+     ExpressionUUID->"0976d5ae-737d-f257-3f0d-cc080609c0bd"]}
   },
   GridBoxAlignment->{"Columns" -> {{Left}}, "Rows" -> {{Baseline}}},
   GridBoxDividers->{"Columns" -> {{None}}, "Rows" -> {{True}}},
   GridBoxSpacings->{"Columns" -> {{1.5}}, "Rows" -> {{0.7}}}]], "Text",Express\
-ionUUID->"65ab00a7-aa98-4e42-bb74-a6bc6b90d1d1"],
+ionUUID->"8d747c98-7834-47cb-9bf9-7e389f8a8780"],
 
 Cell[TextData[{
  "Every one of them answers ",
  Cell[BoxData[
   RowBox[{"obj", "[", "\"\<Properties\>\"", "]"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0976d5ae-737d-f257-3f0d-cc080609c0bd"],
+  "13e711b4-4d78-4d68-419c-88fe640d17b2"],
  " with its full list, and every one that stands on something it has not \
 built says so in ",
  Cell[BoxData[
   RowBox[{"obj", "[", "\"\<OpenAssumptions\>\"", "]"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "13e711b4-4d78-4d68-419c-88fe640d17b2"],
+  "3fd09d86-aea1-a602-65ef-14e3cb550d68"],
  "."
-}], "Text",ExpressionUUID->"3fd09d86-aea1-a602-65ef-14e3cb550d68"],
+}], "Text",ExpressionUUID->"2f6c0922-6605-ed68-5513-a08c13b1b7b2"],
 
-Cell["Where this comes from", "Section",ExpressionUUID->"2f6c0922-6605-ed68-5513-a08c13b1b7b2"],
+Cell["Where this comes from", "Section",ExpressionUUID->"2caab86a-2af9-b1b1-54a9-32344e8d039b"],
 
 Cell[BoxData[GridBox[{
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "2caab86a-2af9-b1b1-54a9-32344e8d039b"], Cell["claim", "TableText",
-     FontWeight->Bold,ExpressionUUID->"7f56169e-4783-4dbb-256d-8fd872361781"],
+     "7f56169e-4783-4dbb-256d-8fd872361781"], Cell["claim", "TableText",
+     FontWeight->Bold,ExpressionUUID->"5b84d4d6-858d-5842-09bb-cd902c382aa8"],
      Cell["source", "TableText",
-     FontWeight->Bold,ExpressionUUID->"5b84d4d6-858d-5842-09bb-cd902c382aa8"]},
+     FontWeight->Bold,ExpressionUUID->"67558936-e5eb-8680-0d6a-2173939fecea"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "67558936-e5eb-8680-0d6a-2173939fecea"], Cell[
+     "1072dc7c-f7d5-c74e-4001-d6398261ad94"], Cell[
     "cat states as a spread-out ancilla, and their verification", "TableText",
-     ExpressionUUID->"1072dc7c-f7d5-c74e-4001-d6398261ad94"], Cell[TextData[{
+     ExpressionUUID->"3462f0a3-098c-f6b3-5c11-e90da83edc99"], Cell[TextData[{
      "Gottesman, ",
      StyleBox["Surviving as a Quantum Computer in a Classical World", "TI"],
      ", sec. 12.1.2\[Dash]12.1.3"
-    }], "TableText",ExpressionUUID->"3462f0a3-098c-f6b3-5c11-e90da83edc99"]},
+    }], "TableText",ExpressionUUID->"04cac1af-436c-9192-2cc9-d809761ee3f8"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "04cac1af-436c-9192-2cc9-d809761ee3f8"], Cell[
+     "63be94f2-239e-9b81-1145-0dbc5628e9eb"], Cell[
     "the parity of the cat readout is the eigenvalue", "TableText",
-     ExpressionUUID->"63be94f2-239e-9b81-1145-0dbc5628e9eb"], Cell[
+     ExpressionUUID->"5a3d7a71-218e-1995-0bc3-7c3b503b6bff"], Cell[
     "ibid., eqs. 12.1\[Dash]12.3", "TableText",ExpressionUUID->
-     "5a3d7a71-218e-1995-0bc3-7c3b503b6bff"]},
+     "3a0f2024-2f71-09ca-6a34-b98e4a045b10"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "3a0f2024-2f71-09ca-6a34-b98e4a045b10"], Cell[TextData[{
+     "277956ac-4c9d-d338-4d07-4ff66529be02"], Cell[TextData[{
      Cell[BoxData[
       FormBox[
        RowBox[{"2", 
         StyleBox["t", "TI"], "+", "1"}], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "277956ac-4c9d-d338-4d07-4ff66529be02"],
+      "178a6a52-23e4-1142-3d89-8c1c559163a8"],
      " repetitions, a majority vote, and FTEC interleaved between them"
-    }], "TableText",ExpressionUUID->"178a6a52-23e4-1142-3d89-8c1c559163a8"], 
+    }], "TableText",ExpressionUUID->"52ddf811-e480-8137-02e2-f25a8d3ad01d"], 
     Cell["ibid., sec. 12.1.4\[Dash]12.1.5, Theorem 12.1", "TableText",
-     ExpressionUUID->"52ddf811-e480-8137-02e2-f25a8d3ad01d"]},
+     ExpressionUUID->"719ae17a-c654-ed44-27b9-f927f3e6b7ae"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "719ae17a-c654-ed44-27b9-f927f3e6b7ae"], Cell[
-    "Steane error correction, and why not Shor's", "TableText",ExpressionUUID->
      "62c8f42b-c628-388a-12f7-ee74f3c28ad0"], Cell[
+    "Steane error correction, and why not Shor's", "TableText",ExpressionUUID->
+     "36e5ffeb-8179-694d-5e9a-f6b5300c3b97"], Cell[
     "ibid., sec. 12.3, fig. 12.8\[Dash]12.9", "TableText",ExpressionUUID->
-     "36e5ffeb-8179-694d-5e9a-f6b5300c3b97"]},
+     "7af061c8-c44a-ae8e-2a80-7895edfcf4d4"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "7af061c8-c44a-ae8e-2a80-7895edfcf4d4"], Cell[TextData[{
+     "0d437dad-8290-de9a-3b71-74f7372aa4e0"], Cell[TextData[{
      "the ",
      Cell[BoxData[
       FormBox[
@@ -10263,25 +10271,25 @@ Cell[BoxData[GridBox[{
         StyleBox["f", "TI"], "+", 
         StyleBox["g", "TI"]}], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "0d437dad-8290-de9a-3b71-74f7372aa4e0"],
+      "7aafc905-908a-67da-2a54-e16f213f4d20"],
      " additivity, and therefore no repetition"
-    }], "TableText",ExpressionUUID->"7aafc905-908a-67da-2a54-e16f213f4d20"], 
+    }], "TableText",ExpressionUUID->"62016b94-8ad8-fb56-123e-82de2f52c9bc"], 
     Cell["ibid., sec. 12.3.3", "TableText",ExpressionUUID->
-     "62016b94-8ad8-fb56-123e-82de2f52c9bc"]},
+     "0e7c794a-82c2-56e7-3604-711437773ccd"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "0e7c794a-82c2-56e7-3604-711437773ccd"], Cell[
+     "30f601cf-5001-fb68-608d-98a961b5c9b2"], Cell[
     "either order of the two halves is fault tolerant", "TableText",
-     ExpressionUUID->"30f601cf-5001-fb68-608d-98a961b5c9b2"], Cell[
+     ExpressionUUID->"04bc0f0b-f02f-243d-2c43-a75481db8f07"], Cell[
     "ibid., Theorem 12.5", "TableText",ExpressionUUID->
-     "04bc0f0b-f02f-243d-2c43-a75481db8f07"]},
+     "1a24bdc2-598a-1b95-4bdb-34ac583f69ff"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "1a24bdc2-598a-1b95-4bdb-34ac583f69ff"], Cell[
+     "705e212e-f5a4-7717-2065-b88bfc515a7d"], Cell[
     "transversal gates as symmetries of the stabilizer", "TableText",
-     ExpressionUUID->"705e212e-f5a4-7717-2065-b88bfc515a7d"], Cell[
+     ExpressionUUID->"5c2f5325-a3f6-c048-05d5-4a8ed5809292"], Cell[
     "ibid., sec. 11.2", "TableText",ExpressionUUID->
-     "5c2f5325-a3f6-c048-05d5-4a8ed5809292"]},
+     "211ecaf2-61ee-418f-5725-e3bc179b13d5"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "211ecaf2-61ee-418f-5725-e3bc179b13d5"], Cell[TextData[{
+     "51e4dffc-d38f-5703-079b-d6b9e63a3a69"], Cell[TextData[{
      "the 7-qubit code's transversal Cliffords, and ",
      Cell[BoxData[
       FormBox[
@@ -10292,18 +10300,18 @@ Cell[BoxData[GridBox[{
         OverscriptBox[
          StyleBox["Y", "TI"], "_"]}], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "51e4dffc-d38f-5703-079b-d6b9e63a3a69"]
-    }], "TableText",ExpressionUUID->"30e43b5d-74af-d0fb-609b-b3077d5ba2c1"], 
+      "30e43b5d-74af-d0fb-609b-b3077d5ba2c1"]
+    }], "TableText",ExpressionUUID->"44d9380c-2e05-8f35-6ce6-b2564bb1d21f"], 
     Cell["ibid., sec. 11.3, eq. 11.18\[Dash]11.26", "TableText",
-     ExpressionUUID->"44d9380c-2e05-8f35-6ce6-b2564bb1d21f"]},
+     ExpressionUUID->"36758762-649a-f7b1-5e0a-1f4c0d2cdd9b"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "36758762-649a-f7b1-5e0a-1f4c0d2cdd9b"], Cell[
-    "transversal CNOT forces a CSS code", "TableText",ExpressionUUID->
      "138e1639-4d05-8b97-41b5-886364b1d9fd"], Cell[
+    "transversal CNOT forces a CSS code", "TableText",ExpressionUUID->
+     "156728ce-0023-e03b-431c-c1a8b1d7b301"], Cell[
     "ibid., sec. 11.4", "TableText",ExpressionUUID->
-     "156728ce-0023-e03b-431c-c1a8b1d7b301"]},
+     "7fc37353-2ed8-42c8-25f1-6b1d4b6d1012"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "7fc37353-2ed8-42c8-25f1-6b1d4b6d1012"], Cell[TextData[{
+     "26ff5c08-e081-ff27-4e85-56559135c20d"], Cell[TextData[{
      "gadgets, protocols and ",
      Cell[BoxData[
       FormBox[
@@ -10313,74 +10321,74 @@ Cell[BoxData[GridBox[{
         RowBox[{"(", 
          StyleBox["C", "TI"], ")"}]}], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "26ff5c08-e081-ff27-4e85-56559135c20d"],
+      "07c988c4-3ef2-8066-2df6-21aeba84d34c"],
      ", with the three overheads"
-    }], "TableText",ExpressionUUID->"07c988c4-3ef2-8066-2df6-21aeba84d34c"], 
+    }], "TableText",ExpressionUUID->"4bc0a2f3-6150-447f-79ff-3bbd10e52f45"], 
     Cell["ibid., Definitions 10.4\[Dash]10.6, fig. 10.2", "TableText",
-     ExpressionUUID->"4bc0a2f3-6150-447f-79ff-3bbd10e52f45"]},
+     ExpressionUUID->"7ac66077-3bfa-1f18-2afe-7a31bd8f6262"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "7ac66077-3bfa-1f18-2afe-7a31bd8f6262"], Cell[TextData[{
+     "3d863d84-94ab-5643-6bbd-b4ee1d5e3ca9"], Cell[TextData[{
      "blocks as logical qubits, and ",
      Cell[BoxData[
       FormBox[
        RowBox[{"2", 
         StyleBox["m", "TI"]}], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "3d863d84-94ab-5643-6bbd-b4ee1d5e3ca9"],
+      "7ab8b877-e011-189c-2a47-323091a46ae6"],
      " of them for a gate on ",
      Cell[BoxData[
       FormBox[
        StyleBox["m", "TI"], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "7ab8b877-e011-189c-2a47-323091a46ae6"]
-    }], "TableText",ExpressionUUID->"35eb0178-2238-e094-63e8-992257b2b2fe"], 
+      "35eb0178-2238-e094-63e8-992257b2b2fe"]
+    }], "TableText",ExpressionUUID->"0da6433d-a7a4-ba24-3b5e-5b66d256090e"], 
     Cell["ibid., Theorem 13.2", "TableText",ExpressionUUID->
-     "0da6433d-a7a4-ba24-3b5e-5b66d256090e"]},
+     "462f64f6-435d-c7dd-6fd5-7db076e9ad27"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "462f64f6-435d-c7dd-6fd5-7db076e9ad27"], Cell[
-    "corrections tracked rather than applied", "TableText",ExpressionUUID->
      "4b06bf63-5f43-ed7c-793d-374d5af7b446"], Cell[
+    "corrections tracked rather than applied", "TableText",ExpressionUUID->
+     "0fd1c247-21a4-d962-35ee-e4215056a848"], Cell[
     "ibid., sec. 12.5.2", "TableText",ExpressionUUID->
-     "0fd1c247-21a4-d962-35ee-e4215056a848"]},
+     "09347675-9fce-c17b-38cc-683f1a789041"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "09347675-9fce-c17b-38cc-683f1a789041"], Cell["\<\
+     "2c597ed5-00d9-d535-5467-779fb16dbc1f"], Cell["\<\
 fault-tolerant preparation of encoded states \[LongDash] the open assumption\
-\>", "TableText",ExpressionUUID->"2c597ed5-00d9-d535-5467-779fb16dbc1f"], 
+\>", "TableText",ExpressionUUID->"66c4d8d6-27c8-a0db-0efb-d1905262f221"], 
     Cell["ibid., ch. 13", "TableText",ExpressionUUID->
-     "66c4d8d6-27c8-a0db-0efb-d1905262f221"]},
+     "4d3801b6-8b23-0df3-74c7-98f02ed657d9"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "4d3801b6-8b23-0df3-74c7-98f02ed657d9"], Cell["\<\
+     "09816d05-11e9-fb6e-3fbe-856fa79dc9b4"], Cell["\<\
 verifying a CSS codeword against a second copy; the 7-qubit code's phase \
 errors are harmless\
-\>", "TableText",ExpressionUUID->"09816d05-11e9-fb6e-3fbe-856fa79dc9b4"], 
+\>", "TableText",ExpressionUUID->"35ec423d-cde2-7917-6394-6466eb97487d"], 
     Cell["ibid., sec. 13.1.2\[Dash]13.1.3, fig. 13.3", "TableText",
-     ExpressionUUID->"35ec423d-cde2-7917-6394-6466eb97487d"]},
+     ExpressionUUID->"05e0e9bc-56b1-1bf2-339f-00e6634469d8"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "05e0e9bc-56b1-1bf2-339f-00e6634469d8"], Cell[
+     "46408f14-a324-388b-6e7f-2751d6d68ad1"], Cell[
     "the CSS encoder with 3 Hadamards and 9 CNOTs", "TableText",
-     ExpressionUUID->"46408f14-a324-388b-6e7f-2751d6d68ad1"], Cell[
+     ExpressionUUID->"40213c85-9219-7c2b-71de-b5ef27ac4771"], Cell[
     "ibid., fig. 14.8a", "TableText",ExpressionUUID->
-     "40213c85-9219-7c2b-71de-b5ef27ac4771"]},
+     "678faed4-2cca-f411-0db4-479e457cdf7b"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "678faed4-2cca-f411-0db4-479e457cdf7b"], Cell[
+     "3b3cac94-919f-f08d-6ac3-45de202bc2d7"], Cell[
     "extended rectangles, good and bad, and good implies correct", 
-     "TableText",ExpressionUUID->"3b3cac94-919f-f08d-6ac3-45de202bc2d7"], 
+     "TableText",ExpressionUUID->"634a1270-2707-566e-1149-943a52b23cb4"], 
     Cell["ibid., Definitions 14.2\[Dash]14.5, Theorem 14.1", "TableText",
-     ExpressionUUID->"634a1270-2707-566e-1149-943a52b23cb4"]},
+     ExpressionUUID->"571f0194-b08e-3ab4-7d24-98d1c138889e"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "571f0194-b08e-3ab4-7d24-98d1c138889e"], Cell[
+     "79764466-e076-5945-2f0e-5e4391032baf"], Cell[
     "benign and malignant sets; Pauli errors suffice", "TableText",
-     ExpressionUUID->"79764466-e076-5945-2f0e-5e4391032baf"], Cell[
+     ExpressionUUID->"54e8dec7-14b1-519a-7c97-d7a19d4423e0"], Cell[
     "ibid., Definition 14.7, sec. 14.3.3", "TableText",ExpressionUUID->
-     "54e8dec7-14b1-519a-7c97-d7a19d4423e0"]},
+     "25f5c72f-3423-741a-538a-de89bdd65f60"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "25f5c72f-3423-741a-538a-de89bdd65f60"], Cell[
+     "6dbbd446-5835-e39a-1b58-ce2059c1b1e0"], Cell[
     "the bad-set and malignant-set bounds, and post-selection", "TableText",
-     ExpressionUUID->"6dbbd446-5835-e39a-1b58-ce2059c1b1e0"], Cell[
+     ExpressionUUID->"6d34e655-b983-17e8-14cb-f81f38367d32"], Cell[
     "ibid., eqs. 14.28\[Dash]14.33", "TableText",ExpressionUUID->
-     "6d34e655-b983-17e8-14cb-f81f38367d32"]},
+     "5c435daa-0d1c-c5df-0471-54f4a4aeaf25"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "5c435daa-0d1c-c5df-0471-54f4a4aeaf25"], Cell[TextData[{
+     "21714cd0-c04e-e57a-570f-659df1f8cc40"], Cell[TextData[{
      "the 7-qubit protocol's counts, and ",
      Cell[BoxData[
       FormBox[
@@ -10395,59 +10403,59 @@ errors are harmless\
         SuperscriptBox["10", 
          RowBox[{"-", "6"}]]}], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "21714cd0-c04e-e57a-570f-659df1f8cc40"]
-    }], "TableText",ExpressionUUID->"74ff421b-073b-c6d4-1c85-6445b2cfac3e"], 
+      "74ff421b-073b-c6d4-1c85-6445b2cfac3e"]
+    }], "TableText",ExpressionUUID->"3ebc3a74-dd7c-3fa6-6643-bc31d40e858c"], 
     Cell["ibid., sec. 14.5.3, eqs. 14.34\[Dash]14.41, 14.62\[Dash]14.63", 
-     "TableText",ExpressionUUID->"3ebc3a74-dd7c-3fa6-6643-bc31d40e858c"]},
+     "TableText",ExpressionUUID->"7d5c93fe-a057-3a16-2b63-0abbd1e3897c"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "7d5c93fe-a057-3a16-2b63-0abbd1e3897c"], Cell[
+     "487dadd0-5ed6-7873-7802-449a5b634b59"], Cell[
     "the threshold as a lower bound for one protocol", "TableText",
-     ExpressionUUID->"487dadd0-5ed6-7873-7802-449a5b634b59"], Cell[
+     ExpressionUUID->"5219761b-8a64-c9ff-0227-68452f169bc5"], Cell[
     "ibid., Definition 14.10, sec. 14.7.4", "TableText",ExpressionUUID->
-     "5219761b-8a64-c9ff-0227-68452f169bc5"]},
+     "69346765-6d1c-e9c9-18cc-7f4f04aebb13"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "69346765-6d1c-e9c9-18cc-7f4f04aebb13"], Cell[TextData[{
+     "7c22b8c2-70f4-0562-25d1-31ac00816c48"], Cell[TextData[{
      "the ",
      Cell[BoxData[
       FormBox[
        RowBox[{"\[Pi]", "/", "8"}], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "7c22b8c2-70f4-0562-25d1-31ac00816c48"],
+      "04fec585-b88c-469b-2c85-dcef39392ce1"],
      " gate by injecting a magic state, and its correction"
-    }], "TableText",ExpressionUUID->"04fec585-b88c-469b-2c85-dcef39392ce1"], 
+    }], "TableText",ExpressionUUID->"7aa617d4-4041-969d-2a5d-8e9e71f5fce7"], 
     Cell["ibid., sec. 13.3, fig. 13.7", "TableText",ExpressionUUID->
-     "7aa617d4-4041-969d-2a5d-8e9e71f5fce7"]},
+     "5e86e5c8-d785-1389-06bd-fc95e23061d3"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "5e86e5c8-d785-1389-06bd-fc95e23061d3"], Cell[
-    "preparing and testing the magic state", "TableText",ExpressionUUID->
      "3582ea65-851b-2569-63b1-0c4f2caf8fb3"], Cell[
+    "preparing and testing the magic state", "TableText",ExpressionUUID->
+     "5e81d752-d9a7-cf7a-06be-cf1fd8539240"], Cell[
     "ibid., sec. 13.4, figs. 14.8b, 14.9", "TableText",ExpressionUUID->
-     "5e81d752-d9a7-cf7a-06be-cf1fd8539240"]},
+     "6dc17641-57cc-3497-1bff-682b627e9efd"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "6dc17641-57cc-3497-1bff-682b627e9efd"], Cell[TextData[{
+     "647a9320-5a37-336f-0c19-0a8a5fc381b5"], Cell[TextData[{
      "the ",
      Cell[BoxData[
       FormBox[
        RowBox[{"\[Pi]", "/", "8"}], TraditionalForm]], "InlineFormula",
       FontSize->0.9 Inherited,ExpressionUUID->
-      "647a9320-5a37-336f-0c19-0a8a5fc381b5"],
+      "57b40e76-1aa6-da65-7d4b-a0309f50a94f"],
      " exRec's counts and its post-selection"
-    }], "TableText",ExpressionUUID->"57b40e76-1aa6-da65-7d4b-a0309f50a94f"], 
+    }], "TableText",ExpressionUUID->"575b10e3-003a-b957-7d78-89cdb1cc0bbd"], 
     Cell["ibid., sec. 14.5.3, eq. 14.41", "TableText",ExpressionUUID->
-     "575b10e3-003a-b957-7d78-89cdb1cc0bbd"]},
+     "7c7345dd-208f-a284-2401-5c87513bf0ee"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "7c7345dd-208f-a284-2401-5c87513bf0ee"], Cell[
+     "0121a537-2575-8479-30de-3d714c01ef43"], Cell[
     "the overhead of concatenation, and table 14.1", "TableText",
-     ExpressionUUID->"0121a537-2575-8479-30de-3d714c01ef43"], Cell[
+     ExpressionUUID->"7f325126-465a-e19d-26c2-488073ecb3e7"], Cell[
     "ibid., sec. 14.7.5", "TableText",ExpressionUUID->
-     "7f325126-465a-e19d-26c2-488073ecb3e7"]}
-  }]], "2ColumnTableMod",ExpressionUUID->"739af998-c5c1-31b3-21b9-f0c5ec758399"],
+     "739af998-c5c1-31b3-21b9-f0c5ec758399"]}
+  }]], "2ColumnTableMod",ExpressionUUID->"003becda-d908-4451-31d8-0587d8bd2ebb"],
 
 Cell[CellGroupData[{
 
 Cell["Related Guides", "TutorialMoreAboutSection",
  CellChangeTimes->{{3.843042384656711*^9, 3.843042386024461*^9}},
- CellID->23220180,ExpressionUUID->"003becda-d908-4451-31d8-0587d8bd2ebb"],
+ CellID->23220180,ExpressionUUID->"7aeb468a-2cc6-59e2-2ae9-5fd445732bc8"],
 
 Cell[TextData[Cell[BoxData[
  TemplateBox[{
@@ -10457,113 +10465,113 @@ Cell[TextData[Cell[BoxData[
   "RefLinkPlain",
   BaseStyle->{
    "InlineFormula"}]], \
-"InlineFormula",ExpressionUUID->"7aeb468a-2cc6-59e2-2ae9-5fd445732bc8"]], \
-"TutorialMoreAbout",ExpressionUUID->"3873a668-04d7-31ac-6800-3832ad6383f6"]
+"InlineFormula",ExpressionUUID->"3873a668-04d7-31ac-6800-3832ad6383f6"]], \
+"TutorialMoreAbout",ExpressionUUID->"4156c81a-8a68-59d7-776d-e2442f1d2b3d"]
 }, Open  ]],
 
 Cell["Related Tech Notes", "RelatedTutorialsSection",
- CellID->415694126,ExpressionUUID->"4156c81a-8a68-59d7-776d-e2442f1d2b3d"]
+ CellID->415694126,ExpressionUUID->"569e7ab4-00f8-e339-7ea6-73feb172ce03"]
 }, Open  ]],
 
 Cell[CellGroupData[{
 
 Cell["Metadata", "MetadataSection",
- CellID->311882160,ExpressionUUID->"569e7ab4-00f8-e339-7ea6-73feb172ce03"],
+ CellID->311882160,ExpressionUUID->"0b3ec616-de69-0141-3ac5-d853db1c53ab"],
 
 Cell[TextData[{
  "New in: ",
  Cell["XX", "HistoryData",
-  CellTags->"New",ExpressionUUID->"0b3ec616-de69-0141-3ac5-d853db1c53ab"],
+  CellTags->"New",ExpressionUUID->"7c0d57bf-7ae8-3253-2433-4ef97e8280b9"],
  " | Modified in: ",
  Cell[" ", "HistoryData",
-  CellTags->"Modified",ExpressionUUID->"7c0d57bf-7ae8-3253-2433-4ef97e8280b9"],
+  CellTags->"Modified",ExpressionUUID->"0aaecb0d-dff0-cd78-3a55-e356d98a9442"],
  " | Obsolete in: ",
  Cell[" ", "HistoryData",
   CellTags->"Obsolete",ExpressionUUID->
-  "0aaecb0d-dff0-cd78-3a55-e356d98a9442"]
+  "4fe4a286-576e-fd11-759b-3be06218c47b"]
 }], "History",
- CellID->341476719,ExpressionUUID->"4fe4a286-576e-fd11-759b-3be06218c47b"],
+ CellID->341476719,ExpressionUUID->"07179650-9fbb-2bc1-2d2c-081a1a4e792b"],
 
 Cell[CellGroupData[{
 
 Cell["Categorization", "CategorizationSection",
- CellID->1122911449,ExpressionUUID->"07179650-9fbb-2bc1-2d2c-081a1a4e792b"],
+ CellID->1122911449,ExpressionUUID->"7aecd320-e31f-2936-2a93-ca8d96aa781c"],
 
 Cell["Tutorial", "Categorization",
  CellLabel->"Entity Type",
- CellID->686433507,ExpressionUUID->"7aecd320-e31f-2936-2a93-ca8d96aa781c"],
+ CellID->686433507,ExpressionUUID->"326b0854-5043-0b63-6268-a21e61f65649"],
 
 Cell["Wolfram/QuantumFramework", "Categorization",
  CellLabel->"Paclet Name",
- CellID->605800465,ExpressionUUID->"326b0854-5043-0b63-6268-a21e61f65649"],
+ CellID->605800465,ExpressionUUID->"1d6edc53-4ce5-e0f2-4b15-d61d6491b2d8"],
 
 Cell["Wolfram`QuantumFramework`", "Categorization",
  CellLabel->"Context",
- CellID->468444828,ExpressionUUID->"1d6edc53-4ce5-e0f2-4b15-d61d6491b2d8"],
+ CellID->468444828,ExpressionUUID->"45f7e4e6-4e1c-a184-738c-fdc06baef3ee"],
 
 Cell["Wolfram/QuantumFramework/tutorial/FaultTolerantGadgets", \
 "Categorization",
- CellLabel->"URI",ExpressionUUID->"45f7e4e6-4e1c-a184-738c-fdc06baef3ee"]
+ CellLabel->"URI",ExpressionUUID->"70e98525-204e-6ba4-2096-1c8f51fb398e"]
 }, Closed]],
 
 Cell[CellGroupData[{
 
 Cell["Keywords", "KeywordsSection",
- CellID->1427428552,ExpressionUUID->"70e98525-204e-6ba4-2096-1c8f51fb398e"],
+ CellID->1427428552,ExpressionUUID->"704169dd-a4db-5005-207e-8086cd6e236f"],
 
 Cell["quantum error correction", "Keywords",
- CellID->1251852827,ExpressionUUID->"704169dd-a4db-5005-207e-8086cd6e236f"],
-
-Cell["fault tolerance", "Keywords",
  CellID->1251852827,ExpressionUUID->"7b2d1c14-5aff-cd5f-2ad2-965e5e8b97a5"],
 
-Cell["cat state", "Keywords",
+Cell["fault tolerance", "Keywords",
  CellID->1251852827,ExpressionUUID->"62ac11c1-6d0b-a8c0-1253-88ab04bffa2a"],
 
-Cell["verified ancilla", "Keywords",
+Cell["cat state", "Keywords",
  CellID->1251852827,ExpressionUUID->"2e7621e1-2fba-a33a-560d-b8cb4a4c0e00"],
 
-Cell["fault-tolerant measurement", "Keywords",
+Cell["verified ancilla", "Keywords",
  CellID->1251852827,ExpressionUUID->"15938457-0322-a4d9-43a0-1e11b6d40e23"],
 
-Cell["Steane error correction", "Keywords",
+Cell["fault-tolerant measurement", "Keywords",
  CellID->1251852827,ExpressionUUID->"7f1ed2e3-b722-4b37-2525-cbccc2d7161d"],
 
-Cell["transversal gate", "Keywords",
+Cell["Steane error correction", "Keywords",
  CellID->1251852827,ExpressionUUID->"52e63e44-9d5c-26a1-029d-b02e14ee8c8b"],
 
-Cell["logical gate", "Keywords",
+Cell["transversal gate", "Keywords",
  CellID->1251852827,ExpressionUUID->"6e766a94-5ec6-6187-160d-83de5b7333ed"],
 
-Cell["code block", "Keywords",
+Cell["logical gate", "Keywords",
  CellID->1251852827,ExpressionUUID->"2eead67c-41e5-1519-56e9-c82677907c63"],
 
-Cell["register", "Keywords",
+Cell["code block", "Keywords",
  CellID->1251852827,ExpressionUUID->"23a655ec-dad2-e192-515e-4cc9df64b3f8"],
 
-Cell["fault-tolerant simulation", "Keywords",
+Cell["register", "Keywords",
  CellID->1251852827,ExpressionUUID->"62ef85cc-c62f-39ac-1294-1ca9f3db8bf6"],
 
-Cell["gadget", "Keywords",
+Cell["fault-tolerant simulation", "Keywords",
  CellID->1251852827,ExpressionUUID->"7d6c313b-6800-4a9b-2b13-a96509b518e1"],
 
-Cell["overhead", "Keywords",
+Cell["gadget", "Keywords",
  CellID->1251852827,ExpressionUUID->"75dfb56b-bb47-a02b-23e4-2d353ef3f371"],
 
-Cell["Clifford group", "Keywords",
+Cell["overhead", "Keywords",
  CellID->1251852827,ExpressionUUID->"57533ce7-69d6-be0e-7d60-b5c108600554"],
 
-Cell["extended rectangle", "Keywords",
+Cell["Clifford group", "Keywords",
  CellID->1251852827,ExpressionUUID->"27c3fefb-2ee6-8038-4df0-f7a54a90d302"],
 
-Cell["malignant set", "Keywords",
+Cell["extended rectangle", "Keywords",
  CellID->1251852827,ExpressionUUID->"60d4995f-bb7f-b80c-10eb-11193e0b0b56"],
 
-Cell["threshold theorem", "Keywords",
+Cell["malignant set", "Keywords",
  CellID->1251852827,ExpressionUUID->"64608bbe-760c-8af3-0c1f-22f803bed8d9"],
 
+Cell["threshold theorem", "Keywords",
+ CellID->1251852827,ExpressionUUID->"09661063-a2cf-675e-3f1d-8a4cd77a4da4"],
+
 Cell["concatenation", "Keywords",
- CellID->1251852827,ExpressionUUID->"09661063-a2cf-675e-3f1d-8a4cd77a4da4"]
+ CellID->1251852827,ExpressionUUID->"5561d787-26b0-8d0a-031e-cee1534ad450"]
 }, Closed]]
 }, Open  ]]
 },
@@ -10587,7 +10595,7 @@ CellContext->"Global`",
 FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (May 7, 2026)",
 StyleDefinitions->FrontEnd`FileName[{"Wolfram"}, "TechNotePageStylesExt.nb", 
   CharacterEncoding -> "UTF-8"],
-ExpressionUUID->"5561d787-26b0-8d0a-031e-cee1534ad450"
+ExpressionUUID->"0fea91e8-e80e-a1ed-35e9-08b589b8f337"
 ]
 (* End of Notebook Content *)
 
@@ -10601,365 +10609,365 @@ CellTagsIndex->{}
 (*NotebookFileOutline
 Notebook[{
 Cell[CellGroupData[{
-Cell[576, 22, 143, 1, 70, "Title",ExpressionUUID->"0fea91e8-e80e-a1ed-35e9-08b589b8f337",
+Cell[576, 22, 143, 1, 70, "Title",ExpressionUUID->"37725419-c8bf-c4cd-5d02-4e42e94bae17",
  CellID->509267359],
-Cell[722, 25, 438, 6, 70, "Text",ExpressionUUID->"37725419-c8bf-c4cd-5d02-4e42e94bae17"],
-Cell[1163, 33, 378, 5, 70, "Text",ExpressionUUID->"6eee5857-8f9d-bf63-1696-52112a290249"],
-Cell[1544, 40, 5836, 100, 70, "3ColumnTableMod",ExpressionUUID->"2635f536-2fc9-ab3c-4fca-ed704a7df606"],
-Cell[7383, 142, 776, 15, 70, "Text",ExpressionUUID->"1b3760e9-4a32-92b2-4acd-79b36fc4e098"],
-Cell[8162, 159, 84, 0, 70, "Section",ExpressionUUID->"14fe93a8-4ee9-5b9e-3c85-0af26a9c29e4"],
-Cell[8249, 161, 399, 7, 70, "Text",ExpressionUUID->"11cf5d11-52cc-ddbb-47f5-555b677ea781"],
+Cell[722, 25, 438, 6, 70, "Text",ExpressionUUID->"6eee5857-8f9d-bf63-1696-52112a290249"],
+Cell[1163, 33, 378, 5, 70, "Text",ExpressionUUID->"2635f536-2fc9-ab3c-4fca-ed704a7df606"],
+Cell[1544, 40, 5836, 100, 70, "3ColumnTableMod",ExpressionUUID->"1b3760e9-4a32-92b2-4acd-79b36fc4e098"],
+Cell[7383, 142, 776, 15, 70, "Text",ExpressionUUID->"14fe93a8-4ee9-5b9e-3c85-0af26a9c29e4"],
+Cell[8162, 159, 84, 0, 70, "Section",ExpressionUUID->"11cf5d11-52cc-ddbb-47f5-555b677ea781"],
+Cell[8249, 161, 399, 7, 70, "Text",ExpressionUUID->"7ba8138a-66ce-478c-2957-8ad4137b2dd6"],
 Cell[CellGroupData[{
-Cell[8673, 172, 3359, 80, 70, "Input",ExpressionUUID->"7ba8138a-66ce-478c-2957-8ad4137b2dd6"],
-Cell[12035, 254, 110, 1, 70, "Output",ExpressionUUID->"35c9e6d4-f3c4-84c1-63f6-ff918676ee2b"]
+Cell[8673, 172, 3359, 80, 70, "Input",ExpressionUUID->"35c9e6d4-f3c4-84c1-63f6-ff918676ee2b"],
+Cell[12035, 254, 110, 1, 70, "Output",ExpressionUUID->"6fd66644-13e4-6fa7-15ee-782ea591358d"]
 }, Open  ]],
-Cell[12160, 258, 161, 3, 70, "Text",ExpressionUUID->"6fd66644-13e4-6fa7-15ee-782ea591358d"],
+Cell[12160, 258, 161, 3, 70, "Text",ExpressionUUID->"00abf1cf-696b-3507-30a8-e8a9081f9c6d"],
 Cell[CellGroupData[{
-Cell[12346, 265, 653, 15, 70, "Input",ExpressionUUID->"00abf1cf-696b-3507-30a8-e8a9081f9c6d"],
-Cell[13002, 282, 336, 9, 70, "Output",ExpressionUUID->"03d898fe-d35a-9eef-31e7-11bbe6ece435"]
+Cell[12346, 265, 653, 15, 70, "Input",ExpressionUUID->"03d898fe-d35a-9eef-31e7-11bbe6ece435"],
+Cell[13002, 282, 336, 9, 70, "Output",ExpressionUUID->"03dda600-4b0b-c3af-31e2-386a6ebf91f5"]
 }, Open  ]],
-Cell[13353, 294, 209, 3, 70, "Text",ExpressionUUID->"03dda600-4b0b-c3af-31e2-386a6ebf91f5"],
-Cell[13565, 299, 268, 6, 70, "Section",ExpressionUUID->"4de38b79-ee67-8bee-7b90-23228b13d934"],
-Cell[13836, 307, 1287, 31, 70, "Text",ExpressionUUID->"347cf1ed-0cc4-b4dc-5c03-e8b7a5761e26"],
-Cell[15126, 340, 421, 8, 70, "Text",ExpressionUUID->"7d81b9ce-3a4c-aa2a-2bbe-30a8bffef970"],
+Cell[13353, 294, 209, 3, 70, "Text",ExpressionUUID->"4de38b79-ee67-8bee-7b90-23228b13d934"],
+Cell[13565, 299, 268, 6, 70, "Section",ExpressionUUID->"347cf1ed-0cc4-b4dc-5c03-e8b7a5761e26"],
+Cell[13836, 307, 1287, 31, 70, "Text",ExpressionUUID->"7d81b9ce-3a4c-aa2a-2bbe-30a8bffef970"],
+Cell[15126, 340, 421, 8, 70, "Text",ExpressionUUID->"6bb9b374-9caf-337d-1946-2b3e155b9e47"],
 Cell[CellGroupData[{
-Cell[15572, 352, 178, 3, 70, "Input",ExpressionUUID->"6bb9b374-9caf-337d-1946-2b3e155b9e47"],
-Cell[15753, 357, 17175, 378, 70, "Output",ExpressionUUID->"6c340229-13f4-0181-15cb-a473a58153eb"]
+Cell[15572, 352, 178, 3, 70, "Input",ExpressionUUID->"6c340229-13f4-0181-15cb-a473a58153eb"],
+Cell[15753, 357, 17175, 378, 70, "Output",ExpressionUUID->"25dfa134-0866-9bb5-53e4-397ea910e99f"]
 }, Open  ]],
-Cell[32943, 738, 140, 2, 70, "Text",ExpressionUUID->"25dfa134-0866-9bb5-53e4-397ea910e99f"],
+Cell[32943, 738, 140, 2, 70, "Text",ExpressionUUID->"425139cc-45a5-cefb-726e-b0966c5194c1"],
 Cell[CellGroupData[{
-Cell[33108, 744, 392, 8, 70, "Input",ExpressionUUID->"425139cc-45a5-cefb-726e-b0966c5194c1"],
-Cell[33503, 754, 646, 15, 70, "Output",ExpressionUUID->"4d922994-f334-45bb-7ba1-c0d186c12f81"]
+Cell[33108, 744, 392, 8, 70, "Input",ExpressionUUID->"4d922994-f334-45bb-7ba1-c0d186c12f81"],
+Cell[33503, 754, 646, 15, 70, "Output",ExpressionUUID->"06c25578-1780-b25e-2ef2-4d22a23a00a4"]
 }, Open  ]],
-Cell[34164, 772, 119, 0, 70, "Text",ExpressionUUID->"06c25578-1780-b25e-2ef2-4d22a23a00a4"],
+Cell[34164, 772, 119, 0, 70, "Text",ExpressionUUID->"5f70617e-b140-9f95-0500-793bc0fae5ff"],
 Cell[CellGroupData[{
-Cell[34308, 776, 154, 2, 70, "Input",ExpressionUUID->"5f70617e-b140-9f95-0500-793bc0fae5ff"],
-Cell[34465, 780, 14489, 290, 70, "Output",ExpressionUUID->"79d0371a-30a6-04e5-2fef-af4441536ecf"]
+Cell[34308, 776, 154, 2, 70, "Input",ExpressionUUID->"79d0371a-30a6-04e5-2fef-af4441536ecf"],
+Cell[34465, 780, 14489, 290, 70, "Output",ExpressionUUID->"7d950d76-dd18-2b24-2baa-a533d4ad760e"]
 }, Open  ]],
-Cell[48969, 1073, 468, 9, 70, "Text",ExpressionUUID->"7d950d76-dd18-2b24-2baa-a533d4ad760e"],
-Cell[49440, 1084, 934, 21, 70, "Text",ExpressionUUID->"7234a9f4-3232-6781-23cb-40be47c74deb"],
+Cell[48969, 1073, 767, 17, 70, "Text",ExpressionUUID->"7234a9f4-3232-6781-23cb-40be47c74deb"],
+Cell[49739, 1092, 934, 21, 70, "Text",ExpressionUUID->"42668d78-f434-72a4-721d-2525fdc1408e"],
 Cell[CellGroupData[{
-Cell[50399, 1109, 479, 9, 70, "Input",ExpressionUUID->"42668d78-f434-72a4-721d-2525fdc1408e"],
-Cell[50881, 1120, 512, 13, 70, "Output",ExpressionUUID->"0c7cc198-0ad8-2426-3403-d8c2af528f0c"]
+Cell[50698, 1117, 479, 9, 70, "Input",ExpressionUUID->"0c7cc198-0ad8-2426-3403-d8c2af528f0c"],
+Cell[51180, 1128, 512, 13, 70, "Output",ExpressionUUID->"69698b1d-3dc2-3628-1f16-2347b4749d72"]
 }, Open  ]],
-Cell[51408, 1136, 718, 19, 70, "Text",ExpressionUUID->"69698b1d-3dc2-3628-1f16-2347b4749d72"],
+Cell[51707, 1144, 718, 19, 70, "Text",ExpressionUUID->"701e1eb7-eeba-61c8-2025-97f08b4f3312"],
 Cell[CellGroupData[{
-Cell[52151, 1159, 1086, 26, 70, "Input",ExpressionUUID->"701e1eb7-eeba-61c8-2025-97f08b4f3312"],
-Cell[53240, 1187, 44620, 852, 70, "Output",ExpressionUUID->"0e322415-281a-3695-37c1-be5f49ac9cff"]
+Cell[52450, 1167, 1086, 26, 70, "Input",ExpressionUUID->"0e322415-281a-3695-37c1-be5f49ac9cff"],
+Cell[53539, 1195, 44620, 852, 70, "Output",ExpressionUUID->"61beb272-ef15-9663-1745-343f8aa1fd49"]
 }, Open  ]],
-Cell[97875, 2042, 881, 25, 70, "Text",ExpressionUUID->"61beb272-ef15-9663-1745-343f8aa1fd49"],
-Cell[98759, 2069, 216, 3, 70, "Text",ExpressionUUID->"5e8a6a96-06b4-6465-0689-83d0b3414f4f"],
+Cell[98174, 2050, 881, 25, 70, "Text",ExpressionUUID->"5e8a6a96-06b4-6465-0689-83d0b3414f4f"],
+Cell[99058, 2077, 216, 3, 70, "Text",ExpressionUUID->"55951090-ef25-ccfd-03aa-89dd8ad196c7"],
 Cell[CellGroupData[{
-Cell[99000, 2076, 313, 7, 70, "Input",ExpressionUUID->"55951090-ef25-ccfd-03aa-89dd8ad196c7"],
-Cell[99316, 2085, 14507, 290, 70, "Output",ExpressionUUID->"53a2ca13-da2c-324e-0151-ec5cdfde8094"]
+Cell[99299, 2084, 313, 7, 70, "Input",ExpressionUUID->"53a2ca13-da2c-324e-0151-ec5cdfde8094"],
+Cell[99615, 2093, 14507, 290, 70, "Output",ExpressionUUID->"5930221d-821b-4026-08cf-c44737ae130c"]
 }, Open  ]],
-Cell[113838, 2378, 267, 6, 70, "Section",ExpressionUUID->"5930221d-821b-4026-08cf-c44737ae130c"],
-Cell[114108, 2386, 1427, 38, 70, "Text",ExpressionUUID->"76ba63e9-5df8-c241-1e5a-7ab3547290ab"],
+Cell[114137, 2386, 267, 6, 70, "Section",ExpressionUUID->"76ba63e9-5df8-c241-1e5a-7ab3547290ab"],
+Cell[114407, 2394, 1427, 38, 70, "Text",ExpressionUUID->"319e51f9-a9ce-1d21-67a6-48a2c87b640b"],
 Cell[CellGroupData[{
-Cell[115560, 2428, 231, 4, 70, "Input",ExpressionUUID->"319e51f9-a9ce-1d21-67a6-48a2c87b640b"],
-Cell[115794, 2434, 21301, 482, 70, "Output",ExpressionUUID->"26f4962c-805e-a216-4e8b-087631e8f17c"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[137132, 2921, 581, 11, 70, "Input",ExpressionUUID->"313d5a7b-7caf-7acc-60c3-5c25755a4816"],
-Cell[137716, 2934, 944, 20, 70, "Output",ExpressionUUID->"2da78195-91be-94f0-5b5c-18df2048feda"]
-}, Open  ]],
-Cell[138675, 2957, 759, 19, 70, "Text",ExpressionUUID->"39c6b7ab-78e0-e73c-6ffd-2ef5789aca06"],
-Cell[CellGroupData[{
-Cell[139459, 2980, 473, 12, 70, "Input",ExpressionUUID->"3f7d0c35-7157-44bf-6502-a67f00e22e85"],
-Cell[139935, 2994, 156, 4, 70, "Output",ExpressionUUID->"47b49f91-c3c7-4deb-6d4b-16daf6721731"]
-}, Open  ]],
-Cell[140106, 3001, 645, 16, 70, "Text",ExpressionUUID->"064e3005-d89e-7c03-2e75-aa6ed92b4769"],
-Cell[CellGroupData[{
-Cell[140776, 3021, 605, 12, 70, "Input",ExpressionUUID->"76c2caed-aea0-13a2-1ef1-e3b6cb556188"],
-Cell[141384, 3035, 451, 11, 70, "Output",ExpressionUUID->"260c3025-1fa9-9acd-4e33-a98f9a5de817"]
-}, Open  ]],
-Cell[141850, 3049, 1003, 23, 70, "Text",ExpressionUUID->"4b1e6c2c-0452-4134-7925-8676ade7101e"],
-Cell[142856, 3074, 155, 2, 70, "Text",ExpressionUUID->"2982aea8-af87-65d7-5fb1-47f5ca324f3d"],
-Cell[CellGroupData[{
-Cell[143036, 3080, 427, 10, 70, "Input",ExpressionUUID->"19ac3a5e-0cd6-873c-4f53-bc18a560ea06"],
-Cell[143466, 3092, 330, 7, 70, "Output",ExpressionUUID->"6e8690e9-968f-68b3-16bd-09b3233a3a99"]
-}, Open  ]],
-Cell[143811, 3102, 706, 15, 70, "Text",ExpressionUUID->"2b6bc1ec-c569-bd9f-5968-d8c9ec1d07e5"],
-Cell[CellGroupData[{
-Cell[144542, 3121, 195, 4, 70, "Input",ExpressionUUID->"25f1a39a-81e0-db80-538e-3ac4379aa9ea"],
-Cell[144740, 3127, 515, 11, 70, "Output",ExpressionUUID->"35466be2-b7a8-26dc-637d-82cfc2428c26"]
-}, Open  ]],
-Cell[145270, 3141, 325, 5, 70, "Text",ExpressionUUID->"58bdea72-0ba3-5f4c-0842-0c3cae562596"],
-Cell[CellGroupData[{
-Cell[145620, 3150, 1000, 20, 70, "Input",ExpressionUUID->"6e8cef58-e908-949c-16b3-070588a2fee6"],
-Cell[146623, 3172, 516, 12, 70, "Output",ExpressionUUID->"0abc4047-6c7b-4886-3a44-5a21050e1aec"]
-}, Open  ]],
-Cell[147154, 3187, 411, 7, 70, "Text",ExpressionUUID->"24e21d63-fe6b-5877-4c91-954cfb1e2b5d"],
-Cell[CellGroupData[{
-Cell[147590, 3198, 197, 4, 70, "Input",ExpressionUUID->"348d2737-4aeb-e3cb-5cb2-bf716e9fb111"],
-Cell[147790, 3204, 556, 12, 70, "Output",ExpressionUUID->"2161c865-0900-0907-571e-e24fa8b5586d"]
-}, Open  ]],
-Cell[148361, 3219, 259, 6, 70, "Section",ExpressionUUID->"3cadbe4b-a339-c651-6452-3014d6cdacbb"],
-Cell[148623, 3227, 372, 7, 70, "Text",ExpressionUUID->"31169419-f57b-983b-672d-0e42fc0feb01"],
-Cell[148998, 3236, 1017, 26, 70, "Text",ExpressionUUID->"40aa99e8-53bd-499c-70a9-10b266481be6"],
-Cell[CellGroupData[{
-Cell[150040, 3266, 193, 4, 70, "Input",ExpressionUUID->"5d165407-aaf3-867b-0b2e-4e60ce87ed41"],
-Cell[150236, 3272, 21135, 478, 70, "Output",ExpressionUUID->"75cb8946-a0dc-0da7-23c8-2123d169578d"]
+Cell[115859, 2436, 231, 4, 70, "Input",ExpressionUUID->"26f4962c-805e-a216-4e8b-087631e8f17c"],
+Cell[116093, 2442, 21301, 482, 70, "Output",ExpressionUUID->"313d5a7b-7caf-7acc-60c3-5c25755a4816"]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[171408, 3755, 524, 10, 70, "Input",ExpressionUUID->"63688a50-35e7-99e6-1117-2c1a4393ebcc"],
-Cell[171935, 3767, 829, 18, 70, "Output",ExpressionUUID->"12187c95-2034-8b29-4238-75df51c6d673"]
+Cell[137431, 2929, 581, 11, 70, "Input",ExpressionUUID->"2da78195-91be-94f0-5b5c-18df2048feda"],
+Cell[138015, 2942, 944, 20, 70, "Output",ExpressionUUID->"39c6b7ab-78e0-e73c-6ffd-2ef5789aca06"]
 }, Open  ]],
-Cell[172779, 3788, 1905, 54, 70, "Text",ExpressionUUID->"34b193bd-0a67-a7a6-5c4e-0ae7af130d8c"],
-Cell[174687, 3844, 195, 3, 70, "Text",ExpressionUUID->"4fca8ec2-4b73-3b52-75c9-27ac6e0789b8"],
+Cell[138974, 2965, 759, 19, 70, "Text",ExpressionUUID->"3f7d0c35-7157-44bf-6502-a67f00e22e85"],
 Cell[CellGroupData[{
-Cell[174907, 3851, 573, 13, 70, "Input",ExpressionUUID->"656925a1-dac3-d209-1316-bc0adf77a153"],
-Cell[175483, 3866, 672, 17, 70, "Output",ExpressionUUID->"09e13884-5cc5-f650-3f9e-b1ee5571dcba"]
+Cell[139758, 2988, 473, 12, 70, "Input",ExpressionUUID->"47b49f91-c3c7-4deb-6d4b-16daf6721731"],
+Cell[140234, 3002, 156, 4, 70, "Output",ExpressionUUID->"064e3005-d89e-7c03-2e75-aa6ed92b4769"]
 }, Open  ]],
-Cell[176170, 3886, 630, 12, 70, "Text",ExpressionUUID->"29829495-262a-abaa-5fb1-0ddf53dcf9f0"],
-Cell[176803, 3900, 104, 0, 70, "Text",ExpressionUUID->"136212ad-a4c2-b9f3-4111-8bf6cd740bd9"],
+Cell[140405, 3009, 645, 16, 70, "Text",ExpressionUUID->"76c2caed-aea0-13a2-1ef1-e3b6cb556188"],
 Cell[CellGroupData[{
-Cell[176932, 3904, 228, 6, 70, "Input",ExpressionUUID->"67f6b273-a0bf-ee61-0d8d-343cd14bb54b"],
-Cell[177163, 3912, 652, 14, 70, "Output",ExpressionUUID->"07a2a6c0-d7ac-3784-2d51-3fade25e9dee"]
+Cell[141075, 3029, 605, 12, 70, "Input",ExpressionUUID->"260c3025-1fa9-9acd-4e33-a98f9a5de817"],
+Cell[141683, 3043, 451, 11, 70, "Output",ExpressionUUID->"4b1e6c2c-0452-4134-7925-8676ade7101e"]
 }, Open  ]],
-Cell[177830, 3929, 142, 2, 70, "Text",ExpressionUUID->"7d29df82-54ab-6c21-24d6-d6ec5d5e370b"],
+Cell[142149, 3057, 1003, 23, 70, "Text",ExpressionUUID->"2982aea8-af87-65d7-5fb1-47f5ca324f3d"],
+Cell[143155, 3082, 155, 2, 70, "Text",ExpressionUUID->"19ac3a5e-0cd6-873c-4f53-bc18a560ea06"],
 Cell[CellGroupData[{
-Cell[177997, 3935, 461, 12, 70, "Input",ExpressionUUID->"2673b224-f5d9-a24c-4e00-2b81fc6df096"],
-Cell[178461, 3949, 195, 5, 70, "Output",ExpressionUUID->"27388ee6-22a7-f122-4ec7-27c05753c008"]
+Cell[143335, 3088, 427, 10, 70, "Input",ExpressionUUID->"6e8690e9-968f-68b3-16bd-09b3233a3a99"],
+Cell[143765, 3100, 330, 7, 70, "Output",ExpressionUUID->"2b6bc1ec-c569-bd9f-5968-d8c9ec1d07e5"]
 }, Open  ]],
-Cell[178671, 3957, 300, 6, 70, "Text",ExpressionUUID->"51cd4bfd-d3fa-9dcf-07f3-62a6e58ce715"],
-Cell[178974, 3965, 559, 10, 70, "Text",ExpressionUUID->"06a776cb-b9d0-3c58-2e5d-6f95386a86a2"],
-Cell[179536, 3977, 269, 6, 70, "Section",ExpressionUUID->"7641b941-63e8-8619-1e7e-312b1582ed63"],
-Cell[179808, 3985, 763, 19, 70, "Text",ExpressionUUID->"42b8cf72-fa81-ffe6-7247-e73fff35c5cc"],
-Cell[180574, 4006, 849, 23, 70, "Text",ExpressionUUID->"1c8db7a0-3aa3-299f-44b2-2e0abf567be5"],
+Cell[144110, 3110, 706, 15, 70, "Text",ExpressionUUID->"25f1a39a-81e0-db80-538e-3ac4379aa9ea"],
 Cell[CellGroupData[{
-Cell[181448, 4033, 545, 13, 70, "Input",ExpressionUUID->"473593be-64fb-e664-6eca-0af80c8fcd4e"],
-Cell[181996, 4048, 516, 11, 70, "Output",ExpressionUUID->"79a8e286-b760-8808-2f57-fbe3c21adb52"]
+Cell[144841, 3129, 195, 4, 70, "Input",ExpressionUUID->"35466be2-b7a8-26dc-637d-82cfc2428c26"],
+Cell[145039, 3135, 515, 11, 70, "Output",ExpressionUUID->"58bdea72-0ba3-5f4c-0842-0c3cae562596"]
 }, Open  ]],
+Cell[145569, 3149, 325, 5, 70, "Text",ExpressionUUID->"6e8cef58-e908-949c-16b3-070588a2fee6"],
 Cell[CellGroupData[{
-Cell[182549, 4064, 728, 19, 70, "Input",ExpressionUUID->"766f3dde-6e6e-8ae3-1e14-b4980b18d8c9"],
-Cell[183280, 4085, 522, 15, 70, "Output",ExpressionUUID->"7acff19c-f8f8-c05b-2af4-e8d9f97292a1"]
+Cell[145919, 3158, 1000, 20, 70, "Input",ExpressionUUID->"0abc4047-6c7b-4886-3a44-5a21050e1aec"],
+Cell[146922, 3180, 516, 12, 70, "Output",ExpressionUUID->"24e21d63-fe6b-5877-4c91-954cfb1e2b5d"]
 }, Open  ]],
-Cell[183817, 4103, 288, 4, 70, "Text",ExpressionUUID->"36bb0aa4-099e-3511-5e58-a30ea8289c7b"],
-Cell[184108, 4109, 330, 5, 70, "Text",ExpressionUUID->"6fab4322-7f5b-c123-15a9-5a8c7aef9009"],
+Cell[147453, 3195, 411, 7, 70, "Text",ExpressionUUID->"348d2737-4aeb-e3cb-5cb2-bf716e9fb111"],
 Cell[CellGroupData[{
-Cell[184463, 4118, 207, 5, 70, "Input",ExpressionUUID->"559c0528-76f1-864e-03a3-9d720285ec94"],
-Cell[184673, 4125, 855, 25, 70, "Output",ExpressionUUID->"4c3b3e9a-7f95-6e09-75d8-b7c47a203553"]
+Cell[147889, 3206, 197, 4, 70, "Input",ExpressionUUID->"2161c865-0900-0907-571e-e24fa8b5586d"],
+Cell[148089, 3212, 556, 12, 70, "Output",ExpressionUUID->"3cadbe4b-a339-c651-6452-3014d6cdacbb"]
 }, Open  ]],
-Cell[185543, 4153, 247, 4, 70, "Text",ExpressionUUID->"7b834648-1855-f17e-29b1-581299e1c044"],
+Cell[148660, 3227, 259, 6, 70, "Section",ExpressionUUID->"31169419-f57b-983b-672d-0e42fc0feb01"],
+Cell[148922, 3235, 372, 7, 70, "Text",ExpressionUUID->"40aa99e8-53bd-499c-70a9-10b266481be6"],
+Cell[149297, 3244, 1017, 26, 70, "Text",ExpressionUUID->"5d165407-aaf3-867b-0b2e-4e60ce87ed41"],
 Cell[CellGroupData[{
-Cell[185815, 4161, 205, 5, 70, "Input",ExpressionUUID->"6aa15cf4-f328-f435-1a5f-55b186c2df1f"],
-Cell[186023, 4168, 714, 21, 70, "Output",ExpressionUUID->"1fa3178e-7287-38be-4550-8ee807338a84"]
-}, Open  ]],
-Cell[186752, 4192, 1688, 56, 70, "Text",ExpressionUUID->"33c53063-afff-c489-61fa-aa4cc98baed3"],
-Cell[188443, 4250, 839, 18, 70, "Text",ExpressionUUID->"08d8bcb3-70a4-55b3-38e7-35fd01513f99"],
-Cell[189285, 4270, 284, 6, 70, "Section",ExpressionUUID->"20e38226-5aed-155d-5090-1b805e987fa7"],
-Cell[189572, 4278, 1143, 30, 70, "Text",ExpressionUUID->"160727ef-d1b8-0069-3e3c-bec8e04d52b3"],
-Cell[CellGroupData[{
-Cell[190740, 4312, 247, 6, 70, "Input",ExpressionUUID->"261df1b1-b81e-57af-4e22-e8fb39ab3df5"],
-Cell[190990, 4320, 388, 11, 70, "Output",ExpressionUUID->"00ba9d2f-c328-50fc-3059-1488f6dd22c6"]
-}, Open  ]],
-Cell[191393, 4334, 356, 9, 70, "Text",ExpressionUUID->"02964792-f196-8b6e-32ae-5edf8020d9b4"],
-Cell[CellGroupData[{
-Cell[191774, 4347, 734, 18, 70, "Input",ExpressionUUID->"166d4e5f-4333-9385-3e13-601976c7e1ef"],
-Cell[192511, 4367, 662, 17, 70, "Output",ExpressionUUID->"1c99ee20-d785-d362-44a6-078de231be48"]
-}, Open  ]],
-Cell[193188, 4387, 1202, 36, 70, "Text",ExpressionUUID->"60858f89-56d8-6615-10ba-26d3636d4d7f"],
-Cell[CellGroupData[{
-Cell[194415, 4427, 313, 8, 70, "Input",ExpressionUUID->"2e45545e-c429-efe4-567b-4e1bedddb5ce"],
-Cell[194731, 4437, 126, 2, 70, "Output",ExpressionUUID->"24564246-a2b2-7a9b-4c6e-6423d74748e1"]
-}, Open  ]],
-Cell[194872, 4442, 1667, 51, 70, "Text",ExpressionUUID->"273d1382-afb1-09c0-4ec2-8aefca445b2a"],
-Cell[196542, 4495, 244, 4, 70, "Text",ExpressionUUID->"39c9e52f-ed06-87fb-6ff6-fc8884b0edc1"],
-Cell[CellGroupData[{
-Cell[196811, 4503, 250, 6, 70, "Input",ExpressionUUID->"46be6341-4be3-06d9-6e46-7b2b6d966c23"],
-Cell[197064, 4511, 35453, 661, 70, "Output",ExpressionUUID->"352b8971-1d3f-d4c9-6328-213b94cbbe13"]
-}, Open  ]],
-Cell[232532, 5175, 795, 22, 70, "Text",ExpressionUUID->"227c7e4b-1c68-aac8-5204-70159502f812"],
-Cell[233330, 5199, 123, 0, 70, "Text",ExpressionUUID->"6cd9b5a9-dbed-51da-14e6-2cf2dd982320"],
-Cell[CellGroupData[{
-Cell[233478, 5203, 576, 15, 70, "Input",ExpressionUUID->"4becebe3-5bfe-fac0-7993-02cd5d88c82a"],
-Cell[234057, 5220, 24428, 435, 70, "Output",ExpressionUUID->"312d182f-c6c7-5e1e-60d2-9188f3722564"]
-}, Open  ]],
-Cell[258500, 5658, 1395, 39, 70, "Text",ExpressionUUID->"1449d45f-8382-90b9-3c76-ce193634e283"],
-Cell[CellGroupData[{
-Cell[259920, 5701, 898, 23, 70, "Input",ExpressionUUID->"444f09dd-766a-dba7-6c74-a087031ca98d"],
-Cell[260821, 5726, 646, 16, 70, "Output",ExpressionUUID->"79e9b65a-67eb-1624-2f96-2804119e7d0e"]
-}, Open  ]],
-Cell[261482, 5745, 204, 3, 70, "Text",ExpressionUUID->"394df0e2-3b3f-7a44-6f72-e9ccbeca48ae"],
-Cell[CellGroupData[{
-Cell[261711, 5752, 495, 13, 70, "Input",ExpressionUUID->"5d3de1d4-e864-19c9-04c2-f89189116b13"],
-Cell[262209, 5767, 26652, 478, 70, "Output",ExpressionUUID->"1adc8861-0296-99d3-4ae3-224bb720eb39"]
-}, Open  ]],
-Cell[288876, 6248, 1395, 32, 70, "Text",ExpressionUUID->"47f3727e-1788-b883-6d81-7438a2220ae9"],
-Cell[290274, 6282, 286, 6, 70, "Section",ExpressionUUID->"02bfa0ec-e0fe-2fa7-3244-39c9908b758d"],
-Cell[290563, 6290, 672, 15, 70, "Text",ExpressionUUID->"7cc1833e-1ead-5711-24fe-1b789b583a7b"],
-Cell[CellGroupData[{
-Cell[291260, 6309, 777, 17, 70, "Input",ExpressionUUID->"3cb4236e-91b2-9328-644b-bb482044fe72"],
-Cell[292040, 6328, 5841, 122, 70, "Output",ExpressionUUID->"631da35c-735e-7e3b-1122-3b0606eb4501"]
+Cell[150339, 3274, 193, 4, 70, "Input",ExpressionUUID->"75cb8946-a0dc-0da7-23c8-2123d169578d"],
+Cell[150535, 3280, 21135, 478, 70, "Output",ExpressionUUID->"63688a50-35e7-99e6-1117-2c1a4393ebcc"]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[297918, 6455, 152, 3, 70, "Input",ExpressionUUID->"44b7daea-ed84-b50e-6c4c-d3b784361c54"],
-Cell[298073, 6460, 85163, 1591, 70, "Output",ExpressionUUID->"39f2334d-24de-3dcb-6f81-ab174d688711"]
+Cell[171707, 3763, 524, 10, 70, "Input",ExpressionUUID->"12187c95-2034-8b29-4238-75df51c6d673"],
+Cell[172234, 3775, 829, 18, 70, "Output",ExpressionUUID->"34b193bd-0a67-a7a6-5c4e-0ae7af130d8c"]
+}, Open  ]],
+Cell[173078, 3796, 1905, 54, 70, "Text",ExpressionUUID->"4fca8ec2-4b73-3b52-75c9-27ac6e0789b8"],
+Cell[174986, 3852, 195, 3, 70, "Text",ExpressionUUID->"656925a1-dac3-d209-1316-bc0adf77a153"],
+Cell[CellGroupData[{
+Cell[175206, 3859, 573, 13, 70, "Input",ExpressionUUID->"09e13884-5cc5-f650-3f9e-b1ee5571dcba"],
+Cell[175782, 3874, 672, 17, 70, "Output",ExpressionUUID->"29829495-262a-abaa-5fb1-0ddf53dcf9f0"]
+}, Open  ]],
+Cell[176469, 3894, 630, 12, 70, "Text",ExpressionUUID->"136212ad-a4c2-b9f3-4111-8bf6cd740bd9"],
+Cell[177102, 3908, 104, 0, 70, "Text",ExpressionUUID->"67f6b273-a0bf-ee61-0d8d-343cd14bb54b"],
+Cell[CellGroupData[{
+Cell[177231, 3912, 228, 6, 70, "Input",ExpressionUUID->"07a2a6c0-d7ac-3784-2d51-3fade25e9dee"],
+Cell[177462, 3920, 652, 14, 70, "Output",ExpressionUUID->"7d29df82-54ab-6c21-24d6-d6ec5d5e370b"]
+}, Open  ]],
+Cell[178129, 3937, 142, 2, 70, "Text",ExpressionUUID->"2673b224-f5d9-a24c-4e00-2b81fc6df096"],
+Cell[CellGroupData[{
+Cell[178296, 3943, 461, 12, 70, "Input",ExpressionUUID->"27388ee6-22a7-f122-4ec7-27c05753c008"],
+Cell[178760, 3957, 195, 5, 70, "Output",ExpressionUUID->"51cd4bfd-d3fa-9dcf-07f3-62a6e58ce715"]
+}, Open  ]],
+Cell[178970, 3965, 300, 6, 70, "Text",ExpressionUUID->"06a776cb-b9d0-3c58-2e5d-6f95386a86a2"],
+Cell[179273, 3973, 559, 10, 70, "Text",ExpressionUUID->"7641b941-63e8-8619-1e7e-312b1582ed63"],
+Cell[179835, 3985, 269, 6, 70, "Section",ExpressionUUID->"42b8cf72-fa81-ffe6-7247-e73fff35c5cc"],
+Cell[180107, 3993, 763, 19, 70, "Text",ExpressionUUID->"1c8db7a0-3aa3-299f-44b2-2e0abf567be5"],
+Cell[180873, 4014, 849, 23, 70, "Text",ExpressionUUID->"473593be-64fb-e664-6eca-0af80c8fcd4e"],
+Cell[CellGroupData[{
+Cell[181747, 4041, 545, 13, 70, "Input",ExpressionUUID->"79a8e286-b760-8808-2f57-fbe3c21adb52"],
+Cell[182295, 4056, 516, 11, 70, "Output",ExpressionUUID->"766f3dde-6e6e-8ae3-1e14-b4980b18d8c9"]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[383273, 8056, 157, 3, 70, "Input",ExpressionUUID->"1ec600b7-0050-8550-46fd-99f1b1eaefba"],
-Cell[383433, 8061, 457, 10, 70, "Output",ExpressionUUID->"33bfe66e-cd59-d601-6144-f84be4edbd6b"]
+Cell[182848, 4072, 728, 19, 70, "Input",ExpressionUUID->"7acff19c-f8f8-c05b-2af4-e8d9f97292a1"],
+Cell[183579, 4093, 522, 15, 70, "Output",ExpressionUUID->"36bb0aa4-099e-3511-5e58-a30ea8289c7b"]
 }, Open  ]],
-Cell[383905, 8074, 605, 12, 70, "Text",ExpressionUUID->"6a3ee8c1-8740-e1ad-1bc5-01ab32fab3f7"],
-Cell[384513, 8088, 141, 2, 70, "Text",ExpressionUUID->"33885b0f-111a-0c54-6188-5369a0af56be"],
+Cell[184116, 4111, 288, 4, 70, "Text",ExpressionUUID->"6fab4322-7f5b-c123-15a9-5a8c7aef9009"],
+Cell[184407, 4117, 330, 5, 70, "Text",ExpressionUUID->"559c0528-76f1-864e-03a3-9d720285ec94"],
 Cell[CellGroupData[{
-Cell[384679, 8094, 154, 3, 70, "Input",ExpressionUUID->"5c9080a8-67dd-9047-04af-19f21269e2ad"],
-Cell[384836, 8099, 354, 8, 70, "Output",ExpressionUUID->"2abc9d06-0494-496b-5a43-1560ad211bb1"]
+Cell[184762, 4126, 207, 5, 70, "Input",ExpressionUUID->"4c3b3e9a-7f95-6e09-75d8-b7c47a203553"],
+Cell[184972, 4133, 855, 25, 70, "Output",ExpressionUUID->"7b834648-1855-f17e-29b1-581299e1c044"]
+}, Open  ]],
+Cell[185842, 4161, 247, 4, 70, "Text",ExpressionUUID->"6aa15cf4-f328-f435-1a5f-55b186c2df1f"],
+Cell[CellGroupData[{
+Cell[186114, 4169, 205, 5, 70, "Input",ExpressionUUID->"1fa3178e-7287-38be-4550-8ee807338a84"],
+Cell[186322, 4176, 714, 21, 70, "Output",ExpressionUUID->"33c53063-afff-c489-61fa-aa4cc98baed3"]
+}, Open  ]],
+Cell[187051, 4200, 1688, 56, 70, "Text",ExpressionUUID->"08d8bcb3-70a4-55b3-38e7-35fd01513f99"],
+Cell[188742, 4258, 839, 18, 70, "Text",ExpressionUUID->"20e38226-5aed-155d-5090-1b805e987fa7"],
+Cell[189584, 4278, 284, 6, 70, "Section",ExpressionUUID->"160727ef-d1b8-0069-3e3c-bec8e04d52b3"],
+Cell[189871, 4286, 1143, 30, 70, "Text",ExpressionUUID->"261df1b1-b81e-57af-4e22-e8fb39ab3df5"],
+Cell[CellGroupData[{
+Cell[191039, 4320, 247, 6, 70, "Input",ExpressionUUID->"00ba9d2f-c328-50fc-3059-1488f6dd22c6"],
+Cell[191289, 4328, 388, 11, 70, "Output",ExpressionUUID->"02964792-f196-8b6e-32ae-5edf8020d9b4"]
+}, Open  ]],
+Cell[191692, 4342, 356, 9, 70, "Text",ExpressionUUID->"166d4e5f-4333-9385-3e13-601976c7e1ef"],
+Cell[CellGroupData[{
+Cell[192073, 4355, 734, 18, 70, "Input",ExpressionUUID->"1c99ee20-d785-d362-44a6-078de231be48"],
+Cell[192810, 4375, 662, 17, 70, "Output",ExpressionUUID->"60858f89-56d8-6615-10ba-26d3636d4d7f"]
+}, Open  ]],
+Cell[193487, 4395, 1202, 36, 70, "Text",ExpressionUUID->"2e45545e-c429-efe4-567b-4e1bedddb5ce"],
+Cell[CellGroupData[{
+Cell[194714, 4435, 313, 8, 70, "Input",ExpressionUUID->"24564246-a2b2-7a9b-4c6e-6423d74748e1"],
+Cell[195030, 4445, 126, 2, 70, "Output",ExpressionUUID->"273d1382-afb1-09c0-4ec2-8aefca445b2a"]
+}, Open  ]],
+Cell[195171, 4450, 1667, 51, 70, "Text",ExpressionUUID->"39c9e52f-ed06-87fb-6ff6-fc8884b0edc1"],
+Cell[196841, 4503, 244, 4, 70, "Text",ExpressionUUID->"46be6341-4be3-06d9-6e46-7b2b6d966c23"],
+Cell[CellGroupData[{
+Cell[197110, 4511, 250, 6, 70, "Input",ExpressionUUID->"352b8971-1d3f-d4c9-6328-213b94cbbe13"],
+Cell[197363, 4519, 35453, 661, 70, "Output",ExpressionUUID->"227c7e4b-1c68-aac8-5204-70159502f812"]
+}, Open  ]],
+Cell[232831, 5183, 795, 22, 70, "Text",ExpressionUUID->"6cd9b5a9-dbed-51da-14e6-2cf2dd982320"],
+Cell[233629, 5207, 123, 0, 70, "Text",ExpressionUUID->"4becebe3-5bfe-fac0-7993-02cd5d88c82a"],
+Cell[CellGroupData[{
+Cell[233777, 5211, 576, 15, 70, "Input",ExpressionUUID->"312d182f-c6c7-5e1e-60d2-9188f3722564"],
+Cell[234356, 5228, 24428, 435, 70, "Output",ExpressionUUID->"1449d45f-8382-90b9-3c76-ce193634e283"]
+}, Open  ]],
+Cell[258799, 5666, 1395, 39, 70, "Text",ExpressionUUID->"444f09dd-766a-dba7-6c74-a087031ca98d"],
+Cell[CellGroupData[{
+Cell[260219, 5709, 898, 23, 70, "Input",ExpressionUUID->"79e9b65a-67eb-1624-2f96-2804119e7d0e"],
+Cell[261120, 5734, 646, 16, 70, "Output",ExpressionUUID->"394df0e2-3b3f-7a44-6f72-e9ccbeca48ae"]
+}, Open  ]],
+Cell[261781, 5753, 204, 3, 70, "Text",ExpressionUUID->"5d3de1d4-e864-19c9-04c2-f89189116b13"],
+Cell[CellGroupData[{
+Cell[262010, 5760, 495, 13, 70, "Input",ExpressionUUID->"1adc8861-0296-99d3-4ae3-224bb720eb39"],
+Cell[262508, 5775, 26652, 478, 70, "Output",ExpressionUUID->"47f3727e-1788-b883-6d81-7438a2220ae9"]
+}, Open  ]],
+Cell[289175, 6256, 1395, 32, 70, "Text",ExpressionUUID->"02bfa0ec-e0fe-2fa7-3244-39c9908b758d"],
+Cell[290573, 6290, 286, 6, 70, "Section",ExpressionUUID->"7cc1833e-1ead-5711-24fe-1b789b583a7b"],
+Cell[290862, 6298, 672, 15, 70, "Text",ExpressionUUID->"3cb4236e-91b2-9328-644b-bb482044fe72"],
+Cell[CellGroupData[{
+Cell[291559, 6317, 777, 17, 70, "Input",ExpressionUUID->"631da35c-735e-7e3b-1122-3b0606eb4501"],
+Cell[292339, 6336, 5841, 122, 70, "Output",ExpressionUUID->"44b7daea-ed84-b50e-6c4c-d3b784361c54"]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[385227, 8112, 384, 8, 70, "Input",ExpressionUUID->"43e301a0-76bb-1057-7190-980a034e62bd"],
-Cell[385614, 8122, 182, 4, 70, "Output",ExpressionUUID->"1ae06f2b-7109-3ba5-4a9f-877500bd898f"]
+Cell[298217, 6463, 152, 3, 70, "Input",ExpressionUUID->"39f2334d-24de-3dcb-6f81-ab174d688711"],
+Cell[298372, 6468, 85163, 1591, 70, "Output",ExpressionUUID->"1ec600b7-0050-8550-46fd-99f1b1eaefba"]
 }, Open  ]],
-Cell[385811, 8129, 651, 12, 70, "Text",ExpressionUUID->"0856a555-3f58-6085-386d-3d1fbaed32ef"],
-Cell[386465, 8143, 587, 16, 70, "Text",ExpressionUUID->"71eecbe3-9be0-9ba6-2795-e2cd1d9ae98c"],
 Cell[CellGroupData[{
-Cell[387077, 8163, 574, 15, 70, "Input",ExpressionUUID->"59070895-187c-42ea-0f3c-a1df99091030"],
-Cell[387654, 8180, 173, 4, 70, "Output",ExpressionUUID->"189fe470-6cd8-7cf4-48a4-fe3a056d46de"]
+Cell[383572, 8064, 157, 3, 70, "Input",ExpressionUUID->"33bfe66e-cd59-d601-6144-f84be4edbd6b"],
+Cell[383732, 8069, 457, 10, 70, "Output",ExpressionUUID->"6a3ee8c1-8740-e1ad-1bc5-01ab32fab3f7"]
 }, Open  ]],
-Cell[387842, 8187, 1090, 27, 70, "Text",ExpressionUUID->"04ed2843-d86c-272a-2c92-c22cd91e8a70"],
-Cell[388935, 8216, 272, 4, 70, "Text",ExpressionUUID->"70d9e217-b7c7-416b-20e6-0450c27213b1"],
+Cell[384204, 8082, 605, 12, 70, "Text",ExpressionUUID->"33885b0f-111a-0c54-6188-5369a0af56be"],
+Cell[384812, 8096, 141, 2, 70, "Text",ExpressionUUID->"5c9080a8-67dd-9047-04af-19f21269e2ad"],
 Cell[CellGroupData[{
-Cell[389232, 8224, 565, 14, 70, "Input",ExpressionUUID->"29221b72-bc55-8ef4-58d1-933c35e1d4de"],
-Cell[389800, 8240, 488, 12, 70, "Output",ExpressionUUID->"41172bde-c012-830e-772c-c29bf1a4ee54"]
+Cell[384978, 8102, 154, 3, 70, "Input",ExpressionUUID->"2abc9d06-0494-496b-5a43-1560ad211bb1"],
+Cell[385135, 8107, 354, 8, 70, "Output",ExpressionUUID->"43e301a0-76bb-1057-7190-980a034e62bd"]
 }, Open  ]],
-Cell[390303, 8255, 597, 17, 70, "Text",ExpressionUUID->"3dd84232-0c35-660d-6bf8-647ca5c04d57"],
-Cell[390903, 8274, 161, 3, 70, "Text",ExpressionUUID->"5558c8fc-3d33-9e90-0367-e1a6b4c7e4fa"],
 Cell[CellGroupData[{
-Cell[391089, 8281, 264, 6, 70, "Input",ExpressionUUID->"53291d47-a111-bd44-02d6-9520d0a507ae"],
-Cell[391356, 8289, 913, 17, 70, "Output",ExpressionUUID->"14460f59-6b0f-818e-3c7d-a7030ebbd3d4"]
+Cell[385526, 8120, 384, 8, 70, "Input",ExpressionUUID->"1ae06f2b-7109-3ba5-4a9f-877500bd898f"],
+Cell[385913, 8130, 182, 4, 70, "Output",ExpressionUUID->"0856a555-3f58-6085-386d-3d1fbaed32ef"]
 }, Open  ]],
-Cell[392284, 8309, 1007, 22, 70, "Text",ExpressionUUID->"6afe19ed-5a5e-331e-1a85-90b75fe89e64"],
-Cell[393294, 8333, 121, 0, 70, "Section",ExpressionUUID->"142f588d-e120-bc70-3dd5-51d690da075a"],
-Cell[393418, 8335, 1293, 33, 70, "Text",ExpressionUUID->"029948d8-232c-2201-32a7-618256d9716b"],
-Cell[394714, 8370, 836, 19, 70, "Text",ExpressionUUID->"4b1b5b6f-b43d-594b-7939-53493dc82b91"],
+Cell[386110, 8137, 651, 12, 70, "Text",ExpressionUUID->"71eecbe3-9be0-9ba6-2795-e2cd1d9ae98c"],
+Cell[386764, 8151, 587, 16, 70, "Text",ExpressionUUID->"59070895-187c-42ea-0f3c-a1df99091030"],
 Cell[CellGroupData[{
-Cell[395575, 8393, 590, 14, 70, "Input",ExpressionUUID->"32f703b9-71e1-95eb-628c-9ae30795ff31"],
-Cell[396168, 8409, 475, 10, 70, "Output",ExpressionUUID->"0c860bbc-8d1f-f590-34bd-a2e624abdffa"]
+Cell[387376, 8171, 574, 15, 70, "Input",ExpressionUUID->"189fe470-6cd8-7cf4-48a4-fe3a056d46de"],
+Cell[387953, 8188, 173, 4, 70, "Output",ExpressionUUID->"04ed2843-d86c-272a-2c92-c22cd91e8a70"]
 }, Open  ]],
-Cell[396658, 8422, 863, 18, 70, "Text",ExpressionUUID->"1bab88a0-6539-d521-49a8-210a0ccdbc0b"],
-Cell[397524, 8442, 278, 4, 70, "Text",ExpressionUUID->"74b37722-3fdc-1a4f-1c41-6e8cba696895"],
+Cell[388141, 8195, 1090, 27, 70, "Text",ExpressionUUID->"70d9e217-b7c7-416b-20e6-0450c27213b1"],
+Cell[389234, 8224, 272, 4, 70, "Text",ExpressionUUID->"29221b72-bc55-8ef4-58d1-933c35e1d4de"],
 Cell[CellGroupData[{
-Cell[397827, 8450, 431, 10, 70, "Input",ExpressionUUID->"31781dc2-1028-33d4-6707-94aca1c2813e"],
-Cell[398261, 8462, 1278, 32, 70, "Output",ExpressionUUID->"2148b02c-d62e-5336-5777-2989e3db3e1c"]
+Cell[389531, 8232, 565, 14, 70, "Input",ExpressionUUID->"41172bde-c012-830e-772c-c29bf1a4ee54"],
+Cell[390099, 8248, 488, 12, 70, "Output",ExpressionUUID->"3dd84232-0c35-660d-6bf8-647ca5c04d57"]
 }, Open  ]],
-Cell[399554, 8497, 1021, 23, 70, "Text",ExpressionUUID->"183293a6-0d60-7813-49c1-0a00a4154b79"],
-Cell[400578, 8522, 282, 6, 70, "Section",ExpressionUUID->"61e1f3c1-eae0-3799-179e-eaaa8e9a9de3"],
-Cell[400863, 8530, 1382, 36, 70, "Text",ExpressionUUID->"20bddc2d-650e-8031-5042-d6770cb8d31b"],
-Cell[402248, 8568, 702, 26, 70, "DisplayFormula",ExpressionUUID->"7a437910-f355-55ba-2a71-715d86e03f80"],
-Cell[402953, 8596, 837, 23, 70, "Text",ExpressionUUID->"49429438-4a3e-974e-7f71-0e626fc8fd94"],
+Cell[390602, 8263, 597, 17, 70, "Text",ExpressionUUID->"5558c8fc-3d33-9e90-0367-e1a6b4c7e4fa"],
+Cell[391202, 8282, 161, 3, 70, "Text",ExpressionUUID->"53291d47-a111-bd44-02d6-9520d0a507ae"],
 Cell[CellGroupData[{
-Cell[403815, 8623, 869, 19, 70, "Input",ExpressionUUID->"07e2168c-1726-1a27-2d91-8fd6a2d3690d"],
-Cell[404687, 8644, 1062, 24, 70, "Output",ExpressionUUID->"3540c51c-f580-c338-637f-dd59fc3aae02"]
+Cell[391388, 8289, 264, 6, 70, "Input",ExpressionUUID->"14460f59-6b0f-818e-3c7d-a7030ebbd3d4"],
+Cell[391655, 8297, 913, 17, 70, "Output",ExpressionUUID->"6afe19ed-5a5e-331e-1a85-90b75fe89e64"]
 }, Open  ]],
-Cell[405764, 8671, 1474, 38, 70, "Text",ExpressionUUID->"684f0173-fe99-1571-1874-993cfb2c7c5b"],
-Cell[407241, 8711, 1131, 30, 70, "Text",ExpressionUUID->"6e32c5a8-aee9-5273-17c1-dcf5ca9c2159"],
+Cell[392583, 8317, 1007, 22, 70, "Text",ExpressionUUID->"142f588d-e120-bc70-3dd5-51d690da075a"],
+Cell[393593, 8341, 121, 0, 70, "Section",ExpressionUUID->"029948d8-232c-2201-32a7-618256d9716b"],
+Cell[393717, 8343, 1293, 33, 70, "Text",ExpressionUUID->"4b1b5b6f-b43d-594b-7939-53493dc82b91"],
+Cell[395013, 8378, 836, 19, 70, "Text",ExpressionUUID->"32f703b9-71e1-95eb-628c-9ae30795ff31"],
 Cell[CellGroupData[{
-Cell[408397, 8745, 473, 13, 70, "Input",ExpressionUUID->"607492e2-157b-ba0c-100b-0bcc9c0f0956"],
-Cell[408873, 8760, 201, 5, 70, "Output",ExpressionUUID->"7781757c-388d-abb9-1dbf-6d26b939f983"]
+Cell[395874, 8401, 590, 14, 70, "Input",ExpressionUUID->"0c860bbc-8d1f-f590-34bd-a2e624abdffa"],
+Cell[396467, 8417, 475, 10, 70, "Output",ExpressionUUID->"1bab88a0-6539-d521-49a8-210a0ccdbc0b"]
 }, Open  ]],
-Cell[409089, 8768, 1492, 33, 70, "Text",ExpressionUUID->"566e7348-207a-dc95-7e16-6b12510ca6ff"],
+Cell[396957, 8430, 863, 18, 70, "Text",ExpressionUUID->"74b37722-3fdc-1a4f-1c41-6e8cba696895"],
+Cell[397823, 8450, 278, 4, 70, "Text",ExpressionUUID->"31781dc2-1028-33d4-6707-94aca1c2813e"],
 Cell[CellGroupData[{
-Cell[410606, 8805, 559, 13, 70, "Input",ExpressionUUID->"39672ae7-82f4-b353-6f1c-c3c1368601b9"],
-Cell[411168, 8820, 338, 8, 70, "Output",ExpressionUUID->"0c48aba4-6f27-6a39-3477-420e0ad23903"]
+Cell[398126, 8458, 431, 10, 70, "Input",ExpressionUUID->"2148b02c-d62e-5336-5777-2989e3db3e1c"],
+Cell[398560, 8470, 1278, 32, 70, "Output",ExpressionUUID->"183293a6-0d60-7813-49c1-0a00a4154b79"]
 }, Open  ]],
-Cell[411521, 8831, 632, 12, 70, "Text",ExpressionUUID->"2f62374d-f3df-131c-5511-af16866a7e66"],
-Cell[412156, 8845, 214, 3, 70, "Text",ExpressionUUID->"455ea632-3d4d-f0d3-7365-387cb4f9c239"],
+Cell[399853, 8505, 1021, 23, 70, "Text",ExpressionUUID->"61e1f3c1-eae0-3799-179e-eaaa8e9a9de3"],
+Cell[400877, 8530, 282, 6, 70, "Section",ExpressionUUID->"20bddc2d-650e-8031-5042-d6770cb8d31b"],
+Cell[401162, 8538, 1382, 36, 70, "Text",ExpressionUUID->"7a437910-f355-55ba-2a71-715d86e03f80"],
+Cell[402547, 8576, 702, 26, 70, "DisplayFormula",ExpressionUUID->"49429438-4a3e-974e-7f71-0e626fc8fd94"],
+Cell[403252, 8604, 837, 23, 70, "Text",ExpressionUUID->"07e2168c-1726-1a27-2d91-8fd6a2d3690d"],
 Cell[CellGroupData[{
-Cell[412395, 8852, 857, 22, 70, "Input",ExpressionUUID->"1f0fb95c-030e-c889-4534-3106b6b89ad3"],
-Cell[413255, 8876, 901, 16, 70, "Output",ExpressionUUID->"16268eae-a572-7912-3fdd-270bcc074878"]
+Cell[404114, 8631, 869, 19, 70, "Input",ExpressionUUID->"3540c51c-f580-c338-637f-dd59fc3aae02"],
+Cell[404986, 8652, 1062, 24, 70, "Output",ExpressionUUID->"684f0173-fe99-1571-1874-993cfb2c7c5b"]
 }, Open  ]],
-Cell[414171, 8895, 1046, 28, 70, "Text",ExpressionUUID->"346a0e1a-2221-987e-5c69-a04457d5eb44"],
+Cell[406063, 8679, 1474, 38, 70, "Text",ExpressionUUID->"6e32c5a8-aee9-5273-17c1-dcf5ca9c2159"],
+Cell[407540, 8719, 1131, 30, 70, "Text",ExpressionUUID->"607492e2-157b-ba0c-100b-0bcc9c0f0956"],
 Cell[CellGroupData[{
-Cell[415242, 8927, 153, 3, 70, "Input",ExpressionUUID->"366be24c-537a-43bb-5e68-0416660f1181"],
-Cell[415398, 8932, 1084, 18, 70, "Output",ExpressionUUID->"501b1457-1a1d-907b-0038-8e119fa9e341"]
+Cell[408696, 8753, 473, 13, 70, "Input",ExpressionUUID->"7781757c-388d-abb9-1dbf-6d26b939f983"],
+Cell[409172, 8768, 201, 5, 70, "Output",ExpressionUUID->"566e7348-207a-dc95-7e16-6b12510ca6ff"]
 }, Open  ]],
-Cell[416497, 8953, 638, 12, 70, "Text",ExpressionUUID->"291c68e0-f532-6cdd-5f23-81cdfcc73627"],
-Cell[417138, 8967, 309, 8, 70, "Section",ExpressionUUID->"5c29c458-c353-7b98-05d6-de05f6e649e2"],
-Cell[417450, 8977, 1562, 43, 70, "Text",ExpressionUUID->"6e1a2d6a-d2ad-c32a-1639-c537e759ae70"],
-Cell[419015, 9022, 4257, 127, 70, "Text",ExpressionUUID->"6eb5612b-2266-f0f1-164b-79755710c2db"],
+Cell[409388, 8776, 1492, 33, 70, "Text",ExpressionUUID->"39672ae7-82f4-b353-6f1c-c3c1368601b9"],
 Cell[CellGroupData[{
-Cell[423297, 9153, 776, 17, 70, "Input",ExpressionUUID->"1f4b4965-e043-b514-4549-614e91f71c7e"],
-Cell[424076, 9172, 1438, 30, 70, "Output",ExpressionUUID->"5bf36e21-2d79-2b6f-0980-878b440c79b5"]
+Cell[410905, 8813, 559, 13, 70, "Input",ExpressionUUID->"0c48aba4-6f27-6a39-3477-420e0ad23903"],
+Cell[411467, 8828, 338, 8, 70, "Output",ExpressionUUID->"2f62374d-f3df-131c-5511-af16866a7e66"]
 }, Open  ]],
-Cell[425529, 9205, 1048, 26, 70, "Text",ExpressionUUID->"6fe9f85b-1ce6-27f0-1596-f20594908dda"],
+Cell[411820, 8839, 632, 12, 70, "Text",ExpressionUUID->"455ea632-3d4d-f0d3-7365-387cb4f9c239"],
+Cell[412455, 8853, 214, 3, 70, "Text",ExpressionUUID->"1f0fb95c-030e-c889-4534-3106b6b89ad3"],
 Cell[CellGroupData[{
-Cell[426602, 9235, 579, 15, 70, "Input",ExpressionUUID->"3eadea9f-7d43-757d-6652-03d974f65c47"],
-Cell[427184, 9252, 186, 4, 70, "Output",ExpressionUUID->"68be2dd2-eea3-f2cb-1845-c49f8b57c011"]
+Cell[412694, 8860, 857, 22, 70, "Input",ExpressionUUID->"16268eae-a572-7912-3fdd-270bcc074878"],
+Cell[413554, 8884, 901, 16, 70, "Output",ExpressionUUID->"346a0e1a-2221-987e-5c69-a04457d5eb44"]
 }, Open  ]],
-Cell[427385, 9259, 3501, 108, 70, "Text",ExpressionUUID->"1279eb8d-ef8a-5dbb-4206-02d68a3f2781"],
+Cell[414470, 8903, 1046, 28, 70, "Text",ExpressionUUID->"366be24c-537a-43bb-5e68-0416660f1181"],
 Cell[CellGroupData[{
-Cell[430911, 9371, 330, 8, 70, "Input",ExpressionUUID->"6afb4307-9f81-9d1b-1a99-5b611a35e461"],
-Cell[431244, 9381, 34107, 635, 70, "Output",ExpressionUUID->"2e902be9-4fb4-3e90-56af-c2b36a4684fa"]
+Cell[415541, 8935, 153, 3, 70, "Input",ExpressionUUID->"501b1457-1a1d-907b-0038-8e119fa9e341"],
+Cell[415697, 8940, 1084, 18, 70, "Output",ExpressionUUID->"291c68e0-f532-6cdd-5f23-81cdfcc73627"]
 }, Open  ]],
-Cell[465366, 10019, 351, 5, 70, "Text",ExpressionUUID->"46e8ad28-93a4-355d-6e97-457226569fa7"],
-Cell[465720, 10026, 95, 0, 70, "Section",ExpressionUUID->"43090fa7-5002-8b65-7136-a60161b4d64f"],
-Cell[465818, 10028, 8772, 172, 70, "Text",ExpressionUUID->"0d6689b0-bbf9-a698-3b1d-20fa3d8d0ce2"],
-Cell[474593, 10202, 558, 13, 70, "Text",ExpressionUUID->"4ac87485-b214-a6e0-7ac8-6deec7a60cca"],
-Cell[475154, 10217, 95, 0, 70, "Section",ExpressionUUID->"56e1d4b5-6b25-2976-7e9e-cdff0ed0785c"],
-Cell[475252, 10219, 11527, 227, 70, "2ColumnTableMod",ExpressionUUID->"2e41722a-1026-02f0-567f-7474a1d350da"],
+Cell[416796, 8961, 638, 12, 70, "Text",ExpressionUUID->"5c29c458-c353-7b98-05d6-de05f6e649e2"],
+Cell[417437, 8975, 309, 8, 70, "Section",ExpressionUUID->"6e1a2d6a-d2ad-c32a-1639-c537e759ae70"],
+Cell[417749, 8985, 1562, 43, 70, "Text",ExpressionUUID->"6eb5612b-2266-f0f1-164b-79755710c2db"],
+Cell[419314, 9030, 4257, 127, 70, "Text",ExpressionUUID->"1f4b4965-e043-b514-4549-614e91f71c7e"],
 Cell[CellGroupData[{
-Cell[486804, 10450, 190, 2, 70, "TutorialMoreAboutSection",ExpressionUUID->"6aacec8a-85e6-bbaa-1a53-05d4339009f0",
+Cell[423596, 9161, 776, 17, 70, "Input",ExpressionUUID->"5bf36e21-2d79-2b6f-0980-878b440c79b5"],
+Cell[424375, 9180, 1438, 30, 70, "Output",ExpressionUUID->"6fe9f85b-1ce6-27f0-1596-f20594908dda"]
+}, Open  ]],
+Cell[425828, 9213, 1048, 26, 70, "Text",ExpressionUUID->"3eadea9f-7d43-757d-6652-03d974f65c47"],
+Cell[CellGroupData[{
+Cell[426901, 9243, 579, 15, 70, "Input",ExpressionUUID->"68be2dd2-eea3-f2cb-1845-c49f8b57c011"],
+Cell[427483, 9260, 186, 4, 70, "Output",ExpressionUUID->"1279eb8d-ef8a-5dbb-4206-02d68a3f2781"]
+}, Open  ]],
+Cell[427684, 9267, 3501, 108, 70, "Text",ExpressionUUID->"6afb4307-9f81-9d1b-1a99-5b611a35e461"],
+Cell[CellGroupData[{
+Cell[431210, 9379, 330, 8, 70, "Input",ExpressionUUID->"2e902be9-4fb4-3e90-56af-c2b36a4684fa"],
+Cell[431543, 9389, 34107, 635, 70, "Output",ExpressionUUID->"46e8ad28-93a4-355d-6e97-457226569fa7"]
+}, Open  ]],
+Cell[465665, 10027, 351, 5, 70, "Text",ExpressionUUID->"43090fa7-5002-8b65-7136-a60161b4d64f"],
+Cell[466019, 10034, 95, 0, 70, "Section",ExpressionUUID->"0d6689b0-bbf9-a698-3b1d-20fa3d8d0ce2"],
+Cell[466117, 10036, 8772, 172, 70, "Text",ExpressionUUID->"4ac87485-b214-a6e0-7ac8-6deec7a60cca"],
+Cell[474892, 10210, 558, 13, 70, "Text",ExpressionUUID->"56e1d4b5-6b25-2976-7e9e-cdff0ed0785c"],
+Cell[475453, 10225, 95, 0, 70, "Section",ExpressionUUID->"2e41722a-1026-02f0-567f-7474a1d350da"],
+Cell[475551, 10227, 11527, 227, 70, "2ColumnTableMod",ExpressionUUID->"6aacec8a-85e6-bbaa-1a53-05d4339009f0"],
+Cell[CellGroupData[{
+Cell[487103, 10458, 190, 2, 70, "TutorialMoreAboutSection",ExpressionUUID->"1c51a735-fee5-6802-446e-3f7efa903b68",
  CellID->23220180],
-Cell[486997, 10454, 395, 9, 70, "TutorialMoreAbout",ExpressionUUID->"1c51a735-fee5-6802-446e-3f7efa903b68"]
+Cell[487296, 10462, 395, 9, 70, "TutorialMoreAbout",ExpressionUUID->"5e54a15d-ecde-9aa9-066b-39068568e8f3"]
 }, Open  ]],
-Cell[487407, 10466, 128, 1, 70, "RelatedTutorialsSection",ExpressionUUID->"5e54a15d-ecde-9aa9-066b-39068568e8f3",
+Cell[487706, 10474, 128, 1, 70, "RelatedTutorialsSection",ExpressionUUID->"27fb6428-ecec-27d4-4d99-7e75849e8d3e",
  CellID->415694126]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[487572, 10472, 110, 1, 70, "MetadataSection",ExpressionUUID->"27fb6428-ecec-27d4-4d99-7e75849e8d3e",
+Cell[487871, 10480, 110, 1, 70, "MetadataSection",ExpressionUUID->"51f5ca74-88a2-9d2c-078a-ec3e2954e476",
  CellID->311882160],
-Cell[487685, 10475, 476, 12, 70, "History",ExpressionUUID->"51f5ca74-88a2-9d2c-078a-ec3e2954e476",
+Cell[487984, 10483, 476, 12, 70, "History",ExpressionUUID->"1154648e-ef0b-aa2b-476c-7deb8abff971",
  CellID->341476719],
 Cell[CellGroupData[{
-Cell[488186, 10491, 123, 1, 70, "CategorizationSection",ExpressionUUID->"1154648e-ef0b-aa2b-476c-7deb8abff971",
+Cell[488485, 10499, 123, 1, 70, "CategorizationSection",ExpressionUUID->"4c057904-8649-af2b-743b-716e33fdf271",
  CellID->1122911449],
-Cell[488312, 10494, 136, 2, 70, "Categorization",ExpressionUUID->"4c057904-8649-af2b-743b-716e33fdf271",
+Cell[488611, 10502, 136, 2, 70, "Categorization",ExpressionUUID->"2baf9433-2e90-ebaf-5954-0e7d4b2ab9f5",
  CellID->686433507],
-Cell[488451, 10498, 152, 2, 70, "Categorization",ExpressionUUID->"2baf9433-2e90-ebaf-5954-0e7d4b2ab9f5",
+Cell[488750, 10506, 152, 2, 70, "Categorization",ExpressionUUID->"340e6ec8-e38f-b030-5c35-8795963b031a",
  CellID->605800465],
-Cell[488606, 10502, 149, 2, 70, "Categorization",ExpressionUUID->"340e6ec8-e38f-b030-5c35-8795963b031a",
+Cell[488905, 10510, 149, 2, 70, "Categorization",ExpressionUUID->"64bff79f-1679-3ebc-0c44-eed9a30d8486",
  CellID->468444828],
-Cell[488758, 10506, 156, 2, 70, "Categorization",ExpressionUUID->"64bff79f-1679-3ebc-0c44-eed9a30d8486"]
+Cell[489057, 10514, 156, 2, 70, "Categorization",ExpressionUUID->"126dc52b-3dd5-bd31-4212-dd75b461041b"]
 }, Closed]],
 Cell[CellGroupData[{
-Cell[488951, 10513, 111, 1, 70, "KeywordsSection",ExpressionUUID->"126dc52b-3dd5-bd31-4212-dd75b461041b",
+Cell[489250, 10521, 111, 1, 70, "KeywordsSection",ExpressionUUID->"28023c0b-10a3-7000-5831-b655a156436a",
  CellID->1427428552],
-Cell[489065, 10516, 120, 1, 70, "Keywords",ExpressionUUID->"28023c0b-10a3-7000-5831-b655a156436a",
+Cell[489364, 10524, 120, 1, 70, "Keywords",ExpressionUUID->"4f1b960d-0301-b7cd-7538-0857b6b51d17",
  CellID->1251852827],
-Cell[489188, 10519, 111, 1, 70, "Keywords",ExpressionUUID->"4f1b960d-0301-b7cd-7538-0857b6b51d17",
+Cell[489487, 10527, 111, 1, 70, "Keywords",ExpressionUUID->"268b8fe7-2cf2-fa64-4e88-26c14484c94e",
  CellID->1251852827],
-Cell[489302, 10522, 105, 1, 70, "Keywords",ExpressionUUID->"268b8fe7-2cf2-fa64-4e88-26c14484c94e",
+Cell[489601, 10530, 105, 1, 70, "Keywords",ExpressionUUID->"41763b34-5a53-ec31-770d-b37e5fe7b71b",
  CellID->1251852827],
-Cell[489410, 10525, 112, 1, 70, "Keywords",ExpressionUUID->"41763b34-5a53-ec31-770d-b37e5fe7b71b",
+Cell[489709, 10533, 112, 1, 70, "Keywords",ExpressionUUID->"5d61c4f4-c0fb-847a-0b1e-ddb1f08fef40",
  CellID->1251852827],
-Cell[489525, 10528, 122, 1, 70, "Keywords",ExpressionUUID->"5d61c4f4-c0fb-847a-0b1e-ddb1f08fef40",
+Cell[489824, 10536, 122, 1, 70, "Keywords",ExpressionUUID->"72fe9a0c-0c49-239f-2285-1c56a5fc71e5",
  CellID->1251852827],
-Cell[489650, 10531, 119, 1, 70, "Keywords",ExpressionUUID->"72fe9a0c-0c49-239f-2285-1c56a5fc71e5",
+Cell[489949, 10539, 119, 1, 70, "Keywords",ExpressionUUID->"14bcbead-0cb8-f132-3c43-37f7a532c018",
  CellID->1251852827],
-Cell[489772, 10534, 112, 1, 70, "Keywords",ExpressionUUID->"14bcbead-0cb8-f132-3c43-37f7a532c018",
+Cell[490071, 10542, 112, 1, 70, "Keywords",ExpressionUUID->"4a015340-38cc-91ca-7a3f-4b2ab97ee310",
  CellID->1251852827],
-Cell[489887, 10537, 108, 1, 70, "Keywords",ExpressionUUID->"4a015340-38cc-91ca-7a3f-4b2ab97ee310",
+Cell[490186, 10545, 108, 1, 70, "Keywords",ExpressionUUID->"44807b7f-366d-41a7-6cb0-73394318138d",
  CellID->1251852827],
-Cell[489998, 10540, 106, 1, 70, "Keywords",ExpressionUUID->"44807b7f-366d-41a7-6cb0-73394318138d",
+Cell[490297, 10548, 106, 1, 70, "Keywords",ExpressionUUID->"56b5d630-2397-dc8b-7e4a-c87a5623a6d1",
  CellID->1251852827],
-Cell[490107, 10543, 104, 1, 70, "Keywords",ExpressionUUID->"56b5d630-2397-dc8b-7e4a-c87a5623a6d1",
+Cell[490406, 10551, 104, 1, 70, "Keywords",ExpressionUUID->"066e8396-42fa-b64f-2e15-1ad0768c1c95",
  CellID->1251852827],
-Cell[490214, 10546, 121, 1, 70, "Keywords",ExpressionUUID->"066e8396-42fa-b64f-2e15-1ad0768c1c95",
+Cell[490513, 10554, 121, 1, 70, "Keywords",ExpressionUUID->"0fee4e15-659c-ade9-3596-605f0c2ef733",
  CellID->1251852827],
-Cell[490338, 10549, 102, 1, 70, "Keywords",ExpressionUUID->"0fee4e15-659c-ade9-3596-605f0c2ef733",
+Cell[490637, 10557, 102, 1, 70, "Keywords",ExpressionUUID->"6f99faa1-7599-adaa-15a6-f30b7c2df7f0",
  CellID->1251852827],
-Cell[490443, 10552, 104, 1, 70, "Keywords",ExpressionUUID->"6f99faa1-7599-adaa-15a6-f30b7c2df7f0",
+Cell[490742, 10560, 104, 1, 70, "Keywords",ExpressionUUID->"6c80f068-193e-1d5a-14bf-ea3298cb67a0",
  CellID->1251852827],
-Cell[490550, 10555, 110, 1, 70, "Keywords",ExpressionUUID->"6c80f068-193e-1d5a-14bf-ea3298cb67a0",
+Cell[490849, 10563, 110, 1, 70, "Keywords",ExpressionUUID->"77601adb-bf25-4789-1d1f-93853ad02dd3",
  CellID->1251852827],
-Cell[490663, 10558, 114, 1, 70, "Keywords",ExpressionUUID->"77601adb-bf25-4789-1d1f-93853ad02dd3",
+Cell[490962, 10566, 114, 1, 70, "Keywords",ExpressionUUID->"48b830c7-d270-6a57-7847-a9a0e70538bd",
  CellID->1251852827],
-Cell[490780, 10561, 109, 1, 70, "Keywords",ExpressionUUID->"48b830c7-d270-6a57-7847-a9a0e70538bd",
+Cell[491079, 10569, 109, 1, 70, "Keywords",ExpressionUUID->"62f1d7f5-6807-0c72-128e-cebf09b25758",
  CellID->1251852827],
-Cell[490892, 10564, 113, 1, 70, "Keywords",ExpressionUUID->"62f1d7f5-6807-0c72-128e-cebf09b25758",
+Cell[491191, 10572, 113, 1, 70, "Keywords",ExpressionUUID->"1e2af966-75ba-f15e-4629-f1407c4cc3a4",
  CellID->1251852827],
-Cell[491008, 10567, 109, 1, 70, "Keywords",ExpressionUUID->"1e2af966-75ba-f15e-4629-f1407c4cc3a4",
+Cell[491307, 10575, 109, 1, 70, "Keywords",ExpressionUUID->"7fcb302b-9e92-9019-25c8-aa751b24e363",
  CellID->1251852827]
 }, Closed]]
 }, Open  ]]

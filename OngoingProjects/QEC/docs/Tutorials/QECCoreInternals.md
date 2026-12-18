@@ -60,7 +60,7 @@ If[ qecCore === $Failed,
 
 ### Reaching the internals
 
-Twenty-five symbols are `PackageExport` and land on the context path. Everything else this page
+Forty-six symbols are `PackageExport` and land on the context path. Everything else this page
 touches is `PackageScope`, which means it exists but is not exported, and is reached by its full
 context name. This is the same idiom the test suite uses:
 
@@ -100,7 +100,7 @@ sym[n_String] := Symbol[qec <> n];
 Length[Names["Wolfram`QuantumFramework`QEC`*"]]
 ```
 
-A third tier is invisible even here: `oddParityRate`, `bitsToInteger`, `encoderLines` and friends
+A third tier is invisible even here: `oddParityRate`, `bitsToInt`, `encoderLines` and friends
 are private to their file and cannot be called by name at all. They appear below through their
 effect — `oddParityRate` through the `"DetectorRates"` property. The basis rotations
 (`letterAt`, `basisGate`, `unbasisGate`, `rotation`) used to be in that tier and were promoted to
@@ -1831,7 +1831,7 @@ With[{s = First @ QECDetectorModel[QECCode["Surface"[3]],
 ]
 ```
 
-<!-- => {1 - 2 q, 1 - (16 p)/15, 1} -->
+<!-- => {1, 1 - (16 p)/15, 1 - 2 q} -->
 
 ---
 
@@ -1952,7 +1952,7 @@ With[{th = QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[p]]]},
     {th["Value"], th["Method"], th["Rates"]}]
 ```
 
-<!-- => {1/2, "Exact", <|3 -> (3 - 2 p) p^2, 5 -> p^3 (10 - 15 p + 6 p^2)|>} -->
+<!-- => {1/2, "Exact", <|3 -> 3 p^2 - 2 p^3, 5 -> 10 p^3 - 15 p^4 + 6 p^5|>} -->
 
 ## ExRec.wl and Malignant.wl — the threshold theorem's bookkeeping
 
@@ -2022,6 +2022,48 @@ message and returns `Failure["tag", ...]` with it, and every internal check of a
 `FailureQ`, which is true of `$Failed` too. `qecMemoKey` is the store of every memoised function,
 `f[a_] := qecMemoKey[f[a]] = rhs`: an upvalue on `Set` keeps the answer only while
 `$QuantumFrameworkPropCache` is on.
+
+## How the files are written
+
+Every file of the layer is written in one style, the one the framework's own kernel files use: a
+function is a set of rules, one per case, and a computation is an expression rather than a
+sequence of assignments.
+
+- No `Do`, `For`, `While`, `AppendTo` or `Return`. An accumulation is a `Fold` (the herald checks
+  of an exRec, the Walsh–Hadamard span, the sampled failures of a memory experiment), a loop over
+  indices is a `Map` or `MapThread` over the values themselves, and an early exit is a `Which`, a
+  `Replace` on the intermediate result, or a rule of its own.
+- `With` in place of `Module`, with a multi-list `With` when a value depends on an earlier one. A
+  `Module` remains only where a block of assignments has to stay as written.
+- One rule per case where the cases differ in pattern: `stepLines` in `Stim.wl` has one rule per
+  instruction, `exRecParts` in `ExRec.wl` one per kind of location. Where the cases share a pattern
+  they go in one rule with a `Which`, because the order Wolfram gives two rules with the same
+  pattern is not guaranteed.
+- A computation done in two places is one named helper: `noiseLine` for a noise channel or nothing,
+  `faultParts` for the elementary parts of a fault, `locationCount` for the locations of a circuit,
+  `smallestFixedPoint` for the root a concatenation threshold is.
+- `Catch` and `Throw` stay where a failure deep inside a sampler has to abandon a whole scan
+  (`sampleCurves` in `Threshold.wl`).
+
+The rewrite into this style kept every result. Each file was checked against a recorded baseline of
+its functions' outputs and messages before it replaced the old one, and timed, so that no function
+became slower.
+
+An instruction list is read in either spelling, the public one (`"H" -> 1`, `"CNOT" -> {1, 2}`) and
+the internal tuples (`{"H", 1}`, `{"CNOT", 1, 2}`). That is one declaration,
+`acceptEitherSpelling[f, ...]` in `Code.wl`, which gives each function a rule converting the public
+spelling with `instructionTuples`. `Objects.wl` then moves those rules first, since a list in the
+public spelling is a `List` too and an `instr_List` rule ordered first would take it for tuples:
+
+```wl
+With[{fault = {{1, 1, {1, 0}}}},
+    {Length[sym["$eitherSpellingFunctions"]],
+     framePropagate[{"H" -> 1, "CNOT" -> {1, 2}}, 2, fault] ===
+        framePropagate[{{"H", 1}, {"CNOT", 1, 2}}, 2, fault]}
+]
+```
+
+<!-- => {21, True} -->
 
 ## Where this comes from
 

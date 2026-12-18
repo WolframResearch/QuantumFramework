@@ -194,6 +194,16 @@ VerificationTest[
     TestID -> "QEC-ExRec-concatenation-threshold-from-bad-sets"
 ]
 
+(* A code that corrects nothing has no concatenation threshold: with t = 0 no exRec's
+   eps(p) = p has a root, and the refusal says so instead of failing inside the search
+   for the worst one. *)
+VerificationTest[
+    FailureQ[QECThreshold[QECCode["Repetition"[5]], "Method" -> "Concatenation"]],
+    True,
+    {QECThreshold::nocorrect},
+    TestID -> "QEC-ExRec-concatenation-refuses-a-code-that-corrects-nothing"
+]
+
 
 (* ============================================================================
    FT(C) with verified ancillas, and refusals

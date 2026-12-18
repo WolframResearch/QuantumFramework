@@ -237,7 +237,9 @@ whtGroupSums[a_Association, ws_List] := With[
     {n = demBits[a], tables = whtLocationTables[demSignatures[a], a["Probabilities"], demGroups[a]]},
     {factors = DeleteCases[DeleteDuplicates[Catenate[tables[[All, 2]]]], 1]},
     {maxCount = Function[f, Count[tables[[All, 2]], t_ /; MemberQ[t, f]]] /@ factors},
-    {radix = FoldList[Times, 1, Most[maxCount + 1]]},
+    (* Most after FoldList, not before: with no factors at all -- a model with no
+       faults -- the radix is empty rather than Most[{}] *)
+    {radix = Most[FoldList[Times, 1, maxCount + 1]]},
     {kmax = If[factors === {}, 1, Last[radix] (Last[maxCount] + 1)]},
     If[ kmax > 2^60,
         $Failed,
