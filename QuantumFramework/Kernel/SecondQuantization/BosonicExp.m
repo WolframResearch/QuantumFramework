@@ -214,8 +214,9 @@ gaussianFactor[g_, modes_, lv_, s_] :=
 
 (* e^(g1) e^(g2) ... in one step: a shift moves right through a factor by exp[-adjointMatrix[W, P, Q]] and two merge with
    e^(u.om.v/2); the blocks {{A, B}, {C, D}} of exp[m1] exp[m2] ... give e^(-Sum Tr W/2) Det[D]^(-1/2) e^(ad B D^-1 ad/2)
-   :e^(ad (D^-T - 1) a): e^(-a D^-1 C a/2), the root continued by halfTurns, or rootPhase for one factor times a symbol.
-   Antinormal order is the same under a -> ad, ad -> -a; blocks are simplified only below $coefficientLeafLimit. *)
+   :e^(ad (D^-T - 1) a): e^(-a D^-1 C a/2), the root by halfTurns, rootPhase for one factor times a symbol, or for a wing
+   pair the principal roots of the eigenvalues of D (each runs from 1 on a line). Antinormal is the same under a -> ad, ad -> -a;
+   blocks are simplified only below $coefficientLeafLimit. *)
 gaussianProduct[gs_List, lv_, s_] :=
     Module[{modes = Union @@ (ladderModes[lv, #] & /@ gs), n, fs, cr, an, middle, om, sc, u, ms, lam, rho, e, d, yy, k, r, simp},
         n = Length[modes];
@@ -224,7 +225,7 @@ gaussianProduct[gs_List, lv_, s_] :=
         {cr, an} = If[s == 1, Identity, Reverse] @ ladderVars[lv][[All, modes]];
         simp = If[LeafCount[#] <= $coefficientLeafLimit, Simplify[#], #] &;
         middle = If[ DiagonalMatrixQ[#],
-            Exp[(s Log[Diagonal[#]]) . MapThread[NonCommutativeMultiply, {cr, an}]],
+            Exp[(-s Log[1 / Diagonal[#]]) . MapThread[NonCommutativeMultiply, {cr, an}]],
             If[s == 1, NormalOrdered, AntinormalOrdered][Exp[Total[Flatten[s (# - IdentityMatrix[n]) Outer[NonCommutativeMultiply, cr, an]]]], ladderVars[lv]]
         ] &;
         om = ArrayFlatten[{{0, -IdentityMatrix[n]}, {IdentityMatrix[n], 0}}];
@@ -237,15 +238,20 @@ gaussianProduct[gs_List, lv_, s_] :=
             k = simp[Dot @@ (mexp /@ Lookup[fs, "W"])];
             ncJoin[Exp[simp[k . lam] . cr], middle[k], Exp[(s rho) . an]],
             e = If[Length[ms] == 1, mexp[First[ms]], simp[Dot @@ (mexp /@ ms)]];
-            d = simp[Inverse[e[[n + 1 ;;, n + 1 ;;]]]];
-            yy = simp[-d . e[[n + 1 ;;, ;; n]]];
             r = simp[Det[e[[n + 1 ;;, n + 1 ;;]]]];
             r = Which[
                 AllTrue[ms, MatrixQ[#, NumericQ] &], (-1)^Replace[halfTurns[ms, r], $Failed :> Return[$Failed, Module]] r^(-1/2),
+                Length[fs] == 2 && AllTrue[Flatten[{Lookup[fs, "W"], fs[[1, "P"]], fs[[2, "Q"]]}], PossibleZeroQ],
+                    With[{ev = Eigenvalues[e[[n + 1 ;;, n + 1 ;;]]]},
+                        If[ ! FreeQ[ev, Root] || AnyTrue[ev, PossibleZeroQ[#] || NumericQ[#] && Im[#] == 0 && Re[#] <= 0 &],
+                            Message[BosonicExpOrder::sing]; Return[$Failed, Module]];
+                        Times @@ ((simp /@ ev)^(-1/2))],
                 Length[ms] == 1 && MatrixQ[First[ms] / SelectFirst[Flatten[First[ms]], ! PossibleZeroQ[#] &], NumericQ],
                     With[{f = Replace[rootPhase[First[ms]], $Failed :> (Message[BosonicExpOrder::branch, Replace[Variables[ms], {z_} :> z]]; 0)]}, E^(-f/2) (E^-f r)^(-1/2)],
                 True, If[Length[ms] > 1, Message[BosonicExpOrder::branch, Replace[Variables[ms], {z_} :> z]]]; r^(-1/2)
             ];
+            d = simp[Inverse[e[[n + 1 ;;, n + 1 ;;]]]];
+            yy = simp[-d . e[[n + 1 ;;, ;; n]]];
             E^(simp[lam . yy . lam] / 2 - Total[Tr /@ Lookup[fs, "W"]] / 2) r ncJoin[
                 Exp[quadraticOperator[simp[e[[;; n, n + 1 ;;]] . d], simp[Transpose[d] . lam], cr]],
                 middle[Transpose[d]],
@@ -503,7 +509,9 @@ expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
     wingRules[lv, NormalOrdered],
     Flatten[pairRulesNO[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
-     Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, 1]}, d /; d =!= $Failed]},
+     Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, 1]}, d /; d =!= $Failed],
+     Exp[p_] ** Exp[q_] /; ladderRank[lv][p] === 3 && ladderRank[lv][q] === 1 && Length[ladderModes[lv, p + q]] > 1 &&
+            IntersectingQ[ladderModes[lv, p], ladderModes[lv, q]] :> With[{d = gaussianProduct[{p, q}, lv, 1]}, d /; d =!= $Failed]},
     {modeSwap[lv, ladderRank[lv]], modeMerge[lv]},
     numberWingRules[lv, NormalOrdered],
     With[{g = Alternatives @@ lv["Generators"]}, {
@@ -528,7 +536,9 @@ expRules[lv_, "Antinormal"] := expRules[lv, "Antinormal"] = Join[
     wingRules[lv, AntinormalOrdered],
     Flatten[pairRulesAN[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
-     Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, -1]}, d /; d =!= $Failed]},
+     Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, -1]}, d /; d =!= $Failed],
+     Exp[p_] ** Exp[q_] /; ladderRank[lv][p] === 1 && ladderRank[lv][q] === 3 && Length[ladderModes[lv, p + q]] > 1 &&
+            IntersectingQ[ladderModes[lv, p], ladderModes[lv, q]] :> With[{d = gaussianProduct[{p, q}, lv, -1]}, d /; d =!= $Failed]},
     {modeSwap[lv, 4 - ladderRank[lv][#] &], modeMerge[lv]},
     numberWingRules[lv, AntinormalOrdered],
     {numberPowerRules[lv, AntinormalOrdered]}

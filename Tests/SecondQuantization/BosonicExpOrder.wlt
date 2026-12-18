@@ -1399,3 +1399,37 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+BeginTestSection["BosonicExpOrder - wing pairs over several modes"]
+
+(* e^(al a + be a^2) e^(ga ad bd): a -> a + ga bd under the pair wing, so the coherent element is
+   e^(ga ubar1 ubar2 + al (w1 + ga ubar2) + be (w1 + ga ubar2)^2) <u|w>, symbolic and without a branch message *)
+VerificationTest[
+    With[{o = BosonicExpOrder[Exp[al \[FormalA] + be GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]] ** Exp[ga SuperDagger[\[FormalA]] ** SuperDagger[\[FormalB]]], $vAB]},
+        {FreeQ[First[o] /. SuperDagger[_] -> 1, \[FormalA] | \[FormalB]], FreeQ[Last[o], _SuperDagger],
+            Simplify[BosonicMatrixElement[{{u1, u2}, {w1, w2}}, o, $vAB, "Basis" -> "Coherent"] /
+                (Exp[ga Conjugate[u1] Conjugate[u2] + al (w1 + ga Conjugate[u2]) + be (w1 + ga Conjugate[u2])^2] BosonicMatrixElement[{{u1, u2}, {w1, w2}}, 1, $vAB, "Basis" -> "Coherent"])]}
+    ],
+    {True, True, 1},
+    TestID -> "MultimodeWingPair"
+]
+
+(* the antinormal mirror; this form was checked against the exact Gaussian integral of its antinormal symbol
+   against <u|z><z|w> at al, be, ga = 1/3, 1/5, 1/6 *)
+VerificationTest[
+    BosonicExpOrder[Exp[ga SuperDagger[\[FormalA]] ** SuperDagger[\[FormalB]]] ** Exp[al \[FormalA] + be GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]], $vAB, "Ordering" -> "Antinormal"],
+    Exp[al \[FormalA] + be GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]] ** AntinormalOrdered[Exp[-2 be ga \[FormalA] ** SuperDagger[\[FormalB]]], $vAB] **
+        Exp[ga (-al SuperDagger[\[FormalB]] + be ga GeneralizedPower[NonCommutativeMultiply, SuperDagger[\[FormalB]], 2] + SuperDagger[\[FormalA]] ** SuperDagger[\[FormalB]])],
+    TestID -> "MultimodeWingPairAntinormal"
+]
+
+(* the cross matrix of e^(a + a b) e^(ad bd) has eigenvalue 1, so the ordered form does not exist: the input comes
+   back unchanged with ::sing and nothing else *)
+VerificationTest[
+    BosonicExpOrder[Exp[\[FormalA] + \[FormalA] ** \[FormalB]] ** Exp[SuperDagger[\[FormalA]] ** SuperDagger[\[FormalB]]], $vAB],
+    Exp[\[FormalA] + \[FormalA] ** \[FormalB]] ** Exp[SuperDagger[\[FormalA]] ** SuperDagger[\[FormalB]]],
+    {BosonicExpOrder::sing},
+    TestID -> "MultimodeWingPairSingular"
+]
+
+EndTestSection[]
