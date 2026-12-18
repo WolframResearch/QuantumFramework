@@ -1,6 +1,6 @@
 # An exact Weyl–Heisenberg SIC in dimension 58
 
-[Main paper](ghost-to-sic.tex) · [Integer witness](../frames58.json.gz) · [Wolfram Language checker](../verify58.wls)
+[Main paper (PDF)](ghost-to-sic.pdf) · [LaTeX source](ghost-to-sic.tex) · [Integer witness](../frames58.json.gz) · [Wolfram Language checker](../verify58.wls)
 
 The paper constructs a fiducial projector in dimension 58, specifies the physical branch by rational intervals and gives the full lifting argument. Section 9 derives its cyclic stabilizer entropy and its qubit–29 entanglement negativity. Section 10 lists the expected verification results. The claim is specific to the supplied witness. Publication priority and orbit inequivalence are open.
 

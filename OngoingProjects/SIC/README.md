@@ -1,6 +1,6 @@
 # Exact Weyl–Heisenberg SIC experiments
 
-[An exact Weyl–Heisenberg SIC in dimension 58](paper/ghost-to-sic.tex) · [Build the paper](paper/README.md) · [Dimension 54](#dimension-54)
+[An exact Weyl–Heisenberg SIC in dimension 58 (PDF)](paper/ghost-to-sic.pdf) · [LaTeX source](paper/ghost-to-sic.tex) · [Build the paper](paper/README.md) · [Dimension 54](#dimension-54)
 
 The direct search takes a dimension and uses no downloadable vectors. The output describes one orbit, which may differ from the orbit chosen in a numerical catalog. These experiments test a construction in individual dimensions. They do not prove that the algorithm works in every dimension.
 
