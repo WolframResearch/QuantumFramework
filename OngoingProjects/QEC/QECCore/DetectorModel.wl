@@ -313,8 +313,10 @@ codeDetectorModel[a_Association, noise_Association, rounds_Integer, mode_String]
                 "ObservableMatrix" -> effects[[keep, 2]],
                 "HeraldMatrix" -> effects[[keep, 3]],
                 "Heralds" -> Count[ex["Instructions"], {"MH", ___}],
-                "Probabilities" -> Lookup[mechanisms[[keep]], "Probability"],
-                "Locations" -> Lookup[mechanisms[[keep]], "Location"],
+                (* the default matters when nothing is kept: Lookup reads an empty list
+                   as an empty association, not as a list of none *)
+                "Probabilities" -> Lookup[mechanisms[[keep]], "Probability", {}],
+                "Locations" -> Lookup[mechanisms[[keep]], "Location", {}],
                 "Detectors" -> (rounds + 1) m,
                 "Observables" -> 2 codeLogicalQubits[a],
                 "Rounds" -> rounds,

@@ -135,6 +135,7 @@ concatenationLocations["Clifford"] := $concatenationLocations
 concatenationLocations["Universal"] := Append[$concatenationLocations, "T"]
 
 QECThreshold::gateset = "\"GateSet\" must be \"Clifford\" or \"Universal\"; got `1`.";
+QECThreshold::nocorrect = "The code `1` corrects no errors (t = 0): one fault already makes an extended rectangle bad, so concatenating it has no threshold.";
 
 QECThreshold[code_QECCode, opts : OptionsPattern[]] := If[
     OptionValue["Method"] === "Concatenation",
@@ -152,10 +153,12 @@ concatenationThresholdObject[code_QECCode, opts : OptionsPattern[QECThreshold]] 
             {rects = DeleteCases[
                 AssociationMap[Quiet[QECExtendedRectangle[code, #, "Ancilla" -> mode]] &, concatenationLocations[gates]],
                 _ ? FailureQ]},
-            If[ rects === <||>,
+            Which[
                 (* no location could be built: build the first again, unquieted, to say why *)
-                QECExtendedRectangle[code, First[concatenationLocations[gates]], "Ancilla" -> mode],
-                concatenationObject[code, mode, counting, gates, rects]
+                rects === <||>, QECExtendedRectangle[code, First[concatenationLocations[gates]], "Ancilla" -> mode],
+                (* t = 0: eps(p) = p has no root in (0, 1) for any exRec *)
+                First[rects]["Correctable"] === 0, qecMessageFailure[QECThreshold::nocorrect, code["Parameters"]],
+                True, concatenationObject[code, mode, counting, gates, rects]
             ]
         ]
     ]

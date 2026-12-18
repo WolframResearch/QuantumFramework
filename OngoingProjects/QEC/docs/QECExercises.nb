@@ -1,0 +1,635 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Wolfram 15.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       154,          7]
+NotebookDataLength[     27797,        626]
+NotebookOptionsPosition[     20544,        538]
+NotebookOutlinePosition[     20890,        553]
+CellTagsIndexPosition[     20847,        550]
+WindowTitle->QEC Exercises
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+Cell["QEC Exercises", "Title",ExpressionUUID->"20cc1ebe-2323-49b2-ab83-2430b052ed47"],
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"PacletDirectoryLoad", "[", 
+   RowBox[{"FileNameJoin", "[", 
+    RowBox[{"{", 
+     RowBox[{
+      RowBox[{"ParentDirectory", "[", 
+       RowBox[{
+        RowBox[{"NotebookDirectory", "[", "]"}], ",", " ", "3"}], "]"}], ",", 
+      " ", "\"\<QuantumFramework\>\""}], "}"}], "]"}], "]"}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"Needs", "[", "\"\<Wolfram`QuantumFramework`\>\"", "]"}], ";"}], 
+  "\n"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"qecCore", " ", "=", " ", 
+    RowBox[{"SelectFirst", "[", "\n", "    ", 
+     RowBox[{
+      RowBox[{"{", "\n", "        ", 
+       RowBox[{
+        RowBox[{"Quiet", " ", "@", " ", 
+         RowBox[{"Check", "[", 
+          RowBox[{
+           RowBox[{"FileNameJoin", "[", 
+            RowBox[{"{", 
+             RowBox[{
+              RowBox[{"ParentDirectory", "[", 
+               RowBox[{"NotebookDirectory", "[", "]"}], "]"}], ",", 
+              " ", "\"\<QECCore\>\"", ",", " ", "\"\<QECCore.wl\>\""}], "}"}],
+             "]"}], ",", " ", "$Failed"}], "]"}]}], ",", "\n", "        ", 
+        RowBox[{"FileNameJoin", "[", 
+         RowBox[{"{", 
+          RowBox[{
+           RowBox[{"ParentDirectory", "[", 
+            RowBox[{"DirectoryName", "[", 
+             RowBox[{
+              RowBox[{
+              "FindFile", "[", "\"\<Wolfram`QuantumFramework`\>\"", "]"}], ",",
+               " ", "2"}], "]"}], "]"}], ",", "\n", 
+           "            ", "\"\<OngoingProjects\>\"", ",", " ", "\"\<QEC\>\"",
+            ",", " ", "\"\<QECCore\>\"", ",", " ", "\"\<QECCore.wl\>\""}], 
+          "}"}], "]"}]}], "\n", "    ", "}"}], ",", "\n", "    ", 
+      RowBox[{
+       RowBox[{
+        RowBox[{"StringQ", "[", "#", "]"}], " ", "&&", " ", 
+        RowBox[{"FileExistsQ", "[", "#", "]"}]}], " ", "&"}], ",", "\n", 
+      "    ", "$Failed"}], "\n", "]"}]}], ";"}], "\n"}], "\n", 
+ RowBox[{"If", "[", 
+  RowBox[{
+   RowBox[{"qecCore", " ", "===", " ", "$Failed"}], ",", " ", "$Failed", ",", 
+   " ", 
+   RowBox[{
+    RowBox[{"Get", "[", "qecCore", "]"}], ";", " ", 
+    RowBox[{"MemberQ", "[", 
+     RowBox[{
+     "$ContextPath", ",", " ", "\"\<Wolfram`QuantumFramework`QEC`\>\""}], 
+     "]"}]}]}], "]"}]}], "Input",ExpressionUUID->"f8d957bf-266c-4177-9ce6-\
+34d78ba4002c"],
+
+Cell["Level 1: basic codes", "Section",ExpressionUUID->"d4d54581-4067-43f6-9a46-d18bf6a0b013"],
+
+Cell[TextData[{
+ StyleBox["1. Three-bit repetition code.",
+  FontWeight->"Bold"],
+ " Compute the logical error rate under independent bit flips with \
+probability p, and find the range of p for which encoding helps. Check: \
+3p\.b2 \[Minus] 2p\.b3, better than no encoding for p < 1/2.",
+ "\n",
+ StyleBox["Source: Nielsen & Chuang, ch. 10",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"df68af08-5640-4102-856a-1fff58015ed8"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"ab64f1a1-a871-4aa2-a6bb-0841d8a96d5b"],
+
+Cell[TextData[{
+ StyleBox["2. Phase-flip code.",
+  FontWeight->"Bold"],
+ " Show that it is the bit-flip code conjugated by H\[CircleTimes]H\
+\[CircleTimes]H, and that its logical error rate under phase flips is the \
+same.",
+ "\n",
+ StyleBox["Source: Nielsen & Chuang, ch. 10",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"d4ef4532-18b0-4ed1-90b8-3d6e1eb49b03"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"09e8b986-ca8b-4f7c-89a7-73cb76bcb83c"],
+
+Cell[TextData[{
+ StyleBox["3. Syndrome table.",
+  FontWeight->"Bold"],
+ " Write the syndrome table of the three-qubit code, and check that two \
+errors with the same syndrome differ by a logical operator or by a \
+stabilizer.",
+ "\n",
+ StyleBox["Source: Nielsen & Chuang, ch. 10",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"5139ef50-02c2-4487-b0f9-98204f275895"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"058d62d9-0fdf-4ebf-a82b-47b6e265a511"],
+
+Cell[TextData[{
+ StyleBox["4. Shor [[9,1,3]].",
+  FontWeight->"Bold"],
+ " Write its 8 generators and show that it corrects any single-qubit error. \
+Show that it is degenerate: Z\:2081 and Z\:2082 have the same syndrome and \
+the same effect on the code space.",
+ "\n",
+ StyleBox["Source: Shor 1995; Nielsen & Chuang, ch. 10",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"09817878-86a1-4b73-8bef-03993984ac29"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"a4ee5ef9-14a3-4454-9d0f-b56e2813b75d"],
+
+Cell[TextData[{
+ StyleBox["5. Counting logical qubits.",
+  FontWeight->"Bold"],
+ " Take the stabilizer of a Bell pair and of a three-qubit GHZ state, check \
+that the generators commute, and count the logical qubits as n \[Minus] m.",
+ "\n",
+ StyleBox["Source: Gottesman, thesis, ch. 3",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"d2b6e421-616a-46eb-b0ad-c27b5a76cf0a"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"5b38ced1-035c-44b6-8372-9b365a1ec2ac"],
+
+Cell[TextData[{
+ StyleBox["6. Five-qubit code.",
+  FontWeight->"Bold"],
+ " Check that the 15 single-qubit errors have distinct, non-trivial \
+syndromes. Check: 1 + 3\[CenterDot]5 = 16 = 2\:2074, so the code is \
+perfect.",
+ "\n",
+ StyleBox["Source: Laflamme, Miquel, Paz, Zurek 1996",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"d3120715-9697-484f-bf31-7c6f51026f96"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"adbba102-59d5-4ec9-a2de-8dda49ad732e"],
+
+Cell[TextData[{
+ StyleBox["7. Quantum Hamming bound.",
+  FontWeight->"Bold"],
+ " Show that a non-degenerate code encoding one qubit and correcting any \
+single-qubit error needs n \[GreaterEqual] 5.",
+ "\n",
+ StyleBox["Source: Preskill, Ph219 notes, ch. 7",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"e591ef70-3cb5-4bd0-96df-1d7e80417d8d"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"eeee8e09-de0e-4782-bb21-e14752856552"],
+
+Cell["Level 2: structure and decoding", "Section",ExpressionUUID->"6ab2432b-f161-4e8d-b249-a91af04a00e3"],
+
+Cell[TextData[{
+ StyleBox["8. Knill\[Dash]Laflamme conditions.",
+  FontWeight->"Bold"],
+ " Verify them for the bit-flip code with the errors {I, X\:2081, X\:2082, X\
+\:2083}. Then find a set of four errors the code cannot correct. Check: X\
+\:2081 and X\:2082X\:2083 share a syndrome, and their product is the logical \
+X.",
+ "\n",
+ StyleBox["Source: Knill & Laflamme 1997",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"f416b74f-d04a-4597-b90a-69d5d68997d8"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"df25e20b-f1ca-4ab1-8ce7-725fc883200f"],
+
+Cell[TextData[{
+ StyleBox["9. Standard form of the five-qubit code.",
+  FontWeight->"Bold"],
+ " Bring its generators to standard form, read off the logical X and Z, and \
+build an encoding circuit. Count its gates.",
+ "\n",
+ StyleBox["Source: Gottesman, thesis, ch. 4",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"4658fe2f-92a8-499b-ba0f-53d676c33e71"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"d0f1f7db-1188-4fba-94e4-7ec79a0a227e"],
+
+Cell[TextData[{
+ StyleBox["10. Steane code from Hamming.",
+  FontWeight->"Bold"],
+ " Build the Steane code from the classical [7,4,3] Hamming code. Check that \
+transversal H, S and CNOT are logical gates. Which logical gate does \
+transversal S implement? (It is not S.)",
+ "\n",
+ StyleBox["Source: Steane 1996; Gottesman, arXiv:0904.2557",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"bdd138c7-d5de-4e65-9f9f-77769af9872d"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"ebc73024-0374-4282-8f75-a9cc9b6b02a7"],
+
+Cell[TextData[{
+ StyleBox["11. Transversal gates of the five-qubit code.",
+  FontWeight->"Bold"],
+ " Find every single-qubit Clifford gate that is transversal on the \
+five-qubit code, and explain why a transversal CNOT between two blocks does \
+not preserve the code.",
+ "\n",
+ StyleBox["Source: Gottesman, thesis, ch. 5",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"45703402-9283-4671-a3f9-4dd3bebd967e"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"9000d0df-d37b-4e29-971c-c30b3ec79fd0"],
+
+Cell[TextData[{
+ StyleBox["12. Exact rates under depolarizing noise.",
+  FontWeight->"Bold"],
+ " Compute the exact logical error rate of the five-qubit code and of the \
+Steane code at code capacity. Compare the coefficients of p\.b2: which code \
+is better at small p, and why?",
+ "\n",
+ StyleBox["Source: Preskill, Ph219 notes, ch. 7",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"a7a59fe9-abb1-46a2-82f8-a0b73817f163"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"a3997270-7c23-4d03-84a3-66ccff28bbfd"],
+
+Cell[TextData[{
+ StyleBox["13. Decoders on the Shor code.",
+  FontWeight->"Bold"],
+ " Compare minimum-weight and maximum-likelihood decoding of the Shor code \
+under depolarizing noise. How much does maximum likelihood gain from \
+degeneracy?",
+ "\n",
+ StyleBox["Source: Terhal, Rev. Mod. Phys. 2015, arXiv:1302.3428",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"0968ce64-b207-4508-aabf-2bed3535b8b0"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"bd38146b-706b-439b-8563-5b201172b5cc"],
+
+Cell[TextData[{
+ StyleBox["14. Concatenation.",
+  FontWeight->"Bold"],
+ " Concatenate the Steane code with itself ([[49,1,9]]). Compute the logical \
+error rate at code capacity at levels 1 and 2, and check the scaling p\:2097 \
+~ c(cp)^(2^L).",
+ "\n",
+ StyleBox["Source: Nielsen & Chuang, sec. 10.6; Gottesman, arXiv:0904.2557",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"b2e07b06-3792-4335-924d-3974e9701e9d"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"9cb40c54-47d6-46c9-bbd8-f31a173cf56e"],
+
+Cell[TextData[{
+ StyleBox["15. Linear-programming bounds.",
+  FontWeight->"Bold"],
+ " Use the Shor\[Dash]Laflamme linear program to find the smallest n for an \
+[[n,2,3]] code and for an [[n,1,4]] code. Compare with Grassl's tables \
+(codetables.de).",
+ "\n",
+ StyleBox["Source: Shor & Laflamme 1997; Rains 1998",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"f509bb31-504a-402c-b542-ce587739d21b"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"45da16f7-c553-46de-aa40-b8e91819e40b"],
+
+Cell[TextData[{
+ StyleBox["16. Pseudothreshold of the Steane code.",
+  FontWeight->"Bold"],
+ " Find the p at which the logical error rate equals p under depolarizing \
+noise at code capacity, and explain why it is not a threshold.",
+ "\n",
+ StyleBox["Source: Gottesman, Got26, ch. 14",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"ffc6d39e-b506-4c05-bf01-ba725a58aed0"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"30843b3e-c40b-4049-a814-d8f9909d89d3"],
+
+Cell["Level 3: fault tolerance and topological codes", "Section",ExpressionUUID->"4007b386-8037-4f81-be7a-0fd111926546"],
+
+Cell[TextData[{
+ StyleBox["17. Surface and toric codes.",
+  FontWeight->"Bold"],
+ " For the distance-3 surface code give the generators, the logical operators \
+and the distance. For the L\[Times]L toric code, check that the parameters \
+are [[2L\.b2, 2, L]].",
+ "\n",
+ StyleBox["Source: Kitaev 2003; Dennis, Kitaev, Landahl, Preskill 2002",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"db0d2428-1b7a-4ba1-b170-c3c7537e509a"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"d323394f-52b9-4101-ab58-b99228b13169"],
+
+Cell[TextData[{
+ StyleBox["18. Hook errors.",
+  FontWeight->"Bold"],
+ " With one ancilla per check, find a single fault in a CNOT that leaves a \
+weight-2 error on the data. For the distance-3 surface code, find a CNOT \
+order that keeps the effective distance at 3 and one that lowers it.",
+ "\n",
+ StyleBox["Source: Gottesman, Got26, sec. 12.1; Fowler et al. 2012",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"4bb212bd-d01c-4c6b-a18f-3bee2072b9d2"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"03c04ef5-118b-481d-b545-ed17e7e6309b"],
+
+Cell[TextData[{
+ StyleBox["19. Verified cat states.",
+  FontWeight->"Bold"],
+ " Prepare an m-qubit cat state with verification and show that any single \
+fault leaves at most a weight-1 error. How many checks are needed for m = 4, \
+\[Ellipsis], 8?",
+ "\n",
+ StyleBox["Source: Shor 1996; Gottesman, Got26, sec. 12.1",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"47b3fd0c-3e79-4725-995e-a0846c261fd6"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"fc0f141b-3929-47e0-ab52-e29fa6bf3412"],
+
+Cell[TextData[{
+ StyleBox["20. Steane EC versus Shor EC.",
+  FontWeight->"Bold"],
+ " Compare Steane error correction with verified ancillas and Shor error \
+correction with cat states: count locations, ancilla qubits and depth.",
+ "\n",
+ StyleBox["Source: Steane 1997; Gottesman, Got26, sec. 12.2\[Dash]12.3",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"829b7ff1-afa3-4f0d-843c-59b4bd744a98"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"0c866bc6-2143-459e-bf17-49beca120569"],
+
+Cell[TextData[{
+ StyleBox["21. Flag qubits.",
+  FontWeight->"Bold"],
+ " Extract the syndrome of the five-qubit code fault-tolerantly using only \
+two ancilla qubits per check.",
+ "\n",
+ StyleBox["Source: Chao & Reichardt 2018, arXiv:1705.02329",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"805e2847-d478-48f5-9813-b838e31abe09"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"c0f44ca7-e289-4192-bb42-930dee9e66c4"],
+
+Cell[TextData[{
+ StyleBox["22. Phenomenological repetition code.",
+  FontWeight->"Bold"],
+ " Repetition code with measurement errors at the same rate as data errors: \
+build the detectors, the matching graph, and estimate the threshold. Check: \
+about 10.3%.",
+ "\n",
+ StyleBox["Source: Dennis, Kitaev, Landahl, Preskill 2002",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"1e712c0b-66a7-42cf-a872-de1a24b0ec4a"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"bc4b1d08-848a-4ea5-8eb3-01bac31378ac"],
+
+Cell[TextData[{
+ StyleBox["23. Surface-code threshold at code capacity.",
+  FontWeight->"Bold"],
+ " Estimate the threshold under bit flips with a matching decoder. Check: \
+about 10.3% (the Nishimori-point optimum is about 10.9%).",
+ "\n",
+ StyleBox["Source: Dennis, Kitaev, Landahl, Preskill 2002",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"1522d5e7-b12a-4cea-b5fb-42d3aea6496f"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"15708973-985f-44d7-ac6d-5a9e043064a5"],
+
+Cell[TextData[{
+ StyleBox["24. Phenomenological toric-code threshold.",
+  FontWeight->"Bold"],
+ " Estimate the threshold with noisy syndrome measurements. Check: about \
+2.9%.",
+ "\n",
+ StyleBox["Source: Wang, Harrington, Preskill 2003",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"a9aff105-b630-4319-9d64-629627ceed0c"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"6cb0745a-8300-4593-8690-91d68427a3d9"],
+
+Cell[TextData[{
+ StyleBox["25. XZZX code under biased noise.",
+  FontWeight->"Bold"],
+ " Show that under pure dephasing the XZZX code behaves as a repetition code, \
+and estimate its threshold as a function of the noise bias.",
+ "\n",
+ StyleBox["Source: Bonilla Ataides et al. 2021, arXiv:2009.07851",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"fec62219-3921-4037-a1d6-a0d7048c8996"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"014256ae-2bc1-45aa-870b-8d2f6662efd3"],
+
+Cell[TextData[{
+ StyleBox["26. Circuit-level noise.",
+  FontWeight->"Bold"],
+ " Compute the logical error rate per round for d = 3, 5, 7, estimate the \
+threshold and the suppression factor \[CapitalLambda] = p\:2097(d) / \
+p\:2097(d + 2). Check: a threshold of roughly 0.5\[Dash]1%, depending on the \
+noise model.",
+ "\n",
+ StyleBox["Source: Fowler et al. 2012; Google Quantum AI 2023, 2025",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"a4ba52dc-51b1-4f44-95ac-e9950aff90a9"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"da61344c-73f5-4178-929d-0e6f6de040cc"],
+
+Cell["\<\
+Level 4: rigorous thresholds, non-Clifford gates and modern codes\
+\>", "Section",ExpressionUUID->"1e970794-3904-49a8-ab31-a0ef70c3d40a"],
+
+Cell[TextData[{
+ StyleBox["27. Aliferis\[Dash]Gottesman\[Dash]Preskill for the Steane code.",
+  FontWeight->"Bold"],
+ " Build the extended rectangles, count the malignant pairs, and derive the \
+lower bound on the concatenation threshold. Compare with the paper's 2.73\
+\[Times]10\:207b\:2075 and explain the difference.",
+ "\n",
+ StyleBox["Source: Aliferis, Gottesman, Preskill 2006",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"e6a94c0b-e2b0-47d9-b7fc-1028aa7ce44d"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"fb09035b-c71c-4a29-9ec4-2e793e3804e7"],
+
+Cell[TextData[{
+ StyleBox["28. Resources of concatenation.",
+  FontWeight->"Bold"],
+ " Compute the number of levels and the size overhead needed for a circuit of \
+N locations to fail with probability at most \[Epsilon], and reproduce Table \
+14.1.",
+ "\n",
+ StyleBox["Source: Gottesman, Got26, sec. 14.7",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"f71ffd0a-200a-40ee-a38e-aab132a889ba"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"e41e0c20-e4f3-425d-be2e-8266a6d78c42"],
+
+Cell[TextData[{
+ StyleBox["29. T-gate injection.",
+  FontWeight->"Bold"],
+ " Verify on state vectors that injecting a magic state, with the S \
+correction on outcome 1, implements T.",
+ "\n",
+ StyleBox["Source: Gottesman, Got26, sec. 13.3\[Dash]13.4; Nielsen & Chuang, \
+ch. 10",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"14742143-a0f6-43d8-b2b9-4c1c29ad1df7"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"e37d2b7f-bb61-4abb-b6a1-d6038a7cc8b3"],
+
+Cell[TextData[{
+ StyleBox["30. 15-to-1 distillation.",
+  FontWeight->"Bold"],
+ " Build the [[15,1,3]] Reed\[Dash]Muller code, check that T is transversal, \
+and derive the output error from its weight enumerator. Check: 35p\.b3.",
+ "\n",
+ StyleBox["Source: Bravyi & Kitaev 2005",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"26afd1fa-95a4-4b7d-b1d0-20191a5386c6"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"0d97067a-8b08-42df-9f5d-42067e52ac40"],
+
+Cell[TextData[{
+ StyleBox["31. 5-to-1 distillation.",
+  FontWeight->"Bold"],
+ " Compute the output error and the distillation threshold of the protocol \
+based on the five-qubit code.",
+ "\n",
+ StyleBox["Source: Bravyi & Kitaev 2005",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"e33d0f98-ecb4-4063-84d1-a28a4eec4a9b"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"a8887ecc-ca28-4923-a1cd-ea42af8b269d"],
+
+Cell[TextData[{
+ StyleBox["32. Clifford hierarchy and Eastin\[Dash]Knill.",
+  FontWeight->"Bold"],
+ " Check that T and CCZ are in the third level of the Clifford hierarchy. For \
+the Steane, five-qubit and [[15,1,3]] codes, check that the set of \
+transversal gates is finite and not universal.",
+ "\n",
+ StyleBox["Source: Gottesman & Chuang 1999; Eastin & Knill 2009",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"7066fedb-dffd-49a9-8a4b-fdec44da1ff9"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"7d9b098c-2972-4fb2-af35-77861493581e"],
+
+Cell[TextData[{
+ StyleBox["33. Bacon\[Dash]Shor [[9,1,3]].",
+  FontWeight->"Bold"],
+ " Write the gauge operators, the stabilizer and the dressed logical \
+operators, and extract the syndrome from weight-2 measurements only.",
+ "\n",
+ StyleBox["Source: Bacon 2006, quant-ph/0506023; Poulin 2005",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"62f2f269-b7e3-42a5-bf02-03e3e06d84ea"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"25b0d99d-d948-4ced-92f4-419b3097185c"],
+
+Cell[TextData[{
+ StyleBox["34. Quantum LDPC codes.",
+  FontWeight->"Bold"],
+ " Show that the hypergraph product of two repetition codes is the toric \
+code, and that the hypergraph product of the [7,4,3] Hamming code with itself \
+is a [[58,16,3]] code. Extra: build the [[144,12,12]] bivariate bicycle code.",
+ "\n",
+ StyleBox["Source: Tillich & Z\[EAcute]mor, arXiv:0903.0566; Bravyi et al. \
+2024, arXiv:2308.07915",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"58c62448-94a8-48e0-b320-13baf302dae8"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"22ecd65b-4ae4-4ce7-8e62-a79b00c74e3a"],
+
+Cell[TextData[{
+ StyleBox["35. GKP code (bonus).",
+  FontWeight->"Bold"],
+ " For the square GKP code under Gaussian displacements of variance \[Sigma]\
+\.b2, compute the logical error probability as a function of \[Sigma].",
+ "\n",
+ StyleBox["Source: Gottesman, Kitaev, Preskill 2001",
+  FontSlant->"Italic"]
+}], "Text",ExpressionUUID->"a5cc8131-7fc8-485b-a19f-33129b800bfe"],
+
+Cell[BoxData[""], "Input",ExpressionUUID->"f8fa48b5-afb7-4927-84cd-50c31e86870f"]
+},
+WindowTitle->"QEC Exercises",
+FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (May 7, 2026)",
+StyleDefinitions->"Default.nb",
+ExpressionUUID->"f2811b6c-1fb3-4d2c-ba5c-22c7aa955a78"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[581, 21, 85, 0, 70, "Title",ExpressionUUID->"20cc1ebe-2323-49b2-ab83-2430b052ed47"],
+Cell[669, 23, 2270, 58, 70, "Input",ExpressionUUID->"f8d957bf-266c-4177-9ce6-34d78ba4002c"],
+Cell[2942, 83, 94, 0, 70, "Section",ExpressionUUID->"d4d54581-4067-43f6-9a46-d18bf6a0b013"],
+Cell[3039, 85, 430, 9, 70, "Text",ExpressionUUID->"df68af08-5640-4102-856a-1fff58015ed8"],
+Cell[3472, 96, 81, 0, 70, "Input",ExpressionUUID->"ab64f1a1-a871-4aa2-a6bb-0841d8a96d5b"],
+Cell[3556, 98, 367, 9, 70, "Text",ExpressionUUID->"d4ef4532-18b0-4ed1-90b8-3d6e1eb49b03"],
+Cell[3926, 109, 81, 0, 70, "Input",ExpressionUUID->"09e8b986-ca8b-4f7c-89a7-73cb76bcb83c"],
+Cell[4010, 111, 370, 9, 70, "Text",ExpressionUUID->"5139ef50-02c2-4487-b0f9-98204f275895"],
+Cell[4383, 122, 81, 0, 70, "Input",ExpressionUUID->"058d62d9-0fdf-4ebf-a82b-47b6e265a511"],
+Cell[4467, 124, 416, 9, 70, "Text",ExpressionUUID->"09817878-86a1-4b73-8bef-03993984ac29"],
+Cell[4886, 135, 81, 0, 70, "Input",ExpressionUUID->"a4ee5ef9-14a3-4454-9d0f-b56e2813b75d"],
+Cell[4970, 137, 377, 8, 70, "Text",ExpressionUUID->"d2b6e421-616a-46eb-b0ad-c27b5a76cf0a"],
+Cell[5350, 147, 81, 0, 70, "Input",ExpressionUUID->"5b38ced1-035c-44b6-8372-9b365a1ec2ac"],
+Cell[5434, 149, 374, 9, 70, "Text",ExpressionUUID->"d3120715-9697-484f-bf31-7c6f51026f96"],
+Cell[5811, 160, 81, 0, 70, "Input",ExpressionUUID->"adbba102-59d5-4ec9-a2de-8dda49ad732e"],
+Cell[5895, 162, 347, 8, 70, "Text",ExpressionUUID->"e591ef70-3cb5-4bd0-96df-1d7e80417d8d"],
+Cell[6245, 172, 81, 0, 70, "Input",ExpressionUUID->"eeee8e09-de0e-4782-bb21-e14752856552"],
+Cell[6329, 174, 105, 0, 70, "Section",ExpressionUUID->"6ab2432b-f161-4e8d-b249-a91af04a00e3"],
+Cell[6437, 176, 464, 10, 70, "Text",ExpressionUUID->"f416b74f-d04a-4597-b90a-69d5d68997d8"],
+Cell[6904, 188, 81, 0, 70, "Input",ExpressionUUID->"df25e20b-f1ca-4ab1-8ce7-725fc883200f"],
+Cell[6988, 190, 359, 8, 70, "Text",ExpressionUUID->"4658fe2f-92a8-499b-ba0f-53d676c33e71"],
+Cell[7350, 200, 81, 0, 70, "Input",ExpressionUUID->"d0f1f7db-1188-4fba-94e4-7ec79a0a227e"],
+Cell[7434, 202, 431, 9, 70, "Text",ExpressionUUID->"bdd138c7-d5de-4e65-9f9f-77769af9872d"],
+Cell[7868, 213, 81, 0, 70, "Input",ExpressionUUID->"ebc73024-0374-4282-8f75-a9cc9b6b02a7"],
+Cell[7952, 215, 413, 9, 70, "Text",ExpressionUUID->"45703402-9283-4671-a3f9-4dd3bebd967e"],
+Cell[8368, 226, 81, 0, 70, "Input",ExpressionUUID->"9000d0df-d37b-4e29-971c-c30b3ec79fd0"],
+Cell[8452, 228, 427, 9, 70, "Text",ExpressionUUID->"a7a59fe9-abb1-46a2-82f8-a0b73817f163"],
+Cell[8882, 239, 81, 0, 70, "Input",ExpressionUUID->"a3997270-7c23-4d03-84a3-66ccff28bbfd"],
+Cell[8966, 241, 408, 9, 70, "Text",ExpressionUUID->"0968ce64-b207-4508-aabf-2bed3535b8b0"],
+Cell[9377, 252, 81, 0, 70, "Input",ExpressionUUID->"bd38146b-706b-439b-8563-5b201172b5cc"],
+Cell[9461, 254, 419, 9, 70, "Text",ExpressionUUID->"b2e07b06-3792-4335-924d-3974e9701e9d"],
+Cell[9883, 265, 81, 0, 70, "Input",ExpressionUUID->"9cb40c54-47d6-46c9-bbd8-f31a173cf56e"],
+Cell[9967, 267, 403, 9, 70, "Text",ExpressionUUID->"f509bb31-504a-402c-b542-ce587739d21b"],
+Cell[10373, 278, 81, 0, 70, "Input",ExpressionUUID->"45da16f7-c553-46de-aa40-b8e91819e40b"],
+Cell[10457, 280, 375, 8, 70, "Text",ExpressionUUID->"ffc6d39e-b506-4c05-bf01-ba725a58aed0"],
+Cell[10835, 290, 81, 0, 70, "Input",ExpressionUUID->"30843b3e-c40b-4049-a814-d8f9909d89d3"],
+Cell[10919, 292, 120, 0, 70, "Section",ExpressionUUID->"4007b386-8037-4f81-be7a-0fd111926546"],
+Cell[11042, 294, 431, 9, 70, "Text",ExpressionUUID->"db0d2428-1b7a-4ba1-b170-c3c7537e509a"],
+Cell[11476, 305, 81, 0, 70, "Input",ExpressionUUID->"d323394f-52b9-4101-ab58-b99228b13169"],
+Cell[11560, 307, 457, 9, 70, "Text",ExpressionUUID->"4bb212bd-d01c-4c6b-a18f-3bee2072b9d2"],
+Cell[12020, 318, 81, 0, 70, "Input",ExpressionUUID->"03c04ef5-118b-481d-b545-ed17e7e6309b"],
+Cell[12104, 320, 407, 9, 70, "Text",ExpressionUUID->"47b3fd0c-3e79-4725-995e-a0846c261fd6"],
+Cell[12514, 331, 81, 0, 70, "Input",ExpressionUUID->"fc0f141b-3929-47e0-ab52-e29fa6bf3412"],
+Cell[12598, 333, 399, 8, 70, "Text",ExpressionUUID->"829b7ff1-afa3-4f0d-843c-59b4bd744a98"],
+Cell[13000, 343, 81, 0, 70, "Input",ExpressionUUID->"0c866bc6-2143-459e-bf17-49beca120569"],
+Cell[13084, 345, 335, 8, 70, "Text",ExpressionUUID->"805e2847-d478-48f5-9813-b838e31abe09"],
+Cell[13422, 355, 81, 0, 70, "Input",ExpressionUUID->"c0f44ca7-e289-4192-bb42-930dee9e66c4"],
+Cell[13506, 357, 417, 9, 70, "Text",ExpressionUUID->"1e712c0b-66a7-42cf-a872-de1a24b0ec4a"],
+Cell[13926, 368, 81, 0, 70, "Input",ExpressionUUID->"bc4b1d08-848a-4ea5-8eb3-01bac31378ac"],
+Cell[14010, 370, 389, 8, 70, "Text",ExpressionUUID->"1522d5e7-b12a-4cea-b5fb-42d3aea6496f"],
+Cell[14402, 380, 81, 0, 70, "Input",ExpressionUUID->"15708973-985f-44d7-ac6d-5a9e043064a5"],
+Cell[14486, 382, 327, 8, 70, "Text",ExpressionUUID->"a9aff105-b630-4319-9d64-629627ceed0c"],
+Cell[14816, 392, 81, 0, 70, "Input",ExpressionUUID->"6cb0745a-8300-4593-8690-91d68427a3d9"],
+Cell[14900, 394, 391, 8, 70, "Text",ExpressionUUID->"fec62219-3921-4037-a1d6-a0d7048c8996"],
+Cell[15294, 404, 81, 0, 70, "Input",ExpressionUUID->"014256ae-2bc1-45aa-870b-8d2f6662efd3"],
+Cell[15378, 406, 484, 10, 70, "Text",ExpressionUUID->"a4ba52dc-51b1-4f44-95ac-e9950aff90a9"],
+Cell[15865, 418, 81, 0, 70, "Input",ExpressionUUID->"da61344c-73f5-4178-929d-0e6f6de040cc"],
+Cell[15949, 420, 147, 2, 70, "Section",ExpressionUUID->"1e970794-3904-49a8-ab31-a0ef70c3d40a"],
+Cell[16099, 424, 475, 9, 70, "Text",ExpressionUUID->"e6a94c0b-e2b0-47d9-b7fc-1028aa7ce44d"],
+Cell[16577, 435, 81, 0, 70, "Input",ExpressionUUID->"fb09035b-c71c-4a29-9ec4-2e793e3804e7"],
+Cell[16661, 437, 396, 9, 70, "Text",ExpressionUUID->"f71ffd0a-200a-40ee-a38e-aab132a889ba"],
+Cell[17060, 448, 81, 0, 70, "Input",ExpressionUUID->"e41e0c20-e4f3-425d-be2e-8266a6d78c42"],
+Cell[17144, 450, 369, 9, 70, "Text",ExpressionUUID->"14742143-a0f6-43d8-b2b9-4c1c29ad1df7"],
+Cell[17516, 461, 81, 0, 70, "Input",ExpressionUUID->"e37d2b7f-bb61-4abb-b6a1-d6038a7cc8b3"],
+Cell[17600, 463, 369, 8, 70, "Text",ExpressionUUID->"26afd1fa-95a4-4b7d-b1d0-20191a5386c6"],
+Cell[17972, 473, 81, 0, 70, "Input",ExpressionUUID->"0d97067a-8b08-42df-9f5d-42067e52ac40"],
+Cell[18056, 475, 324, 8, 70, "Text",ExpressionUUID->"e33d0f98-ecb4-4063-84d1-a28a4eec4a9b"],
+Cell[18383, 485, 81, 0, 70, "Input",ExpressionUUID->"a8887ecc-ca28-4923-a1cd-ea42af8b269d"],
+Cell[18467, 487, 459, 9, 70, "Text",ExpressionUUID->"7066fedb-dffd-49a9-8a4b-fdec44da1ff9"],
+Cell[18929, 498, 81, 0, 70, "Input",ExpressionUUID->"7d9b098c-2972-4fb2-af35-77861493581e"],
+Cell[19013, 500, 385, 8, 70, "Text",ExpressionUUID->"62f2f269-b7e3-42a5-bf02-03e3e06d84ea"],
+Cell[19401, 510, 81, 0, 70, "Input",ExpressionUUID->"25b0d99d-d948-4ced-92f4-419b3097185c"],
+Cell[19485, 512, 509, 10, 70, "Text",ExpressionUUID->"58c62448-94a8-48e0-b320-13baf302dae8"],
+Cell[19997, 524, 81, 0, 70, "Input",ExpressionUUID->"22ecd65b-4ae4-4ce7-8e62-a79b00c74e3a"],
+Cell[20081, 526, 375, 8, 70, "Text",ExpressionUUID->"a5cc8131-7fc8-485b-a19f-33129b800bfe"],
+Cell[20459, 536, 81, 0, 70, "Input",ExpressionUUID->"f8fa48b5-afb7-4927-84cd-50c31e86870f"]
+}
+]
+*)
+
+(* End of internal cache information *)

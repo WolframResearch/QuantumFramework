@@ -371,3 +371,18 @@ VerificationTest[
     True,
     TestID -> "QEC-CircuitNoise-stim-sqrt-x"
 ]
+
+
+(* A circuit whose every rate is zero has no fault at all.  The model is empty, and the
+   rate is exactly zero on every route -- exact, post-selected, sampled -- rather than a
+   cascade of messages from tables built over no rows. *)
+VerificationTest[
+    With[{zero = QECNoiseModel["Circuit"[0]]},
+        {QECDetectorModel[qecBF, zero, 1]["Probabilities"],
+         QECLogicalErrorRate[qecBF, zero, "Rounds" -> 1],
+         QECLogicalErrorRate[QECCode["SteaneCode"], zero, All, "Rounds" -> 1, "Extraction" -> "Transversal"],
+         BlockRandom[SeedRandom[1]; QECLogicalErrorRate[qecBF, zero, 200, "Rounds" -> 2]]}
+    ],
+    {{}, 0, <|"Rate" -> 0, "Acceptance" -> 1, "Failure" -> 0|>, 0.},
+    TestID -> "QEC-CircuitNoise-zero-rate-circuit-has-rate-zero"
+]

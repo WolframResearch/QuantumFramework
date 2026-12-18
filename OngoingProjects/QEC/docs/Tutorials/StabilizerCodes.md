@@ -117,7 +117,7 @@ lists every name:
 {QECCode["Surface"]["Parameters"], $QECCodeNames}
 ```
 
-<!-- => {{9, 1, 3}, {"BitFlipCode", "PhaseFlipCode", "ShorCode", "5QubitCode", "SteaneCode", "Repetition", "PhaseRepetition", "DistanceTwo", "Hamming", "CSS", "Surface", "Toric"}} -->
+<!-- => {{9, 1, 3}, {"BitFlipCode", "PhaseFlipCode", "ShorCode", "5QubitCode", "SteaneCode", "7QubitCode", "9QubitCode", "Repetition", "PhaseRepetition", "DistanceTwo", "Hamming", "CSS", "Surface", "Toric"}} -->
 
 A name that is not a code, or a family given the wrong parameters, comes back as a `Failure`, as
 it would from `QuantumState`:
@@ -1459,7 +1459,7 @@ Normal @ Series[
 ]
 ```
 
-<!-- => 29 p/5 -->
+<!-- => 8 p/3 -->
 
 ---
 
@@ -1538,7 +1538,7 @@ parity checks that verify it.
 QECCatState[4]["Instructions"]
 ```
 
-<!-- => {"Reset" -> 1, "Reset" -> 2, "Reset" -> 3, "Reset" -> 4, "H" -> 1, "CNOT" -> {1, 2}, "CNOT" -> {2, 3}, "CNOT" -> {3, 4}, "Reset" -> 5, "CNOT" -> {2, 5}, "CNOT" -> {3, 5}, "MH" -> 5} -->
+<!-- => {"Reset" -> 1, "Reset" -> 2, "Reset" -> 3, "Reset" -> 4, "H" -> 1, "CNOT" -> {1, 2}, "CNOT" -> {2, 3}, "CNOT" -> {3, 4}, "Reset" -> 5, "CNOT" -> {2, 5}, "CNOT" -> {3, 5}, QuantumMeasurementOperator[...] (the herald, on qubit 5)} -->
 
 ---
 
@@ -1776,7 +1776,7 @@ Module[{exponent, five = QECCode["5QubitCode"]},
 ```
 
 One and two. That is the hook error shown to be a defect of the *gadget* rather than a property of
-circuit-level noise — which is what §10.2 exists to make possible, and what the $29p/5$ two
+circuit-level noise — which is what §10.2 exists to make possible, and what the $8p/3$ two
 sections above was the price of not having.
 
 Two things that number is not. It is a **post-selected** rate, and the acceptance travels with it —
@@ -2092,7 +2092,7 @@ Union @ Map[First,
     QECFaultTolerantCircuit[{"Reset" -> 1, "S" -> 1}, QECCode["SteaneCode"]]["GadgetInstructions", "Gate"]]
 ```
 
-<!-- => {"Sdg"} -->
+<!-- => {SuperDagger["S"]} -->
 
 Asked for a logical $S$, the assembler emitted a transversal $S^{\dagger}$ — because that is the
 word whose *logical action* is $S$, as the previous section measured. It never emits "the

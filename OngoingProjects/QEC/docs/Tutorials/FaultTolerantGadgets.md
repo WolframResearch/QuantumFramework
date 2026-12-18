@@ -114,11 +114,12 @@ And the circuit is short enough to read in full:
 cat["Instructions"]
 ```
 
-<!-- => {{"R",1},{"R",2},{"R",3},{"R",4},{"H",1},{"CNOT",1,2},{"CNOT",2,3},{"CNOT",3,4},{"R",5},{"CNOT",2,5},{"CNOT",3,5},{"MH",5}} -->
+<!-- => {"Reset" -> 1, "Reset" -> 2, "Reset" -> 3, "Reset" -> 4, "H" -> 1, "CNOT" -> {1, 2}, "CNOT" -> {2, 3}, "CNOT" -> {3, 4}, "Reset" -> 5, "CNOT" -> {2, 5}, "CNOT" -> {3, 5}, QuantumMeasurementOperator[...] (the herald, on qubit 5)} -->
 
 Four resets, a Hadamard and a chain of CNOTs — that is the cat. Then a fifth qubit, two CNOTs from
-the pair being compared, and an `MH`: a measurement whose outcome is a *herald*, deciding whether
-the shot is kept at all.
+the pair being compared, and a measurement of the fifth qubit whose outcome is a *herald*, deciding
+whether the shot is kept at all. Internally it is the instruction `{"MH", 5}`; in the public spelling
+it is a `QuantumMeasurementOperator`.
 
 ---
 
@@ -548,7 +549,7 @@ transversal $S^{\dagger}$:
 Union @ Map[First, QECFaultTolerantCircuit[{"Reset" -> 1, "S" -> 1}, steane]["GadgetInstructions", "Gate"]]
 ```
 
-<!-- => {"Sdg"} -->
+<!-- => {SuperDagger["S"]} -->
 
 It never emits "the transversal version of the gate it was asked for" — it asks which word has the
 requested *logical* action, which is section 5 doing work. A protocol assembled by name would
