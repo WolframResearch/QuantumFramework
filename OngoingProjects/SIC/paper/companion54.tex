@@ -1,0 +1,373 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm,top=26mm,bottom=25mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,newpxtext,newpxmath}
+\usepackage[semibold,scale=.98]{sourcesanspro}
+\usepackage{microtype,booktabs,graphicx,xcolor,tikz,titlesec,fancyhdr}
+\definecolor{ink}{HTML}{152F41}
+\definecolor{sea}{HTML}{007669}
+\definecolor{muted}{HTML}{4B6472}
+\usepackage[colorlinks,urlcolor=sea,linkcolor=sea,citecolor=sea,pdftitle={From a ghost to a quantum measurement},pdfauthor={QuantumFramework research notes}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{sea}\textbf{QuantumFramework}\quad\color{muted} Research notes}
+\fancyhead[R]{\sffamily\small\color{muted} Companion calculation in dimension 54}
+\fancyfoot[L]{\sffamily\small\color{muted} Working paper\quad / \quad 17 December 2026}
+\fancyfoot[R]{\sffamily\bfseries\color{sea}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\titleformat{\section}{\sffamily\LARGE\bfseries\color{ink}}{\color{sea}\thesection}{.55em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{sea}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{10pt}
+\titlespacing*{\subsection}{0pt}{9pt}{2pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
+\setlength{\emergencystretch}{1em}
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\key}[1]{\textsf{\textbf{\color{sea}#1}}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\ZZ}{\mathbb Z}
+\newcommand{\QQ}{\mathbb Q}
+\newcommand{\CC}{\mathbb C}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\eqtag}[1]{\tag{\textsf{\color{sea}#1}}}
+\begin{document}
+{\sffamily\bfseries\fontsize{28}{32}\selectfont\color{ink}From a ghost to a quantum\\measurement\par}
+{\sffamily\large\color{sea}Reconstructing Weyl--Heisenberg SICs by quadratic trace rounding\par}
+\vspace{5pt}
+\key{Abstract.} A symmetric informationally complete measurement in dimension $d$ can be specified by one vector. How can we obtain its exact coordinates when even a good decimal approximation is hard to recognize? We start from an auxiliary matrix called a ghost. We collect its displacement overlaps into polynomials, recover candidate coefficients in a real quadratic field by rounding two traces, and evaluate them at the other real embedding. We derive the rounding rule, work through dimension four and explain how to check the output independently. The method reproduces 15 certified examples. For dimension 54 we give a computer-assisted certificate using a grid of nine by three points over each of 72 base embeddings. The appendix explains the proof and its exact verification.
+
+\vspace{9pt}
+\section{One vector, many questions}
+A quantum state $\rho$ is a positive matrix of trace one. A measurement consists of positive matrices $E_p$ summing to the identity, with outcome probabilities $\tr(\rho E_p)$. A symmetric informationally complete measurement (SIC) uses $d^2$ rank-one effects $E_p=P_p/d$ whose projectors satisfy
+\[
+  \tr(P_pP_q)=\frac{d\,\delta_{pq}+1}{d+1}.
+  \eqtag{1}
+\]
+Every pair of distinct lines meets at the same angle. The Gram matrix in (1) is invertible, so the probabilities determine the state. In fact $\rho=(d+1)\sum_p\tr(\rho E_p)P_p-I$ \cite{renes}.
+
+\subsection*{The symmetry that makes this computable}
+Let $X\ket{j}=\ket{j+1\bmod d}$, $Z\ket{j}=e^{2\pi i j/d}\ket{j}$, $\tau=-e^{\pi i/d}$ and $D_{a,b}=\tau^{ab}X^aZ^b$. Start with a unit vector $\psi$, called a \emph{fiducial}, and set $P=\ket{\psi}\bra{\psi}$. Take $P_p=D_pPD_p^\dagger$ for $p=(a,b)$ modulo $d$. Weyl averaging gives $\sum_p P_p=dI$. Since $D_p^\dagger D_q$ is a phase times $D_{q-p}$, every comparison in (1) follows from just
+\[
+  |\bra{\psi}D_p\ket{\psi}|^2=\frac{1}{d+1}
+  \qquad(p\ne0).
+  \eqtag{2}
+\]
+For $d=54$, this replaces $4\,250\,070$ unordered comparisons by $2\,915$ checks. It also suggests the reverse problem. Suppose we had all the overlaps, including the phases. Would they describe one physical vector? That is the algebraic question behind the construction.
+
+\subsection*{A way to read the calculation}
+Think of measuring a pure state in three steps. First record the complex overlaps with its displaced copies. Then forget their phases, keeping only the experimentally accessible probabilities. Finally ask which choices of phases could have come from a single vector. The ghost construction supplies correlated phase choices through algebraic conjugation. Equation (6) on page 5 is the test that those choices fit together.
+
+\newpage
+\section{Why begin with a ghost?}
+Write $J=d+1$ and use the scaled coefficients $z_p=J\tr(PD_p^\dagger)$. Orthogonality of the Weyl matrices gives a reversible change of coordinates,
+\[
+  z_0=J,\qquad P=\frac1{dJ}\sum_{p\in(\ZZ/d\ZZ)^2} z_p D_p .
+  \eqtag{3}
+\]
+Hermiticity says $z_{-p}=\overline{z_p}$ when the labels are lifted consistently. Equation (2) then becomes $z_p z_{-p}=J$ for each nonzero $p$. This last equation makes sense even when the two numbers are real and very different in size.
+
+A \emph{ghost} in this construction is a rank-one idempotent of trace one with real, reciprocal displacement data. It need not be Hermitian. For example, the positive numbers $2\sqrt J$ and $\sqrt J/2$ multiply to $J$. Their sum exceeds what a physical pair can attain. The arithmetic approach of Kopp and of Appleby, Flammia and Kopp (AFK) suggests changing the embedding of algebraic numbers to turn such pairs into complex conjugates \cite{kopp,afk,rw}.
+
+\subsection*{Where the numbers come from}
+For $d\ge4$ set $\Delta=(d-3)(d+1)=(d-1)^2-4$. The matrix
+\[
+ L_0=\begin{pmatrix}d-1&-1\\1&0\end{pmatrix}
+ \quad\text{has eigenvalues}\quad
+ \epsilon=\frac{d-1+\sqrt{\Delta}}2,\quad \epsilon^{-1}.
+\]
+It supplies both the field $K=\QQ(\sqrt{\Delta})$ and a unit of norm one. The implementation enumerates primitive cyclic words of integers $k\ge2$ whose step matrices $\left(\begin{smallmatrix}k&-1\\1&0\end{smallmatrix}\right)$ multiply to a matrix $L$ of trace $d-1$. These continued fractions give representatives for the quadratic forms used in the calculation. One form can miss conjugates belonging to another.
+
+For each representative we evaluate the AFK double-sine formula \cite[\S8]{afk} for two rows of overlaps. Inverting the Fourier transform on those rows gives a diagonal and a neighboring diagonal. Ratios of their entries recover the starting vector when the denominators are nonzero. We refine a parity representation $G=\eta x(\Pi x)^\dagger$, with $\Pi\ket{j}=\ket{-j}$ and $\eta=\pm1$. Fixing the phase of $x_0$ leaves $2d-1$ real unknowns \cite{vara}. Newton steps use a subset of equations. We subsequently check every reciprocal pair.
+
+\subsection*{Keeping track of the signs}
+In even dimension we work modulo $2d$ for phases. In particular,
+\[
+ D_{a+du,b+dv}=(-1)^{bu+av}D_{a,b}\quad(d\text{ even}).
+\]
+Dropping this sign can preserve every absolute value and spoil (3). To align a form with the principal labels, take $B=[u,(L-(d-1)I)u]$ with determinant invertible modulo the phase period. Cayley--Hamilton gives $BL_0=LB$. The alternating form on labels scales by $\det B$, which must also be applied to the Weyl phases.
+
+\newpage
+\section{Changing the embedding in dimension four}
+For a reciprocal pair let $y=z_{(1,0)}$ and $s=y+J/y$. Both members are roots of $Y^2-sY+J=0$. A real $s$ in $(-2\sqrt J,2\sqrt J)$ gives two complex conjugates of modulus $\sqrt J$. A real $s$ outside the closed interval gives two distinct real numbers. This discriminant test explains why we interpolate \emph{sums}.
+
+The computed dimension-four certificate has $J=5$, $K=\QQ(\sqrt5)$ and
+\[
+ F(S)=S^2-(15+5\sqrt5),\qquad F^\sigma(S)=S^2-(15-5\sqrt5),
+\]
+where $\sigma$ changes the sign of $\sqrt5$ in every coefficient. Since $15+5\sqrt5>20$ and $0<15-5\sqrt5<20$, the two polynomials lie on opposite sides of the test.
+
+\begin{center}
+\resizebox{.97\linewidth}{!}{%
+\begin{tikzpicture}[x=38bp,y=1bp,font=\sffamily\small]
+  \definecolor{ghost}{HTML}{B54323}
+  \pgfmathsetmacro{\bound}{2*sqrt(5)}
+  \fill[sea!7] (-\bound,19) rectangle (\bound,126);
+  \foreach \sign in {-1,1} {
+    \draw[sea!50,dashed] ({\sign*\bound},19) -- ({\sign*\bound},126);
+    \node[muted] at ({\sign*\bound},7) {$\ifnum\sign<0 -\else +\fi 2\sqrt{5}$};
+  }
+  \foreach \branch/\y/\tone/\titletext in {1/95/ghost/Ghost trace,-1/42/sea/Physical trace} {
+    \draw[muted!60] (-5.85,\y) -- (5.85,\y) (0,\y-3) -- (0,\y+3);
+    \node[ink,font=\sffamily\bfseries] at (0,\y+16) {\titletext};
+    \foreach \sign in {-1,1} {
+      \pgfmathsetmacro{\tracevalue}{\sign*sqrt(15+\branch*5*sqrt(5))}
+      \fill[\tone] (\tracevalue,\y) circle[radius=3.8bp];
+      \node[\tone] at (\tracevalue,\y-12) {$\pgfmathprintnumber[fixed,precision=3,showpos]{\tracevalue}$};
+    }
+  }
+  \node[sea] at (0,7) {Allowed interval for a physical trace};
+\end{tikzpicture}}\\[-2pt]
+{\small\color{muted}\textsf{Figure 1.} Signed roots of the two trace polynomials. Shading marks $|s|\le2\sqrt5$.}
+\end{center}
+Choose $s=\sqrt{15-5\sqrt5}$. One physical overlap is then
+\[
+  y=\frac{\sqrt{15-5\sqrt5}+i\sqrt{5+5\sqrt5}}2,
+  \qquad |y|^2=5.
+\]
+We still need the other phases. Choosing their signs separately would lose the correlations among them. The next page describes how to carry those correlations along with the trace.
+
+\subsection*{How could a decimal reveal the coefficient?}
+Suppose the ghost calculation returned $\alpha\approx26.1803398875$ and we suspected an algebraic integer in $\QQ(\sqrt5)$ with $|\alpha^\sigma|\le4$. Multiply by $u=\epsilon^4=(47+21\sqrt5)/2$. Its other value is $1/u\approx0.02129$. Rounding gives
+\[
+ \operatorname{round}(u\alpha)=1230,\qquad
+ \operatorname{round}(\sqrt5\,u\alpha)=2750 .
+\]
+These integers determine $u\alpha=(1230+550\sqrt5)/2$. Dividing by $u$ gives $15+5\sqrt5$. The small conjugate makes ordinary rounding effective. A reliable calculation also budgets for error in the original decimal.
+\newpage
+\section{Reconstructing many overlaps at once}
+For each aligned sample $i$, record a distinct trace $s_i$ and a value $w_i$ we wish to follow to the physical embedding. For a displacement $p$ two useful values are
+\[
+  A_0=z_p+J/z_p,\qquad B_0=(z_p-J/z_p)(y-J/y).
+\]
+Simultaneously exchanging both reciprocal pairs fixes these quantities. Once a choice of $y$ is made, the formula $z_p=(A_0+B_0/(y-J/y))/2$ restores the relative sign, provided $y^2\ne J$. We also record the cosine $\tau^k+\tau^{-k}$ for the transformed phase.
+
+\subsection*{Interpolation without a matrix inverse}
+For $n$ samples define the following polynomials, with one numerator for each choice of $w$,
+\[
+ F(X)=\prod_i(X-s_i),\qquad T_w(X)=\sum_i w_i\prod_{j\ne i}(X-s_j).
+ \eqtag{4}
+\]
+At a simple root $s_i$ only one term survives, so $T_w(s_i)/F'(s_i)=w_i$. To combine two groups of samples use $(F_1F_2,T_1F_2+T_2F_1)$. Applying this rule in a balanced tree computes the polynomials without a dense Vandermonde solve. Equal traces with incompatible data require another coordinate.
+
+The working hypothesis is that pooling the labelled classes gives coefficients integral over $\ZZ$ in $K$. A sufficient condition is an exhaustive, Galois-stable set of integral sample rows over $K$, since the symmetric expressions (4) are then fixed and integral. A numerical list alone cannot establish that hypothesis.
+
+\subsection*{The trace rounding rule}
+Write $K=\QQ(\sqrt r)$ with $r$ squarefree. Suppose $\alpha$ is integral in $K$ with $|\alpha^\sigma|\le B$. Choose $u=\epsilon^m>2\sqrt r\,B$. Then the nearest integers to $u\alpha$ and $\sqrt r\,u\alpha$ are exactly
+\[
+ T=\Tr_{K/\QQ}(u\alpha),\qquad U=\Tr_{K/\QQ}(\sqrt r\,u\alpha).
+\]
+Indeed, the omitted conjugate terms are $\alpha^\sigma/u$ and $-\sqrt r\,\alpha^\sigma/u$. Both have absolute value below $1/2$, and traces of algebraic integers are integers. Adding and subtracting the two embeddings gives
+\[
+ \boxed{\displaystyle \alpha=\frac{T+U/\sqrt r}{2u}} .
+ \eqtag{5}
+\]
+For approximate input, errors after scaling must be smaller than the unused distance to $1/2$. If the physical sample values satisfy $|s_i|\le R$ and $|w_i|\le W$, expansion of (4) bounds each conjugate coefficient by $(1+R)^n$ for $F$ and $nW(1+R)^{n-1}$ for $T_w$. This replaces an integer-relation search by two roundings per coefficient. Class enumeration, numerical refinement and exact verification remain.
+
+\newpage
+\section{What would constitute a proof?}
+A Hermitian matrix of trace one and purity $\tr(P^2)=1$ can still have negative eigenvalues. For instance, the diagonal matrix with entries $2/3,2/3,-1/3$ meets both trace tests. To prove that (3) describes a pure state, we check $P^2=P$. Idempotence forces every eigenvalue to be zero or one, and trace one leaves exactly one nonzero eigenvalue.
+
+\subsection*{The missing equations have phases}
+For $p=(a,b)$ and $q=(c,e)$ define $[p,q]=bc-ae$. Direct multiplication gives $D_pD_q=\tau^{[p,q]}D_{p+q}$. Comparing the coefficient of $D_p$ in (3) and its square gives
+\[
+ \sum_{q\bmod d} z_q z_{p-q}\tau^{[q,p]}=dJ z_p ,
+ \eqtag{6}
+\]
+with $p-q$ lifted as on page 2. At $p=0$ the left side equals $J^2+(d^2-1)J=dJ^2$ by reciprocity. The remaining equations couple different labels. They explain why checking each overlap magnitude separately is insufficient.
+
+\subsection*{Exact checks in the smaller examples}
+The verifier works with integer polynomial data, clearing interpolation denominators and checking the phase recurrence, reciprocal identities and independent coefficients of (6). It uses exact quotient arithmetic or integer arithmetic modulo a prime power. Here is why the latter can prove an equality.
+
+Choose a prime at which the defining polynomials split into distinct linear factors on every branch. Lift all roots modulo $p^k$. For an integral residual $e$ in a degree-$m$ field suppose each conjugate has absolute value at most $H$. If $e\ne0$, its norm is a nonzero integer of absolute value at most $H^m$. Vanishing at \emph{every} lifted embedding forces divisibility by $p^{km}$. Taking $p^k>H$ contradicts the bound. This argument applies separately to the field factors. It requires integrality, complete splitting and a proven bound. Finally, real root isolation and signs select the physical embedding.
+
+\begin{center}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}rrrrl@{}}
+\toprule
+$d$ & $\deg F$ & Split branches & Prime & Check\\
+\midrule
+4 & 2 & 4 & 41 & Exact\\
+9 & 18 & 36 & 2,521 & Exact\\
+21 & 144 & 288 & 39,733 & Exact\\
+25 & 200 & 400 & 56,501 & Exact\\
+\bottomrule
+\end{tabular*}\\[4pt]
+\parbox{.96\linewidth}{\small\color{muted}\textsf{Table 1.} Selected quadratic certificates. Trace rounding reproduced the archived arrays in all tested dimensions $4$ through $16$, $21$ and $25$. These tests establish individual examples.}
+\end{center}
+
+\newpage
+\section{The dimension-54 calculation}
+Here $J=55$ and $K=\QQ(\sqrt{2805})$. The four continued-fraction periods are $(53)$, $(11,5)$, $(19,2,2)$ and $(5,5,2,2)$. Refining 107 real parameters per ghost gives 1,944 labelled samples. The sign lift pairs $s$ with $-s$. We fold these pairs by using
+\[
+ t=s^2/J-2,\qquad -2\le t\le2\ \text{at a physical embedding}.
+\]
+This gives a degree-972 polynomial $F$ in $t$. The tighter coefficient bound $3^{972}$ is useful for (5). For a label with at least one odd coordinate use weights $(A_0s/J,B_0/J)$. For two even coordinates use $(A_0,B_0s/J)$. Both choices are invariant under the paired sign lift. The phase weight is $s(\tau^k+\tau^{-k})$.
+
+\subsection*{What the compact data prove}
+Three generator labels and twelve additional representatives supply 15 pairs of numerators $(A,B)$ in (4). A further numerator records the phase. Substituting the folded weights into $A_0^2-B_0^2/(y-J/y)^2=4J$ gives the following identities modulo $F$, verified by exact polynomial arithmetic,
+\begin{align*}
+ (t-2)A^2-(t+2)B^2&\equiv4(t^2-4)(F')^2 &&\text{at least one odd},\\
+ (t^2-4)A^2-B^2&\equiv4J(t^2-4)(F')^2 &&\text{both even}.
+\end{align*}
+These identities guarantee the required magnitudes at simple roots in $(-2,2)$. Starting with a root in $(33/4096,34/4096)$, the calculation isolates 243 disjoint root intervals, uses phase exponent 53 and visits all 2,915 nonzero labels. These numerical transitions guide the search. The exact verification in the appendix starts directly from the modular arrays.
+
+\key{Status.} The degree-972 calculation supplies a candidate and the modular data for a second construction. The appendix proves (6) for the latter using two smaller polynomials. It does not assume that the two constructions select the same physical vector.
+
+{\small\textsf{\textbf{Reproduction.}} The accompanying \texttt{OngoingProjects/SIC/README.md} gives the commands. Wolfram Language generates the starting vectors. The exact checker verifies the grid independently of the search.\par}
+\vspace{2pt}
+\begingroup\footnotesize
+\renewcommand{\refname}{References and further reading}
+\titleformat{\section}{\sffamily\large\bfseries\color{sea}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3pt}{2pt}
+\begin{thebibliography}{5}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\bibitem{renes} J. M. Renes, R. Blume-Kohout, A. J. Scott and C. M. Caves. \href{https://arxiv.org/abs/quant-ph/0310075}{Symmetric Informationally Complete Quantum Measurements}. J. Math. Phys. 45 (2004), 2171--2180.
+\bibitem{kopp} G. S. Kopp. \href{https://arxiv.org/abs/1807.05877}{SIC-POVMs and the Stark conjectures}. arXiv:1807.05877, especially \S6.
+\bibitem{afk} M. Appleby, S. T. Flammia and G. S. Kopp. \href{https://arxiv.org/abs/2501.03970}{A Constructive Approach to Zauner's Conjecture via the Stark Conjectures}. arXiv:2501.03970.
+\bibitem{rw} D. Radchenko and C. Wheeler. \href{https://hexagonmath.org/pdf/2610.00186v1}{Stark units for real quadratic fields and reciprocity laws}. Hexagon 2610.00186v1, Proposition 7 and Theorem 9. Used for motivation.
+\bibitem{vara} B. Varadarajan. \href{https://arxiv.org/abs/2612.04533}{Exact Weyl-Heisenberg SICs from ghost-guided algebraic reconstruction}. arXiv:2612.04533.
+\end{thebibliography}
+\endgroup
+\newpage
+\appendix
+\section{An exact certificate on a Cartesian grid}
+\key{Claim.} The eight residue arrays in \texttt{frames54.json.gz}, together with the finite checks below, specify a Weyl--Heisenberg SIC in $\CC^{54}$. This is a computer-assisted construction. It does not require the degree-972 polynomial to be the minimal polynomial of a ghost, or the analytic seeds to be exact. It also does not identify a particular catalog orbit.
+
+\subsection*{A.1 \quad The witness}
+Use $d=54$, $J=55$, $p=5\,191\,129$, $M=p^{64}$ and $\mathcal R=\ZZ/M\ZZ$. The file contains $M$, an element $\lambda$ of order 108, and eight triples $(r,k,z)$. Each $z$ is a row-major $54\times54$ array in $\mathcal R$. The checker proves primality of $p$ and checks $\lambda^{54}=-1$ and $\lambda^{36}\ne1\bmod p$. These tests force order 108 even modulo $p$. Each $k$ is a unit modulo 108. The value $r$ records a choice of square root of $2805$. The SHA-256 digest of the compressed witness is
+\begin{center}\small\texttt{a3a5c7b764a601ac1d326cbf9301cbfe482dc88f0a880c75dca2abc71a812bd0}\end{center}
+
+For $\rho=\lambda^k$, form $D_{a,b}=\rho^{ab}X^a Z_\rho^b$ with $Z_\rho\ket{j}=\rho^{2j}\ket{j}$. Extend $z$ to integer labels using the sign rule on page 2. With $L_0$ as there, check
+\[
+ z_0=J,\quad z_{-q}z_q=J\ (q\ne0),\quad z_{L_0 q}=z_q,\quad
+ N^2=dJ N,\quad N=\sum_q z_qD_q .
+\]
+The checks use integer arithmetic modulo $M$. The Weyl matrices form a basis over $\mathcal R$ since $d$ and the differences of distinct powers of $\rho^2$ are units. Consequently the matrix identity implies (6) in this ring.
+
+\subsection*{A.2 \quad Transporting the eight arrays}
+For $g=(a,b)$ let $U_g$ have columns $(a,b)^t$ and $(-b,a-53b)^t$. It commutes with $L_0$. Use the 243 lexicographically least representatives of the unit labels modulo $54$ under $q\mapsto L_0q$ and $q\mapsto-q$. For each of them substitute
+\[
+ z'_q=z_{U_gq},\qquad \rho'=\rho^{\det U_g},\qquad c=\rho'+(\rho')^{-1}.
+\]
+An invertible $U_g$ preserves the sign rule modulo two. The alternating exponent in (6) scales by $\det U_g$, so the substituted data still satisfy (6). In the rest of the appendix $z$ and $\rho$ refer to the substituted data.
+
+For each of the $8\cdot243=1\,944$ rows record
+\[
+ x=z_{(2,0)}+z_{-(2,0)},\quad y=c(z_{(9,0)}+z_{-(9,0)}),\quad
+ t=z_{(6,6)}+z_{-(6,6)},\quad \eta=z_{(6,6)}-z_{-(6,6)} .
+\]
+Here $t$ is local to this appendix. We check that $c$ and $\eta$ are units and $\eta^2=t^2-220$. These four quantities lead to a much smaller interpolation problem.
+
+\subsection*{A.3 \quad How we found the witness}
+The prime was found by testing norms $a^2-2805(27b)^2$ for complete splitting. Here $a=6157$ and $b=4$. For each sign of $\sqrt{2805}$, the degree-972 polynomial has 972 distinct roots modulo $p$. Newton lifting and generator transport give four orbits of 243 roots per sign. One array per orbit suffices. These observations explain the discovery process. The proof starts over with the eight arrays.
+
+\newpage
+\section{Packing the 72 base embeddings}
+Let $\omega=e^{2\pi i/27}$ and
+\[
+ E=\QQ(\sqrt5,\sqrt{17},\sqrt{33},\omega+\omega^{-1}),\qquad
+ D=2805,\qquad H=8\cdot27D=605\,880.
+\]
+The three square classes are independent. The real cyclotomic factor has degree nine, coprime to eight, so $[E:\QQ]=72$. Lift the smaller positive roots of $5,17$ modulo $p$ uniquely to $\mathcal R$. Take the root of $33$ to be the first frame's $r$ divided by their product. In file order the sign triples are
+\[
+ (+++),\ (--+),\ (-+-),\ (+--),\ (+-+),\ (---),\ (-++),\ (++-).
+\]
+The product of the three signed roots is checked against $r$. Group the rows within each triple by $\rho^4$ up to inversion. These groups are indexed by $m\in\{1,2,4,5,7,8,10,11,13\}$ with $\rho^4=\lambda^{\pm 4m}$. The checkers find that $t$ is constant in each group and that $(x,y)$ ranges over precisely a $9\times3$ Cartesian grid. In each coordinate the values are distinct modulo $p$.
+
+\subsection*{B.1 \quad An explicit integral lift}
+Write $b$ for a positive squarefree divisor in $\mathcal B=\{1,5,17,85,33,165,561,2805\}$. Let $r_b$ be the corresponding product of radicals, and $r_b(s)$ its image under the modular sign triple $s$. For any list $v_{s,m}$ of 72 residues, define signed integers
+\[
+ l_{bi}=\operatorname{center}_M\!\left(
+ \sum_{s,m}r_b(s)(\lambda^{4mi}+\lambda^{-4mi})v_{s,m}\right),
+ \quad 0\le i\le13 .
+\]
+Centering takes the unique integer in $(-M/2,M/2)$. Define the algebraic integer
+\[
+ \mathcal L(v)=\sum_{b\in\mathcal B}\frac{D}{b}r_b
+ \left(l_{b0}+\sum_{i=1}^{13}l_{bi}(\omega^i+\omega^{-i})\right).
+ \eqtag{7}
+\]
+At each of the 72 modular maps this reduces to $H v_{s,m}$. Indeed, the sign sum gives $8D$ on matching signs and zero otherwise. For two phase indices $m,n$ the remaining kernel is
+\[
+ 2+\sum_{i=1}^{13}(\lambda^{4mi}+\lambda^{-4mi})(\lambda^{4ni}+\lambda^{-4ni})
+ =27\,\delta_{mn}.
+\]
+This follows by summing two geometric series of length 27. The nontrivial denominators are invertible modulo $p$. Equation (7) \emph{defines} a lift, so we need no assumption on the unknown height of an analytic coefficient.
+
+\subsection*{B.2 \quad Interpolation in two variables}
+Within each group take the monic products $f(X)=\prod_x(X-x)$ and $g(Y)=\prod_y(Y-y)$. Apply $\mathcal L$ coefficientwise to obtain $F,G$ with leading coefficient $H$ (set that coefficient directly). Write $T=\mathcal L(t)$. All three are over $E$. Distinct modular roots imply that $F$ and $G$ are squarefree. Both have real roots at every real place because their degrees are odd.
+
+\newpage
+\section{From the grid to the projector equations}
+For $q=(a,b)$ put $o_q=0$ if both coordinates are even and $1$ otherwise. On each grid use the two weights
+\[
+ a_q=c^{o_q}(z_q+z_{-q}),\qquad b_q=c^{o_q}\eta(z_q-z_{-q}).
+\]
+For a weight $w$ form the numerator
+\[
+ I_w(X,Y)=\sum_{x,y}w(x,y)
+ \prod_{x'\ne x}(X-x')\prod_{y'\ne y}(Y-y').
+\]
+At $(x,y)$ it equals $w(x,y)f'(x)g'(y)$. Lift the coefficients of $I_{a_q}$ and $I_{b_q}$ by (7), giving $A_q,B_q$ of bidegree at most $(8,2)$. It suffices to do this for 487 representatives. The $L_0$ symmetry and label signs extend to all rows because $U_g$ commutes with $L_0$. Negation preserves $A$ and negates $B$. The centering in (7) is odd, so all these sign relations hold exactly, including labels fixed by negation up to a lift.
+
+\subsection*{C.1 \quad Clearing the denominators}
+Take a formal $\xi$ with $\xi^2=T^2-220H^2$. For the complex construction choose $\rho$ of order 108 with $\rho^4=\omega$ and set $c=\rho+\rho^{-1}$. With $D_1=F'(X)G'(Y)$ put
+\[
+ L=2c\xi D_1,\qquad R_0=JL,\qquad
+ R_q=c^{1-o_q}(H\xi A_q+H^2 B_q)\quad(q\ne0).
+ \eqtag{8}
+\]
+At every modular grid point choose $\xi=H\eta$. Then $D_1=H^2 f'g'$ modulo $M$ and $R_q/L=z_q$, directly by substitution. All denominators are units there. With the opposite sign of $\xi$ the reconstructed array is $z_{-q}$, which also satisfies (6) by parity.
+
+\subsection*{C.2 \quad Keeping the equations over the base field}
+Test $R_qR_{-q}-JL^2$ for $q\ne0$. For idempotence pair the summands in (6) under $v\leftrightarrow q-v$ and test
+\[
+ c^{o_q}\!\left(\sum_v R_v R_{q-v}
+  (\rho^{[v,q]}+\rho^{-[v,q]})-2dJ L R_q\right).
+ \eqtag{9}
+\]
+Representative changes give cancelling signs by the Weyl rule. The identity
+$o_v+o_{q-v}+[v,q]\equiv o_q\bmod2$ follows from $o_{(a,b)}\equiv a+b+ab\bmod2$. Hence all powers of $c$ combined with the cosine in (9) have even parity. Inversion symmetry makes them integral polynomials in $c^2=2-(\omega^{14}+\omega^{-14})$. The same holds for the norm tests. Thus all residuals are $U+\xi V$ over the integral ring generated by the radicals and $\omega+\omega^{-1}$. Since both signs work and $2H\eta$ is a unit, $U,V$ vanish separately at every modular grid point.
+\newpage
+\section{A bound that forces equality}
+Reduce the two coefficient polynomials of each residual modulo $F(X),G(Y)$. Their bidegrees before reduction are at most $(16,4)$. Each division step costs at most one factor $H$ and lowers the degree by at least one, so multiplication by $H^{8+2}$ clears all denominators. The resulting algebraic integer coefficients vanish modulo $M$ at all 72 base maps. Indeed, the reduced polynomials have bidegrees below $(9,3)$, and both Vandermonde determinants on each grid are units.
+
+\subsection*{D.1 \quad A reproducible height calculation}
+For any column in (7) use the bound $\sum_{b,i}2(D/b)(\lfloor\sqrt b\rfloor+1)|l_{bi}|$ at all complex places. Let $f_i,g_j,t_*$ bound coefficients of $F,G$ and the scalar $T$, with $f_9=g_3=H$. Let $a_{ij},b_{ij}$ be maxima over the 487 numerator pairs. Use the submultiplicative bound $|U|+W|V|$ for $U+\xi V$, where $W=t_*+15H$ satisfies $W^2\ge|\xi^2|$. Thus coefficients in (8) are bounded by
+\[
+ \ell_{ij}=4W(i+1)(j+1)f_{i+1}g_{j+1},\qquad
+ r_{ij}=\max\{J\ell_{ij},2(HWa_{ij}+H^2 b_{ij})\}.
+\]
+For a degree-$n$ polynomial with leading coefficient $H$ and lower coefficient bounds $b_i$, bound the coefficient one-norm of the reduced $H^{n-1}X^k$ by
+\[
+ w_k=H^{n-1}\quad(k<n),\qquad
+ w_k=\left\lceil H^{-1}\sum_{i<n}b_iw_{k-n+i}\right\rceil
+ \quad(n\le k\le 2n-2).
+\]
+Use these weights $w^F,w^G$ in each variable. With $u,v$ ranging over $\{0,\ldots,8\}\times\{0,1,2\}$, a uniform bound for the cleared coefficients is
+\[
+ B=4\sum_{u,v}(d^2 r_u r_v+dJ\ell_u r_v)
+ w^F_{u_1+v_1}w^G_{u_2+v_2}.
+\]
+The factor four covers the cosine sum and the extra $c$ in (9). The same bound dominates the norm tests since $r_u\ge J\ell_u$. The computed value satisfies $B<1.024\times10^{274}<M$.
+
+\subsection*{D.2 \quad Why modular vanishing suffices}
+The subring generated by the radicals and the real cyclotomic element has a basis of eight radical products times the first nine powers of $\omega+\omega^{-1}$. Its 72 evaluations are invertible over $\mathcal R$ by sign orthogonality and the distinct real cyclotomic residues. Thus every cleared coefficient is a multiple of $M$ in this ring. A nonzero such coefficient has absolute field norm at least $M^{72}$, while the bound gives at most $B^{72}$. This proves that every reduced residual is zero in characteristic zero.
+
+\newpage
+\section{Selecting and checking a physical vector}
+Choose positive $\sqrt5,\sqrt{17}$, negative $\sqrt{33}$ and $\omega=e^{2\pi i/27}$. At this real place the lifted $T/H$ is approximately $-10.5341998079$. The verifier checks $(T/H)^2<220$, so $\xi$ is nonzero and purely imaginary. The WL test encloses $2\cos(2\pi/27)$ by rational bisection on
+\[
+ x^9-9x^7+27x^5-30x^3+9x+1=0
+\]
+between $1.94$ and $1.95$. This polynomial expresses $2\cos(9\theta)=-1$ when $x=2\cos\theta$. The fixed-point recurrence $C_{i+1}=x C_i-C_{i-1}$, $C_0=2,C_1=x$, uses scale $10^{80}$. Since $|x|<2$ and the rounded input error is below $2\cdot10^{-80}$, the recurrence errors are bounded inductively by $4^{i+1}10^{-80}$ through $i=13$. Rounding the radical products contributes less than one unit of the same scale before multiplication.
+
+Choose real roots of $F,G$, which exist by their odd degrees, and take $\rho=e^{\pi i/54}$. Derivatives are nonzero and $L\ne0$. All numerator coefficients are real. Hence (8) gives $z_{-q}=\overline{z_q}$ and the exact norm tests give $|z_q|^2=55$ for $q\ne0$. Equation (9) gives (6) after division by $2c^{o_q}L^2$. The Weyl sum (3) is therefore a Hermitian idempotent of trace one. Its displacement orbit gives the required SIC. The phase convention here uses a primitive 54th root for $Z$ as on page 1. Replacing $\tau$ by $-\tau$ in $D_{a,b}$ changes only the individual displacement signs.
+
+\subsection*{E.1 \quad Independent checks and scope}
+The file \texttt{frames54.json.gz} contains the witness. The Wolfram Language checker \texttt{verify54.wls} reads the arrays, checks the finite identities, computes the coefficient bound and uses rational arithmetic for the physical sign. It constructs the polynomials from the witness and requires no numerical accuracy assumption about the incoming data.
+
+A nonzero projector column spans the required ray. The exact conclusion rests on the grid identities and the bound in Appendix D.
+
+\key{Scope.} This argument is specific to the supplied dimension-54 arrays. It neither proves that every dimension admits such a grid nor establishes that the selected vector belongs to a previously unreported orbit. The code and the proof are supplied for independent review.
+\end{document}

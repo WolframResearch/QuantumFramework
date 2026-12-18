@@ -1,0 +1,375 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm,top=26mm,bottom=25mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,newpxtext,newpxmath}
+\usepackage[semibold,scale=.98]{sourcesanspro}
+\usepackage{microtype,booktabs,graphicx,xcolor,tikz,titlesec,fancyhdr}
+\definecolor{ink}{HTML}{152F41}
+\definecolor{sea}{HTML}{007669}
+\definecolor{muted}{HTML}{4B6472}
+\usepackage[colorlinks,urlcolor=sea,linkcolor=sea,citecolor=sea,pdftitle={An exact Weyl-Heisenberg SIC in dimension 58},pdfauthor={QuantumFramework research notes}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{sea}\textbf{QuantumFramework}\quad\color{muted} Research notes}
+\fancyhead[R]{\sffamily\small\color{muted} A SIC in dimension 58}
+\fancyfoot[L]{\sffamily\small\color{muted} Working paper\quad / \quad 19 December 2026}
+\fancyfoot[R]{\sffamily\bfseries\color{sea}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\titleformat{\section}{\sffamily\LARGE\bfseries\color{ink}}{\color{sea}\thesection}{.55em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{sea}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{10pt}
+\titlespacing*{\subsection}{0pt}{9pt}{2pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
+\setlength{\emergencystretch}{1em}
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\key}[1]{\textsf{\textbf{\color{sea}#1}}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\ZZ}{\mathbb Z}
+\newcommand{\QQ}{\mathbb Q}
+\newcommand{\CC}{\mathbb C}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\eqtag}[1]{\tag{\textsf{\color{sea}#1}}}
+
+\newcommand{\dd}{\mathcal D}
+\newcommand{\base}{\mathcal B}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Zed}{\mathsf Z}
+\newcommand{\shift}{\mathsf X}
+\newcommand{\lab}[1]{\textsf{\textbf{\color{sea}#1}}}
+\newcommand{\nextsec}[1]{\newpage\section{#1}}
+\newcommand{\paperlink}[2]{\href{#1}{\textit{#2}}}
+\begin{document}
+{\sffamily\bfseries\fontsize{28}{32}\selectfont\color{ink}An exact Weyl--Heisenberg SIC\\in dimension 58\par}
+\vspace{3pt}
+{\sffamily\large\color{sea}Reconstructing a fiducial projector from eight modular arrays\par}
+\vspace{7pt}
+\key{Abstract.} We give a finite specification of a rank-one projector in $\CC^{58}$ and a computer-assisted proof that its Weyl translates form 3,364 equiangular lines. The certificate consists of eight arrays of integers modulo $119178401^{134}$. Grouping the data by the real part of the squared displacement phase reduces the reconstruction to interpolation at 30 points at a time. We recover the projector coefficients, prove integrality by characteristic polynomials, and lift the modular identities to characteristic zero using a bound on every conjugate. An exact sign test selects a Hermitian solution. The included Wolfram Language program checks the certificate without numerical fiducial data.
+
+\vspace{6pt}
+\section{The result}
+Let $X\ket j=\ket{j+1\bmod58}$, $Z\ket j=e^{2\pi i j/58}\ket j$ and $\rho=e^{\pi i/58}$. For an integer pair $v=(a,b)$ write $D_v=\rho^{ab}X^aZ^b$. A fiducial is a single unit vector whose displaced copies yield a symmetric informationally complete measurement (SIC) \cite{renes}.
+
+\medskip
+\noindent\colorbox{sea!7}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+\smallskip\hspace{4pt}\lab{Theorem 1.}\enspace The data in \texttt{frames58.json.gz}, decoded as in Sections 2--6,\\[-1pt]
+\hspace*{4pt}specify a Hermitian projector $P$ of trace one such that
+\[
+  \boxed{\quad\tr(P D_v P D_v^\dagger)=\frac{1}{59}
+        \qquad (v\ne0\ \bmod 58).\quad}
+\]
+\hspace*{4pt}The effects $D_v P D_v^\dagger/58$ form a SIC in dimension 58.\smallskip}}\par
+\medskip
+This gives an exact vector as well. Choose the first $j$ with $P_{jj}>0$ and take $P\ket j/\sqrt{P_{jj}}$. All the choices of roots needed to define $P$ are specified below. There is no tolerance in the conclusion.
+
+\subsection*{What the certificate adds}
+Appleby, Flammia and Kopp give a construction through real quadratic fields \cite{afk}. Varadarajan uses a split prime power and a norm bound to certify dimensions 59, 71, 83 and 89 \cite{vara}. We use that strategy here with a degree-30 interpolation over a real cyclotomic base. We found no earlier explicit certificate for dimension 58 in the sources we checked. Our claim concerns the supplied projector. We make no claim of priority, orbit inequivalence or first proof of existence.
+
+The central question is how a calculation at one finite modulus can decide an equality of complex numbers. Our answer uses two facts. The arrays cover every conjugate needed in the proof, and a nonzero algebraic integer cannot be small at all complex places while divisible by a sufficiently large integer at all places over one prime.
+
+\nextsec{What has to be proved}
+Set $d=58$, $J=59$ and $\Lambda=(\ZZ/d\ZZ)^2$. Throughout, the representatives of individual coordinates lie in $0,\ldots,57$. The displacement law on integer labels is
+\[
+ D_vD_s=\rho^{[v,s]}D_{v+s},\qquad
+ [(a,b),(c,e)]=bc-ae,\qquad D_v^\dagger=D_{-v}.
+\]
+An even dimension makes the choice of lift matter. For $v=(a,b)$,
+\[
+ D_{v+d(i,j)}=(-1)^{ib+ja}D_v.
+ \tag{1}
+\]
+Extend each coefficient array $z$ with exactly the same sign. The products $z_vD_v$ are then independent of the lift. In particular, reduce an index such as $v-s$ only after accounting for its sign.
+
+\subsection*{A criterion in displacement coordinates}
+The matrices $D_v$ are orthogonal with squared Hilbert--Schmidt norm $d$. Write
+\[
+ S=\sum_{v\in\Lambda}z_vD_v,\qquad P=\frac{S}{dJ},\qquad
+ z_v=J\tr(PD_v^\dagger).
+ \tag{2}
+\]
+The following identities suffice for Theorem 1.
+\begin{align}
+ z_0=J,\qquad z_{-v}&=\overline{z_v},\qquad z_v z_{-v}=J\quad(v\ne0),\tag{3}\\
+ \sum_{s\in\Lambda} z_s z_{v-s}\rho^{[s,v]}&=dJ z_v \qquad(v\in\Lambda).\tag{4}
+\end{align}
+Indeed, (4) compares the coefficients of $S^2$ and $dJS$. Thus $P^2=P$. The first two parts of (3) give trace one and Hermiticity, so $P$ has rank one. Reciprocity now gives $|\tr(PD_v)|^2=1/J$ for $v\ne0$. For a rank-one projector this is the overlap in Theorem 1. Weyl averaging gives $\sum_vD_vPD_v^\dagger=dI$. Finally, the projectors have Gram matrix $(58I+\mathbf1\mathbf1^t)/59$, which is invertible. This proves informational completeness.
+
+\subsection*{Why keep both a sum and a difference?}
+Consider any reciprocal pair $y,J/y$. In a physical array the two are complex conjugates. During reconstruction they need only have product $J$. In particular, a real pair can describe a non-Hermitian auxiliary idempotent, often called a ghost. With a phase $t$ and $c=t+t^{-1}$ define
+\[
+ x=c(y+J/y),\qquad \eta=c(y-J/y),\qquad
+ \eta^2=x^2-4Jc^2. \tag{5}
+\]
+The sum forgets which member came first. The difference restores that information using one square root shared across an entire array. If $x,c$ are real and $x^2<4Jc^2$, that square root is imaginary. Section 6 proves this inequality at a particular real place.
+
+\nextsec{From eight arrays to 112 polynomials}
+Let $p=119178401$, $M=p^{134}$ and $\cR=\ZZ/M\ZZ$. Its seven entries are
+\[
+(d,p,M,\lambda,Q,C,\text{frames}).
+\]
+ The checker proves primality, checks $\lambda^{58}=-1$ in $\cR$, and verifies that $\lambda$ has order 116 modulo $p$. For now use $\lambda$ in place of $\rho$ in the Weyl law.
+
+\subsection*{Recovering every label}
+Write $L(a,b)=(57a-b,a)$. In each frame $z_{Lv}=z_v$. Since $L^3\equiv59I\bmod116$, the third turn returns the original coefficient by (1). Store the lexicographically least reduction of $\{\pm v,\pm Lv,\pm L^2v\}$ for each nonzero orbit. There are 560 orbits of size six and one orbit of size three, the nonzero points of order two. Indeed $L-I$ and $L+I$ are invertible modulo 58. Only negation can have a nonzero fixed point.
+
+The frame holds 561 residues. Fill the other positions by (1), rotation and $z_{-v}=J/z_v$, with $z_0=J$. For each of the eight frames, the program tests reciprocity and rotation on the expanded array and verifies $\tr S=3422$ and $S^2=3422S$ modulo $M$. The powers of $\lambda^2$ remain distinct modulo $p$, so Fourier inversion is valid over $\cR$. The matrix check therefore implies (4) coefficient by coefficient.
+
+\subsection*{Transporting a frame}
+For a representative $g=(a,b)$ form
+\[
+ U_g=\begin{pmatrix}a&-b\\ b&a-57b\end{pmatrix},\qquad
+ k=\det U_g=a^2-57ab+b^2 .
+\]
+Keep the 420 representatives with $\gcd(k,116)=1$. To check the count, the form $a^2+ab+b^2$ is anisotropic modulo both 2 and 29 since neither multiplicative group has an element of order three. This gives $(2^2-1)(29^2-1)/6=420$ unit orbits. Set $z'_v=z_{U_gv}$ and $t=\lambda^k$. This preserves rotation since $U_gL=LU_g$. The alternating exponent scales by $k$, and the sign in (1) is preserved because $k$ is odd. Substitution of $U_gs$ for $s$ in (4) proves the transported equation with phase $t$.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small]
+\foreach \x/\n/\txt in {0/8/frames,3.55/420/unit labels per frame,7.1/14/phase classes,10.65/30/roots per class}{
+  \fill[sea!7,rounded corners=3pt] (\x,0) rectangle ++(3.14,1.19);
+  \node[sea,font=\sffamily\bfseries\Large] at (\x+1.57,.79) {\n};
+  \node[ink] at (\x+1.57,.29) {\txt};
+}
+\foreach \x in {3.18,6.73,10.28}{\draw[->,muted,thick] (\x,.6)--++(.32,0);}
+\end{tikzpicture}
+\end{center}
+Group the transported arrays by $w=t^2+t^{-2}=c^2-2$, equivalently by $k$ modulo 58 up to sign. Set $y=z'_{(1,0)}$ in (5). In each of $8\cdot14=112$ groups the 30 values $x_i$ are distinct modulo $p$, and $c_i,\eta_i$ are units. These are explicit tests. Each group now gives a monic polynomial $F_{\rm loc}(T)=\prod_i(T-x_i)$ in $\cR[T]$.
+
+\subsection*{One sample by hand}
+Reduce the first frame modulo $p$ and take $g=(0,1)$, so $k=1$. The first stored residue is $y=93541624$. Its reciprocal partner is $9715846$ since their product reduces to 59. From $\lambda=116543059$ one gets $c=96052054$, $w=72955183$, $x=5002830$ and $\eta=86374071$. In particular $\eta^2-x^2+236c^2\equiv0$. The full interpolation uses these same operations modulo $p^{134}$.
+
+\nextsec{The interpolation formula}
+The first two entries of each frame are a pair $(r_i,u_i)$. Put $D=3245=55\cdot59$. The following three equations define the base algebra over $\QQ$.
+\[
+ r^2=D,\qquad Q_r(u)=0,\qquad C(w)=0,\qquad
+ C=\operatorname{minpoly}_{\QQ}\!\left(2\cos\frac{2\pi}{58}\right).
+\]
+Here $C$ has degree 14. For clarity we give the complete quartic. In the file, the pair in row $j$ is $(2a_j,2b_j)$ and $Q_r(U)=\sum_{j=0}^4(a_j+b_jr)U^j$.
+\begin{center}
+\small
+\begin{tabular}{crr}
+\toprule
+$j$ & $a_j$ & $b_j$\\
+\midrule
+0 & $42756087425196407248639$ & $750568969988174509212$\\
+1 & $-8084827596920799164$ & $-141926473804715154$\\
+2 & $478814080128801$ & $8405422775082$\\
+3 & $-8449085678$ & $-148320906$\\
+4 & $1$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both $Q$ and $C$ use ascending coefficient order. Each frame has the form $(r_i,u_i,\text{residues})$ with residues in lexicographic representative order. The checker verifies eight distinct simple pairs modulo $p$ solving the first two equations modulo $M$, and 14 distinct simple roots $w_j$ of $C$ by the phase formula. These exhaust the choices. Throughout, products of algebras are allowed. We do not need a claim that the three degrees multiply to a field degree.
+
+\subsection*{Lifting the base coordinates}
+For one value $v_{ij}$ at each base node form
+\[
+ \mathcal L(v)=\operatorname{center}_M
+ \sum_{i,j}v_{ij}(D+r_i r)
+ \frac{Q_{r_i}(U)}{U-u_i}\frac{C(W)}{W-w_j}.
+ \tag{6}
+\]
+The quotients are polynomials over $\cR$. Center each coefficient in $(-M/2,M/2)$ and substitute $u,w$ for $U,W$. Opposite signs of $r$ annihilate the first factor. At a matching sign, the two quotients kill every other node. Thus at node $(i,j)$ the lift reduces to $H v_{ij}$ with
+\[
+ H=2D Q'_r(u)C'(w).
+\]
+For example, the first node, reduced modulo $p$, has $(r_i,u_i,w_j)=(1027290,17720050,72955183)$. The final coordinate is the one found at the end of Section 3. Its polynomial must vanish at $5002830$ modulo $p$ after lifting.
+
+This choice avoids division by derivatives during reconstruction. Define $G(T)$ by lifting the lower 30 coefficients of $F_{\rm loc}$ and setting the leading coefficient to $H$. Then $G$ reduces to $H F_{\rm loc}$ at every node. Its derivative is a unit at every modular root. Centering defines the integer coefficients we will use, so it requires no guess about the height of an unknown polynomial.
+
+\nextsec{Reconstructing all the overlaps}
+Let $o(v)=0$ if both coordinates are even and $1$ otherwise. Fix a nonzero label $v$ and a base node. Number its 30 transported arrays by $i$ and call them $z^{(i)}$. Each array comes with $x_i,c_i,\eta_i$ from (5). For any 30 values $b_i$ write
+\[
+ I(b)(T)=\sum_i b_i\prod_{j\ne i}(T-x_j).
+\]
+Use the two lists
+\begin{align*}
+ a_i&=c_i^{o(v)}\big(z^{(i)}_v+z^{(i)}_{-v}\big),\\
+ b_i&=\eta_i c_i^{o(v)}\big(z^{(i)}_v-z^{(i)}_{-v}\big).
+\end{align*}
+Apply (6) coefficientwise to $I(a)$ and $I(b)$, giving $A_v(T),B_v(T)$ of degree at most 29. At $T=x_i$, for example, $A_v(x_i)$ reduces to $a_i G'(x_i)$. This is the entire interpolation step.
+
+\subsection*{An algebraic formula for the projector}
+Take $G(x)=0$, a phase $t$ with $t^2+t^{-2}=w$, and put $c=t+t^{-1}$. Choose $\eta$ with $\eta^2=x^2-236(2+w)$. Define
+\[
+ \begin{aligned}
+ L_*&=2c\eta G'(x),\qquad N_0=59L_*,\\
+ N_v&=c^{1-o(v)}\big(\eta A_v(x)+B_v(x)\big),\qquad z_v=N_v/L_*.
+ \end{aligned}\tag{7}
+\]
+At a modular root with the transported choices of $t$ and $\eta$, the sum and difference recombine to give exactly $z^{(i)}_v$. The factor $G'(x_i)$ cancels. All factors of $L_*$ are units modulo $p$. For example, on setting $v=(1,0)$ we get $a_i=x_i$ and $b_i=\eta_i^2$, hence $z_v=(x_i+\eta_i)/(2c_i)$ at the node, recovering the original $y$.
+
+Only 561 pairs of polynomials are needed. Rotation preserves $o$ and commutes with every $U_g$. Negation preserves $A$ and negates $B$. The signs in (1) multiply both polynomials. These identities persist after centering because $M$ is odd. On an orbit fixed by negation the forced zero component has zero input at every node and hence is identically zero.
+
+\subsection*{Why one array per modular root suffices}
+Changing the sign of $\eta$ replaces $z_v$ by $z_{-v}$, preserving (4). Inverting $t$ reverses the alternating exponent, which interchanges the terms indexed by $s$ and $v-s$. Negating $t$ multiplies $z_v$ by $(-1)^{o(v)}$. Since $o(a,b)\equiv a+b+ab\bmod2$, the extra exponent is cancelled by
+\[
+ o(v)-o(s)-o(v-s)\equiv [s,v]\pmod 2 .
+\]
+The four choices $t,t^{-1},-t,-t^{-1}$ and both signs of $\eta$ cover every branch above the node. They all satisfy reciprocity and (4) modulo $M$.
+
+\nextsec{Choosing the physical branch}
+Take $r=-\sqrt{3245}$ and $t=\rho=e^{\pi i/58}$. The following table specifies the three remaining real choices. Each interval is open. The signs in the final column refer to its left and right endpoints in that order.
+\begin{center}
+\begin{tabular}{clrrc}
+\toprule
+ & Equation & $10^6$ times left & $10^6$ times right & Signs\\
+\midrule
+$u$ & $Q_r(u)=0$ & $-337532729$ & $-337532728$ & $+,-$\\
+$w$ & $C(w)=0$ & $1988275$ & $1988276$ & $-,+$\\
+$x$ & $G(x)=0$ & $-30675468$ & $-30675467$ & $-,+$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $u$, let $b$ be the right endpoint. The coefficients of $Q_r(b-Y)$ in ascending order have signs $-,+,+,+,+$, as is checked by squaring rational numbers to compare them with multiples of $\sqrt{3245}$. Hence there is exactly one root to the left of $b$. For $w$, the largest root of $C$ is $2\cos(\pi/29)$. All other roots are at most $2\cos(3\pi/29)<1.98$. Evaluating $C$ at the endpoints therefore selects precisely $t^2+t^{-2}$.
+
+\subsection*{A sign test that keeps the cancellation}
+The displayed brackets for $u,w$ locate the roots. To evaluate $G$, the checker uses much narrower rational brackets. With $s=2^{1664}$ and $h=10^{12}$, integer Newton iteration proposes centres $u_0/s,w_0/s$. The endpoint signs at distance $h/s$ must be opposite, by exact arithmetic in $\QQ(\sqrt{3245})$ and $\QQ$. The narrow brackets lie within the indicated intervals. Take $r_0=-\lfloor s\sqrt{3245}\rfloor$.
+
+For each basis monomial $m=r^a u^i w^j$, $a<2$, $i<4$, $j<14$, substitute the centres and round $s m$ down to an integer. A bound on the error in this integer over the entire box is
+\[
+ E=1+18h(2+\lceil |r_0|/s\rceil)
+       (2+\lceil |u_0|/s\rceil)^4(2+\lceil |w_0|/s\rceil)^{14}.
+\]
+Indeed, at most 17 factors vary, each by at most $h/s$. Telescoping the product gives the bound including rounding. Weight each term of $sG$ by this error times its absolute integer coefficient. At each endpoint of the $x$ interval the computed magnitude exceeds the total error. To prove uniqueness, expand $G'$ in $Y=10^6x+30675468$. Writing $a=-30675468$ and $m=10^6$, the matrix taking the coefficients of $T^j$ in $G$ to those of $Y^{i-1}$ in $m^{29}G'((a+Y)/m)$ has entries $j\binom{j-1}{i-1}a^{j-i}m^{30-j}$ for $1\le i\le j\le30$, and zero otherwise. Apply the absolute matrix to the errors. On $0\le Y\le1$ the constant term dominates the sum of all higher terms even after this allowance.
+
+Finally $x^2<236(2+w)$ throughout the box. Take $\eta=+i\sqrt{236(2+w)-x^2}$. The coefficients in (7) are real apart from $\eta$. Negation reverses $B_v$, so $z_{-v}=\overline{z_v}$. It remains to lift the identities from the finite ring.
+
+\nextsec{A bound at every complex embedding}
+The formulas have introduced two apparent denominators, $H$ and $L_*$. To control $H$, work in the eight-dimensional rational algebra
+\[
+ \cA=\QQ[r,u]/(r^2-3245,Q_r(u)),\qquad \base=\cA[w]/(C(w)).
+\]
+To handle $L_*$, multiply the equations by $L_*^2$ before applying any bounds.
+
+\subsection*{Integrality and the trace test}
+Write $F=G/H=T^{30}+\sum_{j<30}F_jT^j$. The simple splitting above makes $H$ invertible in $\base$. Compute the exact division by multiplication matrices in the indicated power bases. For every $F_j$ and each of its 14 coefficients in powers of $w$, the checker computes the characteristic polynomial of multiplication by that coefficient in $\cA$. All 420 characteristic polynomials have integer coefficients. By Cayley--Hamilton these coefficients are integral, and $w$ is integral. Thus $F$ is monic with algebraic integer coefficients. Both $x$ and $\eta$ are integral, by $F(x)=0$ and (5). The phase is a root of unity, so all $N_v$ and $L_*$ are algebraic integers.
+
+The trace Gram matrix $(\Tr_{\cA/\QQ}(e_i e_j))_{i,j}$ for the power basis $1,u,u^2,u^3,r,ru,ru^2,ru^3$ has positive leading principal minors. A nilpotent would be in the kernel of this form, and a complex factor over $\mathbb R$ would contribute a negative square. Consequently the algebra splits over $\mathbb R$. All roots of $C$ are real too. The algebra trace of $F_j^2$ is therefore a sum of 112 real squares. Each individual square is at most that trace.
+
+Choose the least positive integer $B$ such that
+\[
+ \Tr_{\base/\QQ}(F_j^2)\le B^{2(30-j)}\quad(0\le j<30).
+\]
+The computation gives $R=2B=11\,396\,122\,090$. At $|x|\ge R$ the lower terms of $F$ divided by $|x|^{30}$ sum in absolute value to at most $\sum_{k=1}^{30}2^{-k}<1$. Thus every conjugate satisfies $|x|<R$.
+
+\subsection*{Evaluating an upper bound}
+Use $|c|\le2$, $|\eta|\le R+236$, $|r|\le57$ and $|w|\le2$. Put $q_j=2(|a_j|+57|b_j|)$. The same geometric series argument bounds $|u|$ by $U=2\min\{b\in\ZZ_{>0}:q_j\le b^{4-j},\ j<4\}$. For a lifted coefficient in the basis $r^a u^i w^j$, sum the absolute values of its integer coordinates weighted by $57^a U^i 2^j$. This supplies bounds for every coefficient of $G,A_v,B_v$. For $H$ one may use $2D\sum_{j=1}^4 j q_j U^{j-1}\sum_{k=1}^{14} k |C_k| 2^{k-1}$, with $C_k=[W^k]C$.
+
+\nextsec{Why the finite test proves equality}
+Replace each coefficient of $G$ by its bound from Section 7 to form $G^+$. For $A^+$ and $B^+$ take the largest such bound over all 561 labels at each power of $T$. Then (7) gives the simultaneous upper bounds
+\begin{align*}
+ |L_*|&\le L^+=4(R+236)(G^+)'(R),\\
+ |N_v|&\le N^+=\max\{59L^+,\,2((R+236)A^+(R)+B^+(R))\}.
+\end{align*}
+The two types of residual are
+\[
+ N_v N_{-v}-59L_*^2\quad (v\ne0),\qquad
+ \sum_{s\in\Lambda}N_sN_{v-s}t^{[s,v]}-3422L_*N_v .
+\]
+There are 3,364 terms in the sum and every phase has absolute value one. It follows that every complex conjugate of either residual has absolute value at most
+\[
+ \mathcal H=3364(N^+)^2+3422L^+N^++59(L^+)^2.
+\]
+The computation on the complete witness yields the strict inequalities
+\[
+ \boxed{\quad 71778\cdot10^{706}<\mathcal H<71779\cdot10^{706}
+           <10^{1082}<119178401^{134}.\quad} \tag{8}
+\]
+
+\subsection*{The norm argument}
+Fix a solution of the defining equations in characteristic zero and let $K$ be the number field generated by its coordinates, including the phase. Write $m=[K:\QQ]$. In each embedding into $\overline{\QQ}_p$, the roots for $r,u,w$ reduce to checked nodes. To see this, successively apply simple-root Hensel lifting. The verified lists exhaust the degrees, and the reductions modulo $M$ are unique. The same applies to $G$ since its leading coefficient is a unit and the 30 modular roots are simple. For $\eta$ the two roots differ by a unit. The four available phases are distinct modulo $p$ and exhaust $t^4-wt^2+1=0$.
+
+Thus every embedding has image in $\QQ_p$, and each residual $\alpha$ belongs to $M\ZZ_p$ there by Sections 3--5. In particular $L_*$ is a unit at every such place and cannot be zero. If $\alpha\ne0$, its field norm is a nonzero integer divisible by $M^m$. But
+\[
+ M^m\ \le\ |\operatorname{Norm}_{K/\QQ}(\alpha)|\
+       \le\ \mathcal H^m\ <\ M^m .
+\]
+This contradiction proves all the identities. Division by $L_*^2$ gives reciprocity and (4). The real choice of Section 6 supplies Hermiticity. Section 2 now proves Theorem 1. \hfill$\square$
+
+\nextsec{Magic and entanglement of the fiducial}
+The same overlap data determine two resource measures exactly. The displacement group matters in both calculations. We first keep the cyclic Weyl group in dimension 58, then use its factorization over the coprime dimensions 2 and 29.
+
+\subsection*{A sharp bound on stabilizer entropy}
+For any pure state $P$ in dimension $d$ put $s_v=|\tr(PD_v)|^2$. Weyl orthogonality gives $\sum_v s_v=d$ and $s_0=1$. In bits the order-two stabilizer entropy is $M_2=-\log_2(d^{-1}\sum_v s_v^2)$. Completing the square gives the exact difference from the optimum,
+\[
+ 2^{-M_2}-\frac{2}{d+1}
+  =\frac1d\sum_{v\ne0}\left(s_v-\frac1{d+1}\right)^2 .
+\]
+Thus equality requires and suffices for a Weyl--Heisenberg SIC, the order-two instance of the maximal magic result of Cuffaro and Fuchs \cite{magic}. For every ray of our orbit,
+\[
+ M_2=\log_2(59/2).
+\]
+This identity uses only the overlap magnitudes. Other measures of magic may depend on the phases as well.
+
+\subsection*{A qubit with no local magic}
+The Chinese remainder unitary takes $\ket j$ to $\ket{j\bmod2}\otimes\ket{j\bmod29}$. Under it $X^{29}$ flips just the qubit, and $Z^{29}$ measures its parity. Their product, up to phase, supplies the third Pauli matrix. By Theorem 1 the three components of the qubit Bloch vector $\mathbf r$ therefore have the same absolute value $1/\sqrt{59}$. In particular
+\[
+ \|\mathbf r\|_1=\frac{3}{\sqrt{59}}<1,\qquad
+ \tr(\rho_2^2)=\frac{1+\|\mathbf r\|_2^2}{2}=\frac{31}{59}.
+\]
+The qubit is a mixture of Pauli eigenstates. Indeed assign weight $|r_i|$ to the eigenstate on each axis with the corresponding sign and the remaining weight to the maximally mixed qubit.
+
+For a pure state of a qubit and any second system, the two nonzero Schmidt probabilities are the eigenvalues $\lambda_1,\lambda_2$ of the qubit reduction. Partial transposition adds the pair $\pm\sqrt{\lambda_1\lambda_2}$ to these eigenvalues, with all remaining entries zero. The entanglement negativity is consequently
+\[
+ \mathcal N=\frac{\|P^{T_2}\|_1-1}{2}
+ =\sqrt{\frac{1-\tr(\rho_2^2)}{2}}=\sqrt{\frac{14}{59}}.
+\]
+Here $T_2$ transposes the qubit factor. This is a bipartite entanglement statement. It makes no assumption about a Wigner representation in even dimension.
+
+\nextsec{Reproducing the certificate}
+The two files below suffice for the computation. They are in \texttt{OngoingProjects/SIC} of the QuantumFramework source tree. The program uses a Wolfram kernel without loading QuantumFramework or PureMath. We checked it with Wolfram Language 15.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textsf{File} & \textsf{Contents}\\
+\midrule
+\texttt{frames58.json.gz} & Gzip JSON array of integers, in the order of Section 3\\
+\texttt{verify58.wls} & Frame checks, interpolation, sign tests and height proof\\
+\bottomrule
+\end{tabular}
+\end{center}
+The SHA-256 digest of the compressed data is
+\begin{center}\small\texttt{2262f4ae63958f46c2e6fe21abc7ef7770672e1fcf1eca21efe7f6fb180571c2}\end{center}
+From that directory run
+\begin{quote}
+\texttt{wolframscript -f verify58.wls}
+\end{quote}
+Check the digest, a zero process exit code and the final line \texttt{PASS verify58}. The script also prints the entire integer $\mathcal H$. The following intermediate results help locate discrepancies in another implementation.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textsf{Checkpoint} & \textsf{Expected result}\\
+\midrule
+Frames / phase classes per frame / roots per class & $8\ /\ 14\ /\ 30$\\
+Nonzero representatives / unit representatives & $561\ /\ 420$\\
+Floors of $10^6$ times both endpoints for $u$ & $-337532729$\\
+Floors of $10^6$ times both endpoints for $w$ & $1988275$\\
+Signs of $G$ at the two rational endpoints & $-,+$\\
+Bound $R$ on $|x|$ & $11396122090$\\
+Decimal digits in $\mathcal H$ and $M$ & $711$ and $1083$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For a negative control, add one to the first nonzero label residue in a copy of the first frame and supply the modified gzip file as the sole argument. The checker prints its digest and rejects this change at the modular projector test.\par
+The program starts from modular data. Repeating the analytic search that suggested those data is unnecessary for verification. The result is a computer-assisted proof whose finite calculations are supplied as executable source. A proof assistant has yet to check the full computation.
+
+\begingroup\small
+\titleformat{\section}{\sffamily\large\bfseries\color{sea}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\begin{thebibliography}{4}
+\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+\bibitem{renes} J. M. Renes, R. Blume-Kohout, A. J. Scott and C. M. Caves.
+\paperlink{https://arxiv.org/abs/quant-ph/0310075}{Symmetric informationally complete quantum measurements}. J. Math. Phys. 45 (2004), 2171--2180.
+\bibitem{afk} M. Appleby, S. T. Flammia and G. S. Kopp.
+\paperlink{https://arxiv.org/abs/2501.03970}{A constructive approach to Zauner's conjecture via the Stark conjectures}. arXiv:2501.03970.
+\bibitem{vara} B. Varadarajan.
+\paperlink{https://arxiv.org/abs/2612.04533}{Exact Weyl-Heisenberg SICs from ghost-guided algebraic reconstruction}. arXiv:2612.04533.
+\bibitem{magic} G. Cuffaro and C. A. Fuchs.
+\paperlink{https://arxiv.org/abs/2412.21083}{Quantum states with maximal magic}. arXiv:2412.21083.
+\end{thebibliography}
+\endgroup
+\end{document}

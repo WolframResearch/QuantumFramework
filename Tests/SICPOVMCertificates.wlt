@@ -1,5 +1,45 @@
 BeginTestSection["SICPOVM - exact fiducial certificates"]
 
+(* Over K = Q(Sqrt[15]) the old quartic base generator h has degree
+   two. Reduce each coefficient to a+b h. With h' the other root,
+   F = R(h) R(h') and U = T(h) R(h') + T(h') R(h). Check every
+   coefficient of F and U against the direct two-class search. *)
+VerificationTest[
+    Module[{base, r, t, u, factors, direct, conv, matches},
+        {base, r, t} = Wolfram`QuantumFramework`PackageScope`starkSICCertificate[9];
+        direct = Wolfram`QuantumFramework`PackageScope`quadraticSICCertificate[9, 210];
+        factors = Rest[FactorList[base . u^Range[0, Length[base] - 1], Extension -> Sqrt[15]]][[All, 1]];
+        conv[v_, w_] := Expand[ListConvolve[v, w, {1, -1}, 0]];
+        matches[q_] := Module[{m, tr, det, basis, a, b, norm, numerator},
+            m = Expand[q/Coefficient[q, u, 2]];
+            tr = -Coefficient[m, u, 1];
+            det = m /. u -> 0;
+            basis = {{1, 0}, {0, 1}, {-det, tr}, {-det tr, tr^2 - det}};
+            {a, b} = Transpose[Expand[r . basis]];
+            norm = Expand[conv[a, a] + tr conv[a, b] + det conv[b, b]];
+            numerator[mat_] := With[{ce = Transpose[Expand[mat . basis]]}, {c = First[ce], e = Last[ce]},
+                Expand[2 conv[a, c] + tr (conv[a, e] + conv[b, c]) + 2 det conv[b, e]]
+            ];
+            Expand[direct[[2]] . {1, Sqrt[15]}] === norm &&
+                Expand[direct[[3]] . {1, Sqrt[15]}] === (numerator /@ t)
+        ];
+        First[direct] === {-15, 0, 1} && Dimensions[direct[[3]]] === {32, 18, 2} &&
+            AnyTrue[factors, matches] &&
+            AssociationQ[Wolfram`QuantumFramework`PackageScope`verifyStarkSICCertificate[9, direct]]
+    ],
+    True,
+    TestID -> "SICPOVM-direct-quadratic-norm-and-interpolation"
+]
+
+VerificationTest[
+    With[{data = Wolfram`QuantumFramework`PackageScope`quadraticSICCertificate[4, 160]},
+        {result = Wolfram`QuantumFramework`PackageScope`verifyStarkSICCertificate[4, data]},
+        {First[data], Length[data[[2]]] - 1, result["Branches"]}
+    ],
+    {{-5, 0, 1}, 2, 4},
+    TestID -> "SICPOVM-quadratic-duplicate-rows"
+]
+
 (* Check the split-prime certificate independently of the direct
    quotient-ring verifier used for the fully expanded measurement. *)
 VerificationTest[

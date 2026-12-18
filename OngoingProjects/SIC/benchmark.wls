@@ -3,15 +3,16 @@ PacletDirectoryLoad[FileNameJoin[{Directory[], "QuantumFramework"}]]
 Needs["Wolfram`QuantumFramework`"]
 
 arguments = Rest[$ScriptCommandLine];
-If[! MatchQ[arguments, {"certificate" | "ghost" | "verify", _String, _String}] ||
+If[! MatchQ[arguments, {"certificate" | "quadratic" | "ghost" | "verify", _String, _String}] ||
         ! StringMatchQ[arguments[[2]], DigitCharacter ..] ||
         (First[arguments] =!= "verify" && ! StringMatchQ[Last[arguments], DigitCharacter ..]),
-    Print["Expected certificate or ghost, dimension and digits, or verify, dimension and WXF path."];
+    Print["Expected certificate, quadratic or ghost with dimension and digits, or verify with dimension and WXF path."];
     Exit[2]
 ];
 dimension = FromDigits[arguments[[2]]];
 source = If[First[arguments] === "verify", Last[arguments], FromDigits[Last[arguments]]];
-If[dimension < 5 || (IntegerQ[source] && source < 1), Exit[2]];
+If[dimension < If[MemberQ[{"quadratic", "verify"}, First[arguments]], 4, 5] ||
+        (IntegerQ[source] && source < 1), Exit[2]];
 
 (* Independently check the reconstructed projector in the computational
    basis. The d^2 displacements suffice by Weyl covariance. *)
@@ -24,10 +25,13 @@ checkPreview[p_] := Module[{d = Length[p], overlaps},
         Abs[Rest[overlaps] - 1/(d + 1)]] < 10^-40
 ]
 
-runCertificate[d_, wp_] := Module[{data, search, verify, result},
+runCertificate[mode_, d_, wp_] := Module[{data, search, verify, result},
     search = First[AbsoluteTiming[
-        data = If[StringQ[wp], Import[wp, "WXF"],
-            Wolfram`QuantumFramework`PackageScope`starkSICCertificate[d, wp]];
+        data = Switch[mode,
+            "verify", Import[wp, "WXF"],
+            "quadratic", Wolfram`QuantumFramework`PackageScope`quadraticSICCertificate[d, wp],
+            "certificate", Wolfram`QuantumFramework`PackageScope`starkSICCertificate[d, wp]
+        ];
     ]];
     If[FailureQ[data] || ! MatchQ[data, {_List, _List, _List}], Return[data]];
     Print[<|If[StringQ[wp], "LoadSeconds", "SearchSeconds"] -> search, "Degrees" -> (Length /@ Take[data, 2] - 1)|>];
@@ -43,7 +47,7 @@ runCertificate[d_, wp_] := Module[{data, search, verify, result},
 result = MemoryConstrained[Block[{$AllowInternet = False, $ProgressReporting = False},
     If[First[arguments] === "ghost",
         Wolfram`QuantumFramework`PackageScope`starkSICGhostResidual[dimension, source],
-        runCertificate[dimension, source]]
+        runCertificate[First[arguments], dimension, source]]
 ], 440000000, Failure["MemoryLimit", <||>]];
 Print[ToString[result, InputForm]];
 Exit[If[AssociationQ[result], 0, 1]]

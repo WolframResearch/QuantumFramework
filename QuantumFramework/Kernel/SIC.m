@@ -2,6 +2,8 @@ Package["Wolfram`QuantumFramework`"]
 
 PackageScope["starkSICProjector"]
 PackageScope["starkSICCertificate"]
+PackageScope["quadraticSICCertificate"]
+PackageScope["quadraticSICSeeds"]
 PackageScope["verifyStarkSICCertificate"]
 PackageScope["starkSICGhostResidual"]
 
@@ -24,24 +26,39 @@ phase[d_, q_] := If[OddQ[d], 1, (-1)^(Reverse[q] . Quotient[q, d])]
 extend[d_, z_, q_] := phase[d, q] z[Mod[q, d]]
 orbitRules[d_, p_, value_] := (Mod[#, d] -> phase[d, #] value) & /@ lift[d, p]
 
-(* At the fixed point of L = T^(d-1) S, A=L^3. Along either of the
-   first two rows the three double-sine arguments are affine sequences.
-   Integrate (8.7) on dyadic panels with one Gauss-Legendre rule. At
-   each node advance exponentials by multiplication along the row.
-   The c/t^2 tail is integrated analytically. Exponential cutoffs and
-   the order of the quadrature only affect the numerical search. *)
-vectorSeed[d_, digits_] := Module[
-    {n = Ceiling[20 (digits + 15)/29], wp = digits + 35, r, k, x, poly, nodes, w, panels, t, weights,
-     tail, decay, factors, series, sine, overlaps, tau, omega, diag, adj},
-    k = Range[0, d - 1];
-    r = N[(d - 1 + Sqrt[(d + 1) (d - 3)])/2, wp];
+(* AFK (8.7). Integrate on dyadic panels with one Gauss-Legendre
+   rule. The tail of c/t^2 is integrated analytically. Exponential
+   cutoffs and quadrature order only affect the numerical search. *)
+sineQuadrature[d_, digits_] := Module[
+    {n = Ceiling[20 (digits + 15)/29], wp = digits + 35, x, poly, nodes, w, panels, t, weights},
     poly = LegendreP[n, x];
     nodes = x /. NSolve[poly == 0, x, Reals, WorkingPrecision -> wp + n];
     w = N[2/((1 - nodes^2) (D[poly, x] /. x -> nodes)^2), wp];
     panels = Prepend[2^Range[0, Ceiling[Log2[3 (digits + 15) d^2]]]/d, 0];
     t = Flatten[MapThread[#1 + (nodes + 1) #2/2 &, {Most[panels], Differences[panels]}]];
     weights = Flatten[Outer[Times, Differences[panels]/2, w]]/t;
-    tail = Total[weights/t] + 1/Last[panels];
+    {t, weights, Total[weights/t] + 1/Last[panels]}
+]
+
+(* For rank one, the adjacent entry divided by the diagonal is
+   x[k+1]/x[k]. Fix x[0] real and retain the parity sign. *)
+seedFromRows[d_, wp_, row0_, row1_] := Module[{k = Range[0, d - 1], tau, omega, diag, adj},
+    tau = N[Exp[Pi I (d + 1) Range[0, period[d] - 1]/d], wp];
+    omega = tau[[1 + Mod[2 #, period[d]]]] & /@ Outer[Times, k, k];
+    diag = omega . row0/d;
+    adj = omega . (Take[tau, d] row1)/d;
+    checkSIC[VectorQ[diag, NumberQ] && Min[Abs[diag]] > 0, "SeedDiagonal"];
+    {Sign[Re[First[diag]]], Sqrt[Abs[First[diag]]] FoldList[Times, 1, Most[adj/diag]]}
+]
+
+(* For L = T^(d-1) S, along either of the first two rows the three
+   double-sine arguments are affine sequences. At each quadrature
+   node advance exponentials by multiplication along the row. *)
+vectorSeed[d_, digits_] := Module[
+    {wp = digits + 35, r, k, t, weights, tail, decay, factors, series, sine, overlaps},
+    k = Range[0, d - 1];
+    r = N[(d - 1 + Sqrt[(d + 1) (d - 3)])/2, wp];
+    {t, weights, tail} = sineQuadrature[d, digits];
     decay[c_] := Exp[-Clip[c t, {0, 3 wp}]];
     factors = weights/((1 - decay[1]) (1 - decay[r]));
     series[args_] := If[First[args] > Last[args], Reverse[series[Reverse[args]]],
@@ -57,24 +74,83 @@ vectorSeed[d_, digits_] := Module[
             m (a + b) + ((3 - d) m + (d - 1) m^2)/2) *
             Exp[sine[a, b] + sine[c, a] + sine[b, c]]/Sqrt[N[d + 1, wp]]
     ];
-    (* For rank one, the adjacent entry divided by the diagonal is
-       x[k+1]/x[k]. Fix x[0] real and retain the parity sign. *)
-    tau = N[Exp[Pi I (d + 1) Range[0, period[d] - 1]/d], wp];
-    omega = tau[[1 + Mod[2 #, period[d]]]] & /@ Outer[Times, k, k];
-    diag = omega . Prepend[overlaps[0, Rest[k]], 1]/d;
-    adj = omega . (Take[tau, d] overlaps[1, k])/d;
-    checkSIC[VectorQ[diag, NumberQ] && Min[Abs[diag]] > 0, "SeedDiagonal"];
-    {Sign[Re[First[diag]]], Sqrt[Abs[First[diag]]] FoldList[Times, 1, Most[adj/diag]]}
+    seedFromRows[d, wp, Prepend[overlaps[0, Rest[k]], 1], overlaps[1, k]]
+]
+
+(* Hirzebruch-Jung periods for primitive forms of discriminant
+   (d-1)^2-4. Read the digits in order of application, so each new
+   matrix multiplies on the left. After the first digit > 2 the trace
+   grows strictly. Keep one rotation beginning at a largest digit. *)
+hjStep[k_] := {{k, -1}, {1, 0}}
+
+(* Write M(k) = T^(k-2) M(2). A determinant -1 conjugation exchanges
+   T and M(2), which identifies complementary binary cycles in the
+   wide class. Prefer the shorter word for the double-sine evaluation. *)
+wideKey[word_] := With[{bits = Flatten[Append[ConstantArray[0, # - 2], 1] & /@ word]},
+    First[Sort[Catenate[Table[With[{b = RotateLeft[bits, i]}, {b, 1 - b}], {i, Length[bits]}]]]]
+]
+
+classPeriods[d_] := Module[{walk, periods},
+    walk[word_, l_] := If[Tr[l] == d - 1,
+        If[GCD[l[[1, 1]] - l[[2, 2]], l[[1, 2]], l[[2, 1]]] == 1 &&
+            word === Last[Sort[Table[RotateLeft[word, i], {i, Length[word]}]]],
+            Sow[{word, l}]
+        ],
+        Do[With[{next = hjStep[k] . l},
+            If[Tr[next] > d - 1, Break[]];
+            walk[Append[word, k], next]
+        ], {k, 2, First[word]}]
+    ];
+    periods = Last[Reap[Do[walk[{i}, hjStep[i]], {i, 3, d - 1}]]];
+    checkSIC[periods =!= {}, "ClassPeriods"];
+    DeleteDuplicatesBy[SortBy[First[periods], Length[First[#]] &], wideKey[First[#]] &]
+]
+
+(* B = [u, (L - (d-1) I) u] intertwines the principal matrix and L.
+   Det[B] = Q(u) must be a unit modulo the Weyl period. *)
+classFrame[d_, l_] := Module[{u},
+    u = SelectFirst[points[d], CoprimeQ[Det[{#, l . #}], period[d]] &];
+    checkSIC[ListQ[u], "ClassFrame"];
+    Transpose[{u, l . u - (d - 1) u}]
+]
+
+(* AFK (1.44), (8.5)-(8.7). L^3 acts trivially on labels modulo d.
+   Each digit advances both the positive fixed point and the label.
+   Reduce after each step to keep -1 < z < rho. The Jacobi factors
+   telescope because each intermediate shift is an integer. *)
+classSeed[d_, digits_, {word_, l_}] := Module[
+    {wp = digits + 35, r, cycle, rs, t, weights, tail, decay, factors, sine, overlap},
+    If[Length[word] == 1, Return[vectorSeed[d, digits]]];
+    r = N[(l[[1, 1]] - l[[2, 2]] + Sqrt[(d + 1) (d - 3)])/(2 l[[2, 1]]), wp];
+    cycle = Flatten[ConstantArray[word, 3]];
+    rs = Most[FoldList[#2 - 1/#1 &, r, word]];
+    {t, weights, tail} = sineQuadrature[d, digits];
+    decay[c_] := Exp[-Clip[c t, {0, 3 wp}]];
+    factors[i_] := factors[i] = weights/((1 - decay[1]) (1 - decay[rs[[i]]]));
+    sine[i_, {a_, b_}] := sine[i, {a, b}] = With[{u = rs[[i]]}, {z = (b u - a)/d},
+        {(u - 1 - 2 z)/u tail - factors[i] . (decay[1 + z] - decay[u - z]),
+         (6 z^2 + 6 (1 - u) z + u^2 - 3 u + 1)/(12 u)}
+    ];
+    overlap[0, 0] = 1;
+    overlap[a_, b_] := Module[{p = {a, b}, labels, q, mag, phi},
+        q = Det[{p, l . p}];
+        labels = Most[FoldList[Mod[hjStep[#2] . #1, d] &, p, cycle]];
+        {mag, phi} = Total[MapThread[sine, {Mod[Range[Length[cycle]] - 1, Length[word]] + 1, labels}]];
+        phi += d + (1 + d) (1 + a) (1 + b) - (d + 1) q/d - Total[cycle - 3]/12;
+        checkSIC[Abs[phi - Round[phi]] < 10^-15, "ClassPhase"];
+        (-1)^Round[phi] Exp[mag]/Sqrt[N[d + 1, wp]]
+    ];
+    seedFromRows[d, wp, Table[overlap[0, b], {b, 0, d - 1}], Table[overlap[1, b], {b, 0, d - 1}]]
 ]
 
 (* P = sign x (Parity x)^*. The overlap g(a,b) is real and equals
    sign Sum[x[j] Conjugate[x[a-j]] tau^((a-2j)b), j].
    Its derivative is twice the real and negative imaginary parts of
    the coefficient of dx. Keep the labels -p unreduced in even d. *)
-refineVector[d_, digits_] := Module[
+refineVector[d_, digits_, form_] := Module[
     {sign, x, k = Range[0, d - 1], labels, row, jac, residual, step, wp, coef, g, gp, gm,
      z, pos, neg, phaseTable, start = Max[24, Ceiling[d/2]]},
-    {sign, x} = vectorSeed[d, start];
+    {sign, x} = If[form === Automatic, vectorSeed[d, start], classSeed[d, start, form]];
     labels = Join[Table[{0, b}, {b, 0, Floor[d/2]}], Tuples[{Range[1, Min[3, Floor[d/2]]], k}]];
     labels = Select[labels, First[#] != d/2 || Last[#] <= d/2 &];
     row[lab_] := {
@@ -116,7 +192,7 @@ ghostOverlaps[d_, {sign_, x_}, digits_] := Module[
 ghostResidual[d_, z_] := Max[Abs[z[{0, 0}] - (d + 1)],
     Abs[Table[z[p] extend[d, z, -p] - (d + 1), {p, Rest[points[d]]}]]]
 
-vectorGhost[d_, digits_] := With[{z = ghostOverlaps[d, refineVector[d, digits], digits]},
+vectorGhost[d_, digits_, form_: Automatic] := With[{z = ghostOverlaps[d, refineVector[d, digits, form], digits]},
     checkSIC[ghostResidual[d, z] < 10^-digits, "VectorResidual"];
     z
 ]
@@ -158,29 +234,99 @@ recognizeAll[f_, base_, targets_, digits_] := Module[
    B_p=(z_p-z_-p)(y-J/y) and C_k=tau^k+tau^-k. Multiplying each
    interpolant by R'(s) before recognition keeps its height small.
    Coefficients are in ascending powers of s, then h. *)
-interpolateGhost[d_, rep_, group_, z_, digits_] := Module[
-    {y, roots, h, u, f, base, x, polys, values, r, numerators, j = d + 1},
-    y = extend[d, z, #] & /@ group[[All, All, 1]];
-    roots = y + j/y;
-    checkSIC[Min[Differences[Sort[roots]]] > 10^(-digits/2), "RepeatedTrace"];
-    h = Total[If[OddQ[d], roots, roots^2]];
-    f = CoefficientList[MinimalPolynomial[RootApproximant[h, 8], u], u];
-    checkSIC[VectorQ[f, IntegerQ] && Last[f] == 1 && Length[f] >= 2, "BaseField"];
-    base = powers[h, Length[f] - 2];
-    polys = Table[CoefficientList[Expand[Times @@ (x - Delete[roots, i])], x], {i, Length[roots]}];
-    values = Table[
-        With[{m = group[[i]]}, {v = extend[d, z, m . #] & /@ rep},
-            Join[v + j/v, (v - j/v) (y[[i]] - j/y[[i]]),
-                N[2 Cos[Pi j Det[m] Range[Floor[period[d]/2]]/d], digits + 40]]
-        ],
-        {i, Length[group]}
+ghostSamples[d_, rep_, group_, z_, digits_] := Module[{j = d + 1, y, v, cosines},
+    cosines = N[2 Cos[Pi j Range[0, period[d] - 1]/d], digits + 40];
+    Table[
+        y = extend[d, z, m[[All, 1]]];
+        v = extend[d, z, m . #] & /@ rep;
+        {y + j/y, Join[v + j/v, (v - j/v) (y - j/y),
+            cosines[[1 + Mod[Det[m] Range[Floor[period[d]/2]], period[d]]]]]},
+        {m, group}
+    ]
+]
+
+(* If alpha is integral and its other real value is bounded by B, the
+   traces of alpha u and Sqrt[rad] alpha u are the nearest integers at
+   this place for a sufficiently large norm-one unit u=(p+q Sqrt[rad])/2.
+   The physical roots have modulus <= 2 Sqrt[d+1] and the interpolation
+   weights have modulus <= 4 (d+1). This bounds both coefficient lists.
+   Numerical rounding only proposes a candidate for the exact verifier. *)
+quadraticCoordinates[d_, rad_, n_, targets_, digits_] := Module[
+    {p = 2, q = 0, c, bound, root, scale, batch},
+    c = Sqrt[(d + 1) (d - 3)/rad];
+    bound = 4 (d + 1) n (1 + 2 Ceiling[Sqrt[d + 1]])^n;
+    While[p <= 16 rad bound,
+        {p, q} = {(d - 1) p + c rad q, c p + (d - 1) q}/2
     ];
+    root = N[Sqrt[rad], digits + 60];
+    scale = (p + q root)/2;
+    batch[v_] := Module[{x = scale v, t, u, a, b},
+        t = Round[x];
+        u = Round[root x];
+        checkSIC[Max[Abs[x - t], Abs[root x - u]] < 1/4, "TraceRounding"];
+        a = (p t - q u)/4;
+        b = (p u - rad q t)/(4 rad);
+        checkSIC[VectorQ[2 a, IntegerQ] && VectorQ[2 b, IntegerQ] &&
+            VectorQ[a^2 - rad b^2, IntegerQ], "QuadraticIntegrality"];
+        Thread[{a, b}]
+    ];
+    Catenate[batch /@ Partition[targets, UpTo[256]]]
+]
+
+interpolateSamples[samples_, f_, base_, digits_, d_: Automatic] := Module[
+    {roots, values, x, polys, r, numerators},
+    {roots, values} = Transpose[samples];
+    checkSIC[Min[Differences[Sort[roots]]] > 10^(-digits/2), "RepeatedTrace"];
+    polys = Table[CoefficientList[Expand[Times @@ (x - Delete[roots, i])], x], {i, Length[roots]}];
     r = CoefficientList[Expand[Times @@ (x - roots)], x];
     numerators = Transpose[values] . polys;
-    With[{result = recognizeAll[f, base, Join[r, Flatten[numerators]], digits]},
+    With[{targets = Join[r, Flatten[numerators]]},
+        {result = If[d === Automatic, recognizeAll[f, base, targets, digits],
+            quadraticCoordinates[d, -First[f], Length[roots], targets, digits]]},
         {f, Take[result, Length[r]], Partition[Drop[result, Length[r]], Length[roots]]}
     ]
 ]
+
+interpolateGhost[d_, rep_, group_, z_, digits_] := Module[
+    {samples, roots, h, u, f},
+    samples = ghostSamples[d, rep, group, z, digits];
+    roots = samples[[All, 1]];
+    h = Total[If[OddQ[d], roots, roots^2]];
+    f = CoefficientList[MinimalPolynomial[RootApproximant[h, 8], u], u];
+    checkSIC[VectorQ[f, IntegerQ] && Last[f] == 1 && Length[f] >= 2, "BaseField"];
+    interpolateSamples[samples, f, powers[h, Length[f] - 2], digits]
+]
+
+(* Direct norm over K = Q(Sqrt[(d+1)(d-3)]). Collect the labelled rows
+   from every wide class before interpolating. This computes F and
+   T = Sum[T_i Product[R_j, j != i], i] without first finding h.
+   Repeated rows (e.g. d=4) may be merged only if all their coordinates
+   agree at search precision. Distinct rows with equal traces fail.
+   Always pass the resulting candidate to verifyStarkSICCertificate. *)
+quadraticSICCertificate[d_Integer /; d >= 4, digits_Integer?Positive] := Catch[Module[
+    {rep = pairs[d], group, rad, samples, z, b},
+    group = units[d, rep];
+    rad = Times @@ (First /@ Select[FactorInteger[(d + 1) (d - 3)], OddQ[Last[#]] &]);
+    samples = Catenate[Table[
+        z = vectorGhost[d, digits + 90, form];
+        b = classFrame[d, Last[form]];
+        ghostSamples[d, rep, (b . # &) /@ group, z, digits],
+        {form, classPeriods[d]}
+    ]];
+    samples = DeleteDuplicatesBy[samples, Round[10^Floor[digits/2] Flatten[#]] &];
+    interpolateSamples[samples, {-rad, 0, 1}, Automatic, digits, d]
+], starkSICProjector]
+
+(* Analytic starting data for the high-precision experiment in OngoingProjects/SIC. *)
+quadraticSICSeeds[d_Integer /; d >= 4, digits_Integer?Positive] := Catch[Module[
+    {group = units[d, pairs[d]], sign, x, b},
+    Table[
+        {sign, x} = classSeed[d, digits, form];
+        b = classFrame[d, Last[form]];
+        {sign, Round[10^digits ReIm[x]], (b . # &) /@ group},
+        {form, classPeriods[d]}
+    ]
+], starkSICProjector]
 
 (* Lookup returns the displacement sign and a signed representative index.
    A negative index conjugates the coefficient. *)
@@ -425,8 +571,10 @@ embedding[d_, {f_, r_, t_}, l_] := Module[
     poly = f . powers[u, m];
     hs = Sort[u /. NSolve[poly == 0, u, Reals, WorkingPrecision -> 3 guard + 80]];
     candidate = Catch[Do[
-        hpow = powers[N[hs[[k]], 240], m - 1];
-        cp = r . hpow;
+        (* Form coefficients before rounding. The two conjugates can differ
+           by hundreds of digits in magnitude. *)
+        hpow = powers[hs[[k]], m - 1];
+        cp = N[r . hpow, 150];
         Do[
             If[s^2 >= 4 (d + 1), Continue[]];
             v = powers[s, n - 1];
@@ -517,7 +665,7 @@ physicalEmbedding[d_, data_, rep_] := With[{place = embedding[d, data, Length[re
     place
 ]
 
-verifyStarkSICCertificate[d_Integer /; d >= 5, data_] := Catch[Module[
+verifyStarkSICCertificate[d_Integer /; d >= 4, data_] := Catch[Module[
     {rep = pairs[d], f, r, t, info, place, real, signs, v, p, l, width},
     checkSIC[MatchQ[data, {_List, _List, _List}], "Data"];
     {f, r, t} = data;
@@ -537,7 +685,7 @@ verifyStarkSICCertificate[d_Integer /; d >= 5, data_] := Catch[Module[
     v = (real + I signs Sqrt[4 (d + 1) - real^2])/2;
     p = N[weylProjector[d, rep, v], 55];
     <|"Prime" -> info[[1]], "ModulusDigits" -> info[[2]], "Branches" -> info[[3]],
-      "TraceWidth" -> N[width], "ProjectorPreview" -> p|>
+      "TraceWidth" -> N[width, 8], "ProjectorPreview" -> p|>
 ], starkSICProjector]
 
 starkSICGhostResidual[d_Integer /; d >= 5, digits_Integer?Positive] := Catch[
