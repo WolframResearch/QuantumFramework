@@ -306,7 +306,7 @@ drawGate[{vposOut_, vposIn_, hpos_}, dims : {outDims : {___Rule}, inDims : {___R
 			Line[{center - {size / 2, 0}, center - {size / 8, 0}}],
 			Line[{center + {size / 8, 0}, center + {size / 2, 0}}],
 			EdgeForm[Replace["1", gateBoundaryStyle]],
-			FaceForm[Replace["1", gateBackgroundStyle]],
+			FaceForm[Directive[Replace["1", gateBackgroundStyle], Opacity[1]]],
 			Disk[center, size / 8]
 		},
 		"0" /; vposIn === vposOut :> {
