@@ -7,10 +7,10 @@
 \definecolor{ink}{HTML}{152F41}
 \definecolor{sea}{HTML}{007669}
 \definecolor{muted}{HTML}{4B6472}
-\usepackage[colorlinks,urlcolor=sea,linkcolor=sea,citecolor=sea,pdftitle={An exact Weyl-Heisenberg SIC in dimension 58},pdfauthor={QuantumFramework research notes}]{hyperref}
+\usepackage[colorlinks,urlcolor=sea,linkcolor=sea,citecolor=sea,pdftitle={Exact Weyl-Heisenberg SICs, magic and negativity},pdfauthor={QuantumFramework research notes}]{hyperref}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\sffamily\small\color{sea}\textbf{QuantumFramework}\quad\color{muted} Research notes}
-\fancyhead[R]{\sffamily\small\color{muted} A SIC in dimension 58}
+\fancyhead[R]{\sffamily\small\color{muted} Exact SICs, magic and negativity}
 \fancyfoot[L]{\sffamily\small\color{muted} Working paper\quad / \quad 19 December 2026}
 \fancyfoot[R]{\sffamily\bfseries\color{sea}\thepage}
 \renewcommand{\headrulewidth}{.35pt}
@@ -43,14 +43,18 @@
 \newcommand{\nextsec}[1]{\newpage\section{#1}}
 \newcommand{\paperlink}[2]{\href{#1}{\textit{#2}}}
 \begin{document}
-{\sffamily\bfseries\fontsize{28}{32}\selectfont\color{ink}An exact Weyl--Heisenberg SIC\\in dimension 58\par}
+{\sffamily\bfseries\fontsize{28}{32}\selectfont\color{ink}Exact Weyl--Heisenberg SICs,\\magic and negativity\par}
 \vspace{3pt}
-{\sffamily\large\color{sea}Reconstructing a fiducial projector from eight modular arrays\par}
+{\sffamily\large\color{sea}Ten exact certificates and a worked construction in dimension 58\par}
 \vspace{7pt}
-\key{Abstract.} We give a finite specification of a rank-one projector in $\CC^{58}$ and a computer-assisted proof that its Weyl translates form 3,364 equiangular lines. The certificate consists of eight arrays of integers modulo $119178401^{134}$. Grouping the data by the real part of the squared displacement phase reduces the reconstruction to interpolation at 30 points at a time. We recover the projector coefficients, prove integrality by characteristic polynomials, and lift the modular identities to characteristic zero using a bound on every conjugate. An exact sign test selects a Hermitian solution. The included Wolfram Language program checks the certificate without numerical fiducial data.
+\key{Abstract.} We reconstruct a rank-one projector in $\CC^{58}$ from eight arrays of integers and prove that its Weyl translates form 3,364 equiangular lines. The key step is to bound a cleared algebraic integer at every complex embedding while testing its divisibility at every place above one prime. We give a general verification criterion and report ten exact computations. Their common overlap law fixes every positive finite-order stabilizer entropy and the purity across every coprime bipartition. In odd dimensions it also gives a strict lower bound on Wigner negativity.
 
-\vspace{6pt}
-\section{The result}
+\begin{center}
+\small\sffamily\color{muted}
+\hyperref[sec:table]{Verified dimensions}\quad
+$54\quad\mathbf{58}\quad60\quad64\quad66\quad68\quad69\quad70\quad72\quad75$
+\end{center}
+\section{The result in dimension 58}
 Let $X\ket j=\ket{j+1\bmod58}$, $Z\ket j=e^{2\pi i j/58}\ket j$ and $\rho=e^{\pi i/58}$. For an integer pair $v=(a,b)$ write $D_v=\rho^{ab}X^aZ^b$. A fiducial is a single unit vector whose displaced copies yield a symmetric informationally complete measurement (SIC) \cite{renes}.
 
 \medskip
@@ -66,12 +70,15 @@ Let $X\ket j=\ket{j+1\bmod58}$, $Z\ket j=e^{2\pi i j/58}\ket j$ and $\rho=e^{\pi
 This gives an exact vector as well. Choose the first $j$ with $P_{jj}>0$ and take $P\ket j/\sqrt{P_{jj}}$. All the choices of roots needed to define $P$ are specified below. There is no tolerance in the conclusion.
 
 \subsection*{What the certificate adds}
-Appleby, Flammia and Kopp give a construction through real quadratic fields \cite{afk}. Varadarajan uses a split prime power and a norm bound to certify dimensions 59, 71, 83 and 89 \cite{vara}. We use that strategy here with a degree-30 interpolation over a real cyclotomic base. We found no earlier explicit certificate for dimension 58 in the sources we checked. Our claim concerns the supplied projector. We make no claim of priority, orbit inequivalence or first proof of existence.
+Appleby, Flammia and Kopp give a construction through real quadratic fields \cite{afk}. Varadarajan uses a split prime power and a norm bound to certify dimensions 59, 71, 83 and 89 \cite{vara}. We use that strategy here with interpolation at 30 points over a real cyclotomic base. We found no earlier explicit certificate for dimension 58 in the sources we checked. Our claim concerns the supplied projector. We make no claim of priority, orbit inequivalence or first proof of existence.
 
-The central question is how a calculation at one finite modulus can decide an equality of complex numbers. Our answer uses two facts. The arrays cover every conjugate needed in the proof, and a nonzero algebraic integer cannot be small at all complex places while divisible by a sufficiently large integer at all places over one prime.
+\key{Reading guide.}
+\hyperref[sec:general]{Sections 9--12} compare the ten witnesses and study the field of a single overlap.
+\hyperref[sec:magic]{Sections 13--15} give independent proofs about magic, Wigner negativity and entanglement starting only from the SIC identity.
+\hyperref[sec:replay]{Sections 16--17} cover replay, smaller examples and formal proofs.
 
 \nextsec{What has to be proved}
-Set $d=58$, $J=59$ and $\Lambda=(\ZZ/d\ZZ)^2$. Throughout, the representatives of individual coordinates lie in $0,\ldots,57$. The displacement law on integer labels is
+Set $d=58$, $J=59$ and $\Lambda=(\ZZ/d\ZZ)^2$. In the worked example we take representatives in $0,\ldots,57$. The displacement law on integer labels is
 \[
  D_vD_s=\rho^{[v,s]}D_{v+s},\qquad
  [(a,b),(c,e)]=bc-ae,\qquad D_v^\dagger=D_{-v}.
@@ -106,7 +113,7 @@ Consider any reciprocal pair $y,J/y$. In a physical array the two are complex co
 The sum forgets which member came first. The difference restores that information using one square root shared across an entire array. If $x,c$ are real and $x^2<4Jc^2$, that square root is imaginary. Section 6 proves this inequality at a particular real place.
 
 \nextsec{From eight arrays to 112 polynomials}
-Let $p=119178401$, $M=p^{134}$ and $\cR=\ZZ/M\ZZ$. Its seven entries are
+Let $p=119178401$, $M=p^{134}$ and $\cR=\ZZ/M\ZZ$. The seven entries of the witness are
 \[
 (d,p,M,\lambda,Q,C,\text{frames}).
 \]
@@ -289,38 +296,209 @@ Thus every embedding has image in $\QQ_p$, and each residual $\alpha$ belongs to
 \]
 This contradiction proves all the identities. Division by $L_*^2$ gives reciprocity and (4). The real choice of Section 6 supplies Hermiticity. Section 2 now proves Theorem 1. \hfill$\square$
 
-\nextsec{Magic and entanglement of the fiducial}
-The same overlap data determine two resource measures exactly. The displacement group matters in both calculations. We first keep the cyclic Weyl group in dimension 58, then use its factorization over the coprime dimensions 2 and 29.
+\nextsec{A verification criterion in any dimension}\label{sec:general}
+The proof above separates two questions. Does a proposed algebraic array solve the equations? Can we find such an array from $d$ alone? Only the first question has a general answer here.
 
-\subsection*{A sharp bound on stabilizer entropy}
-For any pure state $P$ in dimension $d$ put $s_v=|\tr(PD_v)|^2$. Weyl orthogonality gives $\sum_v s_v=d$ and $s_0=1$. In bits the order-two stabilizer entropy is $M_2=-\log_2(d^{-1}\sum_v s_v^2)$. Completing the square gives the exact difference from the optimum,
-\[
- 2^{-M_2}-\frac{2}{d+1}
-  =\frac1d\sum_{v\ne0}\left(s_v-\frac1{d+1}\right)^2 .
-\]
-Thus equality requires and suffices for a Weyl--Heisenberg SIC, the order-two instance of the maximal magic result of Cuffaro and Fuchs \cite{magic}. For every ray of our orbit,
-\[
- M_2=\log_2(59/2).
-\]
-This identity uses only the overlap magnitudes. Other measures of magic may depend on the phases as well.
+For $d\ge2$ put $J=d+1$ and choose a primitive phase $t$ of order $d$ for odd $d$, $2d$ for even $d$. Take $Z\ket j=t^{2j}\ket j$ and $D_{a,b}=t^{ab}X^a Z^b$. Odd labels are periodic. Even labels obey (1). Equations (2)--(4) hold with these conventions and give a necessary and sufficient test for the scaled coefficients of a SIC projector. Necessity follows by expanding a rank-one projector and its square in the orthogonal displacement basis. For sufficiency, Section 2 applies with Gram matrix $(dI+\mathbf1\mathbf1^t)/J$.
 
-\subsection*{A qubit with no local magic}
-The Chinese remainder unitary takes $\ket j$ to $\ket{j\bmod2}\otimes\ket{j\bmod29}$. Under it $X^{29}$ flips just the qubit, and $Z^{29}$ measures its parity. Their product, up to phase, supplies the third Pauli matrix. By Theorem 1 the three components of the qubit Bloch vector $\mathbf r$ therefore have the same absolute value $1/\sqrt{59}$. In particular
+\subsection*{A sufficient test using one prime}
+\key{Theorem 2.} In a number field $K$ containing $t$, take $N_0=JL$, $L\ne0$, and $z_v=N_v/L$ with the label convention above. Suppose one complex embedding gives $z_{-v}=\overline{z_v}$. Form the residuals
 \[
- \|\mathbf r\|_1=\frac{3}{\sqrt{59}}<1,\qquad
- \tr(\rho_2^2)=\frac{1+\|\mathbf r\|_2^2}{2}=\frac{31}{59}.
+ R_v=N_vN_{-v}-JL^2\quad(v\ne0),\qquad
+ T_v=\sum_s N_sN_{v-s}t^{[s,v]}-dJLN_v .
 \]
-The qubit is a mixture of Pauli eigenstates. Indeed assign weight $|r_i|$ to the eigenstate on each axis with the corresponding sign and the remaining weight to the maximally mixed qubit.
+Let $p$ split completely in $K$ and $M=p^e$. Suppose one positive integer $a$ makes every $aR_v,aT_v$ integral. Require that each scaled residual lies in $M\ZZ_p$ at \emph{every} place above $p$ and has modulus strictly below $M$ at \emph{every} complex embedding. Then the chosen complex array gives a Weyl--Heisenberg SIC.
 
-For a pure state of a qubit and any second system, the two nonzero Schmidt probabilities are the eigenvalues $\lambda_1,\lambda_2$ of the qubit reduction. Partial transposition adds the pair $\pm\sqrt{\lambda_1\lambda_2}$ to these eigenvalues, with all remaining entries zero. The entanglement negativity is consequently
+\key{Proof.} Each nonzero scaled residual would have an integer norm with absolute value at least $M^{[K:\QQ]}$ by divisibility and strictly less by the complex bounds. Thus all vanish. Divide by $aL^2$ and apply (2)--(4). The argument works separately in each field factor of a product algebra. \hfill$\square$
+
+\subsection*{A direct test when a vector is available}
+For $v\in\CC^d$ let $N=v^*v$ and $x_j=\overline{v_{j+a}}v_j$ for fixed $a$, with indices modulo $d$. An equivalent test for the normalized vector is $N\ne0$ and
 \[
- \mathcal N=\frac{\|P^{T_2}\|_1-1}{2}
- =\sqrt{\frac{1-\tr(\rho_2^2)}{2}}=\sqrt{\frac{14}{59}}.
+ \sum_j\overline{x_j}x_{j+b}
+   =\frac{N^2}{d+1}\big(\delta_{a0}+\delta_{b0}\big)
+       \qquad(a,b\in\ZZ/d\ZZ). \tag{9}
 \]
-Here $T_2$ transposes the qubit factor. This is a bipartite entanglement statement. It makes no assumption about a Wigner representation in even dimension.
+Indeed the Fourier transform in $b$ on the left gives $|\sum_j x_j t^{2jk}|^2$ at frequency $k$. On the right it gives $N^2$ at $(a,k)=(0,0)$ and $N^2/J$ elsewhere. Fourier inversion proves the converse. This test avoids choosing phases for displacement coefficients. Theorem 2 instead avoids writing down a vector of algebraic numbers.
 
-\nextsec{Reproducing the certificate}
-The two files below suffice for the computation. They are in \texttt{OngoingProjects/SIC} of the QuantumFramework source tree. The program uses a Wolfram kernel without loading QuantumFramework or PureMath. We checked it with Wolfram Language 15.
+\nextsec{Ten exact computations}\label{sec:table}
+The following are individual computer-assisted results. The Wolfram Language verifier in Section 16 accepted every row. The first row uses a product grid. The other nine follow Sections 3--8 with the changes below. Together they cover 7,244 representatives.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$d$ & Labels & Frames & Classes & Roots & $p$ & $e$ & $s$ & $2^{M_2}$\\
+\midrule
+54 &487&8&9&$9\times3$&5191129&64&---&$55/2$\\
+\textbf{58}&561&8&14&30&119178401&134&1&$59/2$\\
+60&601&8&8&36&133831921&119&3&$61/2$\\
+64&683&8&16&32&122645249&119&1&$65/2$\\
+66&727&12&10&36&173225977&127&3&$67/2$\\
+68&771&8&16&36&120992401&123&1&$69/2$\\
+69&794&16&22&24&106078669&120&3&$35$\\
+70&817&10&12&36&102790801&128&1&$71/2$\\
+72&865&8&12&36&102941569&134&3&$73/2$\\
+75&938&16&20&30&116866801&143&3&$38$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Labels count nonzero representatives under $\pm L^j$, $L(a,b)=((d-1)a-b,a)$. Burnside's lemma gives $(d^2+2\gcd(3,d)+\gcd(2,d)^2-4)/6$. Indeed $L,L^2$ each fix $\gcd(3,d)$ labels, negation fixes $\gcd(2,d)^2$, and $-L,-L^2$ fix only zero. Subtract the zero orbit. Classes count phase classes per frame. Roots count samples per class. The modulus is $p^e$. The multiplier $s$ clears denominators. The last column gives the exact stabilizer entropy in exponential form (Section 13).
+
+\subsection*{How the nine cyclotomic computations vary}
+Take $D$ to be the squarefree part of $(d-3)J$. The number of frames is $2\deg Q$, and $\deg C=\varphi(d)/2$. Use (5)--(7) with $59$ replaced by $J$, $236$ by $4J$, determinant $a^2-(d-1)ab+b^2$ and the tabulated fibre degree $n$ in place of 30. For odd $d$ take $o(v)=0$. Only $t,t^{-1}$ have the required odd order over $w$, since the negatives have order $2d$. The checker uses opposite endpoint signs for $Q,C,G$ and $x^2<4J(2+w)$ to certify a physical choice. Existence of a root in each interval suffices here.
+
+For $F=G/H$, the characteristic polynomial tests establish integrality of $sF_j$. Substituting $sx$ into $s^nF(T/s)$ shows $sx$ is integral, hence so is $s\eta$ by (5). In (7) the total degree in $x,\eta$ is at most $n$. Thus Theorem 2 applies with $a=s^{2n}$ and the bound
+\[
+ s^{2n}\big(d^2(N^+)^2+dJ L^+N^++J(L^+)^2\big)<p^e.
+\]
+The bound uses traces of the unscaled $F_j^2$ as in Section 7. The checks include simple splitting, all frame identities and this strict inequality in each row.
+
+\nextsec{Why dimension 54 uses a product grid}
+The 54-dimensional computation illustrates how to proceed when two coordinates separate the samples. We summarize the proof here. The companion \emph{From a ghost to a quantum measurement}, Appendices A--E, gives the full interpolation and coefficient bounds.
+
+\subsection*{Two coordinates replace one}
+Put $J=55$ and $M=5191129^{64}$. The eight frames give 243 unit representatives each. Group them into nine classes per frame by the fourth power of the phase $\rho$ up to inversion. With $c=\rho+\rho^{-1}$ write $s_v=z_v+z_{-v}$ and set
+\[
+ X=s_{(2,0)},\qquad Y=c\,s_{(9,0)},\qquad
+ T_0=s_{(6,6)},\qquad \eta=z_{(6,6)}-z_{-(6,6)} .
+\]
+In each class $T_0$ is constant, $\eta^2=T_0^2-220$ and the 27 pairs $(X,Y)$ fill a Cartesian product of nine and three distinct values modulo the prime. Thus the two separate interpolation matrices are invertible. Their product recovers each label from all 27 pairs without choosing a primitive coordinate.
+
+The base is $E=\QQ(\sqrt5,\sqrt{17},\sqrt{33},\omega+\omega^{-1})$ with $\omega=e^{2\pi i/27}$. The independent radical signs and nine cosine choices give 72 embeddings. Sign orthogonality and the finite cosine sum lift each column with multiplier $H=8\cdot27\cdot2805$. The two defining polynomials have leading coefficient $H$. Write $T$ for the lift of $T_0$ and $\xi^2=T^2-220H^2$.
+
+\subsection*{A bound on coefficients instead of values}
+The bivariate Lagrange numerators have bidegree at most $(8,2)$. Pairing the convolution terms at $s$ and $v-s$ replaces powers of $\rho$ by cosine sums. With the parity factor $c^{o(v)}$ the expressions involve only $c^2=2-(\omega^{14}+\omega^{-14})$. After clearing denominators the residuals take the form $U+\xi V$ of bidegree at most $(16,4)$. Both signs of $\xi$ work modulo $M$, so both components vanish on the grid.
+
+Reduction in the two variables costs at most $8+2$ factors of $H$. After multiplication by $H^{10}$, interpolation forces every reduced coefficient to vanish modulo $M$ at each base embedding. The companion's recurrence bounds every conjugate by $1.024\cdot10^{274}<M$. The norm argument in $E$ now forces each coefficient to be zero.
+
+At the signs $(+,+,-)$ the checker proves $(T/H)^2<220$ by rational bounds, so $\xi$ is imaginary. Each defining polynomial has odd degree and admits a real root. With $\rho=e^{\pi i/54}$ this gives a Hermitian solution of (3)--(4) for $J=55$. In this case a separate field computation also identifies three generators.
+
+\nextsec{The field of a single overlap}
+For $d\ge4$ let $\Delta=(d-3)(d+1)$, $K=\QQ(\sqrt\Delta)$ and $\epsilon=(d-1+\sqrt\Delta)/2$. The order $\mathcal O=\ZZ[\epsilon]$ has discriminant $\Delta$ and ordinary class number $h$. Write $v$ for the negative radical place, $v'$ for the other, and $e=1$ for odd $d$, $2$ for even $d$. In the notation of ray fields for orders \cite{orders}, set
+\[
+ L_0=H^{\mathcal O}_{dv},\qquad L_1=H^{\mathcal O}_{edv},\qquad
+ L_2=H^{\mathcal O}_{edvv'} .
+\]
+Here $H^{\mathcal O}_{mv}$ denotes the ray class field at level $m\mathcal O$ with the specified real place. At $d=12$ this order has conductor three.
+
+\key{Proposition 3.} The three degrees over $K$ are $b,eb,2eb$ with
+\[
+ b=\frac{h}{r}d^2\prod_{\ell\mid d,\ \ell\ {\rm prime}}
+ (1-1/\ell)(1-\chi_\Delta(\ell)/\ell),\qquad
+ r=\begin{cases}6& d=4,\\3& d>4.\end{cases}
+\]
+Here $\chi_\Delta$ is the Kronecker character. This statement is independent of SIC existence.
+
+\key{Proof.} The product with $d^2$ counts residue units by factoring the quadratic for $\epsilon$ modulo each prime, including the double-root case. The ray exact sequence divides $h$ times this count by the order of the unit generator positive at $v$. The least totally positive unit above one at $v'$ is $\epsilon$, since $x^2-\Delta y^2=4$ already has $y=1$. If a unit $\gamma=a+b'\epsilon$ of norm $-1$ generates the units modulo signs, then $\gamma^2=\epsilon$ after inversion if needed. Comparing coefficients gives $b'\Tr(\gamma)=1$, so $(b')^2\Delta=\Tr(\gamma)^2+4=5$. Only $d=4$ qualifies.
+
+For $d>4$ use $\epsilon^3=1-d+d(d-2)\epsilon$ and the basis $1,\epsilon$ to get order three modulo $d$ and six modulo $2d$ for even $d$. At $d=4$ the signed golden unit has orders six and twelve. Doubling an even level quadruples the residue unit count. Finally a unit equal to one modulo $ed$ must have norm $+1$, so adding the other real place doubles the degree. \hfill$\square$
+
+\subsection*{What the field tests establish}
+Put $z=J\tr(PX^{-1})$. Its complex square can generate a large field even though $|z|^2=J$. For even $d$, $c=\rho+\rho^{-1}$ for primitive $\rho$ of order $2d$ generates $L_1$ over $L_0$. Indeed cyclotomic reciprocity puts $c$ in $L_1$, and $1+d\epsilon$ is totally positive with norm $1+d\bmod 2d$, fixing $L_0$ and negating $c$. Also $L_2=L_1(\rho)$, since $L_1$ has a real embedding above $v'$ and $\rho\in L_2$ by cyclotomic reciprocity. Hence $\QQ(z^2)=L_0$ and $cz\in L_0$ together imply $\QQ(z)=L_1$.
+
+For the projector of Section 11, explicit maps and tests of conductors and norm subgroups give $L_0=\QQ(z^2)$, $L_1=\QQ(z)$ and $L_2=\QQ(P_{1,0})$ in zero-based indices, of absolute degrees $3888,7776,15552$. The scripts \texttt{classfield/ray54.gp} and \texttt{classfield/grid54.wls} check the class fields and the maps separately. Degree equality alone would leave the field identification open.
+
+\nextsec{Magic from the displacement spectrum}\label{sec:magic}
+A SIC fixes every displacement magnitude. This makes its magic computable without the phases that took most of the work to reconstruct. Fix the cyclic Weyl group throughout. For instance the $d=64$ conclusion uses a shift of order 64. A tensor product of six qubit Pauli groups is a different choice.
+
+For any pure state $P$ put $s_v=|\tr(PD_v)|^2$. Weyl orthogonality gives $\sum_v s_v=d$ and $s_0=1$, so the mean of the other $d^2-1$ entries is $1/(d+1)$. The order-$\alpha$ stabilizer R\'enyi entropy in bits is
+\[
+ M_\alpha(P)=\frac{1}{1-\alpha}\log_2\left(\frac1d\sum_v s_v^\alpha\right)
+ \qquad(0<\alpha<\infty,\ \alpha\ne1).
+\]
+Equivalently it is the R\'enyi entropy of the probabilities $s_v/d$ less $\log_2 d$. Define $M_1$ by continuity, with $0\log 0=0$.
+
+\subsection*{All positive finite orders}
+\key{Theorem 4.} For the above group,
+\[
+ M_\alpha(P)\le
+ \frac{1}{1-\alpha}\log_2\left(\frac{1+(d-1)(d+1)^{1-\alpha}}{d}\right),
+ \qquad
+ M_1(P)\le\frac{d-1}{d}\log_2(d+1).
+\]
+Equality at any one positive finite order holds precisely for SIC fiducials. Cuffaro and Fuchs prove this for $\alpha\ge2$ \cite{magic}. The full range also follows by majorization \cite{stacey}.
+
+\key{Proof.} For $\alpha>1$ strict convexity minimizes the off-origin sum of powers at the constant vector. The prefactor of the logarithm is negative. For $0<\alpha<1$ strict concavity maximizes the same sum and the prefactor is positive. At $\alpha=1$ apply strict concavity of $-s\log_2 s$. In each case equality means $s_v=1/(d+1)$ for every nonzero $v$, which is exactly the fiducial condition. \hfill$\square$
+
+\subsection*{An exact gap at order two}
+Completing the square gives an identity for every pure state,
+\[
+ \boxed{\quad 2^{-M_2(P)}-\frac{2}{d+1}
+  =\frac1d\sum_{v\ne0}\left(s_v-\frac1{d+1}\right)^2 .\quad} \tag{10}
+\]
+Thus the same squared error that measures departure from equiangularity measures the excess collision probability on this scale. For a deficit $\delta=\log_2((d+1)/2)-M_2(P)$, every off-origin entry differs from its target by at most $\sqrt{2d(2^\delta-1)/(d+1)}$.
+
+Every displaced copy has the same magnitudes because Weyl conjugation contributes only phases. For example all 3,364 rays of Theorem 1 have $M_2=\log_2(59/2)$ and $M_1=(57/58)\log_2 59$. The last column of Section 10 gives the corresponding order-two values for all ten dimensions.
+
+\nextsec{A strict bound on Wigner negativity}\label{sec:wigner}
+Assume $d\ge3$ is odd. Let $\Pi\ket j=\ket{-j}$ and $A_u=D_u\Pi D_u^\dagger=D_{2u}\Pi$. Use the discrete Wigner function $W_u=q_u/d$, where $q_u=\tr(PA_u)$ \cite{gross}. Each $A_u$ is Hermitian with trace one because $2j=0$ has a unique solution. Since doubling permutes labels, $\tr(A_uA_v)=d\delta_{uv}$ by displacement orthogonality. Consequently
+\[
+ P=\frac1d\sum_u q_uA_u,\quad \sum_u q_u=d,\quad
+ \sum_u q_u^2=d,\quad \sum_u q_u q_{u+v}=d\,\tr(PD_vPD_v^\dagger).
+ \tag{11}
+\]
+The last equality follows by translating the expansion and taking its inner product with $P$.
+
+\key{Theorem 5.} Every odd-dimensional cyclic Weyl--Heisenberg SIC fiducial obeys
+\[
+ \boxed{\qquad \sqrt{\frac{d+1}{2}}<\|W\|_1<\sqrt d .\qquad} \tag{12}
+\]
+In particular its mana in bits, $\log_2\|W\|_1$, strictly exceeds $M_2/2$.
+
+\subsection*{A fourth moment from the SIC itself}
+Write $P=\ket\psi\bra\psi$. Then $q_u^2=|\langle\psi|D_{2u}\Pi|\psi\rangle|^2$ is the overlap of $P$ with a member of the reflected SIC. Indeed parity permutes displacements by inversion. Call these projectors $Q_u$. For any SIC the operator $B=\sum_u Q_u\otimes Q_u$ acts on the symmetric subspace of dimension $d(d+1)/2$. Its trace is $d^2$ and
+\[
+ \tr B^2=d^2+\frac{d^2(d^2-1)}{(d+1)^2}=\frac{2d^3}{d+1}.
+\]
+This saturates Cauchy--Schwarz on the eigenvalues, so $B$ is $2d/(d+1)$ times the symmetric projector. Taking its expectation in $\psi\otimes\psi$ gives $\sum_u q_u^4=2d/(d+1)$, also a consequence of the phase-space fourth-moment identity \cite{torus}.
+
+\subsection*{Why the lower inequality is strict}
+H\"older gives $d=\sum |q_u|^{2/3}|q_u|^{4/3}\le(\sum |q_u|)^{2/3}(\sum q_u^4)^{1/3}$. Equality would force every nonzero $q_u$ to have magnitude $\sqrt{2/(d+1)}$. Then the last sum in (11) for $v\ne0$ would be an integer multiple of $2/(d+1)$. Its actual value is $d/(d+1)$, impossible for odd $d$. The upper bound follows from Cauchy--Schwarz, with equality excluded by the fourth moment. \hfill$\square$
+
+The total negative weight $\sum_{W_u<0}|W_u|=(\|W\|_1-1)/2$ therefore exceeds $(\sqrt{35}-1)/2$ at $d=69$ and $(\sqrt{38}-1)/2$ at $d=75$. These are strict bounds. The exact weights depend on the entries.
+
+\subsection*{A three-dimensional check}
+Take the Hesse fiducial $(0,1,-1)/\sqrt2$. Parity sends it to its negative, so $q_0=-1$. The other eight $q_u$ have magnitude $1/2$ by the SIC law and must all be positive to sum to four. Thus $\|W\|_1=5/3$, between $\sqrt2$ and $\sqrt3$, and the negative weight is $1/3$.
+
+\nextsec{Entanglement across coprime factors}\label{sec:ent}
+Entanglement negativity concerns the partial transpose of a bipartite state. Here a tensor factorization of the Weyl group lets us compute it exactly for four of the ten cases, including dimension 58.
+
+\subsection*{A purity formula for every coprime cut}
+\key{Proposition 6.} Suppose $d=ab$ with $\gcd(a,b)=1$ and $a,b>1$. Identify $\ket j$ with $\ket{j\bmod a}\otimes\ket{j\bmod b}$. If $P$ is a cyclic Weyl--Heisenberg SIC fiducial and $\rho_a=\tr_b P$, then
+\[
+ \boxed{\quad \tr(\rho_a^2)=\tr(\rho_b^2)=\frac{a+b}{ab+1}.\quad} \tag{13}
+\]
+\key{Proof.} The operators $X^b$ and $Z^b$ act trivially on the second factor. On the first they send $\ket j$ to $\ket{j+b\bmod a}$ and $(t^{2b})^j\ket j$, respectively. Their $a^2$ products up to phase give the complete local displacement basis. All but the identity have squared expectation $1/(d+1)$. Orthogonality gives
+\[
+ \tr(\rho_a^2)=\frac1a\left(1+\frac{a^2-1}{ab+1}\right)=\frac{a+b}{ab+1}.
+\]
+Exchange $a,b$ for the other marginal. \hfill$\square$
+
+For example $60=4\cdot15$ gives purity $19/61$, while $60=5\cdot12$ gives $17/61$. A factorization $64=8\cdot8$ does not meet the coprimality hypothesis.
+
+\subsection*{Maximal global magic with a stabilizer mixture on the qubit}
+For $a=2$ the three nonidentity local displacements are the Pauli axes up to phase. The Bloch vector has $|r_i|=1/\sqrt{d+1}$, so the two Schmidt probabilities are $\lambda_\pm=(1\pm\sqrt{3/(d+1)})/2$. When $d+1\ge9$ the qubit is a mixture of Pauli eigenstates. Give weight $|r_i|$ to the corresponding signed eigenstate on each axis and the remaining $1-3/\sqrt{d+1}$ to the maximally mixed qubit.
+
+In the Schmidt basis the partial transpose has eigenvalues $\lambda_+,\lambda_-,\pm\sqrt{\lambda_+\lambda_-}$ and zeros. Hence
+\[
+ \mathcal N(P)=\frac{\|P^{T_a}\|_1-1}{2}
+ =\sqrt{\frac{1-\tr(\rho_2^2)}2}=\frac12\sqrt{\frac{d-2}{d+1}} .
+\]
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Cut & $2\times27$ & $2\times29$ & $2\times33$ & $2\times35$\\
+\midrule
+Qubit purity & $29/55$ & $31/59$ & $35/67$ & $37/71$\\
+$\mathcal N^2$ & $13/55$ & $14/59$ & $16/67$ & $17/71$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Purity alone need not determine the Schmidt spectrum at larger local dimension. These four evaluations use the two eigenvalues of a qubit and require no even-dimensional Wigner convention.
+
+\nextsec{Replaying the calculations}\label{sec:replay}
+\subsection*{Dimension 58 in QuantumFramework}
+The two files below suffice for Theorem 1. They are in \texttt{OngoingProjects/SIC} of the QuantumFramework source tree. The program uses a Wolfram kernel without loading QuantumFramework or PureMath. We checked it with Wolfram Language 15.
 
 \begin{center}
 \begin{tabular}{@{}ll@{}}
@@ -355,12 +533,43 @@ Decimal digits in $\mathcal H$ and $M$ & $711$ and $1083$\\
 \end{tabular}
 \end{center}
 For a negative control, add one to the first nonzero label residue in a copy of the first frame and supply the modified gzip file as the sole argument. The checker prints its digest and rejects this change at the modular projector test.\par
-The program starts from modular data. Repeating the analytic search that suggested those data is unnecessary for verification. The result is a computer-assisted proof whose finite calculations are supplied as executable source. A proof assistant has yet to check the full computation.
+\subsection*{The ten witnesses}
+The general checker is in the separate local PureMath checkout at revision \texttt{7d6e8e633}. Its \texttt{PureMath/Assets/SIC/v1/} directory contains the ten compressed integer archives and \texttt{SHA256SUMS}. Section 10 uses the prime powers in the archive headers. From the PureMath root run
+\begin{quote}
+\texttt{wolframscript -f scripts/sic/verify.wls}
+\end{quote}
+The program checks each digest on access and reconstructs each example in turn. Require ten \texttt{True} results and exit code zero. Append dimensions to restrict the run. QuantumFramework separately includes \texttt{verify54.wls} and its data. The other eight archives require the PureMath checkout.
+
+\nextsec{Smaller examples and scope of the proofs}
+\subsection*{Computations that start from a dimension}
+The ten large replays begin with integer arrays. A separate QuantumFramework calculation starts with $d$ and proposes overlaps from a double-sine cocycle \cite{afk}. A real auxiliary solution, or ghost, has reciprocal pairs but need not be Hermitian. Changing the embedding can turn those pairs into conjugates. An exact projector test decides whether this worked.
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Construction & Dimensions checked\\
+\midrule
+Explicit qubit and Hesse vectors & $2,3$\\
+Single-class reconstruction & $5$ through $24$\\
+Combined quadratic reconstruction & $4$ through $16$, also $21,25$\\
+Squared shift overlap has the target degree & $4$ through $16$\\
+Ray fields identified by additional checks & $4$ through $10$, also $12,54$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For the combined calculation, align labels from different ideal classes before interpolating. If class $i$ has monic polynomial $R_i$ and numerator $T_i$, put
+\[
+ F=\prod_i R_i,\qquad U=\sum_i T_i\prod_{j\ne i}R_j .
+\]
+At a simple root of $R_i$ shared with no other factor, $U/F'=T_i/R_i'$. This explains why pooling can reduce the base degree while increasing the fibre degree. At $d=9$ the degrees change from $(4,9)$ to $(2,18)$. The tests compare the transformed coefficients exactly. A repeated coordinate or a failed recognition step can still stop the search.
+
+\subsection*{What has been formalized}
+The PureMath Lean module \texttt{PureMathProofs/SIC.lean} checks all 81 squared Gram entries for the Hesse example over the Eisenstein integers. It also proves the reduction to one row given covariance and separation, and the norm contradiction given faithfulness, divisibility and the height estimates. The large calculations rely on the Wolfram Language checkers and the arguments here. The link from the archives to all hypotheses has yet to be verified in a proof assistant.
 
 \begingroup\small
 \titleformat{\section}{\sffamily\large\bfseries\color{sea}}{}{0pt}{}
 \titlespacing*{\section}{0pt}{5pt}{2pt}
-\begin{thebibliography}{4}
+\begin{thebibliography}{8}
 \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
 \bibitem{renes} J. M. Renes, R. Blume-Kohout, A. J. Scott and C. M. Caves.
 \paperlink{https://arxiv.org/abs/quant-ph/0310075}{Symmetric informationally complete quantum measurements}. J. Math. Phys. 45 (2004), 2171--2180.
@@ -370,6 +579,14 @@ The program starts from modular data. Repeating the analytic search that suggest
 \paperlink{https://arxiv.org/abs/2612.04533}{Exact Weyl-Heisenberg SICs from ghost-guided algebraic reconstruction}. arXiv:2612.04533.
 \bibitem{magic} G. Cuffaro and C. A. Fuchs.
 \paperlink{https://arxiv.org/abs/2412.21083}{Quantum states with maximal magic}. arXiv:2412.21083.
+\bibitem{orders} G. S. Kopp and J. C. Lagarias.
+\paperlink{https://arxiv.org/abs/2212.09177}{Ray class groups and ray class fields for orders of number fields}. Essential Number Theory 4 (2025), 1--65.
+\bibitem{stacey} B. C. Stacey.
+\paperlink{https://arxiv.org/abs/2509.16819}{SICs, the stabilizer polytope and majorization}. arXiv:2509.16819.
+\bibitem{gross} D. Gross.
+\paperlink{https://arxiv.org/abs/quant-ph/0602001}{Hudson's theorem for finite-dimensional quantum systems}. J. Math. Phys. 47 (2006), 122107.
+\bibitem{torus} M. Saraceno and A. M. Ozorio de Almeida.
+\paperlink{https://arxiv.org/abs/1808.00990}{Translations and reflections on the torus. Identities for discrete Wigner functions and transforms}. arXiv:1808.00990.
 \end{thebibliography}
 \endgroup
 \end{document}

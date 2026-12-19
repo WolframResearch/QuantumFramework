@@ -1,8 +1,19 @@
-# An exact Weyl–Heisenberg SIC in dimension 58
+# Exact Weyl–Heisenberg SICs, magic and negativity
 
 [Main paper (PDF)](ghost-to-sic.pdf) · [LaTeX source](ghost-to-sic.tex) · [Integer witness](../frames58.json.gz) · [Wolfram Language checker](../verify58.wls)
 
-The paper constructs a fiducial projector in dimension 58, specifies the physical branch by rational intervals and gives the full lifting argument. Section 9 derives its cyclic stabilizer entropy and its qubit–29 entanglement negativity. Section 10 lists the expected verification results. The claim is specific to the supplied witness. Publication priority and orbit inequivalence are open.
+The paper works through dimension 58 in detail and compares ten exact computations. Each section starts on the corresponding page.
+
+| Sections | Results |
+|---|---|
+| 1–8 | Dimension 58 projector, interpolation, physical branch and norm proof |
+| 9–12 | General verification criterion, all ten witnesses, the product grid at 54 and ray class fields |
+| 13 | Maximal stabilizer entropy for every positive finite order and the exact order-two gap |
+| 14 | Strict Wigner negativity bound for odd-dimensional fiducials, with examples at 3, 69 and 75 |
+| 15 | Purities for coprime cuts and exact entanglement negativities at 54, 58, 66 and 70 |
+| 16–17 | Replay instructions, smaller examples and scope of the Lean proofs |
+
+QuantumFramework supplies the two standalone replays for 54 and 58. The [full set of ten](../README.md#larger-dimensions) uses the separate PureMath checkout. The paper makes no claim of publication priority or orbit inequivalence.
 
 [From a ghost to a quantum measurement](companion54.tex) retains the dimension-four example, quadratic reconstruction and the separate dimension-54 proof. Its appendix supplies the equation numbers used in the [field calculation](../classfield/README.md).
 

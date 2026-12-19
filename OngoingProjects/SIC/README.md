@@ -1,6 +1,6 @@
 # Exact Weyl–Heisenberg SIC experiments
 
-[An exact Weyl–Heisenberg SIC in dimension 58 (PDF)](paper/ghost-to-sic.pdf) · [LaTeX source](paper/ghost-to-sic.tex) · [Build the paper](paper/README.md) · [Dimension 54](#dimension-54)
+[Exact Weyl–Heisenberg SICs, magic and negativity (PDF)](paper/ghost-to-sic.pdf) · [LaTeX source](paper/ghost-to-sic.tex) · [Reading guide](paper/README.md) · [Dimension 54](#dimension-54)
 
 The direct search takes a dimension and uses no downloadable vectors. The output describes one orbit, which may differ from the orbit chosen in a numerical catalog. These experiments test a construction in individual dimensions. They do not prove that the algorithm works in every dimension.
 
@@ -14,7 +14,7 @@ memcap --cap-gb 1.65 --timeout 1500 -- wolframscript -f OngoingProjects/SIC/veri
 
 Check for a zero exit code, the final line `PASS verify58` and SHA-256 `2262f4ae63958f46c2e6fe21abc7ef7770672e1fcf1eca21efe7f6fb180571c2` for the supplied archive. The checker accepts an alternate gzip witness as its only argument. It checks all 561 label representatives over 112 groups of 30 roots, verifies the physical branch and compares a 711-digit upper bound with a 1,083-digit modulus. Incrementing the first overlap in the first frame by one fails the modular projector check.
 
-The [paper](paper/ghost-to-sic.tex) gives the reconstruction and the exact consequences for magic and bipartite entanglement. [Other verified dimensions](#larger-dimensions) use the general cyclotomic checker in PureMath.
+The [paper](paper/ghost-to-sic.pdf) gives the reconstruction in Sections 1–8 and compares all ten witnesses in Section 10. Sections 13–15 derive the stabilizer entropies, a strict Wigner negativity bound in odd dimensions and the entanglement negativity across qubit cuts. [Other verified dimensions](#larger-dimensions) use the general cyclotomic checker in PureMath.
 
 ## Reproduce the direct search
 
