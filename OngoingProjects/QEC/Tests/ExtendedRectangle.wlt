@@ -183,37 +183,52 @@ VerificationTest[
 
 VerificationTest[
     {measRect["MalignantPairs"], cnotRect["MalignantPairs"], cnotRect["MalignantPairs"] < Binomial[779, 2] / 4},
-    {507, 67051, True},
+    {583, 67051, True},
     TestID -> "QEC-ExRec-malignant-pairs-counted"
 ]
 
-(* An independent oracle: simulate the exRec with both faults, apply each EC's
-   correction as a Pauli at the right place, and decode ideally. *)
-bruteMalignantQ[rect_, i_, j_] := Module[
-    {d = First[rect], a, n, instr, nq, seam, lead, meas, hz, hx, zbar, locs, lastLead, flag, verdict},
+(* An independent oracle: simulate the exRec with the faults of the given
+   locations, apply each EC's correction as a Pauli at the right place, and decode
+   ideally.  The correction is the lightest error with the syndrome, found here by
+   search over all errors with the checks read from the check matrix.  A fault
+   belongs to the rectangle, and stays out of the seam frame, when its location is
+   an instruction after the seam or a data wait after that qubit's last
+   leading-EC instruction; this rule is the search's own, so agreement here does
+   not test it. *)
+oracleSyndrome[{}, _] := {}
+oracleSyndrome[h_, v_] := Mod[h . v, 2]
+oracleCorrection[h_, n_] := GroupBy[
+    ReplacePart[ConstantArray[0, n], Thread[# -> 1]] & /@ Subsets[Range[n]],
+    oracleSyndrome[h, #] &, First]
+bruteMalignantQ[rect_, i_Integer, j_Integer] := bruteMalignantQ[rect, {i, j}]
+bruteMalignantQ[rect_, idx_List] := Module[
+    {d = First[rect], a, n, instr, nq, seam, lead, meas, cm, hz, hx, corrX, corrZ, zbar, locs, lastLead, flag, verdict},
     a = d["Code"]; n = a["Qubits"]; instr = d["Instructions"]; nq = d["Qubits"]; locs = d["LocationList"];
     seam = Length[d["Parts"]["LeadingEC"]];
     lead = Count[d["Parts"]["LeadingEC"], {"M", _}]; meas = Count[d["Parts"]["Measurement"], {"M", _}];
-    hz = Most[qecSym["verificationChecks"][a, "Z"]]; hx = Most[qecSym["verificationChecks"][a, "X"]];
+    cm = a["CheckMatrix"];
+    hz = Select[cm, Total[#[[1 ;; n]]] == 0 &][[All, n + 1 ;; 2 n]];
+    hx = Select[cm, Total[#[[n + 1 ;; 2 n]]] == 0 &][[All, 1 ;; n]];
+    corrX = oracleCorrection[hz, n]; corrZ = oracleCorrection[hx, n];
     zbar = First[qecSym["codeLogicalVectors"][a]["Z"]][[n + 1 ;; 2 n]];
     lastLead[q_] := Max[0, Max @ Flatten @ Position[Take[instr, seam], {_, ___, q, ___}, {1}, Heads -> False]];
-    flag[loc_, f_] := loc["Type"] === "Wait" && f[[2]] <= n && f[[1]] === lastLead[f[[2]]];
+    flag[loc_, f_] := If[loc["Type"] === "Wait", f[[2]] <= n && f[[1]] === lastLead[f[[2]]], loc["Index"] > seam];
     verdict[faults_, inRect_] := Module[{run, r, bit, ph, cx, cz, c1, decodedBit, emid},
         run = qecSym["framePropagate"][instr, nq, faults];
         If[! qecSym["acceptedQ"][run["Heralds"], d["HeraldChecks"]], Return[0]];
         r = run["Record"];
         bit = r[[1 ;; n]]; ph = r[[n + 1 ;; 2 n]];
-        cx = qecSym["cssCorrection"][a, "X", Mod[hz . bit, 2]];
-        cz = qecSym["cssCorrection"][a, "Z", Mod[hx . ph, 2]];
+        cx = corrX[oracleSyndrome[hz, bit]];
+        cz = corrZ[oracleSyndrome[hx, ph]];
         c1 = DeleteCases[Table[If[cx[[q]] == 1 || cz[[q]] == 1, {seam, q, {cx[[q]], cz[[q]]}}, Nothing], {q, n}], Nothing];
         (* the decoded readout, with the leading correction applied before it *)
-        decodedBit[x_] := Mod[zbar . BitXor[x, qecSym["cssCorrection"][a, "X", Mod[hz . x, 2]]], 2];
+        decodedBit[x_] := Mod[zbar . BitXor[x, corrX[oracleSyndrome[hz, x]]], 2];
         emid = qecSym["framePropagate"][Take[instr, seam], nq, Join[Pick[faults, inRect, False], c1]]["Frame"][[1, 1 ;; n]];
         Boole[decodedBit[BitXor[r[[lead + 1 ;; lead + meas]], cx]] =!= decodedBit[emid]]
     ];
-    Max @ Flatten @ Table[
-        verdict[Join[ci, cj], Join[flag[locs[[i]], #] & /@ ci, flag[locs[[j]], #] & /@ cj]],
-        {ci, locs[[i]]["Faults"]}, {cj, locs[[j]]["Faults"]}
+    Max @ Map[
+        verdict[Join @@ #, Join @@ MapThread[Function[{k, c}, flag[locs[[k]], #] & /@ c], {idx, #}]] &,
+        Tuples[locs[[#]]["Faults"] & /@ idx]
     ]
 ]
 
@@ -230,14 +245,51 @@ VerificationTest[
     TestID -> "QEC-ExRec-malignant-count-agrees-with-direct-simulation"
 ]
 
+(* The bit-flip code has no X-type checks and the phase-flip code no Z-type
+   checks: every error of the uncorrected type has the empty syndrome and the
+   empty correction. *)
+VerificationTest[
+    {Normal[qecSym["cssCorrectionTable"][First[QECCode["BitFlipCode"]], "Z"]],
+     Normal[qecSym["cssCorrectionTable"][First[QECCode["PhaseFlipCode"]], "X"]]},
+    {{{} -> {0, 0, 0}}, {{} -> {0, 0, 0}}},
+    TestID -> "QEC-ExRec-one-type-code-has-the-empty-correction"
+]
+
+(* The measurement exRecs of the two repetition codes, counted from an empty
+   cache.  Neither code corrects anything as a quantum code.  The bit-flip code
+   reads out in Z, where a single flip is outvoted, so no single fault is
+   malignant; the phase-flip code's logical readout is the parity of all three
+   bits, so the flip before each of the three measurements is. *)
+VerificationTest[
+    QECClearCache[];
+    Table[
+        With[{r = QECExtendedRectangle[QECCode[c], "Measurement", "Ancilla" -> mode]},
+            {r["MalignantSingles"], r["MalignantPairs"], r["FaultToleranceCheck"]["Status"]}],
+        {c, {"BitFlipCode", "PhaseFlipCode"}}, {mode, {"Verified", "Encoder"}}],
+    {{{0, 73, "NoCorrection"}, {0, 97, "NoCorrection"}}, {{3, 138, "NoCorrection"}, {3, 141, "NoCorrection"}}},
+    TestID -> "QEC-ExRec-repetition-code-exrecs-are-counted"
+]
+
+(* Every single fault and every pair, against the direct simulation. *)
+VerificationTest[
+    Table[
+        With[{rect = QECExtendedRectangle[QECCode[c], "Measurement", "Ancilla" -> mode]},
+            With[{counts = qecSym["exRecMalignantCounts"][First[rect]]},
+                {counts["SingleList"] === Select[Range[counts["Locations"]], bruteMalignantQ[rect, {#}] === 1 &],
+                 counts["PairList"] === Select[Subsets[Range[counts["Locations"]], {2}], bruteMalignantQ[rect, #] === 1 &]}]],
+        {c, {"BitFlipCode", "PhaseFlipCode"}}, {mode, {"Verified", "Encoder"}}],
+    ConstantArray[{True, True}, {2, 2}],
+    TestID -> "QEC-ExRec-repetition-code-counts-agree-with-direct-simulation"
+]
+
 (* The single and pair counts of every Steane exRec, in both ancilla modes. *)
 VerificationTest[
     Table[
         With[{c = qecSym["exRecMalignantCounts"][First[QECExtendedRectangle[steane, op, "Ancilla" -> mode]]]},
             {c["Singles"], c["Pairs"]}],
         {mode, {"Verified", "Encoder"}}, {op, {"Preparation", "Measurement", "Wait", "H", "S", "CNOT"}}],
-    {{{0, 3215}, {0, 507}, {0, 22314}, {0, 26006}, {0, 30852}, {0, 67051}},
-     {{36, 20785}, {0, 971}, {42, 80977}, {42, 97498}, {42, 102361}, {84, 243476}}},
+    {{{0, 3215}, {0, 583}, {0, 22314}, {0, 26006}, {0, 30852}, {0, 67051}},
+     {{36, 20785}, {0, 1119}, {42, 80977}, {42, 97498}, {42, 102361}, {84, 243476}}},
     TestID -> "QEC-ExRec-pair-counts-of-every-steane-exrec"
 ]
 

@@ -184,13 +184,13 @@ exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
         q -> Max[0, Max @ Flatten @ Position[Take[d["Instructions"], seam], {_, ___, q, ___}, {1}, Heads -> False]],
         {q, n B}];
 
-    (* every elementary X and Z, with a flag for parts that do not touch the seam *)
-    elem = DeleteDuplicates @ Flatten[Table[faultParts[loc, f, lastLead, n B], {loc, locs}, {choice, loc["Faults"]}, {f, choice}], 3];
+    (* every elementary X and Z, with a flag for parts that belong to the rectangle *)
+    elem = DeleteDuplicates @ Flatten[Table[faultParts[loc, f, lastLead, seam, n B], {loc, locs}, {choice, loc["Faults"]}, {f, choice}], 3];
     elemIndex = AssociationThread[elem -> Range[Length[elem]]];
     effects = Lookup[exRecAtomFields[d, elem], $atomFields];  (* field -> list over elem *)
 
     (* each fault choice as a vector of field integers *)
-    faultVec[loc_, choice_] := BitXor @@@ (effects[[All, Lookup[elemIndex, Catenate[faultParts[loc, #, lastLead, n B] & /@ choice]]]] /. {} -> {0});
+    faultVec[loc_, choice_] := BitXor @@@ (effects[[All, Lookup[elemIndex, Catenate[faultParts[loc, #, lastLead, seam, n B] & /@ choice]]]] /. {} -> {0});
     faults = Table[faultVec[loc, ch], {loc, locs}, {ch, loc["Faults"]}];   (* loc -> choice -> 10 ints *)
 
     (* packed tables over the blocks *)
@@ -271,9 +271,14 @@ exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
 ]
 
 (* The elementary parts of one fault component f = {index, qubit, {x, z}} at loc: its X
-   and its Z, each flagged when it is a rectangle wait, one the seam frame must not see. *)
-faultParts[loc_Association, f_List, lastLead_Association, nB_Integer] := With[
-    {rectQ = loc["Type"] === "Wait" && f[[2]] <= nB && f[[1]] >= Lookup[lastLead, f[[2]], 0] && TrueQ[loc["Gadget"] || f[[1]] === Lookup[lastLead, f[[2]], -1]]},
+   and its Z, each flagged when the seam frame must leave it out although it may be
+   placed at or before the seam: a rectangle wait anchored in the leading EC, or a
+   fault of an instruction after the seam, such as the flip placed before the first
+   measurement. *)
+faultParts[loc_Association, f_List, lastLead_Association, seam_Integer, nB_Integer] := With[
+    {rectQ = If[loc["Type"] === "Wait",
+        f[[2]] <= nB && f[[1]] >= Lookup[lastLead, f[[2]], 0] && TrueQ[loc["Gadget"] || f[[1]] === Lookup[lastLead, f[[2]], -1]],
+        loc["Index"] > seam]},
     {If[f[[3, 1]] === 1, {f[[1]], f[[2]], {1, 0}, rectQ}, Nothing],
      If[f[[3, 2]] === 1, {f[[1]], f[[2]], {0, 1}, rectQ}, Nothing]}
 ]

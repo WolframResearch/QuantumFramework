@@ -1993,7 +1993,7 @@ With[{r = QECExtendedRectangle[QECCode["SteaneCode"], "Measurement"]},
     {r["Locations"], r["MalignantSingles"], r["MalignantPairs"]}]
 ```
 
-<!-- => {179, 0, 507} -->
+<!-- => {179, 0, 583} -->
 
 `Magic.wl` holds the $\pi/8$ pieces. `magicStateInstructions` is the CSS encoder plus one wire: the
 representative of $\bar{X}$ returned by `magicWire` has no support on the pivots of the X checks

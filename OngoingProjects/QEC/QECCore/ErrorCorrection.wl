@@ -451,8 +451,8 @@ correctedResidual[a_Association, x_List, z_List, rec_List, order_String] := With
     {n = a["Qubits"]},
     {halves = orderedHalves[order, {rec[[1 ;; n]]}, {rec[[n + 1 ;; 2 n]]}]},
     reducedWeight[a,
-        BitXor[x, cssCorrection[a, "X", Mod[cssChecks[a, "Z"] . First[halves], 2]]],
-        BitXor[z, cssCorrection[a, "Z", Mod[cssChecks[a, "X"] . Last[halves], 2]]]
+        BitXor[x, cssCorrection[a, "X", checkSyndrome[cssChecks[a, "Z"], First[halves]]]],
+        BitXor[z, cssCorrection[a, "Z", checkSyndrome[cssChecks[a, "X"], Last[halves]]]]
     ]
 ]
 
@@ -466,10 +466,15 @@ cssCorrectionTable[a_Association, letter_String] := qecMemoKey[cssCorrectionTabl
     {n = a["Qubits"], checks = cssChecks[a, If[letter === "X", "Z", "X"]]},
     GroupBy[
         ReplacePart[ConstantArray[0, n], Thread[# -> 1]] & /@ Subsets[Range[n]],
-        Mod[checks . #, 2] &,
+        checkSyndrome[checks, #] &,
         First
     ]
 ]
+
+(* The syndrome of v under the rows of checks.  A code with no checks of one type,
+   such as the bit-flip code's X type, gives every error the empty syndrome. *)
+checkSyndrome[{}, _List] := {}
+checkSyndrome[checks_List, v_List] := Mod[checks . v, 2]
 
 reducedWeight[a_Association, x_List, z_List] := With[{n = a["Qubits"], group = codeStabilizerGroup[a]},
     Min[Total[BitOr[BitXor[x, #[[1 ;; n]]], BitXor[z, #[[n + 1 ;; 2 n]]]]] & /@ group]
