@@ -4279,7 +4279,7 @@ Cell[BoxData[
  RowBox[{
   RowBox[{"Total", "@", 
    RowBox[{"\[Rho]", "[", "\"\<QuasiProbability\>\"", "]"}]}], "==", 
-  RowBox[{"\[Rho]", "[", "\"\<Probabilities\>\"", "]"}]}]], "Input",
+  RowBox[{"\[Rho]", "[", "\"\<ProbabilitiesList\>\"", "]"}]}]], "Input",
  CellID->1630604681,ExpressionUUID->"9f32b7b1-2813-4d1c-8218-9df5f9293ab9"],
 
 Cell[BoxData["True"], "Output",
@@ -4311,7 +4311,7 @@ Cell[BoxData[
    RowBox[{"QuantumState", "[", 
     RowBox[{"\[Rho]", ",", 
      RowBox[{"\"\<X\>\"", "[", "d", "]"}]}], "]"}], "[", 
-   "\"\<Probabilities\>\"", "]"}]}]], "Input",
+   "\"\<ProbabilitiesList\>\"", "]"}]}]], "Input",
  CellID->1953054070,ExpressionUUID->"8f857bf5-6390-476a-a662-43d4fd112860"],
 
 Cell[BoxData["True"], "Output",
@@ -4710,7 +4710,7 @@ Cell[BoxData[
     RowBox[{"\[Rho]", "[", "\"\<QuasiProbability\>\"", "]"}], "]"}], "[", 
    RowBox[{"[", 
     RowBox[{";;", ";;", "2"}], "]"}], "]"}], "==", 
-  RowBox[{"\[Rho]", "[", "\"\<Probabilities\>\"", "]"}]}]], "Input",
+  RowBox[{"\[Rho]", "[", "\"\<ProbabilitiesList\>\"", "]"}]}]], "Input",
  CellID->1079574475,ExpressionUUID->"0120f126-a0d2-48a5-aea7-5686ba5cd72b"],
 
 Cell[BoxData["True"], "Output",
@@ -4748,7 +4748,7 @@ Cell[BoxData[
    RowBox[{"QuantumState", "[", 
     RowBox[{"\[Rho]", ",", 
      RowBox[{"\"\<X\>\"", "[", "d", "]"}]}], "]"}], "[", 
-   "\"\<Probabilities\>\"", "]"}]}]], "Input",
+   "\"\<ProbabilitiesList\>\"", "]"}]}]], "Input",
  CellID->696560783,ExpressionUUID->"d75b994b-4697-4eee-8a1f-64c95430ff7d"],
 
 Cell[BoxData["True"], "Output",
@@ -6089,7 +6089,7 @@ Cell[BoxData[
  RowBox[{
   RowBox[{
    RowBox[{"Total", "[", "qp", "]"}], "-", 
-   RowBox[{"\[Rho]", "[", "\"\<Probabilities\>\"", "]"}]}], "//", 
+   RowBox[{"\[Rho]", "[", "\"\<ProbabilitiesList\>\"", "]"}]}], "//", 
   "Chop"}]], "Input",
  CellID->1850972469,ExpressionUUID->"36646a0f-8fa9-49b3-96a3-8b0929cd3f2a"],
 
@@ -6130,7 +6130,7 @@ Cell[BoxData[
        RowBox[{"QuantumBasis", "[", 
         RowBox[{"\"\<X\>\"", "[", 
          RowBox[{"d1", " ", "d2"}], "]"}], "]"}]}]}], "]"}], "[", 
-    "\"\<Probabilities\>\"", "]"}]}], "//", "Chop"}]], "Input",
+    "\"\<ProbabilitiesList\>\"", "]"}]}], "//", "Chop"}]], "Input",
  CellID->152601718,ExpressionUUID->"e13a1f8d-d4ce-4dc2-83cb-dbcd89ff670d"],
 
 Cell[BoxData[
@@ -7159,7 +7159,7 @@ Cell[BoxData[
     RowBox[{"Total", "[", "qp", "]"}], "[", 
     RowBox[{"[", 
      RowBox[{";;", ";;", "2"}], "]"}], "]"}], "-", 
-   RowBox[{"\[Rho]", "[", "\"\<Probabilities\>\"", "]"}]}], "//", 
+   RowBox[{"\[Rho]", "[", "\"\<ProbabilitiesList\>\"", "]"}]}], "//", 
   "Chop"}]], "Input",
  CellID->172929872,ExpressionUUID->"ddf5328c-9de8-4d9f-af48-17959c0c9f82"],
 
@@ -7195,7 +7195,7 @@ Cell[BoxData[
        RowBox[{"QuantumBasis", "[", 
         RowBox[{"\"\<X\>\"", "[", 
          RowBox[{"d1", " ", "d2", " ", "d3"}], "]"}], "]"}]}]}], "]"}], "[", 
-    "\"\<Probabilities\>\"", "]"}]}], "//", "Chop"}]], "Input",
+    "\"\<ProbabilitiesList\>\"", "]"}]}], "//", "Chop"}]], "Input",
  CellID->1861354764,ExpressionUUID->"adfa0763-7558-4cfd-aede-ebeb48fe8e2d"],
 
 Cell[BoxData[
@@ -12455,7 +12455,7 @@ Cell[BoxData[
    RowBox[{"[", 
     RowBox[{
      RowBox[{"d", "+", "1"}], ";;"}], "]"}], "]"}], "==", 
-  RowBox[{"\[Rho]", "[", "\"\<Probabilities\>\"", "]"}]}]], "Input",
+  RowBox[{"\[Rho]", "[", "\"\<ProbabilitiesList\>\"", "]"}]}]], "Input",
  CellID->1326350957,ExpressionUUID->"edced583-3ee7-469f-a338-058b712973a7"],
 
 Cell[BoxData["True"], "Output",
@@ -12504,7 +12504,7 @@ Cell[BoxData[
    RowBox[{"QuantumState", "[", 
     RowBox[{"\[Rho]", ",", 
      RowBox[{"\"\<X\>\"", "[", "d", "]"}]}], "]"}], "[", 
-   "\"\<Probabilities\>\"", "]"}]}]], "Input",
+   "\"\<ProbabilitiesList\>\"", "]"}]}]], "Input",
  CellID->709107582,ExpressionUUID->"ca6abbd2-727c-4d3f-b1c7-b45e4b8815b3"],
 
 Cell[BoxData["True"], "Output",
@@ -13895,7 +13895,7 @@ Cell[BoxData[
    RowBox[{"%", "[", 
     RowBox[{"[", 
      RowBox[{"7", ";;"}], "]"}], "]"}], "-", 
-   RowBox[{"\[Rho]", "[", "\"\<Probabilities\>\"", "]"}]}], "//", 
+   RowBox[{"\[Rho]", "[", "\"\<ProbabilitiesList\>\"", "]"}]}], "//", 
   "Chop"}]], "Input",
  CellID->905653111,ExpressionUUID->"2821b59d-e0ee-48f2-91a3-23c763acf4e2"],
 
@@ -13948,7 +13948,7 @@ Cell[BoxData[
     RowBox[{"QuantumState", "[", 
      RowBox[{"\[Rho]", ",", 
       RowBox[{"\"\<X\>\"", "[", "6", "]"}]}], "]"}], "[", 
-    "\"\<Probabilities\>\"", "]"}]}], "//", "Chop"}]], "Input",
+    "\"\<ProbabilitiesList\>\"", "]"}]}], "//", "Chop"}]], "Input",
  CellID->1797513092,ExpressionUUID->"c00af897-05c9-4f59-be60-82b4bb04a3dc"],
 
 Cell[BoxData[
@@ -14070,7 +14070,7 @@ Cell[BoxData[
   RowBox[{
    RowBox[{"SparseArray", "[", "%", "]"}], "[", "\"\<ExplicitValues\>\"", 
    "]"}], "==", 
-  RowBox[{"\[Rho]", "[", "\"\<Probabilities\>\"", "]"}]}]], "Input",
+  RowBox[{"\[Rho]", "[", "\"\<ProbabilitiesList\>\"", "]"}]}]], "Input",
  CellID->972877329,ExpressionUUID->"4e3c0e81-26e6-403d-a94e-c7f6964f2bc1"],
 
 Cell[BoxData["True"], "Output",
@@ -14143,7 +14143,7 @@ Cell[BoxData[
       RowBox[{"\"\<X\>\"", "[", 
        RowBox[{"{", 
         RowBox[{"2", ",", "3"}], "}"}], "]"}]}], "]"}], "[", 
-    "\"\<Probabilities\>\"", "]"}]}], "//", "Chop"}]], "Input",
+    "\"\<ProbabilitiesList\>\"", "]"}]}], "//", "Chop"}]], "Input",
  CellID->625310677,ExpressionUUID->"9e0d2072-25d9-4ed2-9027-22fa0246ba82"],
 
 Cell[BoxData[
@@ -14221,7 +14221,7 @@ Cell[BoxData[
       RowBox[{"{", 
        RowBox[{"2", ",", 
         RowBox[{"\"\<X\>\"", "[", "3", "]"}]}], "}"}]}], "]"}], "[", 
-    "\"\<Probabilities\>\"", "]"}]}], "//", "Chop"}]], "Input",
+    "\"\<ProbabilitiesList\>\"", "]"}]}], "//", "Chop"}]], "Input",
  CellID->1072005338,ExpressionUUID->"d85ed7c6-5c7e-4891-8732-7a1b71d4c39d"],
 
 Cell[BoxData[
@@ -14298,7 +14298,7 @@ Cell[BoxData[
       RowBox[{"{", 
        RowBox[{
         RowBox[{"\"\<X\>\"", "[", "2", "]"}], ",", "3"}], "}"}]}], "]"}], 
-    "[", "\"\<Probabilities\>\"", "]"}]}], "//", "Chop"}]], "Input",
+    "[", "\"\<ProbabilitiesList\>\"", "]"}]}], "//", "Chop"}]], "Input",
  CellID->1495382721,ExpressionUUID->"010f84a0-862d-4958-bdb4-fc0a826ecd8a"],
 
 Cell[BoxData[
@@ -14377,7 +14377,7 @@ Cell[BoxData[
    RowBox[{
     RowBox[{"QuantumPartialTrace", "[", 
      RowBox[{"\[Rho]", ",", 
-      RowBox[{"{", "1", "}"}]}], "]"}], "[", "\"\<Probabilities\>\"", "]"}]}],
+      RowBox[{"{", "1", "}"}]}], "]"}], "[", "\"\<ProbabilitiesList\>\"", "]"}]}],
    "//", "Chop"}]], "Input",
  CellID->1516317759,ExpressionUUID->"f9cff847-3a8a-41e2-9a42-2ac2367367b0"],
 
@@ -14443,7 +14443,7 @@ Cell[BoxData[
       RowBox[{"QuantumPartialTrace", "[", 
        RowBox[{"\[Rho]", ",", 
         RowBox[{"{", "2", "}"}]}], "]"}], ",", "\"\<X\>\""}], "]"}], "[", 
-    "\"\<Probabilities\>\"", "]"}]}], "//", "Chop"}]], "Input",
+    "\"\<ProbabilitiesList\>\"", "]"}]}], "//", "Chop"}]], "Input",
  CellID->302929643,ExpressionUUID->"ad02e81c-2cc0-4959-987d-b39a28b02b8c"],
 
 Cell[BoxData[

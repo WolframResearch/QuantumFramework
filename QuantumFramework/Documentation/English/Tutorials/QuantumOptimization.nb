@@ -224102,7 +224102,7 @@ Cell[CellGroupData[{
 Cell["Categorization", "CategorizationSection",
  CellID->595085032,ExpressionUUID->"d082805d-ccb3-4a10-9d85-3f7e18691a96"],
 
-Cell["Tech Note", "Categorization",
+Cell["Tutorial", "Categorization",
  CellLabel->"Entity Type",
  CellID->244165120,ExpressionUUID->"6e2cbd92-8d2a-41ab-b079-70fe2da857ea"],
 

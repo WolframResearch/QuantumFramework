@@ -5,7 +5,6 @@
 
 (* CreatedBy='Mathematica 13.0' *)
 
-(*CacheID: 234*)
 (* Internal cache information:
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
@@ -437,21 +436,98 @@ Cell[TextData[{
 
 Cell[CellGroupData[{
 
-Cell["Tech Notes", "GuideTutorialsSection",
+Cell["Tutorials", "GuideTutorialsSection",
  CellID->397690893,ExpressionUUID->"ffb546b1-31e7-4cd8-83f3-33cc21de89f6"],
 
-Cell[TextData[ButtonBox["Tutorial",
+Cell[TextData[ButtonBox["01. Getting Started",
  BaseStyle->"Link",
- ButtonData->
-  "paclet:Wolfram/QuantumFramework/tutorial/Tutorial"]], "GuideTutorial",
- CellChangeTimes->{{3.8589617539608374`*^9, 3.8589617705973663`*^9}},
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/GettingStarted"]], "GuideTutorial",
+ CellID->383183680,ExpressionUUID->"f7161703-21fc-4424-9300-3c86965ce5ec"],
+
+Cell[TextData[ButtonBox["02. Quantum Computation",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/Tutorial"]], "GuideTutorial",
  CellID->80816905,ExpressionUUID->"f754d86f-4a00-4d26-9d0b-fd500dfaff22"],
 
-Cell[TextData[ButtonBox["Getting Started",
+Cell[TextData[ButtonBox["03. Circuit Diagram",
  BaseStyle->"Link",
- ButtonData->
-  "paclet:Wolfram/QuantumFramework/tutorial/GettingStarted"]], "GuideTutorial",
- CellID->383183680,ExpressionUUID->"f7161703-21fc-4424-9300-3c86965ce5ec"]
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/CircuitDiagram"]], "GuideTutorial",
+ CellID->700100003,ExpressionUUID->"9bcd0109-00d3-4ff7-9736-40e272d3f6c2"],
+
+Cell[TextData[ButtonBox["04. Quantum Object Abstraction",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/Quantumobjectabstraction"]], "GuideTutorial",
+ CellID->700100004,ExpressionUUID->"f5147fac-8c29-4a69-a244-66e0a907fed2"],
+
+Cell[TextData[ButtonBox["05. Quantum Object Composition",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/QuantumObjectComposition"]], "GuideTutorial",
+ CellID->700100005,ExpressionUUID->"dafcb7f6-8ae2-4980-998e-efd70bd47099"],
+
+Cell[TextData[ButtonBox["06. Tensor Network",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/TensorNetwork"]], "GuideTutorial",
+ CellID->700100006,ExpressionUUID->"cc16ad80-c634-41e2-b4e2-d83504dcca7b"],
+
+Cell[TextData[ButtonBox["07. Time Evolution",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/TimeEvolution"]], "GuideTutorial",
+ CellID->700100007,ExpressionUUID->"9aa2333c-2556-4702-9566-f256e4c7fc20"],
+
+Cell[TextData[ButtonBox["08. Second Quantization Functions",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/SecondQuantization"]], "GuideTutorial",
+ CellID->700100008,ExpressionUUID->"92527be1-4b1e-4a44-8343-1860c1cdb264"],
+
+Cell[TextData[ButtonBox["09. Bosonic Operator Algebra",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/BosonicAlgebra"]], "GuideTutorial",
+ CellID->700100009,ExpressionUUID->"3bea168d-aee1-494a-ba90-589f412a5c8f"],
+
+Cell[TextData[ButtonBox["10. Bell's Theorem: CHSH inequality",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/Bellstheorem"]], "GuideTutorial",
+ CellID->700100010,ExpressionUUID->"a7e59b72-768c-4df8-abb3-e5d48956083c"],
+
+Cell[TextData[ButtonBox["11. Exploring Fundamentals of Quantum Theory",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/ExploringFundamentalsOfQuantumTheory"]], "GuideTutorial",
+ CellID->700100011,ExpressionUUID->"60a6e01c-1e3c-4c51-a32f-c462775aefec"],
+
+Cell[TextData[ButtonBox["12. Fast Gates on a Transmon",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/TransmonGates"]], "GuideTutorial",
+ CellID->700100012,ExpressionUUID->"a1d28c0f-ade9-487e-865e-b4711b8eda8e"],
+
+Cell[TextData[ButtonBox["13. Quantum Machine Learning in Phase Space",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/QuantumMachineLearning"]], "GuideTutorial",
+ CellID->700100013,ExpressionUUID->"3af2e779-e814-4e15-a905-0e25c760811a"],
+
+Cell[TextData[ButtonBox["14. Quantum Optimization",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/QuantumOptimization"]], "GuideTutorial",
+ CellID->700100014,ExpressionUUID->"91868cf5-2adc-4eaa-a619-11dd7bb3a758"],
+
+Cell[TextData[ButtonBox["15. Connecting to QPU Services",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/QPUServiceConnect"]], "GuideTutorial",
+ CellID->700100015,ExpressionUUID->"1fda15b3-8884-4588-8d9c-c7830f8ea9a3"],
+
+Cell[TextData[ButtonBox["16. Sending Queries to IBM QPUs",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/SendingQueriesToIBMQPUs"]], "GuideTutorial",
+ CellID->700100016,ExpressionUUID->"2d98aeca-9e7a-477b-a7a1-c508a88ee8bf"],
+
+Cell[TextData[ButtonBox["17. An IBM Quantum Error Map",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/IBMQuantumErrorMap"]], "GuideTutorial",
+ CellID->700100017,ExpressionUUID->"5505bd2a-88a0-429e-bddc-b70d71e5f127"],
+
+Cell[TextData[ButtonBox["18. Optical Networks with QuantumInterferometer",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/QuantumInterferometer"]], "GuideTutorial",
+ CellID->700100018,ExpressionUUID->"ac2c4c7d-2fc8-457b-8957-7604ed0df1a7"]
 }, Open  ]],
 
 Cell["Related Links", "GuideRelatedLinksSection",

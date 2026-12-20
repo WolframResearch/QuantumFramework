@@ -1106,10 +1106,7 @@ relevant basis.\
  CellID->2018669379,ExpressionUUID->"563638bd-c4a5-49c4-9a67-0bd9626fe8e8"],
 
 Cell["\<\
-Generate a random pure state in the computational basis. Determine \
-measurement outcomes by applying the quantum measurement operator associated \
-with the X basis. Additionally, calculate measurement results directly from \
-the state transformed into the X basis:\
+Compare the probabilities of measuring a random pure state in the X basis with the probabilities obtained by expressing the same state in that basis. Use the ordered list of probabilities on both sides.\
 \>", "ExampleText",
  CellChangeTimes->{{3.912822790994018*^9, 3.912822827476649*^9}, {
   3.912822882436338*^9, 3.912822912380755*^9}},
@@ -1125,7 +1122,7 @@ Cell[BoxData[{
  RowBox[{
   RowBox[{
    RowBox[{"QuantumState", "[", 
-    RowBox[{"state", ",", "\"\<X\>\""}], "]"}], "[", "\"\<Probabilities\>\"", 
+    RowBox[{"state", ",", "\"\<X\>\""}], "]"}], "[", "\"\<ProbabilitiesList\>\"", 
    "]"}], "==", 
   RowBox[{
    RowBox[{

@@ -5,7 +5,7 @@
      A.3 - Kernel/ExampleRepository.m retirement; migration of unique exports
            (FubiniStudyMetricTensor 3-arg form, FubiniStudyMetricTensorLayers)
            into Kernel/QuantumOptimization.m
-     A.4 - Guide page broken-link removal
+     A.4 - Guide links, tutorial order and X-basis measurement example
      B.1 - QuantumSimilarity Usage + reference page
      B.2 - Bulk Keywords/Tutorials/Related Guides fills
 
@@ -271,6 +271,37 @@ VerificationTest[
   0
   ,
   TestID -> "A4-Guide-NoXXXX"
+];
+
+(* The repository sidebar follows URL order. The guide provides the reading
+   order and must link each tutorial exactly once under its numbered title. *)
+VerificationTest[
+  Module[{guide, links, tutorials},
+    guide = Import[qfGuidePage["WolframQuantumComputationFramework.nb"], "Notebook"];
+    links = Cases[guide,
+      Cell[TextData[ButtonBox[title_String, ___, ButtonData -> uri_String, ___]], "GuideTutorial", ___] :>
+        {title, uri}, Infinity];
+    tutorials = FileNames["*.nb", qfPacletFile["Documentation", "English", "Tutorials"]];
+    Length[links] == Length[tutorials] && links =!= {} &&
+      Sort[Last /@ links] === Sort[("paclet:Wolfram/QuantumFramework/tutorial/" <> FileBaseName[#]) & /@ tutorials] &&
+      And @@ MapIndexed[StringStartsQ[First[#1], IntegerString[First[#2], 10, 2] <> ". "] &, links]
+  ],
+  True,
+  TestID -> "A4-Guide-TutorialReadingOrder"
+];
+
+(* Read the example's input. A cached True can survive a property changing
+   from an ordered list to an association. *)
+VerificationTest[
+  Module[{page, input},
+    page = Import[qfSymbolPage["QuantumMeasurementOperator.nb"], "Notebook"];
+    input = FirstCase[page,
+      Cell[BoxData[boxes_List], "Input", ___, CellID -> 1356123665, ___] :> Cases[boxes, _RowBox],
+      Missing["Example"], Infinity];
+    BlockRandom[SeedRandom[217]; Block[{state}, Last[ToExpression[#, StandardForm] & /@ input]]]
+  ],
+  True,
+  TestID -> "A4-Measurement-XBasis-Probabilities"
 ];
 
 EndTestSection[]
