@@ -18,6 +18,7 @@ PackageScope[decoderFor]
 PackageScope[decoderReachFor]
 PackageScope[exactLogicalErrorRate]
 PackageScope[codeCapacityTransformQ]
+PackageScope[demProbeRules]
 PackageScope[codeCapacityModel]
 PackageScope[sampledLogicalErrorRate]
 PackageScope[$QECDecoderProbeRate]
@@ -72,8 +73,16 @@ $QECExactEnumerationLimit = 4^10;
    decoder is a fixed function; it has to be chosen before the rate is a free
    variable.  Choosing it at a small rate is both the physically relevant regime
    and the one where maximum likelihood agrees with minimum weight.  Once chosen,
-   the error rate reported for it is exact for every p. *)
+   the error rate reported for it is exact for every p.  The value is a physical
+   error rate, not a value of the symbol: see noiseProbeRules. *)
 $QECDecoderProbeRate = 1/1000;
+
+(* The probe point of a detector model, at physical rate r: its noise model's, when
+   it carries one. *)
+demProbeRules[a_Association, r_ : $QECDecoderProbeRate] := Replace[Lookup[a, "Noise"], {
+    n_Association :> noiseProbeRules[n, r],
+    _ :> Thread[freeSymbols[a["Probabilities"]] -> r]
+}]
 
 
 (* ---- the label ---- *)
@@ -154,7 +163,8 @@ codeCapacityModel[a_Association, noise_Association] := qecMemoKey[codeCapacityMo
         "Probabilities" -> Catenate[ConstantArray[noise["Probabilities"][[2 ;; 4]], n]],
         "Locations" -> Catenate[Table[{q, q, q}, {q, n}]],
         "Detectors" -> m,
-        "Observables" -> Length[First[labels]] - m
+        "Observables" -> Length[First[labels]] - m,
+        "Noise" -> noise
     |>
 ]
 
@@ -181,7 +191,7 @@ codeMaximumLikelihoodDecoder[a_Association, noise_Association] /; ! exactEnumera
         syndromeVector[v_List] :> AssociationThread[Range[0, Length[v] - 1] -> v]
     ]
 
-probeValues[probs_, noise_Association ? noiseSymbolicQ] := N[probs /. Thread[noise["Parameters"] -> $QECDecoderProbeRate]]
+probeValues[probs_, noise_Association ? noiseSymbolicQ] := N[probs /. noiseProbeRules[noise]]
 probeValues[probs_, _] := N[probs]
 
 (* Keys of `concrete` are {syndrome, class} pairs; group them by syndrome and keep

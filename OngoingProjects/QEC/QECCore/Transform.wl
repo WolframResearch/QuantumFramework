@@ -454,15 +454,16 @@ demMixErrorBound[plan_List] := $MachineEpsilon/2 Total[Replace[plan, {
    probability below 10^-13).  Unequal pairs closer than the bound are real near-ties
    whose gap is a power of the rate and can be arbitrarily small; they are decided by
    the machine-real order and counted.  Inexact rates are read as the exact rationals
-   they are.  Symbolic rates are read at $QECDecoderProbeRate, unless a reference point
-   is given as rules or as one number for every rate parameter. *)
+   they are.  Symbolic rates are read where the largest physical error rate is
+   $QECDecoderProbeRate, or the number given instead, or at the point the rules
+   given set. *)
 demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihoodData[a, ref]] = Module[
     {params, rules, plan, n = demBits[a], shape, f, res = None, tol, best, val, unsure,
         no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
-    params = DeleteDuplicates[Cases[a["Probabilities"], s_Symbol /; ! NumericQ[s], Infinity]];
+    params = freeSymbols[a["Probabilities"]];
     rules = Switch[ref,
-        Automatic, Thread[params -> $QECDecoderProbeRate],
-        _?NumericQ, Thread[params -> ref],
+        Automatic, demProbeRules[a],
+        _?NumericQ, demProbeRules[a, ref],
         _, ref
     ];
     plan = demMixPlan[a, rules] /. x_Real :> Rationalize[x, 0];

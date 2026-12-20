@@ -7,6 +7,7 @@ PackageExport[QECPseudothreshold]
 PackageScope[crossingDirections]
 PackageScope[pseudothresholdValue]
 PackageScope[lowNoiseRatio]
+PackageScope[physicalDomain]
 
 
 (* ============================================================================ *)
@@ -60,14 +61,14 @@ QECPseudothreshold[code : QECCode[a_Association], noise : QECNoiseModel[n_Associ
 (* The rate must depend on exactly one symbolic rate, the p it is compared against. *)
 pseudothresholdFrom[a_Association, n_Association, report_Association, opts___] := With[
     {rate = Together[report["Rate"]]},
-    {params = DeleteDuplicates @ Cases[rate, s_Symbol /; ! NumericQ[s] && Context[s] =!= "System`", {0, Infinity}]},
+    {params = freeSymbols[rate]},
     If[ Length[params] =!= 1,
         qecMessageFailure[QECPseudothreshold::params, params],
         pseudothresholdOf[a, n, report, rate, First[params], opts]
     ]
 ]
 
-pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_Symbol, opts___] := With[
+pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, opts___] := With[
     {ref = referenceRate[a, n], level = noiseLevel[n]},
     {domain = physicalDomain[n, report["Acceptance"], p]},
     {upper = domainUpperBound[domain, p]},
@@ -101,30 +102,37 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_Sym
    nontrivial logical class, so its unencoded counterpart is the probability that at
    least one of k bare qubits suffers a non-identity Pauli, 1 - p_I^k; for k = 1 this
    is the total error probability of the single-qubit channel, which equals the
-   parameter only for channels such as "Depolarizing"[p] or "BitFlip"[p].  A circuit
-   has no single unencoded error probability, so there the comparison is with the
-   noise parameter itself and is labelled as such. *)
+   parameter only for channels such as "Depolarizing"[p] or "BitFlip"[p].  With
+   readout noise there is no single unencoded error probability, so the comparison
+   is with the data qubits' error probability, 1 - p_I, and labelled as such: the
+   rate of a named channel, p/E for <|"X" -> p/E|>, 2 p for <|"X" -> p, "Z" -> p|>.
+   A circuit is compared with the rate its locations share,
+   2 p for "Circuit"[2 p], and is labelled as such; locations set to different rates
+   share none, and the comparison falls back to the first free symbol. *)
 referenceRate[a_Association, n_Association] /; noiseLevel[n] === "CodeCapacity" :=
     Together[1 - First[n["Probabilities"]] ^ codeLogicalQubits[a]]
-referenceRate[_Association, n_Association] := First[n["Parameters"]]
+referenceRate[_Association, n_Association] /; noiseLevel[n] === "Circuit" :=
+    Replace[DeleteDuplicates[DeleteCases[Values[n["Rates"]], 0]], {{r_} :> r, _ :> First[n["Parameters"]]}]
+referenceRate[_Association, n_Association] := Together[1 - First[n["Probabilities"]]]
 
 referenceKind["CodeCapacity"] := "UnencodedErrorProbability"
+referenceKind["Phenomenological"] := "DataErrorProbability"
 referenceKind[_] := "Parameter"
 
 (* The values of p at which the model is a physical channel: every probability and
    rate it carries lies in [0, 1], p > 0, and a post-selected experiment still
    accepts something. *)
-physicalDomain[n_Association, acceptance_, p_Symbol] := With[
+physicalDomain[n_Association, acceptance_, p_] := With[
     {probs = Select[Flatten[{Lookup[n, "Probabilities", {}], Lookup[n, "MeasurementError", 0], Values[Lookup[n, "Rates", <||>]]}], ! FreeQ[#, p] &]},
     Simplify[p > 0 && And @@ (0 <= # <= 1 & /@ probs) && If[FreeQ[acceptance, p], True, acceptance > 0]]
 ]
 
-domainUpperBound[domain_, p_Symbol] := Replace[Quiet[MaxValue[{p, domain}, p]], Except[_ ? NumericQ] -> Infinity]
+domainUpperBound[domain_, p_] := Replace[Quiet[MaxValue[{p, domain}, p]], Except[_ ? NumericQ] -> Infinity]
 
 (* Where the logical rate meets the reference inside the physical domain, in
    increasing order.  A meeting at the end of the domain has no far side, so the
    advantage cannot change there and it is not a crossing. *)
-crossings[rate_, ref_, p_Symbol, domain_, upper_] := With[{roots = p /. Solve[rate == ref && domain, p, Reals]},
+crossings[rate_, ref_, p_, domain_, upper_] := With[{roots = p /. Solve[rate == ref && domain, p, Reals]},
     If[! FreeQ[roots, p], {}, SortBy[Select[roots, ! PossibleZeroQ[# - upper] &], N]]
 ]
 
@@ -133,7 +141,7 @@ crossings[rate_, ref_, p_Symbol, domain_, upper_] := With[{roots = p /. Solve[ra
    and a root with the same sign on both sides is a tangency that changes nothing.
    The sign is read at exact rational points strictly between neighbouring roots. *)
 crossingDirections[_, _, {}, _] := {}
-crossingDirections[diff_, p_Symbol, roots_List, upper_] := With[
+crossingDirections[diff_, p_, roots_List, upper_] := With[
     {marks = Join[{0}, roots, {If[upper === Infinity, 2 Max[N[roots]] + 1, upper]}]},
     {signs = Sign[diff /. p -> between[#1, #2]] & @@@ Partition[marks, 2, 1]},
     MapThread[directionOf, {Most[signs], Rest[signs]}]
@@ -147,7 +155,7 @@ directionOf[_, _] := "Tangency"
 
 (* The ratio of the logical rate to the reference as p -> 0.  A reference that is
    identically zero, or a ratio with no limit, is reported rather than compared. *)
-lowNoiseRatio[rate_, ref_, p_Symbol] := Which[
+lowNoiseRatio[rate_, ref_, p_] := Which[
     PossibleZeroQ[ref], Missing["ReferenceVanishes"],
     (* a ratio that diverges means the encoded rate is of lower order than the
        reference: encoding hurts, and the ratio is reported as Infinity *)
@@ -191,6 +199,8 @@ postSelectionCaveat[_] := Nothing
 
 referenceCaveat["UnencodedErrorProbability", ref_] := "The encoded rate is compared with the probability that an unencoded qubit suffers any error, " <>
     ToString[ref, InputForm] <> ", on the values of the parameter where the noise is a physical channel; ps[\"PhysicalErrorRate\"] is that probability at the crossing."
+referenceCaveat["DataErrorProbability", ref_] := "The encoded rate is compared with the probability that a data qubit suffers any error, " <>
+    ToString[ref, InputForm] <> ", by convention: with readout noise there is no single unencoded error probability to compare with."
 referenceCaveat[_, ref_] := "The encoded rate is compared with the noise parameter " <> ToString[ref, InputForm] <>
     " itself, by convention: a circuit has no single unencoded error probability to compare with."
 
@@ -232,6 +242,7 @@ QECPseudothreshold[d_Association]["Plot", opts___] := With[
 ]
 
 referenceLegend["UnencodedErrorProbability"] := "unencoded"
+referenceLegend["DataErrorProbability"] := "data qubit"
 referenceLegend[_] := "parameter"
 
 (* two decades either side of the crossing, or a fixed window when there is none,

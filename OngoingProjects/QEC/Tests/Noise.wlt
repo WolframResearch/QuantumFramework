@@ -666,3 +666,210 @@ VerificationTest[
     {QECNoiseModel::oldform},
     TestID -> "QEC-Noise-old-form-refused"
 ]
+
+(* ============================================================================
+   A rate written as an expression in the symbol
+
+   "Depolarizing"[2 p], "Depolarizing"[p^2] and "Depolarizing"[1000 p] are the
+   depolarizing channel at physical rate r(p), so every result must be the one at
+   rate r, read through r(p).  A decoder for a symbolic rate has to be fixed at
+   one small rate before the rate is left free.  The tests above all use a bare
+   symbol, and for a bare symbol substituting the small number for the rate as
+   written is the same as substituting it for the symbol, which is the same as
+   setting the physical rate.  Written as 2 p, the rate occurs nowhere inside the
+   class probabilities 1 - 2 p and 2 p/3, so the substitution did nothing and the
+   decoder compared unevaluated expressions; and even a substitution into the
+   symbol would put "Depolarizing"[1000 p] at physical rate 1.  The tests above
+   could not tell these apart.  Each check below is a fact about the codes and
+   channels, not about this package.  Each fails on the code before the decoder
+   was fixed at a small physical rate, except the two marked as guarding a
+   fallback, which held before and must keep holding.
+   ============================================================================ *)
+
+qecScaledRates = {2 qecP, qecP^2, 1000 qecP};
+qecRateOf[code_, noise_, opts___] := QECLogicalErrorRate[QECCode[code], QECNoiseModel[noise], opts];
+qecLeading[expr_] := With[{s = Normal[Series[expr, {qecP, 0, 8}]]},
+    With[{k = Exponent[s, qecP, Min]}, {k, Coefficient[s, qecP, k]}]];
+
+(* The [[5,1,3]] code is perfect: at physical rate r its rate starts as 10 r^2
+   (see QEC-Rate-five-qubit-leading-coefficient), whatever r is as a function of p. *)
+Table[
+    VerificationTest[
+        qecLeading[qecRateOf["5QubitCode", "Depolarizing"[r]]],
+        qecLeading[10 r^2],
+        TestID -> "QEC-Rate-scaled-five-qubit-leading-term-" <> ToString[r, InputForm]
+    ],
+    {r, qecScaledRates}
+]
+
+(* Distance three: no failure below two errors, so the rate is of order r^2, and
+   exactly the rate at r: the channel does not know how its rate was written. *)
+Table[
+    VerificationTest[
+        With[{rate = qecRateOf[code, "Depolarizing"[r]]},
+            {First[qecLeading[rate]], Simplify[rate - (qecRateOf[code, "Depolarizing"[qecQ]] /. qecQ -> r)]}],
+        {2 First[qecLeading[r]], 0},
+        TestID -> "QEC-Rate-scaled-" <> code <> "-" <> ToString[r, InputForm]
+    ],
+    {code, {"SteaneCode", "ShorCode"}}, {r, qecScaledRates}
+]
+
+(* Matching on the distance-3 surface code: order r^2 as well. *)
+Table[
+    VerificationTest[
+        First[qecLeading[qecRateOf["Surface"[3], "Depolarizing"[r], "Decoder" -> "Matching"]]],
+        2 First[qecLeading[r]],
+        TestID -> "QEC-Rate-scaled-surface-matching-" <> ToString[r, InputForm]
+    ],
+    {r, {2 qecP, 1000 qecP}}
+]
+
+(* The symbolic rate at a point is the rate of the numeric model at that point. *)
+VerificationTest[
+    {qecRateOf["SteaneCode", "Depolarizing"[2 qecP]] /. qecP -> 1/100,
+        qecRateOf["Surface"[3], "Depolarizing"[1000 qecP], "Decoder" -> "Matching"] /. qecP -> 1/100000},
+    {qecRateOf["SteaneCode", "Depolarizing"[1/50]],
+        qecRateOf["Surface"[3], "Depolarizing"[1/100], "Decoder" -> "Matching"]},
+    TestID -> "QEC-Rate-scaled-matches-numeric"
+]
+
+(* Majority vote fails at flip probability 1/2 whatever the length, so the
+   repetition threshold sits where r(p) = 1/2: p = 1/4, 1/Sqrt[2], Pi/2.  The last
+   lies above p = 1, inside the range where p/Pi is a probability. *)
+Table[
+    VerificationTest[
+        r /. qecP -> QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[r]]]["Value"],
+        1/2,
+        TestID -> "QEC-Threshold-scaled-majority-vote-" <> ToString[r, InputForm]
+    ],
+    {r, {2 qecP, qecP^2, qecP/Pi}}
+]
+
+(* The pseudothreshold is the physical rate x at which the encoded rate L(x) equals
+   x; r at the returned p must be that x. *)
+Table[
+    VerificationTest[
+        With[{x = r /. qecP -> QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[r]]]["Value"]},
+            RootReduce[(qecRateOf["SteaneCode", "Depolarizing"[qecQ]] /. qecQ -> x) - x]],
+        0,
+        TestID -> "QEC-Pseudothreshold-scaled-" <> ToString[r, InputForm]
+    ],
+    {r, {2 qecP, 1000 qecP}}
+]
+
+(* A circuit at "Circuit"[2 p] runs every location at 2 p; its break-even point is
+   where the encoded rate equals 2 p, which is half the p of "Circuit"[q]. *)
+VerificationTest[
+    With[{
+        c2 = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[2 qecP]], "Rounds" -> 1],
+        c1 = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecQ]], "Rounds" -> 1]},
+        RootReduce[2 c2["Crossings"] - c1["Crossings"]]
+    ],
+    {0},
+    TestID -> "QEC-Pseudothreshold-scaled-circuit"
+]
+
+(* A constant in the rate is part of the rate: bit flips and readout errors at p/E
+   break even where p/E is the rate at which q breaks even.  The crossing carries E,
+   which exact root reduction does not take, so it is compared to 40 digits. *)
+VerificationTest[
+    With[{
+        e = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel[<|"X" -> qecP/E|>, "MeasurementError" -> qecP/E], "Rounds" -> 1],
+        b = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecQ], "MeasurementError" -> qecQ], "Rounds" -> 1]},
+        {Length[b["Crossings"]], Max[Abs[N[e["Crossings"]/E, 40] - N[b["Crossings"], 40]]] < 10^-30}
+    ],
+    {1, True},
+    TestID -> "QEC-Pseudothreshold-scaled-constant"
+]
+
+(* An indexed variable is one variable: majority vote still fails at flip
+   probability 1/2, and a distance-3 code still fails at second order. *)
+VerificationTest[
+    {QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[Subscript[qecR, 1]]]]["Value"],
+        First[qecLeading[qecRateOf["SteaneCode", "Depolarizing"[2 qecR[1]]] /. qecR[1] -> qecP]]},
+    {1/2, 2},
+    TestID -> "QEC-Rate-scaled-indexed-variables"
+]
+
+(* A built-in name with no value, such as K, is a variable like any other: majority
+   vote fails at flip probability 1/2, and the Steane pseudothreshold does not
+   depend on the letter. *)
+VerificationTest[
+    {QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[K]]]["Value"],
+        RootReduce[QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[K]]]["Value"] -
+            QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[qecQ]]]["Value"]]},
+    {1/2, 0},
+    TestID -> "QEC-Rate-scaled-builtin-name"
+]
+
+(* Circuit noise whose locations run at different rates, written in two variables
+   that differ by a factor of 1000: the same channel, so the same rate.  The
+   decoder must be fixed where the two-qubit gates, the noisiest location, fail
+   with the probe probability, for maximum likelihood and for matching alike. *)
+qecLoudCNOT[p_] := <|"OneQubit" -> p, "TwoQubit" -> 1000 p, "Measurement" -> p, "Reset" -> p, "Idle" -> p|>;
+Table[
+    VerificationTest[
+        Simplify[
+            QECLogicalErrorRate[QECCode["Repetition"[3]], QECNoiseModel["Circuit"[qecLoudCNOT[qecP]]], "Rounds" -> 2, "Decoder" -> decoder] -
+                (QECLogicalErrorRate[QECCode["Repetition"[3]], QECNoiseModel["Circuit"[qecLoudCNOT[qecQ/1000]]], "Rounds" -> 2, "Decoder" -> decoder] /.
+                    qecQ -> 1000 qecP)
+        ],
+        0,
+        TestID -> "QEC-Rate-scaled-circuit-mixed-rates-" <> decoder
+    ],
+    {decoder, {"MaximumLikelihood", "Matching"}}
+]
+
+(* A rate that is not monotone: 4 p (1 - p) flips with probability 1/2 at
+   p = (2 - Sqrt[2])/4 first, and majority vote has its threshold there.  This
+   guards a fallback: it held before the change. *)
+VerificationTest[
+    QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[4 qecP (1 - qecP)]]]["Value"],
+    (2 - Sqrt[2])/4,
+    SameTest -> (PossibleZeroQ[#1 - #2] &),
+    TestID -> "QEC-Threshold-scaled-non-monotone"
+]
+
+(* A rate Solve cannot invert, Sin[p], is still the depolarizing channel at rate
+   Sin[p]: the symbolic rate at a point is the numeric model's rate there.  This
+   guards a fallback: it held before the change. *)
+VerificationTest[
+    PossibleZeroQ[(qecRateOf["SteaneCode", "Depolarizing"[Sin[qecP]]] /. qecP -> 1/100) -
+        qecRateOf["SteaneCode", "Depolarizing"[Sin[1/100]]]],
+    True,
+    TestID -> "QEC-Rate-scaled-uninvertible-rate"
+]
+
+(* With readout noise the encoded rate is compared with the data qubit's error
+   probability, here 2 p while readout fails at p, so at the returned p the
+   encoded rate equals 2 p rather than p. *)
+VerificationTest[
+    With[{n = QECNoiseModel[<|"X" -> 2 qecP|>, "MeasurementError" -> qecP]},
+        With[{x = QECPseudothreshold[QECCode["BitFlipCode"], n, "Rounds" -> 2]["Value"]},
+            RootReduce[(QECLogicalErrorRate[QECCode["BitFlipCode"], n, "Rounds" -> 2] - 2 qecP) /. qecP -> x]]],
+    0,
+    TestID -> "QEC-Pseudothreshold-phenomenological-reference"
+]
+
+(* A location rate that does not depend on the variable plays no part in fixing the
+   decoder: two-qubit gates at 10 p with one-qubit gates held at 1/1000 is the
+   same circuit as two-qubit gates at q with q = 10 p.  The code before the scaled-
+   rate fix passed this; it guards the decoder point against a fixed rate that
+   happens to equal the probe rate. *)
+VerificationTest[
+    With[{rate = QECLogicalErrorRate[QECCode["Repetition"[3]],
+            QECNoiseModel["Circuit"[<|"OneQubit" -> 1/1000, "TwoQubit" -> #|>]], "Rounds" -> 2, "Decoder" -> "Matching"] &},
+        Simplify[rate[10 qecP] - (rate[qecQ] /. qecQ -> 10 qecP)]],
+    0,
+    TestID -> "QEC-Rate-scaled-fixed-location-rate"
+]
+
+(* A decoder reference point given as a number is a physical rate, as the default
+   is: "Circuit"[1000 p] read at 1/1000 is read where every location fails with
+   probability 1/1000, and its rate vanishes as p does. *)
+VerificationTest[
+    QECLogicalErrorRate[QECCode["Repetition"[3]], QECNoiseModel["Circuit"[1000 qecP]], "Rounds" -> 1,
+        "Decoder" -> {"MaximumLikelihood", 1/1000}] /. qecP -> 0,
+    0,
+    TestID -> "QEC-Rate-scaled-numeric-reference-point"
+]

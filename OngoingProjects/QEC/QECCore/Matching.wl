@@ -258,7 +258,7 @@ matchingSpecQ[_] := False
 (* ---- the two sources of a graph ---- *)
 
 numericProbabilities[noise_Association /; noiseSymbolicQ[noise]] :=
-    N[noise["Probabilities"] /. Thread[noise["Parameters"] -> $QECDecoderProbeRate]]
+    N[noise["Probabilities"] /. noiseProbeRules[noise]]
 numericProbabilities[noise_Association] := N[noise["Probabilities"]]
 
 (* The test comes first and is not memoised with the graph, so a refused code says
@@ -335,15 +335,14 @@ demMatching[a_Association /; codeGraphlikeQ[a["Code"]]] := demMatchingGraph[a]
 demMatching[a_Association] := notGraphlikeFailure[a["Code"]]
 
 demMatchingGraph[a_Association] := qecMemoKey[demMatchingGraph[a]] = With[
-    {keys = demRowKeys[a], p = probeProbabilities[a["Probabilities"]]},
+    {keys = demRowKeys[a], p = probeProbabilities[a]},
     (* the rows no herald rejects *)
     {mechs = {Flatten @ Position[a["DetectorMatrix"][[#]], 1], keys[[2, #]], p[[#]], 0} & /@ Pick[Range[Length[keys[[1]]]], keys[[3]], 0]},
     matchingFromMechanisms[a["Detectors"], splitMechanisms[a, mechs]]
 ]
 
 (* numeric rates as they are; symbolic ones at $QECDecoderProbeRate *)
-probeProbabilities[p_List /; AllTrue[p, NumericQ]] := N[p]
-probeProbabilities[p_List] := N[p /. Thread[DeleteDuplicates[Cases[p, _Symbol, Infinity]] -> $QECDecoderProbeRate]]
+probeProbabilities[a_Association] := N[a["Probabilities"] /. demProbeRules[a]]
 
 (* On a CSS code read in both bases every mechanism is split into its X and Z parts;
    detector (round, i) is check i, rounds major.  A model kept to one basis has one

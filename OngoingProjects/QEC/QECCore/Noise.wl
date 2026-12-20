@@ -7,6 +7,9 @@ PackageExport[$QECNoiseNames]
 
 PackageScope[noiseProbabilities]
 PackageScope[noiseSymbolicQ]
+PackageScope[noiseVariables]
+PackageScope[noiseProbeRules]
+PackageScope[freeSymbols]
 PackageScope[noiseErrorProbability]
 PackageScope[noiseProfileProbability]
 PackageScope[noiseSampleRows]
@@ -176,7 +179,7 @@ QECNoiseModel["Circuit"[rates_Association]] /; ContainsOnly[Keys[rates], $QECCir
     "Name" -> "Circuit",
     "Level" -> "Circuit",
     "Rates" -> AssociationMap[Lookup[rates, #, 0] &, $QECCircuitLocations],
-    "Parameters" -> DeleteDuplicates[Cases[Values[rates], _Symbol, Infinity]]
+    "Parameters" -> freeSymbols[Values[rates]]
 |>]
 
 QECNoiseModel["Circuit"[rates_Association]] :=
@@ -209,14 +212,14 @@ QECNoiseModel[rates_Association, opts : OptionsPattern[]] /; ContainsOnly[Keys[r
         fromRates[
             {Lookup[rates, "I", 1 - px - py - pz], px, py, pz},
             "Pauli",
-            DeleteDuplicates[Cases[{px, py, pz}, _Symbol, Infinity]],
+            freeSymbols[{px, py, pz}],
             OptionValue[QECNoiseModel, {opts}, "MeasurementError"]
         ]
     ]
 
 QECNoiseModel[rates : {_, _, _, _}, opts : OptionsPattern[]] := fromRates[
     rates, "Pauli",
-    DeleteDuplicates[Cases[rates, _Symbol, Infinity]],
+    freeSymbols[rates],
     OptionValue[QECNoiseModel, {opts}, "MeasurementError"]
 ]
 
@@ -240,7 +243,19 @@ channelKraus[qc_] /; qc["TraceQudits"] === 0 := {Normal[qc["QuantumOperator"]["M
 
 channelKraus[qc_] := Normal[#["MatrixRepresentation"]] & /@ qc["UnstackOutput", 1]
 
-channelParameters[expr_] := DeleteDuplicates @ Cases[expr, s_Symbol /; ! NumericQ[s] && Context[s] =!= "System`", Infinity]
+(* The variables an expression depends on: its symbols that are not numbers, so not
+   Pi or E but K or C, which are built-in names with no value, and its indexed
+   variables such as Subscript[r, 1] or r[1], each taken whole.  An indexed variable is cut out before the symbols are read, so its head
+   and index are not counted as variables of their own. *)
+indexedVariableQ[x_] := MatchQ[x, Subscript[_Symbol, ___] | (h_Symbol[___] /; Context[h] =!= "System`")]
+
+freeSymbols[expr_] := Module[{z, rest, indexed},
+    {rest, indexed} = Reap[expr /. x_ ? indexedVariableQ :> (Sow[x]; z)];
+    DeleteDuplicates @ Join[
+        Flatten[indexed],
+        DeleteCases[Cases[rest, s_Symbol /; ! NumericQ[s], {0, Infinity}], z | Indeterminate | Undefined | True | False | Null | None | All | Automatic]
+    ]
+]
 
 channelSuperoperator[ks_List] := Total[KroneckerProduct[#, Conjugate[#]] & /@ ks]
 
@@ -248,7 +263,7 @@ channelPauliProbabilities[qc_] := krausPauliRates[channelKraus[qc]]
 
 (* One-qubit Kraus operators only; anything else has no Pauli rates. *)
 krausPauliRates[ks_List /; MatchQ[Dimensions[ks], {_, 2, 2}]] := With[
-    {assume = And @@ (0 <= # <= 1 & /@ channelParameters[ks])},
+    {assume = And @@ (0 <= # <= 1 & /@ freeSymbols[ks])},
     {q = Function[s, Chop @ Simplify[ComplexExpand[Total[Abs[Tr[s . #]]^2 & /@ ks] / 4], assume]] /@ Rest[$channelPaulis]},
     {rates = Prepend[q, Simplify[1 - Total[q], assume]]},
     If[pauliMixtureQ[ks, rates, assume], rates, $Failed]
@@ -295,6 +310,31 @@ noiseProbabilities[QECNoiseModel[a_Association]] := noiseProbabilities[a]
 noiseProbabilities[a_Association] := a["Probabilities"]
 
 noiseSymbolicQ[a_Association] := ! AllTrue[noiseRateValues[a], NumericQ]
+
+(* The free symbols the rates depend on.  "Parameters" holds the rate as given, which
+   for "Depolarizing"[2 p] is 2 p, not p. *)
+noiseVariables[a_Association] := freeSymbols[noiseNumbers[a]]
+
+(* The physical error rates of the model: the probability that a qubit suffers any
+   Pauli error and the readout error, or the rate of each circuit location. *)
+noisePhysicalRates[a_Association] /; a["Level"] === "Circuit" := Values[a["Rates"]]
+noisePhysicalRates[a_Association] := {1 - First[a["Probabilities"]], noiseMeasurementError[a]}
+
+(* Where a symbolic model is read when a decoder has to be fixed: every free symbol
+   set to one value t, the smallest t > 0 at which some physical error rate equals
+   the target r, $QECDecoderProbeRate unless given; for rates that grow from 0 this
+   is where the largest of them reaches r.  The target is a point on the physical
+   rate, not on the symbol, so "Depolarizing"[2 p], "Depolarizing"[p^2] and
+   "Depolarizing"[1000 p] are all read where a qubit fails with probability r, as
+   "Depolarizing"[p] is.  A rate that never equals r, or that Solve cannot invert,
+   falls back to t = r. *)
+noiseProbeRules[a_Association, _ : None] /; noiseVariables[a] === {} := {}
+noiseProbeRules[a_Association, r_ : $QECDecoderProbeRate] := Module[{t, vars = noiseVariables[a]},
+    Thread[vars -> Replace[
+        Min @ Cases[t /. Solve[Or @@ Thread[(Select[noisePhysicalRates[a], ! FreeQ[#, Alternatives @@ vars] &] /. Thread[vars -> t]) == r] && t > 0, t, Reals], _ ? NumericQ],
+        Infinity -> r
+    ]]
+]
 
 noiseLevel[QECNoiseModel[a_Association]] := noiseLevel[a]
 noiseLevel[a_Association] := Lookup[a, "Level", "CodeCapacity"]
