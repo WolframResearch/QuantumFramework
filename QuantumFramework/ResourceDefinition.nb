@@ -8381,7 +8381,7 @@ Cell[BoxData[
           LineBox[{{2.625, -1.}, {2.90625, -1.}}], 
           LineBox[{{3.09375, -1.}, {3.375, -1.}}], 
           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
            DiskBox[{3., -1.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -10932,7 +10932,7 @@ Cell[BoxData[
           LineBox[{{2.625, -1.}, {2.90625, -1.}}], 
           LineBox[{{3.09375, -1.}, {3.375, -1.}}], 
           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
            DiskBox[{3., -1.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -11331,10 +11331,8 @@ Cell[BoxData[{
     RowBox[{"\"\<PhaseEstimation\>\"", "[", 
      RowBox[{
       RowBox[{"QuantumOperator", "[", 
-       RowBox[{"{", 
-        RowBox[{"\"\<Phase\>\"", ",", 
-         RowBox[{"2", 
-          RowBox[{"\[Pi]", "/", "5"}]}]}], "}"}], "]"}], ",", "4"}], "]"}], 
+       RowBox[{"\"\<Phase\>\"", "[", RowBox[{"2", 
+          RowBox[{"\[Pi]", "/", "5"}]}], "]"}], "]"}], ",", "4"}], "]"}], 
     "]"}]}], ";"}], "\[IndentingNewLine]", 
  RowBox[{"qc", "[", "\"\<Diagram\>\"", "]"}]}], "Input",
  TaggingRules->{},
@@ -11547,7 +11545,7 @@ Cell[BoxData[
           LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
           LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
           {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-           RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+           RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
            DiskBox[{2., -1.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -11596,7 +11594,7 @@ Cell[BoxData[
           LineBox[{{2.625, -2.}, {2.90625, -2.}}], 
           LineBox[{{3.09375, -2.}, {3.375, -2.}}], 
           {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-           RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+           RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
            DiskBox[{3., -2.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -11645,7 +11643,7 @@ Cell[BoxData[
           LineBox[{{3.625, -3.}, {3.90625, -3.}}], 
           LineBox[{{4.09375, -3.}, {4.375, -3.}}], 
           {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-           RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+           RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
            DiskBox[{4., -3.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -11693,7 +11691,7 @@ Cell[BoxData[
           LineBox[{{4.625, -4.}, {4.90625, -4.}}], 
           LineBox[{{5.09375, -4.}, {5.375, -4.}}], 
           {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-           RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+           RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
            DiskBox[{5., -4.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -11928,7 +11926,7 @@ Cell[BoxData[
               LineBox[{{3.625, -4.}, {3.90625, -4.}}], 
               LineBox[{{4.09375, -4.}, {4.375, -4.}}], 
               {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
                DiskBox[{4., -4.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],
@@ -11994,7 +11992,7 @@ Cell[BoxData[
               LineBox[{{5.625, -4.}, {5.90625, -4.}}], 
               LineBox[{{6.09375, -4.}, {6.375, -4.}}], 
               {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
                DiskBox[{6., -4.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],
@@ -12044,7 +12042,7 @@ Cell[BoxData[
               LineBox[{{6.625, -3.}, {6.90625, -3.}}], 
               LineBox[{{7.09375, -3.}, {7.375, -3.}}], 
               {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
                DiskBox[{7., -3.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],
@@ -12110,7 +12108,7 @@ Cell[BoxData[
               LineBox[{{8.625, -4.}, {8.90625, -4.}}], 
               LineBox[{{9.09375, -4.}, {9.375, -4.}}], 
               {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
                DiskBox[{9., -4.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],
@@ -12159,7 +12157,7 @@ Cell[BoxData[
               LineBox[{{9.625, -3.}, {9.90625, -3.}}], 
               LineBox[{{10.09375, -3.}, {10.375, -3.}}], 
               {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
                DiskBox[{10., -3.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],
@@ -12208,7 +12206,7 @@ Cell[BoxData[
               LineBox[{{10.625, -2.}, {10.90625, -2.}}], 
               LineBox[{{11.09375, -2.}, {11.375, -2.}}], 
               {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-               RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+               RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
                DiskBox[{11., -2.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],

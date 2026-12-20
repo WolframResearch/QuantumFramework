@@ -5,7 +5,6 @@
 
 (* CreatedBy='Wolfram 15.0' *)
 
-(*CacheID: 234*)
 (* Internal cache information:
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
@@ -1901,11 +1900,8 @@ Cell[BoxData[
            RowBox[{
             RowBox[{
              RowBox[{"QuantumChannel", "[", 
-              RowBox[{"{", 
-               RowBox[{
-                RowBox[{"StringDelete", "[", 
-                 RowBox[{"#", ",", "\"\<\\n\>\""}], "]"}], ",", ".35"}], 
-               "}"}], "]"}], "[", "\[Psi]i", "]"}], 
+              RowBox[{RowBox[{"StringDelete", "[", 
+                 RowBox[{"#", ",", "\"\<\\n\>\""}], "]"}], "[", ".35", "]"}], "]"}], "[", "\[Psi]i", "]"}], 
             "[", "\"\<BlochCartesianCoordinates\>\"", "]"}]}], "}"}], ",", 
          RowBox[{"Show", "[", 
           RowBox[{

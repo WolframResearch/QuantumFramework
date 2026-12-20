@@ -5,7 +5,6 @@
 
 (* CreatedBy='Wolfram 15.0' *)
 
-(*CacheID: 234*)
 (* Internal cache information:
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
@@ -714,7 +713,7 @@ Cell[BoxData[
           LineBox[{{1.625, -3.}, {1.90625, -3.}}], 
           LineBox[{{2.09375, -3.}, {2.375, -3.}}], 
           {EdgeForm[{RGBColor[1, 0, 0], Thickness[0.02]}], FaceForm[{RGBColor[
-           0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           0.880722, 0.611041, 0.142051], Opacity[1]}], 
            DiskBox[{2., -3.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -1287,7 +1286,7 @@ Cell[BoxData[
           LineBox[{{0.625, -1.}, {0.90625, -1.}}], 
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
            DiskBox[{1., -1.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -1410,7 +1409,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -5.}, {0.90625, -5.}}],
           LineBox[{{1.09375, -5.}, {1.375, -5.}}], 
          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-          RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+          RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
           DiskBox[{1., -5.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -1545,7 +1544,7 @@ Cell[BoxData[
           LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
           LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
            DiskBox[{2., -1.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -2037,8 +2036,7 @@ Cell[BoxData[
                   LineBox[{{0.625, -2.}, {0.90625, -2.}}], 
                   LineBox[{{1.09375, -2.}, {1.375, -2.}}], 
                   {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], 
-                   FaceForm[{RGBColor[0.880722, 0.611041, 0.142051], Opacity[
-                   0.3]}], DiskBox[{1., -2.}, 0.09375]}},
+                   FaceForm[{RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], DiskBox[{1., -2.}, 0.09375]}},
                  "\"1\"",
                  TooltipStyle->"TextStyling"],
                 Annotation[#, "1", "Tooltip"]& ], {}},
@@ -2427,8 +2425,7 @@ Cell[BoxData[
                   LineBox[{{0.625, -2.}, {0.90625, -2.}}], 
                   LineBox[{{1.09375, -2.}, {1.375, -2.}}], 
                   {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], 
-                   FaceForm[{RGBColor[0.880722, 0.611041, 0.142051], Opacity[
-                   0.3]}], DiskBox[{1., -2.}, 0.09375]}},
+                   FaceForm[{RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], DiskBox[{1., -2.}, 0.09375]}},
                  "\"1\"",
                  TooltipStyle->"TextStyling"],
                 Annotation[#, "1", "Tooltip"]& ], {}},
@@ -2647,7 +2644,7 @@ Cell[BoxData[
               LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
               LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
               {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-               RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+               RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
                DiskBox[{2., -1.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],
@@ -2732,7 +2729,7 @@ Cell[BoxData[
               LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
               LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
               {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-               RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+               RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
                DiskBox[{2., -1.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],
@@ -2923,7 +2920,7 @@ Cell[BoxData[
               LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
               LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
               {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-               RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+               RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
                DiskBox[{2., -1.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],
@@ -3008,7 +3005,7 @@ Cell[BoxData[
               LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
               LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
               {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-               RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+               RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
                DiskBox[{2., -1.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],

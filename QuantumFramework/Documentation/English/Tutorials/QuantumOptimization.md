@@ -1234,12 +1234,12 @@ Plot[Evaluate[
 The set of gates outlined earlier is commonly referred to as an RZZ gate, which combines rotations and controlled operations:
 
 ```wl
-QuantumCircuitOperator[{{"R", \[Gamma], "ZZ"}}]["Diagram", 
+QuantumCircuitOperator[{"R"[\[Gamma], "ZZ"]}]["Diagram",
  ImageSize -> Small]
 ```
 
 ```wl
-QuantumCircuitOperator[{{"R", \[Gamma], "ZZ"}}]["Table"]
+QuantumCircuitOperator[{"R"[\[Gamma], "ZZ"]}]["Table"]
 ```
 
 Now that we understand this, we can apply it to every pair of qubits connected in the graph. In other words, we apply the RZZ gate to every edge in the graph. This ensures that the quantum state evolves according to the problem constraints.
@@ -1317,7 +1317,7 @@ qpairs = List @@@ EdgeList[g]
 
 ```wl
 qcost = QuantumCircuitOperator[
-   Map[{"R", \[Gamma], "ZZ"} -> # &, qpairs], 
+   Map["R"[\[Gamma], "ZZ"] -> # &, qpairs],
    "Parameters" -> {\[Gamma]}, 
    "Label" -> "\!\(\*SubscriptBox[\(U\), \(Cost\)]\)"];
 qcost["Diagram"]
@@ -1462,7 +1462,7 @@ qaoa2 = QuantumCircuitOperator[{
     "0" -> VertexList[g2],
     "H" -> VertexList[g2],
     Sequence @@ 
-     Map[{"R", \[Gamma], "ZZ"} -> # &, List @@@ EdgeList[g2]],
+     Map["R"[\[Gamma], "ZZ"] -> # &, List @@@ EdgeList[g2]],
     "RX"[\[Theta]] -> VertexList[g2]
     },
    "Label" -> None, "Parameters" -> {\[Theta], \[Gamma]}];
@@ -1565,7 +1565,7 @@ qaoa3 = QuantumCircuitOperator[{
     "0" -> VertexList[g3],
     "H" -> VertexList[g3],
     Sequence @@ 
-     Map[{"R", \[Gamma], "ZZ"} -> # &, List @@@ EdgeList[g3]],
+     Map["R"[\[Gamma], "ZZ"] -> # &, List @@@ EdgeList[g3]],
     "RX"[\[Theta]] -> VertexList[g3]
     },
    "Label" -> None, "Parameters" -> {\[Theta], \[Gamma]}];
@@ -1699,7 +1699,7 @@ We then construct symbolic QAOA circuits, with qubit indices mapping directly to
 ```wl
 subQAOA = QuantumCircuitOperator[{
       "+" -> VertexList[#1],
-      Sequence @@ ({"R", t, "ZZ"} -> #1 &) /@ List @@@ EdgeList[#1],
+      Sequence @@ ("R"[t, "ZZ"] -> #1 &) /@ List @@@ EdgeList[#1],
       "RX"[\[Theta]] -> VertexList[#1]
       },
      "Label" -> None, "Parameters" -> {\[Theta], t}] & /@ subgraphs;
@@ -1834,7 +1834,7 @@ subHc2 =
 ```wl
 subQAOA2 = QuantumCircuitOperator[{
      "+" -> VertexList[#1],
-     Sequence @@ ({"R", t, "ZZ"} -> #1 &) /@ List @@@ EdgeList[#1],
+     Sequence @@ ("R"[t, "ZZ"] -> #1 &) /@ List @@@ EdgeList[#1],
      "RX"[\[Theta]] -> VertexList[#1]
      },
     "Label" -> None, "Parameters" -> {\[Theta], t}] &@g2

@@ -5,7 +5,6 @@
 
 (* CreatedBy='Mathematica 13.0' *)
 
-(*CacheID: 234*)
 (* Internal cache information:
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
@@ -2126,8 +2125,7 @@ Cell[BoxData[
  RowBox[{"mea", "=", 
   RowBox[{"qmo", "[", 
    RowBox[{"QuantumState", "[", 
-    RowBox[{"{", 
-     RowBox[{"\"\<RandomPure\>\"", ",", "2"}], "}"}], "]"}], "]"}]}]], "Input",
+    RowBox[{"\"\<RandomPure\>\"", "[", "2", "]"}], "]"}], "]"}]}]], "Input",
  CellID->1780813210,ExpressionUUID->"1e9ed52b-be4f-4ce5-9305-f7cd0d96b937"],
 
 Cell[BoxData[
@@ -3517,8 +3515,7 @@ Cell[BoxData[
     RowBox[{"\"\<X\>\"", ",", 
      RowBox[{"{", "1", "}"}]}], "]"}], "[", 
    RowBox[{"QuantumState", "[", 
-    RowBox[{"{", 
-     RowBox[{"\"\<RandomPure\>\"", ",", "2"}], "}"}], "]"}], "]"}]}]], "Input",
+    RowBox[{"\"\<RandomPure\>\"", "[", "2", "]"}], "]"}], "]"}]}]], "Input",
  CellID->4634362,ExpressionUUID->"349dd5c3-c829-4746-a243-45e0e3249294"],
 
 Cell[BoxData[
@@ -5270,7 +5267,7 @@ Cell[BoxData[
              LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
              LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
              {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-              RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+              RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
               DiskBox[{2., -1.}, 0.09375]}},
             "\"1\"",
             TooltipStyle->"TextStyling"],
@@ -5463,7 +5460,7 @@ Cell[BoxData[
              LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
              LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
              {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-              RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+              RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
               DiskBox[{2., -1.}, 0.09375]}},
             "\"1\"",
             TooltipStyle->"TextStyling"],
@@ -5566,7 +5563,7 @@ Cell[BoxData[
           Opacity[0.3], CapForm[None], LineBox[{{4.625, 1.}, {4.90625, 1.}}], 
           LineBox[{{5.09375, 1.}, {5.375, 1.}}], 
           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
            DiskBox[{5., 1.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],

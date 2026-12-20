@@ -5,7 +5,6 @@
 
 (* CreatedBy='Mathematica 13.0' *)
 
-(*CacheID: 234*)
 (* Internal cache information:
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
@@ -758,8 +757,7 @@ Cell[BoxData[GridBox[{
        StyleBox["op", "TI"], ",", 
        StyleBox["cntl1", "TI"], ",", 
        StyleBox["cntl0", "TI"]}], "]"}]}], Cell["\<\
-the controlled-U with the operator op, controlled1-qubits cntl1, and \
-controlled0-qubits cntl0\
+apply op when all qubits in cntl1 are one and all qubits in cntl0 are zero\
 \>", "TableText",ExpressionUUID->"e7313013-8d11-456a-ac99-cbb545b9b054"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
      "823c2af0-5cc2-4ed0-b9bf-36b40473067e"], 
@@ -772,7 +770,7 @@ controlled0-qubits cntl0\
       RowBox[{
        StyleBox["op", "TI"], ",", 
        StyleBox["cntl0", "TI"]}], "]"}]}], Cell["\<\
-the controlled-U with the operator op, and controlled0-qubits cntl0\
+apply op when all qubits in cntl0 are zero\
 \>", "TableText",ExpressionUUID->"3eb18777-116e-4bc5-8b5b-82523936d4c2"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
      "6c3a9625-eff5-4310-8df9-b72ec20ca9b6"], "\"\<Fourier\>\"", Cell[
@@ -1787,9 +1785,7 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{"jz", "=", 
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<JZ\>\"", ",", 
-     RowBox[{"3", "/", "2"}]}], "}"}], "]"}]}]], "Input",
+   RowBox[{"\"\<JZ\>\"", "[", RowBox[{"3", "/", "2"}], "]"}], "]"}]}]], "Input",
  CellID->184494399,ExpressionUUID->"43e8a965-2274-4168-bf95-41d43dee41cb"],
 
 Cell[BoxData[
@@ -2658,8 +2654,7 @@ Cell[BoxData[
  CellID->1172340420,ExpressionUUID->"c0305188-3211-47fc-86c6-2dcd3bd84fee"],
 
 Cell["\<\
-Controlled operators, for example acting \"X\" on target qubits, with many \
-controlled-0 and 1 qubits:\
+Apply X to qubits 1 and 3 when qubit 2 is one and qubits 4 and 5 are zero. A filled dot marks a control on one and an open circle marks a control on zero.\
 \>", "ExampleText",
  CellChangeTimes->{{3.874510241499309*^9, 3.874510254910515*^9}, {
   3.874510295901334*^9, 3.874510301263486*^9}, {3.874510338290668*^9, 
@@ -2672,14 +2667,12 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<C\>\"", ",", 
-     RowBox[{"\"\<X\>\"", "->", 
+   RowBox[{"\"\<C\>\"", "[", RowBox[{RowBox[{"\"\<X\>\"", "->", 
       RowBox[{"{", 
        RowBox[{"1", ",", "3"}], "}"}]}], ",", 
      RowBox[{"{", "2", "}"}], ",", 
      RowBox[{"{", 
-      RowBox[{"4", ",", "5"}], "}"}]}], "}"}], "]"}], "[", 
+      RowBox[{"4", ",", "5"}], "}"}]}], "]"}], "]"}], "[", 
   "\"\<CircuitDiagram\>\"", "]"}]], "Input",
  CellID->1336089680,ExpressionUUID->"ba87ef07-8bac-4ace-b968-39b367bd45ca"],
 
@@ -2745,7 +2738,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -2.}, {0.90625, -2.}}],
           LineBox[{{1.09375, -2.}, {1.375, -2.}}], 
          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-          RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+          RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
           DiskBox[{1., -2.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -2843,10 +2836,8 @@ Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{"QuantumOperator", "[", 
-  RowBox[{"{", 
-   RowBox[{
-   "\"\<Multiplexer\>\"", ",", "\"\<Z\>\"", ",", "\"\<H\>\"", ",", 
-    "\"\<X\>\""}], "}"}], "]"}]], "Input",
+  RowBox[{"\"\<Multiplexer\>\"", "[", RowBox[{"\"\<Z\>\"", ",", "\"\<H\>\"", ",", 
+    "\"\<X\>\""}], "]"}], "]"}]], "Input",
  CellID->86023630,ExpressionUUID->"3e3f8557-b566-4c62-bb78-f1fb9e03119c"],
 
 Cell[BoxData[
@@ -3120,10 +3111,8 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumCircuitOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{
-    "\"\<Multiplexer\>\"", ",", "\"\<Z\>\"", ",", "\"\<H\>\"", ",", 
-     "\"\<X\>\""}], "}"}], "]"}], "[", "\"\<Diagram\>\"", "]"}]], "Input",
+   RowBox[{"\"\<Multiplexer\>\"", "[", RowBox[{"\"\<Z\>\"", ",", "\"\<H\>\"", ",", 
+     "\"\<X\>\""}], "]"}], "]"}], "[", "\"\<Diagram\>\"", "]"}]], "Input",
  CellID->708155866,ExpressionUUID->"b389d1b7-d533-457b-92d2-64267c5da7e9"],
 
 Cell[BoxData[
@@ -3223,7 +3212,7 @@ Cell[BoxData[
           LineBox[{{1.625, -2.}, {1.90625, -2.}}], 
           LineBox[{{2.09375, -2.}, {2.375, -2.}}], 
           {EdgeForm[RGBColor[0.368417, 0.506779, 0.709798]], FaceForm[{
-           RGBColor[0.368417, 0.506779, 0.709798], Opacity[0.3]}], 
+           RGBColor[0.368417, 0.506779, 0.709798], Opacity[1]}], 
            DiskBox[{2., -2.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -3275,7 +3264,7 @@ Cell[BoxData[
           LineBox[{{2.625, -1.}, {2.90625, -1.}}], 
           LineBox[{{3.09375, -1.}, {3.375, -1.}}], 
           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
            DiskBox[{3., -1.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -4757,10 +4746,7 @@ Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{"QuantumOperator", "[", 
-  RowBox[{"{", 
-   RowBox[{
-   "\"\<U3\>\"", ",", "\[Theta]", ",", " ", "\[Phi]", " ", ",", "\[Lambda]"}],
-    "}"}], "]"}]], "Input",
+  RowBox[{"\"\<U3\>\"", "[", RowBox[{"\[Theta]", ",", " ", "\[Phi]", " ", ",", "\[Lambda]"}], "]"}], "]"}]], "Input",
  CellID->1024787203,ExpressionUUID->"ca742703-d1b4-454a-8c98-7645c2ed7b1c"],
 
 Cell[BoxData[
@@ -5159,8 +5145,7 @@ Cell[CellGroupData[{
 
 Cell[BoxData[
  RowBox[{"QuantumOperator", "[", 
-  RowBox[{"{", 
-   RowBox[{"\"\<U2\>\"", ",", " ", "\[Phi]", " ", ",", "\[Lambda]"}], "}"}], 
+  RowBox[{"\"\<U2\>\"", "[", RowBox[{"\[Phi]", " ", ",", "\[Lambda]"}], "]"}], 
   "]"}]], "Input",
  CellID->367928055,ExpressionUUID->"81de0e20-f25f-496e-8c75-747916a5639d"],
 
@@ -5454,8 +5439,7 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<U2\>\"", ",", " ", "\[Phi]", " ", ",", "\[Lambda]"}], "}"}], 
+   RowBox[{"\"\<U2\>\"", "[", RowBox[{"\[Phi]", " ", ",", "\[Lambda]"}], "]"}], 
    "]"}], "==", 
   RowBox[{"QuantumOperator", "[", 
    RowBox[{"\"\<U3\>\"", "[", 
@@ -5760,8 +5744,7 @@ Cell[BoxData[
  RowBox[{
   RowBox[{
    RowBox[{"QuantumOperator", "[", 
-    RowBox[{"{", 
-     RowBox[{"\"\<R\>\"", ",", "\[Theta]", ",", "\"\<XY\>\""}], "}"}], "]"}], 
+    RowBox[{"\"\<R\>\"", "[", RowBox[{"\[Theta]", ",", "\"\<XY\>\""}], "]"}], "]"}], 
    "[", "\"\<FullSimplify\>\"", "]"}], "[", "\"\<Formula\>\"", "]"}]], "Input",
  CellID->799429907,ExpressionUUID->"7bc4ef92-d04c-4c65-aaa1-99a2bd09f7bb"],
 
@@ -5960,15 +5943,11 @@ Cell[BoxData[
   RowBox[{"QuantumCircuitOperator", "[", 
    RowBox[{"{", 
     RowBox[{
-     RowBox[{"{", 
-      RowBox[{"\"\<R\>\"", ",", 
-       SubscriptBox["\[Theta]", "zz"], ",", "\"\<ZZ\>\""}], "}"}], ",", 
-     RowBox[{"{", 
-      RowBox[{"\"\<R\>\"", ",", 
-       SubscriptBox["\[Theta]", "xy"], ",", 
+     RowBox[{"\"\<R\>\"", "[", RowBox[{SubscriptBox["\[Theta]", "zz"], ",", "\"\<ZZ\>\""}], "]"}], ",", 
+     RowBox[{"\"\<R\>\"", "[", RowBox[{SubscriptBox["\[Theta]", "xy"], ",", 
        RowBox[{"\"\<XY\>\"", "->", 
         RowBox[{"{", 
-         RowBox[{"2", ",", "3"}], "}"}]}]}], "}"}]}], "}"}], "]"}], "[", 
+         RowBox[{"2", ",", "3"}], "}"}]}]}], "]"}]}], "}"}], "]"}], "[", 
   "\"\<Diagram\>\"", "]"}]], "Input",
  CellID->1253277880,ExpressionUUID->"e1bdd7f5-09ea-4817-9e7b-3c2c3d3964e9"],
 
@@ -6155,8 +6134,7 @@ Cell[BoxData[
  RowBox[{
   RowBox[{
    RowBox[{"QuantumOperator", "[", 
-    RowBox[{"{", 
-     RowBox[{"\"\<Phase\>\"", ",", "\[Theta]"}], "}"}], "]"}], "[", 
+    RowBox[{"\"\<Phase\>\"", "[", "\[Theta]", "]"}], "]"}], "[", 
    "\"\<FullSimplify\>\"", "]"}], "[", "\"\<Formula\>\"", "]"}]], "Input",
  CellID->1035629855,ExpressionUUID->"6fd4ec1d-9124-4920-a0dc-a87d6d5482d1"],
 
@@ -6834,8 +6812,7 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<GlobalPhase\>\"", ",", "\[Theta]"}], "}"}], "]"}], "[", 
+   RowBox[{"\"\<GlobalPhase\>\"", "[", "\[Theta]", "]"}], "]"}], "[", 
   "\"\<Formula\>\"", "]"}]], "Input",
  CellID->41040121,ExpressionUUID->"16de452a-a1d4-4e97-80be-7466c8ed0405"],
 
@@ -6956,10 +6933,8 @@ Cell[BoxData[
  RowBox[{
   RowBox[{
    RowBox[{"QuantumOperator", "[", 
-    RowBox[{"{", 
-     RowBox[{"\"\<Diagonal\>\"", ",", 
-      RowBox[{"{", 
-       RowBox[{"1", ",", "2", ",", "3", ",", "4"}], "}"}]}], "}"}], "]"}], 
+    RowBox[{"\"\<Diagonal\>\"", "[", RowBox[{"{", 
+       RowBox[{"1", ",", "2", ",", "3", ",", "4"}], "}"}], "]"}], "]"}], 
    "[", "\"\<Matrix\>\"", "]"}], "//", "MatrixForm"}]], "Input",
  CellID->1543482352,ExpressionUUID->"7bc69319-b53c-472f-b5b5-07ae86632a48"],
 
@@ -7043,7 +7018,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -3.}, {0.90625, -3.}}],
           LineBox[{{1.09375, -3.}, {1.375, -3.}}], 
          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-          RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+          RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
           DiskBox[{1., -3.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -7138,7 +7113,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -1.}, {0.90625, -1.}}],
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
          {EdgeForm[RGBColor[0.560181, 0.691569, 0.194885]], FaceForm[{
-          RGBColor[0.560181, 0.691569, 0.194885], Opacity[0.3]}], 
+          RGBColor[0.560181, 0.691569, 0.194885], Opacity[1]}], 
           DiskBox[{1., -1.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -7241,7 +7216,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -1.}, {0.90625, -1.}}],
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-          RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+          RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
           DiskBox[{1., -1.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -7313,7 +7288,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -1.}, {0.90625, -1.}}],
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-          RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+          RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
           DiskBox[{1., -1.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -7385,7 +7360,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -1.}, {0.90625, -1.}}],
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-          RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+          RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
           DiskBox[{1., -1.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -7472,7 +7447,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -1.}, {0.90625, -1.}}],
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
          {EdgeForm[RGBColor[0.922526, 0.385626, 0.209179]], FaceForm[{
-          RGBColor[0.922526, 0.385626, 0.209179], Opacity[0.3]}], 
+          RGBColor[0.922526, 0.385626, 0.209179], Opacity[1]}], 
           DiskBox[{1., -1.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -7559,7 +7534,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -1.}, {0.90625, -1.}}],
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
          {EdgeForm[RGBColor[0.922526, 0.385626, 0.209179]], FaceForm[{
-          RGBColor[0.922526, 0.385626, 0.209179], Opacity[0.3]}], 
+          RGBColor[0.922526, 0.385626, 0.209179], Opacity[1]}], 
           DiskBox[{1., -1.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -7599,7 +7574,7 @@ Cell[BoxData[
   $Line = 0; Null]], "ExampleDelimiter",
  CellID->1170614313,ExpressionUUID->"0785607a-ead5-4289-96ba-2dbf29ead52b"],
 
-Cell["Generic controlled operator:", "ExampleText",
+Cell["Apply Z to qubit 3 when qubit 1 is one and qubit 2 is zero.", "ExampleText",
  CellChangeTimes->{{3.909537638722979*^9, 3.909537646397683*^9}, 
    3.909537732881049*^9},
  CellID->1075356938,ExpressionUUID->"c218c7c0-f8f2-48ce-ae24-6b726759431c"],
@@ -7609,10 +7584,9 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<C\>\"", ",", "\"\<Z\>\"", ",", 
+   RowBox[{"\"\<C\>\"", "[", RowBox[{"\"\<Z\>\"", ",", 
      RowBox[{"{", "1", "}"}], ",", 
-     RowBox[{"{", "2", "}"}]}], "}"}], "]"}], "[", "\"\<CircuitDiagram\>\"", 
+     RowBox[{"{", "2", "}"}]}], "]"}], "]"}], "[", "\"\<CircuitDiagram\>\"", 
   "]"}]], "Input",
  CellID->1566049470,ExpressionUUID->"8e750386-50d7-48b4-8d04-305de5cced43"],
 
@@ -7654,7 +7628,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -1.}, {0.90625, -1.}}],
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-          RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+          RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
           DiskBox[{1., -1.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -7711,7 +7685,7 @@ Cell[BoxData[
   $Line = 0; Null]], "ExampleDelimiter",
  CellID->1804325489,ExpressionUUID->"33c16e18-d096-4283-b1fd-ba25c8f59f2d"],
 
-Cell["Generic controlled-0 operator:", "ExampleText",
+Cell["Apply X to qubit 3 when qubits 1 and 2 are both zero.", "ExampleText",
  CellChangeTimes->{{3.909537638722979*^9, 3.909537646397683*^9}, {
   3.909537732881049*^9, 3.909537747366406*^9}},
  CellID->681914336,ExpressionUUID->"e917548f-a99b-417d-9772-22e0e90cc9ac"],
@@ -7721,10 +7695,9 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<C0\>\"", ",", "\"\<X\>\"", ",", 
+   RowBox[{"\"\<C0\>\"", "[", RowBox[{"\"\<X\>\"", ",", 
      RowBox[{"{", 
-      RowBox[{"1", ",", "2"}], "}"}]}], "}"}], "]"}], "[", 
+      RowBox[{"1", ",", "2"}], "}"}]}], "]"}], "]"}], "[", 
   "\"\<CircuitDiagram\>\"", "]"}]], "Input",
  CellID->1961504760,ExpressionUUID->"775d0f2e-a1f5-4015-91ff-1c7918a901b4"],
 
@@ -8137,7 +8110,7 @@ Cell[BoxData[
           LineBox[{{0.625, -1.}, {0.90625, -1.}}], 
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
            DiskBox[{1., -1.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -8149,7 +8122,7 @@ Cell[BoxData[
           LineBox[{{0.625, -2.}, {0.90625, -2.}}], 
           LineBox[{{1.09375, -2.}, {1.375, -2.}}], 
           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
-           RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
            DiskBox[{1., -2.}, 0.09375]}},
          "\"1\"",
          TooltipStyle->"TextStyling"],
@@ -9903,7 +9876,7 @@ Cell[BoxData[
          Opacity[0.3], CapForm[None], LineBox[{{0.625, -1.}, {0.90625, -1.}}],
           LineBox[{{1.09375, -1.}, {1.375, -1.}}], 
          {EdgeForm[RGBColor[0.537254, 0.537254, 0.537254]], FaceForm[{
-          RGBColor[0.0313725, 0.027451, 0.027451], Opacity[0.25]}], 
+          RGBColor[0.0313725, 0.027451, 0.027451], Opacity[1]}], 
           DiskBox[{1., -1.}, 0.09375]}},
         "\"1\"",
         TooltipStyle->"TextStyling"],
@@ -13520,9 +13493,7 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<JZ\>\"", ",", 
-     RowBox[{"3", "/", "2"}]}], "}"}], "]"}], "[", "\"\<Formula\>\"", 
+   RowBox[{"\"\<JZ\>\"", "[", RowBox[{"3", "/", "2"}], "]"}], "]"}], "[", "\"\<Formula\>\"", 
   "]"}]], "Input",
  CellID->701860082,ExpressionUUID->"0e8f71e1-40e6-4db2-b65b-d51605621762"],
 
@@ -13620,8 +13591,7 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<JX\>\"", ",", "1"}], "}"}], "]"}], "[", "\"\<Formula\>\"", 
+   RowBox[{"\"\<JX\>\"", "[", "1", "]"}], "]"}], "[", "\"\<Formula\>\"", 
   "]"}]], "Input",
  CellID->1305268102,ExpressionUUID->"75b0efea-51e9-4bd1-9d7d-f7b222c72ecf"],
 
@@ -13736,10 +13706,9 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{"wD", "=", 
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<WignerD\>\"", ",", "1", ",", 
+   RowBox[{"\"\<WignerD\>\"", "[", RowBox[{"1", ",", 
      RowBox[{"{", 
-      RowBox[{"\[Alpha]", ",", "\[Beta]", ",", "\[Gamma]"}], "}"}]}], "}"}], 
+      RowBox[{"\[Alpha]", ",", "\[Beta]", ",", "\[Gamma]"}], "}"}]}], "]"}], 
    "]"}]}]], "Input",
  CellID->1970102417,ExpressionUUID->"f7f4d4d2-43a9-47d3-b3e9-e597a23da88b"],
 
@@ -14022,21 +13991,15 @@ Cell[BoxData[
    RowBox[{"(", 
     RowBox[{
      RowBox[{"QuantumOperator", "[", 
-      RowBox[{"{", 
-       RowBox[{"\"\<R\>\"", ",", 
-        RowBox[{"2", "\[Alpha]"}], ",", 
-        RowBox[{"\"\<JZ\>\"", "[", "1", "]"}]}], "}"}], "]"}], "@", 
+      RowBox[{"\"\<R\>\"", "[", RowBox[{RowBox[{"2", "\[Alpha]"}], ",", 
+        RowBox[{"\"\<JZ\>\"", "[", "1", "]"}]}], "]"}], "]"}], "@", 
      RowBox[{
       RowBox[{"QuantumOperator", "[", 
-       RowBox[{"{", 
-        RowBox[{"\"\<R\>\"", ",", 
-         RowBox[{"2", "\[Beta]"}], ",", 
-         RowBox[{"\"\<JY\>\"", "[", "1", "]"}]}], "}"}], "]"}], "@", 
+       RowBox[{"\"\<R\>\"", "[", RowBox[{RowBox[{"2", "\[Beta]"}], ",", 
+         RowBox[{"\"\<JY\>\"", "[", "1", "]"}]}], "]"}], "]"}], "@", 
       RowBox[{"QuantumOperator", "[", 
-       RowBox[{"{", 
-        RowBox[{"\"\<R\>\"", ",", 
-         RowBox[{"2", "\[Gamma]"}], ",", 
-         RowBox[{"\"\<JZ\>\"", "[", "1", "]"}]}], "}"}], "]"}]}]}], ")"}]}], 
+       RowBox[{"\"\<R\>\"", "[", RowBox[{RowBox[{"2", "\[Gamma]"}], ",", 
+         RowBox[{"\"\<JZ\>\"", "[", "1", "]"}]}], "]"}], "]"}]}]}], ")"}]}], 
   ";"}]], "Input",
  CellID->1633416440,ExpressionUUID->"d04d1fba-6331-42ea-bffd-ead4f5c85c45"],
 
@@ -20355,8 +20318,7 @@ Cell[BoxData[
  RowBox[{
   RowBox[{"QuantumOperator", "[", "\"\<CNOT\>\"", "]"}], "[", 
   RowBox[{"QuantumOperator", "[", 
-   RowBox[{"{", 
-    RowBox[{"\"\<RandomUnitary\>\"", ",", "2"}], "}"}], "]"}], "]"}]], "Input",
+   RowBox[{"\"\<RandomUnitary\>\"", "[", "2", "]"}], "]"}], "]"}]], "Input",
  CellID->168868316,ExpressionUUID->"707e75dc-c707-410c-abfb-db2ce7e33b4e"],
 
 Cell[BoxData[
@@ -26824,8 +26786,7 @@ Cell[BoxData[
         RowBox[{"\"\<Fourier\>\"", "[", "d", "]"}], "]"}], ",", "3"}], "]"}], 
      "[", "\"\<Simplify\>\"", "]"}], "==", 
     RowBox[{"QuantumOperator", "[", 
-     RowBox[{"{", 
-      RowBox[{"\"\<I\>\"", ",", "d"}], "}"}], "]"}]}], ",", 
+     RowBox[{"\"\<I\>\"", "[", "d", "]"}], "]"}]}], ",", 
    RowBox[{"{", 
     RowBox[{"d", ",", "2", ",", "6"}], "}"}]}], "]"}]], "Input",
  CellID->1504332595,ExpressionUUID->"4efafd44-237c-45ec-bb4a-6887cfb15c8f"],
@@ -31319,57 +31280,25 @@ Cell[BoxData[
  CellID->371868929,ExpressionUUID->"f0b41eaa-cdf8-4c95-bfe1-23752729301d"],
 
 Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{
-   RowBox[{"{", 
-    RowBox[{"\<\"GlobalPhase\"\>", ",", "2.7901478661243666`"}], "}"}], ",", 
-   RowBox[{
-    RowBox[{"{", 
-     RowBox[{"\<\"U\"\>", ",", "1.8860270732134157`", ",", 
-      "0.4234096819763993`", ",", "6.231817193552079`"}], "}"}], "\[Rule]", 
-    RowBox[{"{", "1", "}"}]}]}], "}"}]], "Output",
+ RowBox[{"{", RowBox[{
+   RowBox[{"\<\"GlobalPhase\"\>", "[", "2.7901478661243666`" , "]"}], ",",
+   RowBox[{RowBox[{"\<\"U\"\>", "[", RowBox[{"1.8860270732134157", ",",
+     "0.4234096819763993", ",", "6.231817193552079"}], "]"}], "\[Rule]",
+     RowBox[{"{", "1", "}"}]}]}], "}"}]], "Output",
  CellID->1851628474,ExpressionUUID->"c3eaee93-2735-438a-94da-42be2bb58f46"]
 }, Open  ]],
 
 Cell[CellGroupData[{
 
 Cell[BoxData[
- RowBox[{
-  RowBox[{
-   RowBox[{
-    RowBox[{"QuantumCircuitOperator", "[", 
-     RowBox[{"{", 
-      RowBox[{
-       RowBox[{"{", 
-        RowBox[{"\"\<GlobalPhase\>\"", ",", "2.7901478661243666`"}], "}"}], 
-       ",", 
-       RowBox[{"{", 
-        RowBox[{"\"\<RZ\>\"", ",", "1.8860270732134157`"}], "}"}], ",", 
-       RowBox[{"{", 
-        RowBox[{"\"\<RY\>\"", ",", "0.4234096819763993`"}], "}"}], ",", 
-       RowBox[{"{", 
-        RowBox[{"\"\<RZ\>\"", ",", "6.231817193552079`"}], "}"}]}], "}"}], 
-     "]"}], "[", "\"\<Matrix\>\"", "]"}], "-", 
-   RowBox[{"op", "[", "\"\<Matrix\>\"", "]"}]}], "//", "Normal"}]], "Input",
+ RowBox[{"Chop", "[", RowBox[{"Normal", "[", RowBox[{
+   RowBox[{RowBox[{"op", "[", "\"\<ZYZ\>\"", "]"}], "[", "\"\<Matrix\>\"", "]"}], "-",
+   RowBox[{"op", "[", "\"\<Matrix\>\"", "]"}]}], "]"}], "]"}]], "Input",
  CellID->2003314915,ExpressionUUID->"b5771d2c-7d98-454d-93c6-d5d4ad09877d"],
 
 Cell[BoxData[
- RowBox[{"{", 
-  RowBox[{
-   RowBox[{"{", 
-    RowBox[{
-     RowBox[{"0.8422611237450857`", "\[VeryThinSpace]", "-", 
-      RowBox[{"1.1356201824563725`", " ", "\[ImaginaryI]"}]}], ",", 
-     RowBox[{
-      RowBox[{"-", "0.9159070335634669`"}], "+", 
-      RowBox[{"0.19564336383907965`", " ", "\[ImaginaryI]"}]}]}], "}"}], ",", 
-   RowBox[{"{", 
-    RowBox[{
-     RowBox[{"0.8593563165282526`", "\[VeryThinSpace]", "-", 
-      RowBox[{"0.14536738873124425`", " ", "\[ImaginaryI]"}]}], ",", 
-     RowBox[{"1.4124961397562412`", "\[VeryThinSpace]", "+", 
-      RowBox[{"0.5362891914643738`", " ", "\[ImaginaryI]"}]}]}], "}"}]}], 
-  "}"}]], "Output",
+ RowBox[{"{", RowBox[{RowBox[{"{", RowBox[{"0", ",", "0"}], "}"}], ",",
+   RowBox[{"{", RowBox[{"0", ",", "0"}], "}"}]}], "}"}]], "Output",
  CellID->1065202341,ExpressionUUID->"96efe79c-260f-49e3-b49e-2cbaed9f37d1"]
 }, Open  ]]
 }, Open  ]]

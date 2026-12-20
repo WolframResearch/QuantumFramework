@@ -5,7 +5,6 @@
 
 (* CreatedBy='Mathematica 13.0' *)
 
-(*CacheID: 234*)
 (* Internal cache information:
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
@@ -359,8 +358,7 @@ Cell[BoxData[
  RowBox[{"QuantumPartialTrace", "[", 
   RowBox[{
    RowBox[{"QuantumState", "[", 
-    RowBox[{"{", 
-     RowBox[{"\"\<RandomPure\>\"", ",", "2"}], "}"}], "]"}], ",", " ", 
+    RowBox[{"\"\<RandomPure\>\"", "[", "2", "]"}], "]"}], ",", " ", 
    RowBox[{"{", "1", "}"}]}], "]"}]], "Input",
  CellLabel->"In[1]:=",
  CellID->318100107,ExpressionUUID->"1052e2a4-9b2a-478e-9ed2-faf435249d69"],
@@ -593,8 +591,7 @@ Cell[BoxData[
  RowBox[{"QuantumPartialTrace", "[", 
   RowBox[{
    RowBox[{"QuantumState", "[", 
-    RowBox[{"{", 
-     RowBox[{"\"\<RandomPure\>\"", ",", "4"}], "}"}], "]"}], ",", 
+    RowBox[{"\"\<RandomPure\>\"", "[", "4", "]"}], "]"}], ",", 
    RowBox[{"{", 
     RowBox[{"2", ",", "3"}], "}"}]}], "]"}]], "Input",
  CellID->279273574,ExpressionUUID->"ff38e597-ee4a-4c52-af1c-5ffcaea27f3f"],

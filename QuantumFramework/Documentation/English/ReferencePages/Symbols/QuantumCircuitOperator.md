@@ -3,6 +3,7 @@ Template: Symbol
 Name: QuantumCircuitOperator
 Context: Wolfram`QuantumFramework`
 ContextPath: [Wolfram`TensorNetworks`]
+Typeset: _SuperDagger -> StandardForm
 Paclet: Wolfram/QuantumFramework
 URI: Wolfram/QuantumFramework/ref/QuantumCircuitOperator
 Keywords: [quantum circuit, gate sequence, circuit operator, quantum gate, circuit composition, Qiskit, QASM]
@@ -58,7 +59,7 @@ RelatedGuides: []
 | `"QiskitCircuit"` or `"Qiskit"` | the corresponding circuit in Qiskit (note you need Python as external evaluator for this property) |
 | `"Shift"`,*n* | shift the order of the circuit (the qudits it acts on) by *n* |
 
-- There are many named-circuits, <code>[QuantumCircuitOperator]()[{"*circuitname*",...}]</code>, for example, Bell, Toffoli, Grover (and its many oracles), quantum phase estimation, quantum fourier transform, Bernstein-Vazirani algorithm (and its many oracles), Graph and etc.
+- The following table lists named circuits and their arguments.
 
 |   |   |
 |---|---|
@@ -187,7 +188,7 @@ A quantum circuit can include many kinds of quantum objects: here a state, gates
 
 ```wl
 qc = QuantumCircuitOperator[{QuantumState["Bell", "Label" -> "Bell"], 
-    "XY", {"C", "RY"[\[Pi]/4]}, "BitFlip"[.3], "H" -> 2, 
+    "XY", "C"["RY"[\[Pi]/4]], "BitFlip"[.3], "H" -> 2,
     "P"[\[Pi]/3] -> 2, {1}, "M"["X"] -> 2}];
 ```
 
@@ -223,14 +224,15 @@ Some multi-qubit quantum gates:
 
 ```wl
 QuantumCircuitOperator[{"CH", "CS", "CNOT", "CT", "CX", "CY", "CZ", 
-   "CP"[\[Theta]], {"C", "RX"[Subscript[\[Theta], x]] -> 4, {3}}, {"C",
-     "RY"[Subscript[\[Theta], y]] -> 4, {3}}, {"C", 
-    "RZ"[Subscript[\[Theta], z]] -> 4, {3}}, {"R", Subscript[\[Theta],
-      xx], "XX"} -> {3, 4}, {"R", Subscript[\[Theta], yy], 
-     "YY"} -> {3, 4}, {"R", Subscript[\[Theta], zz], "ZZ"} -> {3, 4}, 
+   "CP"[\[Theta]], "C"["RX"[Subscript[\[Theta], x]] -> 4, {3}],
+   "C"["RY"[Subscript[\[Theta], y]] -> 4, {3}],
+   "C"["RZ"[Subscript[\[Theta], z]] -> 4, {3}],
+   "R"[Subscript[\[Theta], xx], "XX"] -> {3, 4},
+   "R"[Subscript[\[Theta], yy], "YY"] -> {3, 4},
+   "R"[Subscript[\[Theta], zz], "ZZ"] -> {3, 4},
    "SWAP" -> {3, 4}, "RootSWAP" -> {3, 4}, 
    "Permutation" -> {3, 4} -> {4, 3}, 
-   "CSWAP", {"C", "RandomUnitary", {3}, {4}}}]["Diagram"]
+   "CSWAP", "C"["RandomUnitary", {3}, {4}]}]["Diagram"]
 ```
 
 ### Named built-in quantum circuits
@@ -739,29 +741,29 @@ One can build a Trotter-Suzuki decomposition to approximate a time evolution.
 First-order decomposition, one step:
 
 ```wl
-QuantumCircuitOperator[{"Trotterization", {QuantumOperator["X", {1, 2}], 
-    QuantumOperator["X", {2, 3}]}, 1, 1, 1}]["Diagram"]
+QuantumCircuitOperator["Trotterization"[{QuantumOperator["X", {1, 2}],
+    QuantumOperator["X", {2, 3}]}, 1, 1, 1]]["Diagram"]
 ```
 
 Second-order decomposition:
 
 ```wl
-QuantumCircuitOperator[{"Trotterization", {QuantumOperator["X", {1, 2}], 
-    QuantumOperator["X", {2, 3}]}, 2, 1, 1}]["Diagram"]
+QuantumCircuitOperator["Trotterization"[{QuantumOperator["X", {1, 2}],
+    QuantumOperator["X", {2, 3}]}, 2, 1, 1]]["Diagram"]
 ```
 
 Second-order decomposition with 4 steps:
 
 ```wl
-QuantumCircuitOperator[{"Trotterization", {QuantumOperator["X", {1, 2}], 
-    QuantumOperator["X", {2, 3}]}, 2, 4, 1}]["Diagram", FontSize -> 8]
+QuantumCircuitOperator["Trotterization"[{QuantumOperator["X", {1, 2}],
+    QuantumOperator["X", {2, 3}]}, 2, 4, 1]]["Diagram", FontSize -> 8]
 ```
 
 Fourth-order decomposition, one step:
 
 ```wl
-QuantumCircuitOperator[{"Trotterization", {QuantumOperator["X", {1, 2}], 
-    QuantumOperator["X", {2, 3}]}, 4, 1, 1}]["Diagram", "ShowGateLabels" -> False]
+QuantumCircuitOperator["Trotterization"[{QuantumOperator["X", {1, 2}],
+    QuantumOperator["X", {2, 3}]}, 4, 1, 1]]["Diagram", "ShowGateLabels" -> False]
 ```
 
 #### PhaseNumber circuit
@@ -814,8 +816,8 @@ decoded == 5
 The PhaseNumber circuits follow the usual addition. Build a circuit encoding 5 and another encoding 3:
 
 ```wl
-qc1 = QuantumCircuitOperator[{"PhaseNumber", 5, 6}];
-qc2 = QuantumCircuitOperator[{"PhaseNumber", 3, 6, False}];
+qc1 = QuantumCircuitOperator["PhaseNumber"[5, 6]];
+qc2 = QuantumCircuitOperator["PhaseNumber"[3, 6, False]];
 ```
 
 Composing them gives the diagram:
@@ -828,7 +830,7 @@ Their composition encodes 5 + 3 = 8:
 
 ```wl
 (qc1/*qc2)["CircuitOperator"] == 
- QuantumCircuitOperator[{"PhaseNumber", 5 + 3, 6}]["CircuitOperator"]
+ QuantumCircuitOperator["PhaseNumber"[5 + 3, 6]]["CircuitOperator"]
 ```
 
 #### Deutsch-Jozsa circuit
@@ -971,7 +973,7 @@ superdense["Diagram", "VerticalGapSize" -> 2]
 Show the connectors as dots, making explicit which wires a gate acts on:
 
 ```wl
-QuantumCircuitOperator[{QuantumOperator[{"R", \[Theta], "XX"}, {1, 
+QuantumCircuitOperator[{QuantumOperator["R"[\[Theta], "XX"], {1,
      3}]}]["Diagram", "ShowConnectors" -> True]
 ```
 
@@ -980,7 +982,7 @@ A nested labeled sub-circuit is drawn inside a gray box, emphasizing that portio
 ```wl
 QuantumCircuitOperator[{"CNOT", 
    QuantumCircuitOperator[{QuantumOperator["SWAP", {2, 4}], 
-     QuantumOperator[{"Phase", \[Gamma]}]}, "MyCir"]}]["Diagram"]
+     QuantumOperator["Phase"[\[Gamma]]]}, "MyCir"]}]["Diagram"]
 ```
 
 Drop the gate labels (hovering the mouse over the diagram still shows them):
@@ -1139,11 +1141,11 @@ pqc = QuantumCircuitOperator[{"RY"[\[Theta]], "RZ"[\[Phi]] -> 2},
 
 ---
 
-`QuantumCircuitOperator` also supports controlled operators with more than one control or target:
+Flip qubit 3 when qubits 1 and 4 are both in state $|1\rangle$ and qubit 2 is in state $|0\rangle$. Filled dots mark controls on one and open circles mark controls on zero.
 
 ```wl
 QuantumCircuitOperator[
-  QuantumOperator[{"C", "X", {1, 4}, {2}}, {3}]]["Diagram"]
+  QuantumOperator["C"["X", {1, 4}, {2}], {3}]]["Diagram"]
 ```
 
 ---
@@ -1157,10 +1159,10 @@ v = QuantumOperator[MatrixPower[PauliMatrix[1], 1/2], "Label" -> "V"];
 Build the decomposition from controlled-$V$ gates and CNOTs:
 
 ```wl
-qc = QuantumCircuitOperator[{QuantumOperator[{"Controlled", v}, {2, 3}],
+qc = QuantumCircuitOperator[{QuantumOperator["Controlled"[v], {2, 3}],
      QuantumOperator["CX"], 
-    QuantumOperator[{"Controlled", v["Dagger"]}, {2, 3}], 
-    QuantumOperator["CX"], QuantumOperator[{"Controlled", v}, {1, 3}]}];
+    QuantumOperator["Controlled"[SuperDagger[v]], {2, 3}],
+    QuantumOperator["CX"], QuantumOperator["Controlled"[v], {1, 3}]}];
 ```
 
 Draw its circuit diagram:

@@ -5,7 +5,6 @@
 
 (* CreatedBy='Wolfram 15.0' *)
 
-(*CacheID: 234*)
 (* Internal cache information:
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
@@ -1153,7 +1152,7 @@ Cbsf1wNXjH+sJey+TI9bc9ojh7D78/uXu/+3YoJ/AISKSh0=
               CapForm[None], LineBox[{{1.625, -2.}, {1.90625, -2.}}], 
               LineBox[{{2.09375, -2.}, {2.375, -2.}}], 
               {EdgeForm[RGBColor[0.368417, 0.506779, 0.709798]], FaceForm[{
-               RGBColor[0.368417, 0.506779, 0.709798], Opacity[0.3]}], 
+               RGBColor[0.368417, 0.506779, 0.709798], Opacity[1]}], 
                DiskBox[{2., -2.}, 0.09375]}},
              "\"1\"",
              TooltipStyle->"TextStyling"],

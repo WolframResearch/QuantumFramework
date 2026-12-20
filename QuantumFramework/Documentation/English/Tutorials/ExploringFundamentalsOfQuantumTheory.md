@@ -315,12 +315,12 @@ Consider the case where [A,B]=0:
 (A@B - B@A)["Matrix"] // Chop // MatrixForm
 ```
 
-The action of following circuit on an initial state $|+\rangle $$|\psi\rangle $ is $\frac{1}{2}$$|0\rangle $$\{\mathrm{A}, \mathrm{B} \}$$|\psi\rangle $+$|1\rangle $$[\mathrm{A}, \mathrm{B}]$$|\psi\rangle $, which means if the qubit 1 is observed in the state $|0\rangle $ then it confirms that $[\mathrm{A}, \mathrm{B}]$$=0$. If the qubit-1 is observed in the state $|1\rangle $ then it confirms that $\{\mathrm{A}, \mathrm{B} \}$$=0$.
+For input $|+\rangle|\psi\rangle$, the two control outcomes have amplitudes $(AB+BA)|\psi\rangle/2$ and $(AB-BA)|\psi\rangle/2$ up to an overall sign on the second branch. Under the promise that the operators commute or anticommute, outcome 0 identifies the commuting case and outcome 1 the anticommuting case.
 
-Construct the circuit based on a quantum switch (defined in the initialization):
+Apply the quantum switch and measure the control qubit after a Hadamard gate.
 
 ```wl
-qc = QuantumCircuitOperator[{QuantumOperator[{"Switch", A, B}], 
+qc = QuantumCircuitOperator[{QuantumOperator["Switch"[A, B]],
     QuantumOperator["H"], QuantumMeasurementOperator[]}];
 qc["Diagram"]
 ```
@@ -348,7 +348,7 @@ Create a random 2D unitary operator:
 u = QuantumOperator["RandomUnitary"];
 ```
 
-Create two commuting operators:
+Create two anticommuting operators.
 
 ```wl
 A = QuantumOperator[u@QuantumOperator["X"]@SuperDagger[u], "Label" -> "A"];
@@ -361,12 +361,12 @@ Note that we consider the case where {A,B}=0:
 (A@B + B@A)["Matrix"] // Chop // MatrixForm
 ```
 
-The action of following circuit on an initial state $|+\rangle $$|\psi\rangle $ is as follows: $\frac{1}{2}$$|0\rangle $$\{\mathrm{A}, \mathrm{B} \}$$|\psi\rangle $+$|1\rangle $$[\mathrm{A}, \mathrm{B}]$$|\psi\rangle $, which means if qubit 1 is observed in the state $|0\rangle $ then it confirms $[\mathrm{A}, \mathrm{B}]$$=0$; and if qubit 1 is observed in the state $|1\rangle $ then it confirms $\{\mathrm{A}, \mathrm{B} \}$$=0$.
+For input $|+\rangle|\psi\rangle$, the two control outcomes have amplitudes $(AB+BA)|\psi\rangle/2$ and $(AB-BA)|\psi\rangle/2$ up to an overall sign on the second branch. Under the promise that the operators commute or anticommute, outcome 0 identifies the commuting case and outcome 1 the anticommuting case.
 
-Construct the circuit based on a quantum switch (defined in the initialization):
+Apply the quantum switch and measure the control qubit after a Hadamard gate.
 
 ```wl
-qc = QuantumCircuitOperator[{QuantumOperator[{"Switch", A, B}], 
+qc = QuantumCircuitOperator[{QuantumOperator["Switch"[A, B]],
     QuantumOperator["H"], QuantumMeasurementOperator[]}];
 qc["Diagram"]
 ```

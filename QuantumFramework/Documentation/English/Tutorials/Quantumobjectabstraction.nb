@@ -5,7 +5,6 @@
 
 (* CreatedBy='Wolfram 15.0' *)
 
-(*CacheID: 234*)
 (* Internal cache information:
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
@@ -7251,7 +7250,7 @@ Cell[BoxData[
                     FaceForm[
                     Directive[
                     RGBColor[0.880722, 0.611041, 0.142051], 
-                    Opacity[0.3]]], 
+                    Opacity[1]]], 
                     DiskBox[{2., -1.}, 0.09375]}, "\"1\"", TooltipStyle -> 
                     "TextStyling"], Annotation[#, "1", "Tooltip"]& ]}, {}}, 
                    RowBox[{
@@ -7398,7 +7397,7 @@ Cell[BoxData[
                     FaceForm[
                     Directive[
                     RGBColor[0.880722, 0.611041, 0.142051], 
-                    Opacity[0.3]]], 
+                    Opacity[1]]], 
                     DiskBox[{2., -1.}, 0.09375]}, "\"1\"", TooltipStyle -> 
                     "TextStyling"], Annotation[#, "1", "Tooltip"]& ]}, {}}, 
                    RowBox[{
