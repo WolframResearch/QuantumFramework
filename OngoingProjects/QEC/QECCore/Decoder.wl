@@ -50,6 +50,7 @@ QECDecoder::usage = "QECDecoder[code] is the minimum-weight lookup decoder of a 
 
 QECDecoder::badsyn = "The syndrome must be a 0/1 list of length `1`.";
 QECDecoder::badcorr = "The decoding function returned `1` for syndrome `2`, which is neither a Pauli on `3` qubits nor a Missing.";
+QECDecoder::wrongsyn = "The decoding function returned `1` for syndrome `2`, but `1` has syndrome `3`, so it does not return the state to the code space.";
 QECDecoder::othercode = "The decoder was built for a different code; it can only score the code it decodes.";
 QECDecoder::detector = "A detector-model decoder reads detector patterns, not code-capacity syndromes. Its rate is QECDetectorModel[code, noise][\"LogicalErrorRate\"].";
 
@@ -154,8 +155,14 @@ decodeWith["Matching", d_, syn_] := With[
 decodeWith["Function", d_, syn_] := With[{n = d["Code"]["Qubits"], out = d["Function"][syn]},
     Which[
         MissingQ[out], out,
-        QECPauliQ[out] && pauliQubits[pauliVector[out]] === n, pauliString[out],
-        True, qecMessageFailure[QECDecoder::badcorr, out, syn, n]
+        ! (QECPauliQ[out] && pauliQubits[pauliVector[out]] === n),
+            qecMessageFailure[QECDecoder::badcorr, out, syn, n],
+        (* a code-capacity correction must undo the syndrome it was asked about;
+           otherwise the state is left outside the code space and no logical class
+           describes the outcome *)
+        codeSyndromeVector[d["Code"], pauliVector[out]] =!= syn,
+            qecMessageFailure[QECDecoder::wrongsyn, pauliString[out], syn, codeSyndromeVector[d["Code"], pauliVector[out]]],
+        True, pauliString[out]
     ]
 ]
 
@@ -177,9 +184,13 @@ methodTable["DetectorModel", d_] := With[{nd = d["Model"]["Detectors"], no = d["
     KeyMap[IntegerDigits[#, 2, nd] &, IntegerDigits[#, 2, no] & /@ demDecoderTable[d["Model"], d["Reach"]]]
 ]
 
-methodTable["Function", d_] := DeleteMissing @ AssociationMap[
-    decodeWith["Function", d, #] &,
-    Tuples[{0, 1}, codeStabilizerCount[d["Code"]]]
+(* One refused answer refuses the whole table: a decoder that gives an invalid
+   correction for any syndrome cannot be scored. *)
+methodTable["Function", d_] := Catch[
+    DeleteMissing @ AssociationMap[
+        Replace[decodeWith["Function", d, #], f_ ? FailureQ :> Throw[f, functionDecoderFailure]] &,
+        Tuples[{0, 1}, codeStabilizerCount[d["Code"]]]],
+    functionDecoderFailure
 ]
 
 (* a matching decoder has no table to read; it is written out only while 2^m is small *)
@@ -199,7 +210,10 @@ methodClassTable["Matching", d_] := matchingLookup[codeMatching[d["Code"], d["No
 methodClassTable["MaximumLikelihood", d_] := codeMaximumLikelihoodDecoder[d["Code"], d["Noise"]]
 methodClassTable["MinimumWeight", d_] := codeMinimumWeightDecoder[d["Code"], d["Reach"]]
 methodClassTable[_, d_] := With[{table = decoderTable[d]},
-    If[ table === <||>, <||>,
+    Which[
+        FailureQ[table], table,
+        table === <||>, <||>,
+        True,
         With[{keys = codeLabelKeys[d["Code"], pauliVector /@ Values[table]]},
             AssociationThread[bitRowsToIntegers[Keys[table]] -> Last[keys]]
         ]

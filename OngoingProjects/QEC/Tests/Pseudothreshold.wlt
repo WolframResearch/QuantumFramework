@@ -97,3 +97,88 @@ VerificationTest[
     {QECPseudothreshold::params},
     TestID -> "QEC-Pseudothreshold-needs-a-symbolic-rate"
 ]
+
+
+(* ============================================================================
+   QEC-06.  The reference is the unencoded error probability, on the physical domain
+   ============================================================================ *)
+
+(* Biased Pauli noise on the Steane code with the likelihood decoder.  The total
+   unencoded error is 6p/5, not p, and the channel is physical only for p <= 5/6.
+   Comparing with p put the crossing at 0.0495 and added a root at 0.948 where the
+   identity probability is negative; comparing with 6p/5 on the physical domain gives
+   0.0640, where encoding stops helping, and 0.4654, where it starts again. *)
+qecBias = QECNoiseModel[<|"X" -> qecP/10, "Y" -> qecP/10, "Z" -> qecP|>];
+qecBiasPs = QECPseudothreshold[steane, qecBias, "Decoder" -> "MaximumLikelihood"];
+
+VerificationTest[
+    {qecBiasPs["Reference"], qecBiasPs["ReferenceKind"], qecBiasPs["CrossingDirections"]},
+    {6 qecP / 5, "UnencodedErrorProbability", {"LossOfAdvantage", "GainOfAdvantage"}},
+    TestID -> "QEC-Pseudothreshold-biased-noise-uses-total-error-probability"
+]
+
+VerificationTest[
+    With[{rate = qecBiasPs["LogicalErrorRate"]},
+        {N[qecBiasPs["Value"], 10], N[qecBiasPs["PhysicalErrorRate"], 10],
+         RootReduce[(rate - 6 qecP / 5) /. qecP -> qecBiasPs["Value"]],
+         RootReduce[(rate - 6 qecP / 5) /. qecP -> Last[qecBiasPs["Crossings"]]]}
+    ],
+    {0.06402437056, 0.07682924467, 0, 0},
+    SameTest -> (Max[Abs[#1 - #2]] < 10^-9 &),
+    TestID -> "QEC-Pseudothreshold-biased-roots-checked-by-substitution"
+]
+
+(* the root of rate == p at 0.948 lies where p_I = 1 - 6p/5 < 0, and is excluded *)
+VerificationTest[
+    {AllTrue[qecBiasPs["Crossings"], 0 < # <= 5/6 &], Length[qecBiasPs["Crossings"]],
+     AnyTrue[N[qecBiasPs["Crossings"]], Abs[# - 0.0494873032] < 10^-6 &]},
+    {True, 2, False},
+    TestID -> "QEC-Pseudothreshold-unphysical-root-excluded"
+]
+
+(* encoding helps below the value and hurts just above it, against 6p/5 *)
+VerificationTest[
+    With[{v = N[qecBiasPs["Value"], 30], rate = qecBiasPs["LogicalErrorRate"]},
+        {(rate - 6 qecP / 5 /. qecP -> v / 2) < 0, (rate - 6 qecP / 5 /. qecP -> 101 v / 100) > 0,
+         (rate - 6 qecP / 5 /. qecP -> 2 v) > 0, qecBiasPs["LowNoiseRatio"] < 1}
+    ],
+    {True, True, True, True},
+    TestID -> "QEC-Pseudothreshold-biased-advantage-lost-at-the-value"
+]
+
+(* for channels whose total error is the parameter itself, nothing changes *)
+VerificationTest[
+    {QECPseudothreshold[rep3, QECNoiseModel["BitFlip"[qecP]]]["Reference"], steanePs["Reference"],
+     QECPseudothreshold[rep3, QECNoiseModel["BitFlip"[qecP]]]["CrossingDirections"]},
+    {qecP, qecP, {"LossOfAdvantage"}},
+    TestID -> "QEC-Pseudothreshold-reference-is-p-when-total-error-is-p"
+]
+
+(* a circuit has no single unencoded error probability: the parameter comparison is
+   kept, and labelled *)
+VerificationTest[
+    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]], "Rounds" -> 1]},
+        {ps["ReferenceKind"], ps["Reference"], AnyTrue[ps["Caveats"], StringContainsQ[#, "noise parameter"] &]}
+    ],
+    {"Parameter", qecP, True},
+    TestID -> "QEC-Pseudothreshold-circuit-compares-with-the-labelled-parameter"
+]
+
+(* a tangency leaves the advantage unchanged and is not a pseudothreshold: on
+   (p - 1/4)^2 (p - 1/2) the first sign change is at 1/2 *)
+VerificationTest[
+    With[{dirs = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`crossingDirections"][(qecP - 1/4)^2 (qecP - 1/2), qecP, {1/4, 1/2}, 1]},
+        {dirs, Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pseudothresholdValue"][1/2, {1/4, 1/2}, dirs]}
+    ],
+    {{"Tangency", "LossOfAdvantage"}, 1/2},
+    TestID -> "QEC-Pseudothreshold-tangency-is-not-a-crossing"
+]
+
+(* a logical rate of lower order than the reference makes the ratio diverge: encoding
+   hurts, and that is what the value says *)
+VerificationTest[
+    Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pseudothresholdValue"][
+        Symbol["Wolfram`QuantumFramework`QEC`PackageScope`lowNoiseRatio"][Sqrt[qecP], qecP, qecP], {}, {}],
+    Missing["EncodingDoesNotHelp"],
+    TestID -> "QEC-Pseudothreshold-diverging-ratio-means-no-advantage"
+]

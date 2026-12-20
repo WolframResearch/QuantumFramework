@@ -822,13 +822,19 @@ BlockRandom[SeedRandom[3];
 ---
 
 The decoder is maximum likelihood: for each syndrome it picks the coset carrying the most
-probability, not the lightest representative. The `"Decoder"` option chooses, and the difference
-is not academic. Against the lookup table — the decoder anyone can afford on a large code — coset
-weighing wins in two separate ways. On the degenerate nine-qubit Shor code, under ordinary
-symmetric noise, because many light errors share a coset and the table sees only one of them:
-$13p^2$ against $31p^2$. And on the Steane code under biased noise, as real hardware is, with Z
-ten times likelier than X: $651p^2/25$ against $756p^2/25$. On a perfect code like the five-qubit
-one there is nothing to gain and the two agree exactly.
+probability, not the lightest representative. The `"Decoder"` option chooses. The lookup table
+that `QECDecoder[code]` builds stores corrections only up to weight one on these distance-three
+codes, and a syndrome with no entry counts as a failure. On the nine-qubit Shor code under
+symmetric noise that table answers 22 of the 256 syndromes, and its rate starts at $31p^2$ against
+$13p^2$ for maximum likelihood. The whole gap is coverage: a table that goes up to weight three
+(`"DecoderReach" -> 3`) answers every syndrome and gives the maximum-likelihood polynomial exactly,
+so this comparison shows nothing about degeneracy. On the Steane code under biased noise, as on real
+hardware, with Z ten times likelier than X, the weight-one table gives $756p^2/25$ and maximum
+likelihood $651p^2/25$. A complete table gives $273p^2/10$ when it keeps the first of several equally
+light errors for a syndrome in the order I, X, Y, Z, which puts the rarer X ahead of Z, and exactly the maximum-likelihood polynomial when it keeps the one with
+the most Z's. What likelihood adds here is that it takes that choice from the noise model's
+probabilities instead of needing a rule chosen by hand. On a perfect code like the five-qubit one every syndrome already has a weight-one
+answer, and all three agree exactly.
 
 The biased case:
 
@@ -845,7 +851,8 @@ Coefficient[
 ## Pseudothresholds
 
 Because the rate is an exact polynomial, the point where encoding stops paying — the logical rate
-crossing the physical one, $p_L(p) = p$ — is a root, found exactly:
+rising through the probability that an unencoded qubit has an error — is a root, found exactly.
+Under depolarizing noise that probability is $p$ itself:
 
 ```wl
 ps = QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[p]]];
@@ -865,7 +872,7 @@ it came from, the code, noise, decoder, rounds and extraction, and says what it 
 ps["Caveats"]
 ```
 
-<!-- => two sentences: not a threshold (Got26 sec. 14.7.6), and tied to this code, noise model and decoder -->
+<!-- => three sentences: not a threshold (Got26 sec. 14.7.6), tied to this code, noise model and decoder, and compared with the unencoded error probability -->
 
 ---
 
@@ -886,6 +893,26 @@ With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[p]
 ```
 
 <!-- => <|"value" -> Missing["EncodingDoesNotHelp"], "low-noise ratio" -> 32/15, "crossings" -> {0.816}|> -->
+
+A circuit has no single unencoded error probability, so there the comparison is with the noise
+parameter $p$ itself, and the caveats say so.
+
+---
+
+At code capacity the unencoded error probability is $1 - p_I$, the chance that the single-qubit
+channel does anything at all, and it equals the parameter only for channels built that way. Under
+the biased noise above it is $6p/5$, and the channel is physical only while $p \le 5/6$. The
+crossing is computed against $6p/5$ on that range; each crossing is labelled by whether encoding
+stops or starts helping there:
+
+```wl
+With[{ps = QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel[<|"X" -> p/10, "Y" -> p/10, "Z" -> p|>],
+        "Decoder" -> "MaximumLikelihood"]},
+    <|"reference" -> ps["Reference"], "value" -> N[ps["Value"]], "unencoded error" -> N[ps["PhysicalErrorRate"]],
+      "directions" -> ps["CrossingDirections"]|>]
+```
+
+<!-- => <|"reference" -> 6p/5, "value" -> 0.0640244, "unencoded error" -> 0.0768292, "directions" -> {"LossOfAdvantage", "GainOfAdvantage"}|> -->
 
 ---
 

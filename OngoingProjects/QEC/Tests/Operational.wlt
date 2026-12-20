@@ -205,6 +205,29 @@ VerificationTest[
     TestID -> "QEC-Operational-logical-channel-is-code-capacity-only"
 ]
 
+(* QEC-04.  A callback whose correction has the wrong syndrome has no logical residue
+   to report, so the logical probabilities and the logical channel refuse it rather
+   than putting its weight on the identity. *)
+VerificationTest[
+    With[{wrong = QECDecoder[bitFlip, Function[s, "III"]]},
+        FailureQ /@ {bitFlip["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[qecP]], "Decoder" -> wrong],
+            bitFlip["LogicalChannel", QECNoiseModel["BitFlip"[1/10]], "Decoder" -> wrong]}
+    ],
+    {True, True},
+    {QECDecoder::wrongsyn, QECDecoder::wrongsyn},
+    TestID -> "QEC-Operational-wrong-syndrome-callback-refused"
+]
+
+(* a valid callback, the lightest correction for each syndrome, gives the built-in channel *)
+VerificationTest[
+    With[{good = QECDecoder[bitFlip, Function[s, Lookup[<|{0, 0} -> "III", {1, 0} -> "XII", {1, 1} -> "IXI", {0, 1} -> "IIX"|>, Key[s]]]]},
+        Simplify[Values[bitFlip["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[qecP]], "Decoder" -> good]] -
+            Values[bitFlip["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[qecP]]]]]
+    ],
+    {0, 0, 0, 0},
+    TestID -> "QEC-Operational-valid-callback-matches-built-in-channel"
+]
+
 
 (* ============================================================================
    Knill-Laflamme

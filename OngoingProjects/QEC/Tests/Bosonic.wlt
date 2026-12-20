@@ -149,6 +149,70 @@ VerificationTest[
     TestID -> "QBC-Binomial-CorrectionOrder"
 ]
 
+(* QEC-07.  The codewords |0_L> ~ |0> + |4> and |1_L> ~ |2> + eps |1> have disjoint
+   Fock supports, so they are orthogonal for every eps, and at eps = 0 they correct
+   one loss.  For eps != 0 the off-diagonal element <0_L| a |1_L> = eps / Sqrt[2 (1 + eps^2)]
+   is nonzero, which violates the exact Knill-Laflamme condition however small it is.
+   A Chop in the cached element used to set it to zero for machine input and certify
+   the code. *)
+qecEpsCode[eps_] := QECBosonicCode[{<|0 -> 1, 4 -> 1|>, <|2 -> 1, 1 -> eps|>}];
+
+VerificationTest[
+    {qecEpsCode[0]["CorrectableQ", "Loss"[1]], qecEpsCode[0]["CorrectionOrder"]},
+    {True, 1},
+    TestID -> "QBC-EpsCode-positive-control-at-zero"
+]
+
+VerificationTest[
+    With[{code = qecEpsCode[10^-12]},
+        {code["CorrectableQ", "Loss"[1]],
+         code["KnillLaflammeBlocks", "Loss"[1]][[1, 2, 1, 2]] - 10^-12 / Sqrt[2 (1 + 10^-24)],
+         code["CorrectionOrder"]}
+    ],
+    {False, 0, 0},
+    SameTest -> (FullSimplify[#1 == #2] &),
+    TestID -> "QBC-EpsCode-exact-small-amplitude-is-not-correctable"
+]
+
+VerificationTest[
+    With[{res = qecEpsCode[10^-12]["KnillLaflammeResidual", "Loss"[1]]},
+        Max[Abs[N[Flatten[Values[res]]]]] > 7 10^-13
+    ],
+    True,
+    TestID -> "QBC-EpsCode-exact-residual-keeps-the-violation"
+]
+
+(* machine input: the element survives at its true size and decides False *)
+VerificationTest[
+    With[{code = qecEpsCode[1.*^-12]},
+        {code["CorrectableQ", "Loss"[1]], code["KnillLaflammeBlocks", "Loss"[1]][[1, 2, 1, 2]] / (1.*^-12 / Sqrt[2.])}
+    ],
+    {False, 1.},
+    SameTest -> (#1[[1]] === #2[[1]] && Abs[#1[[2]] - #2[[2]]] < 10^-6 &),
+    TestID -> "QBC-EpsCode-machine-small-amplitude-is-not-correctable"
+]
+
+(* arbitrary precision: the same verdict, and the element to the digits it carries *)
+VerificationTest[
+    With[{code = qecEpsCode[N[10^-12, 30]]},
+        {code["CorrectableQ", "Loss"[1]], code["KnillLaflammeBlocks", "Loss"[1]][[1, 2, 1, 2]] / (10^-12 / Sqrt[2 (1 + 10^-24)])}
+    ],
+    {False, 1},
+    SameTest -> (#1[[1]] === #2[[1]] && Abs[#1[[2]] - #2[[2]]] < 10^-20 &),
+    TestID -> "QBC-EpsCode-arbitrary-precision-small-amplitude-is-not-correctable"
+]
+
+(* inexact input whose residual is within rounding is not certified: the predicate
+   and the order scan say the question is undecided, with the residual and tolerance *)
+VerificationTest[
+    With[{q = qecEpsCode[0.]["CorrectableQ", "Loss"[1]], order = qecEpsCode[0.]["CorrectionOrder"]},
+        {Head[q], q[[1]], Sort[Keys[q[[2]]]], order[[1]], order[[2, "CertifiedOrder"]]}
+    ],
+    {Missing, "Undecided", {"Precision", "ResidualNorm", "Tolerance"}, "Undecided", -1},
+    {QECBosonicCode::inexact, QECBosonicCode::inexact},
+    TestID -> "QBC-EpsCode-inexact-zero-is-undecided-not-certified"
+]
+
 (* An explicit set of ladder words must agree with the named channel. *)
 VerificationTest[
     QECBosonicCode["Binomial"[1, 1]]["KnillLaflammeMatrix", {1, qecAv}],

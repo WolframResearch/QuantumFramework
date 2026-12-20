@@ -105,9 +105,11 @@ rawElement[a_Association, wi_, wj_, expr_] :=
 bosonicNorm[a_Association, i_Integer] := bosonicNorm[a, i] =
     Sqrt[FullSimplify[rawElement[a, a["Codewords"][[i]], a["Codewords"][[i]], 1], a["Assumptions"]]]
 
+(* The normalized element is cached as computed, with no Chop: a small nonzero entry
+   is a violation of the exact condition, and only the decision below may judge it. *)
 bosonicElement[a_Association, i_Integer, j_Integer, expr_] := bosonicElement[a, i, j, expr] =
     With[{ws = a["Codewords"]},
-        Chop @ FullSimplify[
+        FullSimplify[
             rawElement[a, ws[[i]], ws[[j]], expr]/(bosonicNorm[a, i] bosonicNorm[a, j]),
             a["Assumptions"]]
     ]
@@ -174,9 +176,36 @@ bosonicResidual[a_Association, channel_] :=
 
 bosonicCorrectableQ[a_Association, channel_] :=
     Replace[bosonicBlocks[a, channel], blocks_List :>
-        AllTrue[Flatten @ Map[# - IdentityMatrix[2] Tr[#]/2 &, blocks, {2}],
-            PossibleZeroQ[Simplify[#, a["Assumptions"]]] &]
+        klDecision[a, Flatten @ Map[# - IdentityMatrix[2] Tr[#]/2 &, blocks, {2}], Flatten[blocks]]
     ]
+
+QECBosonicCode::inexact = "The Knill-Laflamme residual has largest entry `1`, within the tolerance `2` set by the `3`-digit precision of the amplitudes, so exact correctability cannot be decided from inexact input. Give exact amplitudes.";
+
+(* Exact (or symbolic) residuals are decided exactly: any entry that is not zero
+   violates the condition, however small.  Inexact numeric residuals are decided only
+   when some entry is clearly nonzero, larger than its own rounding error: for an
+   arbitrary-precision entry the error its accuracy carries, for machine numbers a
+   few units in the last place of the largest block entry.  A residual within that
+   rounding error could be zero or not, and is reported as undecided with its size
+   and the tolerance, never as True. *)
+klDecision[a_Association, residual_List, entries_List] /;
+        Precision[residual] === Infinity || ! VectorQ[N[residual], NumericQ] :=
+    AllTrue[residual, PossibleZeroQ[Simplify[#, a["Assumptions"]]] &]
+
+klDecision[a_Association, residual_List, entries_List] := With[
+    {tols = entryTolerance[#, Max[1, Abs[N[entries]]]] & /@ residual},
+    {size = Max[Abs[N[residual]]], prec = Precision[a["Codewords"]]},
+    If[ Or @@ MapThread[Abs[N[#1]] > #2 &, {residual, tols}],
+        False,
+        Message[QECBosonicCode::inexact, size, Max[tols], Round[N[prec]]];
+        Missing["Undecided", <|"ResidualNorm" -> size, "Tolerance" -> Max[tols], "Precision" -> prec|>]
+    ]
+]
+
+(* the rounding error an entry can carry: none for an exact one *)
+entryTolerance[x_ ? ExactNumberQ, _] := 0
+entryTolerance[x_ ? MachineNumberQ, scale_] := scale 10.^(2 - $MachinePrecision)
+entryTolerance[x_, _] := 10.^-Accuracy[x]
 
 QECBosonicCode::ordcap = "The conditions hold through order `1`, the largest order checked.";
 
@@ -187,9 +216,15 @@ scanOrder[a_Association, family_, test_] :=
     With[{max = If[a["Basis"] === "Fock",
             bosonicFockSpaceSize[a],
             Ceiling[Length[DeleteDuplicates[Catenate[a["Codewords"]][[All, 2]]]]/2]]},
-        With[{k = LengthWhile[Range[0, max], test[family[#]] &] - 1},
-            If[k === max, Message[QECBosonicCode::ordcap, max]];
-            k
+        Module[{last, k},
+            k = LengthWhile[Range[0, max], (last = test[family[#]]) === True &] - 1;
+            Which[
+                k === max, Message[QECBosonicCode::ordcap, max]; k,
+                (* the scan stopped on an order it could not decide, not one that failed *)
+                MatchQ[last, Missing["Undecided", _]],
+                    Missing["Undecided", Join[<|"CertifiedOrder" -> k, "UndecidedOrder" -> k + 1|>, last[[2]]]],
+                True, k
+            ]
         ]
     ]
 

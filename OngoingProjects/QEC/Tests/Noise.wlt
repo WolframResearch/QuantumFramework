@@ -408,8 +408,9 @@ VerificationTest[
     TestID -> "QEC-Decoder-corrections-match-their-syndromes-five"
 ]
 
-(* Under biased noise the Steane code decodes strictly better by inference than
-   by weight: 651/25 against 678/25 at leading order. *)
+(* Under biased noise maximum likelihood on the Steane code starts at 651/25 p^2,
+   against 756/25 for the weight-one table and 273/10 for the complete table built
+   here (see QEC-Decoder-complete-table-depends-on-tie-order-under-bias). *)
 VerificationTest[
     Module[{code = QECCode["SteaneCode"], biased, ml},
         biased = QECNoiseModel[<|"X" -> qecP/10, "Y" -> qecP/10, "Z" -> qecP|>];
@@ -533,18 +534,37 @@ VerificationTest[
 ]
 
 (* On a code that can be enumerated, the option reproduces both decoders exactly.
-   Under biased noise they differ and maximum likelihood wins: the leading
-   coefficient drops from 756/25 to 651/25. *)
+   Under biased noise they differ, for two separate reasons.  The weight-one table
+   answers 22 of the 64 syndromes and its leading coefficient is 756/25.  A complete
+   table (reach 3, every syndrome answered) gives 273/10 with the enumeration's tie
+   order, which keeps the first of several equally light errors in the order I, X,
+   Y, Z, so the rarer X wins a tie against Z.  Maximum likelihood
+   gives 651/25; a complete table that breaks ties toward Z, the likelier error,
+   gives the same polynomial exactly (next test).  What likelihood adds here is
+   choosing among equally light errors by probability. *)
 VerificationTest[
-    Module[{code = QECCode["SteaneCode"], biased, ml, mw, lead},
+    Module[{code = QECCode["SteaneCode"], biased, ml, mw, full, lead},
         biased = QECNoiseModel[<|"X" -> qecP/10, "Y" -> qecP/10, "Z" -> qecP|>];
         ml = QECLogicalErrorRate[code, biased, "Decoder" -> "MaximumLikelihood"];
         mw = QECLogicalErrorRate[code, biased, "Decoder" -> "MinimumWeight"];
+        full = QECLogicalErrorRate[code, biased, "Decoder" -> "MinimumWeight", "DecoderReach" -> 3];
         lead[e_] := Coefficient[Normal[Series[e, {qecP, 0, 2}]], qecP, 2];
-        {lead[ml], lead[mw]}
+        {lead[ml], lead[mw], lead[full], Length[QECDecoder[code]["Table"]], Length[QECDecoder[code, "DecoderReach" -> 3]["Table"]]}
     ],
-    {651/25, 756/25},
-    TestID -> "QEC-Decoder-ML-beats-minimum-weight-under-bias"
+    {651/25, 756/25, 273/10, 22, 64},
+    TestID -> "QEC-Decoder-complete-table-depends-on-tie-order-under-bias"
+]
+
+VerificationTest[
+    Module[{code = QECCode["SteaneCode"], biased, table, dec},
+        biased = QECNoiseModel[<|"X" -> qecP/10, "Y" -> qecP/10, "Z" -> qecP|>];
+        table = Association @ KeyValueMap[#1 -> First[SortBy[#2, {StringCount[#, Except["I"]] &, -StringCount[#, "Z"] &}]] &,
+            GroupBy[StringJoin /@ Tuples[{"I", "X", "Y", "Z"}, 7], code["Syndrome", #] &]];
+        dec = QECDecoder[code, Function[s, table[s]]];
+        Expand[QECLogicalErrorRate[code, biased, "Decoder" -> dec] - QECLogicalErrorRate[code, biased, "Decoder" -> "MaximumLikelihood"]]
+    ],
+    0,
+    TestID -> "QEC-Decoder-complete-table-with-Z-ties-matches-likelihood-under-bias"
 ]
 
 (* On a perfect code the table is already optimal: every weight-one error has its
@@ -561,20 +581,41 @@ VerificationTest[
     TestID -> "QEC-Decoder-agree-on-a-perfect-code"
 ]
 
-(* On a degenerate code they part company even under symmetric noise, and this is
-   the textbook reason degeneracy matters: many distinct light errors share a coset,
-   the table sees one representative per syndrome and can pick the wrong coset,
-   while weighing whole cosets adds their probabilities up correctly. On Shor that
-   is 13 p^2 against 31 p^2 -- the table is more than twice as bad. *)
+(* On Shor's code under symmetric noise the weight-one table starts at 31 p^2 against
+   13 p^2 for maximum likelihood.  The gap is the table's coverage, not degeneracy:
+   it answers 22 of the 256 syndromes and counts the rest as failures, and a table
+   that answers every syndrome (reach 3) gives the maximum-likelihood polynomial
+   exactly, at every order. *)
 VerificationTest[
-    Module[{code = QECCode["ShorCode"], noise, lead},
+    Module[{code = QECCode["ShorCode"], noise, lead, full},
         noise = QECNoiseModel["Depolarizing"[qecP]];
         lead[e_] := Coefficient[Normal[Series[e, {qecP, 0, 2}]], qecP, 2];
+        full = QECLogicalErrorRate[code, noise, "Decoder" -> "MinimumWeight", "DecoderReach" -> 3];
         {lead[QECLogicalErrorRate[code, noise, "Decoder" -> "MaximumLikelihood"]],
-         lead[QECLogicalErrorRate[code, noise, "Decoder" -> "MinimumWeight"]]}
+         lead[QECLogicalErrorRate[code, noise, "Decoder" -> "MinimumWeight"]],
+         Length[QECDecoder[code]["Table"]],
+         Expand[full - QECLogicalErrorRate[code, noise, "Decoder" -> "MaximumLikelihood"]]}
     ],
-    {13, 31},
-    TestID -> "QEC-Decoder-degeneracy-separates-them-on-shor"
+    {13, 31, 22, 0},
+    TestID -> "QEC-Decoder-shallow-table-coverage-separates-them-on-shor"
+]
+
+(* The same comparison on all three distance-three codes: coverage of the default
+   table and of the reach-3 table, the p^2 coefficients of the default table, the
+   complete table and maximum likelihood, and the complete table's whole polynomial
+   against maximum likelihood.  Under symmetric noise a complete lookup table and
+   maximum likelihood agree on each of these codes. *)
+VerificationTest[
+    Module[{noise = QECNoiseModel["Depolarizing"[qecP]], row},
+        row[code_] := With[
+            {rates = QECLogicalErrorRate[code, noise, "Decoder" -> #] & /@ {QECDecoder[code], QECDecoder[code, "DecoderReach" -> 3], "MaximumLikelihood"}},
+            {Length[QECDecoder[code]["Table"]], Length[QECDecoder[code, "DecoderReach" -> 3]["Table"]],
+             Coefficient[Normal[Series[#, {qecP, 0, 2}]], qecP, 2] & /@ rates, Expand[rates[[2]] - rates[[3]]]}
+        ];
+        row /@ {QECCode["5QubitCode"], QECCode["SteaneCode"], QECCode["ShorCode"]}
+    ],
+    {{16, 16, {10, 10, 10}, 0}, {22, 64, {21, 49/3, 49/3}, 0}, {22, 256, {31, 13, 13}, 0}},
+    TestID -> "QEC-Decoder-complete-tables-match-likelihood-on-symmetric-noise"
 ]
 
 (* Automatic on a small code is maximum likelihood, so nothing changed there. *)

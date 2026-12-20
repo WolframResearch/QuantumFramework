@@ -150,16 +150,49 @@ concatenationThresholdObject[code_QECCode, opts : OptionsPattern[QECThreshold]] 
         ! MemberQ[{"Clifford", "Universal"}, gates], qecMessageFailure[QECThreshold::gateset, gates],
         ! MemberQ[{"Malignant", "BadSets"}, counting], qecMessageFailure[QECThreshold::counting, counting],
         True, With[
-            {rects = DeleteCases[
-                AssociationMap[Quiet[QECExtendedRectangle[code, #, "Ancilla" -> mode]] &, concatenationLocations[gates]],
-                _ ? FailureQ]},
+            {built = AssociationMap[Quiet[QECExtendedRectangle[code, #, "Ancilla" -> mode]] &, concatenationLocations[gates]]},
+            {rects = DeleteCases[built, _ ? FailureQ]},
             Which[
                 (* no location could be built: build the first again, unquieted, to say why *)
                 rects === <||>, QECExtendedRectangle[code, First[concatenationLocations[gates]], "Ancilla" -> mode],
                 (* t = 0: eps(p) = p has no root in (0, 1) for any exRec *)
                 First[rects]["Correctable"] === 0, qecMessageFailure[QECThreshold::nocorrect, code["Parameters"]],
-                True, concatenationObject[code, mode, counting, gates, rects]
+                (* a gate set is a promise about which gates the protocol performs: a
+                   location without a gadget leaves the protocol without that gate *)
+                Length[rects] < Length[built], incompleteGateSet[gates, built],
+                True, Replace[faultToleranceFailure[mode, rects], None :> concatenationObject[code, mode, counting, gates, rects]]
             ]
+        ]
+    ]
+]
+
+QECThreshold::incomplete = "The `1` gate set needs extended rectangles for `2`, but `3` could not be built for this code, so the protocol does not perform the gate set and has no threshold.";
+QECThreshold::notft = "The protocol with \"Ancilla\" -> \"`1`\" is not fault tolerant: one fault can make the `2` extended rectangle fail (`3` malignant single location(s), the first at location `4`, `5`), so its failure probability is of order p and no concatenation threshold follows.";
+
+(* A refusal that also carries its evidence, beside the message's own parameters. *)
+SetAttributes[thresholdFailure, HoldFirst];
+thresholdFailure[msg : MessageName[_, tag_String], params_List, data_Association] := (
+    Message[msg, Sequence @@ params];
+    Failure[tag, Join[<|"MessageTemplate" :> msg, "MessageParameters" -> params|>, data]]
+)
+
+incompleteGateSet[gates_String, built_Association] := With[{failed = Select[built, FailureQ]},
+    thresholdFailure[QECThreshold::incomplete, {gates, Keys[built], Keys[failed]}, <|
+        "GateSet" -> gates, "Required" -> Keys[built], "Built" -> Keys[Select[built, ! FailureQ[#] &]],
+        "Missing" -> Keys[failed], "Diagnostics" -> failed|>]
+]
+
+(* The first Clifford exRec in which a single fault is malignant, as a failure that
+   names it; None when there is none.  Checked before the counting is chosen, so the
+   fall-back from malignant to bad-set counting cannot pass over it. *)
+faultToleranceFailure[mode_, rects_Association] := With[
+    {violated = Select[(#["FaultToleranceCheck"] &) /@ rects, #["Status"] === "Violated" &]},
+    If[ violated === <||>,
+        None,
+        With[{ft = First[violated]},
+            thresholdFailure[QECThreshold::notft,
+                {mode, First[Keys[violated]], ft["MalignantSingles"], ft["Witness"]["Index"], ft["Witness"]["Type"]},
+                <|"Ancilla" -> mode, "Violations" -> violated|>]
         ]
     ]
 ]
@@ -187,6 +220,12 @@ concatenationObject[code_QECCode, mode_, requested_String, gates_String, rects_A
             "RectangleLocations" -> r["RectangleLocations"],
             "Bound" -> If[countedBy[r["Location"]] === "Malignant", r["MalignantProbabilityBound", \[FormalP]], r["BadProbabilityBound", \[FormalP]]],
             "FixedPoint" -> rows[r["Location"]]|>] /@ rects),
+        "FaultTolerance" -> (#["FaultToleranceCheck"] &) /@ rects,
+        "OpenAssumptions" -> Join[
+            DeleteDuplicates @ Catenate[(#["FaultToleranceCheck"]["Obligations"] &) /@ Values[rects]],
+            {If[ AllTrue[Values[rects], MatchQ[#["FaultToleranceCheck"], KeyValuePattern["Status" -> "NoMalignantSingles"] | KeyValuePattern["MalignantSingles" -> Missing["NonClifford"]]] &],
+                "No single fault is malignant in any Clifford exRec of this circuit (checked), which is necessary for the concatenation theorem but not all of it: level reduction (Got26 sec. 14.6) is assumed for this circuit, not checked.",
+                "Level reduction (Got26 sec. 14.6) is assumed for this circuit, not checked."]}],
         "Codes" -> {First[code]},
         "Sizes" -> None,
         "Family" -> "Concatenated",
@@ -408,7 +447,7 @@ thresholdCaveats[d_Association] /; d["Method"] === "Concatenation" := {
     "It comes from the worst extended rectangle, the " <> ToString[d["Worst"]] <> " one, through eps(p) = p (eq. 14.63).",
     "The protocol is this layer's circuit -- Steane EC with verified ancillas, transversal Clifford gates -- laid out by an ASAP schedule; the book's hand-laid circuit has fewer waits, and a different circuit has a different bound.",
     If[ d["GateSet"] === "Universal",
-        "The pi/8 gate is done by magic-state injection (figs. 13.7, 14.8b, 14.9); its exRec contains non-Clifford gates, so the Pauli frame cannot search it for malignant sets and it is bounded by bad sets, as in the book.",
+        "The pi/8 gate is done by magic-state injection (figs. 13.7, 14.8b, 14.9); its exRec contains non-Clifford gates, so the Pauli frame cannot search it for malignant sets and it is bounded by bad sets, as in the book. That bound assumes no single fault in it is malignant, which is not checked: see th[\"OpenAssumptions\"].",
         "Clifford gates only: \"GateSet\" -> \"Universal\" adds the pi/8 exRec, which makes the protocol universal and lowers the bound."
     ]
 }
@@ -439,13 +478,15 @@ valueThresholdCaveat[_] := Nothing
 $thresholdProperties = {
     "Value", "Crossings", "Rates", "Sizes", "Family", "Codes", "Noise", "Parameter", "Level", "Method",
     "Decoder", "Shots", "Range", "Rounds", "Extraction", "Worst", "ExtendedRectangles", "Counting", "GateSet", "Resources",
+    "FaultTolerance", "OpenAssumptions",
     "Caveats", "Plot", "Properties"
 };
 
 QECThreshold[_Association]["Properties"] := $thresholdProperties
 
 QECThreshold[d_Association][prop : "Value" | "Crossings" | "Rates" | "Sizes" | "Family" | "Parameter" | "Level" |
-    "Method" | "Decoder" | "Shots" | "Range" | "Rounds" | "Extraction" | "Worst" | "ExtendedRectangles" | "Counting" | "GateSet"] :=
+    "Method" | "Decoder" | "Shots" | "Range" | "Rounds" | "Extraction" | "Worst" | "ExtendedRectangles" | "Counting" | "GateSet" |
+    "FaultTolerance" | "OpenAssumptions"] :=
     Lookup[d, prop, Missing["NotApplicable"]]
 QECThreshold[d_Association]["Codes"] := QECCode /@ d["Codes"]
 QECThreshold[d_Association]["Noise"] := If[AssociationQ[d["Noise"]], QECNoiseModel[d["Noise"]], Missing["NotApplicable"]]

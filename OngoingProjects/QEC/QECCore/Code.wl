@@ -182,6 +182,7 @@ codeBasis[a_Association] := qecMemoKey[codeBasis[a]] = gf2Basis[a["CheckMatrix"]
 (* ---- construction ---- *)
 
 QECCode::gens = "Generators must be valid Pauli strings or Pauli rows, all acting on the same number of qubits.";
+QECCode::phase = "Generator `1` carries the phase `2`, so it is not Hermitian and has no +1 eigenspace; stabilizer generators need phase 1 or -1.";
 QECCode::noncomm = "Generators `1` and `2` do not commute.";
 QECCode::dep = "Generators are not independent: the check matrix has rank `1` but `2` generators were given.";
 QECCode::overcomplete = "`1` generators were given on `2` qubits; a stabilizer code needs at most n.";
@@ -195,6 +196,14 @@ anticommutingPair[mat_] := FirstPosition[
 
 fromVectors[vecs : {__List}] /; ! (AllTrue[vecs, QECPauliQ] && SameQ @@ (Length /@ vecs)) :=
     qecMessageFailure[QECCode::gens]
+
+(* A generator with odd phase e has eigenvalues +-i, so its +1 eigenspace is empty and
+   the code space it defines is {0}.  Commutation and rank read only the symplectic
+   part, so the phase is checked here, before either. *)
+fromVectors[vecs : {__List}] /; ! AllTrue[vecs, EvenQ[Last[#]] &] :=
+    With[{bad = SelectFirst[vecs, OddQ[Last[#]] &]},
+        qecMessageFailure[QECCode::phase, pauliString[bad], I ^ Last[bad]]
+    ]
 
 fromVectors[vecs : {__List}] /; Length[vecs] > pauliQubits[First[vecs]] :=
     qecMessageFailure[QECCode::overcomplete, Length[vecs], pauliQubits[First[vecs]]]

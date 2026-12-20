@@ -117,6 +117,53 @@ VerificationTest[
     TestID -> "QEC-Code-overcomplete-message"
 ]
 
+(* QEC-03.  A generator with phase i or -i has eigenvalues +-i and no +1 eigenspace, so
+   it defines an empty code space whatever the commutation and rank checks say.  Both
+   odd phases are refused, in string and row form, with the message naming the
+   generator; a sign of -1 and the Hermitian letter Y are still valid. *)
+VerificationTest[
+    FailureQ /@ {QECCode[{"iZZ"}], QECCode[{"-iZZ"}]},
+    {True, True},
+    {QECCode::phase, QECCode::phase},
+    TestID -> "QEC-Code-reject-odd-phase-strings"
+]
+
+VerificationTest[
+    FailureQ /@ {QECCode[{{0, 0, 1, 1, 1}}], QECCode[{{0, 0, 1, 1, 3}}]},
+    {True, True},
+    {QECCode::phase, QECCode::phase},
+    TestID -> "QEC-Code-reject-odd-phase-rows"
+]
+
+(* the failure names the offending generator, not the first one *)
+VerificationTest[
+    QECCode[{"ZZI", "iIZZ"}]["MessageParameters"],
+    {"iIZZ", I},
+    {QECCode::phase},
+    TestID -> "QEC-Code-odd-phase-message-names-the-generator"
+]
+
+(* the eigenvalue argument behind the refusal: iZZ has no +1 eigenvector *)
+VerificationTest[
+    {Length[NullSpace[I KroneckerProduct[PauliMatrix[3], PauliMatrix[3]] - IdentityMatrix[4]]],
+     Length[NullSpace[-KroneckerProduct[PauliMatrix[3], PauliMatrix[3]] - IdentityMatrix[4]]]},
+    {0, 2},
+    TestID -> "QEC-Code-odd-phase-generator-has-no-plus-one-eigenspace"
+]
+
+VerificationTest[
+    {QECCode[{"-ZZ"}]["LogicalQubits"], QECCode[{"YY"}]["LogicalQubits"], QECCode[{"-ZZ"}]["Signs"]},
+    {1, 1, {-1}},
+    TestID -> "QEC-Code-signed-and-Y-generators-still-valid"
+]
+
+(* the Pauli layer keeps the full four-phase algebra: X Z = -i Y *)
+VerificationTest[
+    {(QECPauli[qecPauliVector["X"]] ** QECPauli[qecPauliVector["Z"]])["String"], QECPauli[qecPauliVector["iZZ"]]["HermitianQ"]},
+    {"-iY", False},
+    TestID -> "QEC-Code-pauli-layer-keeps-odd-phases"
+]
+
 
 (* ============================================================================
    Properties

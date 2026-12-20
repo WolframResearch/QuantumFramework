@@ -1917,13 +1917,20 @@ it lives here until the layer moves into the kernel.
 
 ## Pseudothreshold.wl — a root, and what it does not mean
 
-`QECPseudothreshold` asks `QECLogicalErrorRate[..., All]` for the exact report, requires the rate
-to depend on exactly one symbol, and solves $p_L(p) = p$ on $(0, 1)$ over the reals. Before taking
-the first root it checks the low-noise ratio $\lim_{p\to0} p_L/p$: only if it is below 1 does
-encoding help at low noise, and only then is the first crossing where it *stops* helping. Otherwise
-the value is `Missing["EncodingDoesNotHelp"]` and the roots go to `"Crossings"`. The caveats are
-assembled from the case — the level, the rounds, whether the rate is post-selected — not printed as
-boilerplate.
+`QECPseudothreshold` asks `QECLogicalErrorRate[..., All]` for the exact report and requires the rate
+to depend on exactly one symbol $p$. It compares the rate with a reference: at code capacity the
+probability that one of the $k$ unencoded qubits has an error, $1 - p_I^k$, and at circuit level the
+parameter $p$ itself, labelled as such in `"ReferenceKind"` and in the caveats. It solves
+rate $=$ reference over the reals on the values of $p$ where every probability the noise model
+carries lies in $[0, 1]$ and a post-selected run still accepts something. The sign of the
+difference, read at exact rational points between neighbouring roots, labels each root as a loss of
+advantage, a gain, or a tangency. Before taking a value it checks the low-noise ratio
+$\lim_{p\to0}$ rate/reference: only if it is below 1 does encoding help at low noise, and then the
+value is the first root labelled as a loss of advantage. Otherwise the value is
+`Missing["EncodingDoesNotHelp"]` and the roots stay in `"Crossings"`; a reference that is identically
+zero, or a ratio with no limit, is reported as such. The caveats are assembled from the case — the
+level, the rounds, whether the rate is post-selected, what the rate is compared with — not printed
+as boilerplate.
 
 ## Threshold.wl — crossings, exact or sampled
 

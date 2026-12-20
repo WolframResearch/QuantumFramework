@@ -3,6 +3,7 @@
 Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageScope[exRecMalignantCounts]
+PackageScope[exRecMalignantSingles]
 PackageScope[exRecAtomEffects]
 PackageScope[blockTables]
 
@@ -145,7 +146,13 @@ $atomFields = {"H", "S1x", "S1z", "S2x", "S2z", "Wx", "Wz", "Fx", "Fz", "R"};
 
 exRecMalignantCounts[rect_QECExtendedRectangle] := exRecMalignantCounts[First[rect]]
 
-exRecMalignantCounts[d_Association] := qecMemoKey[exRecMalignantCounts[d]] = Module[
+exRecMalignantCounts[d_Association] := qecMemoKey[exRecMalignantCounts[d]] = exRecMalignantSearch[d, True]
+
+(* The single-location search alone, without the pair pass that dominates the cost:
+   what the fault-tolerance check before every bound needs. *)
+exRecMalignantSingles[d_Association] := qecMemoKey[exRecMalignantSingles[d]] = exRecMalignantSearch[d, False]
+
+exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
     {a = d["Code"], n = d["Code"]["Qubits"], B = d["Blocks"], tb, locs, seam, lastLead, elem, elemIndex,
      effects, faultVec, faults, corrXP, corrZP, classXP, classZP, c1x, c1z, gadget, refTables,
      verdict, singles, pairs, kind = d["Location"], size, nloc},
@@ -219,6 +226,10 @@ exRecMalignantCounts[d_Association] := qecMemoKey[exRecMalignantCounts[d]] = Mod
 
     (* single locations: Theorem 14.1 says none is malignant, and this checks it *)
     singles = Max[verdict[Transpose[#]]] & /@ faults;
+
+    If[ ! withPairs,
+        Return[<|"Singles" -> Total[singles], "Locations" -> nloc, "SingleList" -> Flatten @ Position[singles, 1]|>, Module]
+    ];
 
     (* pairs: every choice at i against every choice at every j > i, in one pass per i *)
     pairs = Catenate @ Table[

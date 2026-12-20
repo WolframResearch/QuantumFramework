@@ -4,13 +4,18 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[QECPseudothreshold]
 
+PackageScope[crossingDirections]
+PackageScope[pseudothresholdValue]
+PackageScope[lowNoiseRatio]
+
 
 (* ============================================================================ *)
 (* The pseudothreshold, honestly (Got26 sec. 14.7.6).                           *)
 (*                                                                              *)
 (* The rate machinery returns an exact expression in the noise parameter, so    *)
 (* the point where one level of encoding stops helping -- the logical rate      *)
-(* crossing the physical one, p_L(p) = p -- is a root of a polynomial.  It is    *)
+(* rising through the unencoded error probability -- is a root of a polynomial. *)
+(* At code capacity that probability is 1 - p_I^k, not the parameter p.  It is   *)
 (* found by Solve, exactly, as a Root object: no sampling, no fit, the same     *)
 (* number on every run, to any precision N is asked for.                        *)
 (*                                                                              *)
@@ -34,7 +39,7 @@ PackageExport[QECPseudothreshold]
 (* References: Got26 sec. 14.7.6 (threshold surfaces, eqs. 14.64-14.68).         *)
 (* ============================================================================ *)
 
-QECPseudothreshold::usage = "QECPseudothreshold[code, noise] gives the pseudothreshold of the code under a noise model with one symbolic rate p: the rate below which one level of encoding beats no encoding, found exactly as the first root of p_L(p) = p in (0, 1).\nThe result is an object carrying the value together with the code, noise, decoder, rounds, extraction, the logical-error polynomial and the caveats that apply; ps[\"Value\"] is the exact crossing and ps[\"Properties\"] lists the rest.\nThe options are those of QECLogicalErrorRate.";
+QECPseudothreshold::usage = "QECPseudothreshold[code, noise] gives the pseudothreshold of the code under a noise model with one symbolic rate p: the rate below which one level of encoding beats no encoding, found exactly as the first value of p at which the logical rate rises through the unencoded error probability (1 - p_I^k at code capacity, the parameter p itself at circuit level), on the values of p where the noise is a physical channel.\nThe result is an object carrying the value together with the code, noise, decoder, rounds, extraction, the logical-error polynomial and the caveats that apply; ps[\"Value\"] is the exact crossing and ps[\"Properties\"] lists the rest.\nThe options are those of QECLogicalErrorRate.";
 
 QECPseudothreshold::params = "The noise must carry exactly one symbolic rate; the logical error rate depends on `1`.";
 QECPseudothreshold::rate = "The logical error rate could not be computed exactly for this code and noise.";
@@ -63,12 +68,23 @@ pseudothresholdFrom[a_Association, n_Association, report_Association, opts___] :
 ]
 
 pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_Symbol, opts___] := With[
-    {roots = crossings[rate, p], slope = Limit[rate / p, p -> 0, Direction -> "FromAbove"], level = noiseLevel[n]},
+    {ref = referenceRate[a, n], level = noiseLevel[n]},
+    {domain = physicalDomain[n, report["Acceptance"], p]},
+    {upper = domainUpperBound[domain, p]},
+    {roots = crossings[rate, ref, p, domain, upper]},
+    {directions = crossingDirections[rate - ref, p, roots, upper],
+     slope = lowNoiseRatio[rate, ref, p]},
+    {value = pseudothresholdValue[slope, roots, directions]},
     QECPseudothreshold[<|
-        "Value" -> pseudothresholdValue[slope, roots],
+        "Value" -> value,
         "Crossings" -> roots,
+        "CrossingDirections" -> directions,
         "LowNoiseRatio" -> slope,
         "Parameter" -> p,
+        "Reference" -> ref,
+        "ReferenceKind" -> referenceKind[level],
+        "PhysicalErrorRate" -> If[MissingQ[value], value, ref /. p -> value],
+        "Domain" -> domain,
         "LogicalErrorRate" -> rate,
         "Acceptance" -> report["Acceptance"],
         "Code" -> a,
@@ -81,21 +97,74 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_Sym
     |>]
 ]
 
-(* Where the logical rate equals p on (0, 1), in increasing order. *)
-crossings[rate_, p_Symbol] := With[{roots = p /. Solve[rate == p && 0 < p < 1, p, Reals]},
-    If[! FreeQ[roots, p], {}, SortBy[roots, N]]
+(* What the encoded rate is compared against.  At code capacity the rate counts every
+   nontrivial logical class, so its unencoded counterpart is the probability that at
+   least one of k bare qubits suffers a non-identity Pauli, 1 - p_I^k; for k = 1 this
+   is the total error probability of the single-qubit channel, which equals the
+   parameter only for channels such as "Depolarizing"[p] or "BitFlip"[p].  A circuit
+   has no single unencoded error probability, so there the comparison is with the
+   noise parameter itself and is labelled as such. *)
+referenceRate[a_Association, n_Association] /; noiseLevel[n] === "CodeCapacity" :=
+    Together[1 - First[n["Probabilities"]] ^ codeLogicalQubits[a]]
+referenceRate[_Association, n_Association] := First[n["Parameters"]]
+
+referenceKind["CodeCapacity"] := "UnencodedErrorProbability"
+referenceKind[_] := "Parameter"
+
+(* The values of p at which the model is a physical channel: every probability and
+   rate it carries lies in [0, 1], p > 0, and a post-selected experiment still
+   accepts something. *)
+physicalDomain[n_Association, acceptance_, p_Symbol] := With[
+    {probs = Select[Flatten[{Lookup[n, "Probabilities", {}], Lookup[n, "MeasurementError", 0], Values[Lookup[n, "Rates", <||>]]}], ! FreeQ[#, p] &]},
+    Simplify[p > 0 && And @@ (0 <= # <= 1 & /@ probs) && If[FreeQ[acceptance, p], True, acceptance > 0]]
+]
+
+domainUpperBound[domain_, p_Symbol] := Replace[Quiet[MaxValue[{p, domain}, p]], Except[_ ? NumericQ] -> Infinity]
+
+(* Where the logical rate meets the reference inside the physical domain, in
+   increasing order.  A meeting at the end of the domain has no far side, so the
+   advantage cannot change there and it is not a crossing. *)
+crossings[rate_, ref_, p_Symbol, domain_, upper_] := With[{roots = p /. Solve[rate == ref && domain, p, Reals]},
+    If[! FreeQ[roots, p], {}, SortBy[Select[roots, ! PossibleZeroQ[# - upper] &], N]]
+]
+
+(* The sign of rate - ref on each side of each root decides what the root is: from
+   below to above is where encoding stops helping, the reverse is where it starts,
+   and a root with the same sign on both sides is a tangency that changes nothing.
+   The sign is read at exact rational points strictly between neighbouring roots. *)
+crossingDirections[_, _, {}, _] := {}
+crossingDirections[diff_, p_Symbol, roots_List, upper_] := With[
+    {marks = Join[{0}, roots, {If[upper === Infinity, 2 Max[N[roots]] + 1, upper]}]},
+    {signs = Sign[diff /. p -> between[#1, #2]] & @@@ Partition[marks, 2, 1]},
+    MapThread[directionOf, {Most[signs], Rest[signs]}]
+]
+
+between[x_, y_] := Rationalize[N[(x + y) / 2, 40], 10^-30]
+
+directionOf[-1, 1] := "LossOfAdvantage"
+directionOf[1, -1] := "GainOfAdvantage"
+directionOf[_, _] := "Tangency"
+
+(* The ratio of the logical rate to the reference as p -> 0.  A reference that is
+   identically zero, or a ratio with no limit, is reported rather than compared. *)
+lowNoiseRatio[rate_, ref_, p_Symbol] := Which[
+    PossibleZeroQ[ref], Missing["ReferenceVanishes"],
+    (* a ratio that diverges means the encoded rate is of lower order than the
+       reference: encoding hurts, and the ratio is reported as Infinity *)
+    True, Replace[Quiet @ Limit[rate / ref, p -> 0, Direction -> "FromAbove"], {
+        _DirectedInfinity -> Infinity,
+        r : Except[_ ? NumericQ] :> Missing["LowNoiseRatioUndefined", r]}]
 ]
 
 (* A pseudothreshold is where encoding STOPS helping, so it only exists if encoding
-   helps at low noise: p_L / p -> slope < 1 as p -> 0.  A code whose rate starts at
-   order p with a coefficient above 1 -- the bare-ancilla hook error does this --
-   may still cross p further up, but that crossing is where encoding starts to
-   help, the opposite statement, and it is reported under "Crossings", not as the
-   value. *)
-pseudothresholdValue[slope_, roots_List] := Which[
+   helps at low noise: rate / reference -> slope < 1 as p -> 0.  A code whose rate
+   starts above the reference -- the bare-ancilla hook error does this -- may still
+   cross it further up, but that crossing is where encoding starts to help, the
+   opposite statement, and it is reported under "Crossings", not as the value. *)
+pseudothresholdValue[slope_Missing, _, _] := slope
+pseudothresholdValue[slope_, roots_List, directions_List] := Which[
     ! TrueQ[slope < 1], Missing["EncodingDoesNotHelp"],
-    roots === {}, Missing["NoCrossing"],
-    True, First[roots]
+    True, Replace[FirstPosition[directions, "LossOfAdvantage"], {{i_} :> roots[[i]], _ -> Missing["NoCrossing"]}]
 ]
 
 
@@ -106,6 +175,7 @@ pseudothresholdCaveats[d_Association] := {
     "It belongs to " <> caveatScope[d["Level"]] <> "; change any of them and the number changes.",
     levelCaveat[d["Level"], d["Rounds"]],
     postSelectionCaveat[d["PostSelectedQ"]],
+    referenceCaveat[d["ReferenceKind"], d["Reference"]],
     valueCaveat[d["Value"], d["LowNoiseRatio"]]
 }
 
@@ -119,45 +189,58 @@ levelCaveat[level_String, rounds_] := "At the " <> level <> " level the comparis
 postSelectionCaveat[True] := "The logical rate is conditional on the heralds accepting; the acceptance is in ps[\"Acceptance\"] and is part of the cost."
 postSelectionCaveat[_] := Nothing
 
+referenceCaveat["UnencodedErrorProbability", ref_] := "The encoded rate is compared with the probability that an unencoded qubit suffers any error, " <>
+    ToString[ref, InputForm] <> ", on the values of the parameter where the noise is a physical channel; ps[\"PhysicalErrorRate\"] is that probability at the crossing."
+referenceCaveat[_, ref_] := "The encoded rate is compared with the noise parameter " <> ToString[ref, InputForm] <>
+    " itself, by convention: a circuit has no single unencoded error probability to compare with."
+
+valueCaveat[Missing["EncodingDoesNotHelp"], Infinity] := "As p -> 0 the logical rate is of lower order in p than the reference, so the encoding does not help at low noise and there is no pseudothreshold; any crossing in ps[\"Crossings\"] is where it starts to help, not where it stops."
 valueCaveat[Missing["EncodingDoesNotHelp"], slope_] := "As p -> 0 the logical rate is " <> ToString[slope, InputForm] <>
-    " p to leading order, so the encoding does not help at low noise and there is no pseudothreshold; any crossing in ps[\"Crossings\"] is where it starts to help, not where it stops."
-valueCaveat[Missing["NoCrossing"], _] := "The encoded rate stays below p on the whole of (0, 1)."
+    " times the reference to leading order, so the encoding does not help at low noise and there is no pseudothreshold; any crossing in ps[\"Crossings\"] is where it starts to help, not where it stops."
+valueCaveat[Missing["NoCrossing"], _] := "The encoded rate stays below the reference wherever the noise is a physical channel."
+valueCaveat[_, Missing["ReferenceVanishes"]] := "The reference error probability is identically zero, so there is nothing to compare with."
+valueCaveat[_, Missing["LowNoiseRatioUndefined", r_]] := "The ratio of the logical rate to the reference has no limit as p -> 0 (" <> ToString[r, InputForm] <> ")."
 valueCaveat[_, _] := Nothing
 
 
 (* ---- properties ---- *)
 
 $pseudothresholdProperties = {
-    "Value", "Crossings", "LowNoiseRatio", "Parameter", "LogicalErrorRate", "Acceptance", "Code", "Noise", "Level", "Decoder",
+    "Value", "Crossings", "CrossingDirections", "LowNoiseRatio", "Parameter", "Reference", "ReferenceKind", "PhysicalErrorRate", "Domain", "LogicalErrorRate", "Acceptance", "Code", "Noise", "Level", "Decoder",
     "Rounds", "Extraction", "PostSelectedQ", "Caveats", "Plot", "Properties"
 };
 
 QECPseudothreshold[_Association]["Properties"] := $pseudothresholdProperties
 
-QECPseudothreshold[d_Association][prop : "Value" | "Crossings" | "LowNoiseRatio" | "Parameter" | "LogicalErrorRate" | "Acceptance" |
+QECPseudothreshold[d_Association][prop : "Value" | "Crossings" | "CrossingDirections" | "LowNoiseRatio" | "Parameter" | "Reference" | "ReferenceKind" |
+    "PhysicalErrorRate" | "Domain" | "LogicalErrorRate" | "Acceptance" |
     "Level" | "Decoder" | "Rounds" | "Extraction" | "PostSelectedQ"] := d[prop]
 QECPseudothreshold[d_Association]["Code"] := QECCode[d["Code"]]
 QECPseudothreshold[d_Association]["Noise"] := QECNoiseModel[d["Noise"]]
 QECPseudothreshold[d_Association]["Caveats"] := pseudothresholdCaveats[d]
 
-(* The two curves on log axes, with the crossing marked: below it the encoded rate is
-   the lower curve, above it the higher. *)
+(* The logical rate and its reference on log axes, over the physical domain, with the
+   crossing marked: below it the encoded rate is the lower curve, above it the higher. *)
 QECPseudothreshold[d_Association]["Plot", opts___] := With[
-    {p = d["Parameter"], v = d["Value"]},
-    LogLogPlot[{d["LogicalErrorRate"], p}, Evaluate[Prepend[plotRange[v], p]], opts,
-        PlotLegends -> {"logical", "physical"},
-        AxesLabel -> {"p", "error rate"},
-        Epilog -> crossingMark[v],
+    {p = d["Parameter"], v = d["Value"], upper = domainUpperBound[d["Domain"], d["Parameter"]]},
+    LogLogPlot[{d["LogicalErrorRate"], d["Reference"]}, Evaluate[Prepend[plotRange[v, upper], p]], opts,
+        PlotLegends -> {"logical", referenceLegend[d["ReferenceKind"]]},
+        AxesLabel -> {p, "error rate"},
+        Epilog -> crossingMark[v, d["PhysicalErrorRate"]],
         ImageSize -> 360
     ]
 ]
 
-(* two decades either side of the crossing, or a fixed window when there is none *)
-plotRange[_Missing] := {10^-4, 1/2}
-plotRange[v_] := {N[v] / 100, Min[1, 10 N[v]]}
+referenceLegend["UnencodedErrorProbability"] := "unencoded"
+referenceLegend[_] := "parameter"
 
-crossingMark[_Missing] := {}
-crossingMark[v_] := {PointSize[Medium], Point[Log[{N[v], N[v]}]]}
+(* two decades either side of the crossing, or a fixed window when there is none,
+   never past the end of the physical domain *)
+plotRange[_Missing, upper_] := {10^-4, Min[1/2, N[upper]]}
+plotRange[v_, upper_] := {N[v] / 100, Min[1, N[upper], 10 N[v]]}
+
+crossingMark[_Missing, _] := {}
+crossingMark[v_, ref_] := {PointSize[Medium], Point[Log[{N[v], N[ref]}]]}
 
 
 

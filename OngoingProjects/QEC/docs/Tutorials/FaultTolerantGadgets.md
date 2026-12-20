@@ -702,6 +702,22 @@ Of the 303 031 pairs, 67 051 are malignant, about one in four.
 
 ---
 
+The zero matters. If one fault can make an exRec fail, its failure probability has a term linear in
+$p$, and no bound that starts at $p^2$ covers it at low noise. So the bounds check it first, and with
+the bare encoder they refuse, naming a location where a single fault is fatal:
+
+```wl
+QECExtendedRectangle[steane, "H", "Ancilla" -> "Encoder"]["FaultToleranceCheck"]
+```
+
+<!-- => <|"Status" -> "Violated", "MalignantSingles" -> 42, "Witness" -> <|"Index" -> 114, "Type" -> "Preparation"|>, "Obligations" -> {}|> -->
+
+`"BadProbabilityBound"` stays available: it bounds the probability that two or more locations fault,
+which is true for any circuit. What is refused is reading it, or anything built on it, as a bound on
+failure.
+
+---
+
 The threshold with malignant pairs counted, and every triple still charged as fatal (eq. 14.32),
 over all the exRecs of the protocol:
 
@@ -726,7 +742,9 @@ thc["Caveats"]
      this circuit, not the book's; Clifford gates only -->
 
 It is a lower bound three ways over — adversarial errors, triples all charged, one particular
-circuit — and it is meant to be read as one. The same section of the book sets its own bounds of
+circuit — and it is meant to be read as one. It is also conditional: no malignant single location is
+necessary for the concatenation theorem but is not all of it, and `thc["OpenAssumptions"]` lists what
+is assumed for this circuit rather than checked. The same section of the book sets its own bounds of
 this kind next to the roughly $0.7\%$ that simulations give for the surface code (sec. 14.7.4): a
 proof that a threshold exists is not an estimate of where it is.
 
@@ -746,7 +764,9 @@ Clifford up to phase, which a verified cat state can measure (fig. 14.9). On thi
 test operator certifies $T^\dagger_L|+_L\rangle$ rather than $T_L|+_L\rangle$ — the transversal map
 conjugates, as transversal $S$ is logical $S^\dagger$ — so the protocol injects $T^\dagger$, and
 $T = S\,T^\dagger$ costs one more Clifford. On outcome 1 the correction is a transversal $X$, kept in
-the frame, then a transversal $S$; both branches were checked on state vectors.
+the frame, then a transversal $S$. Both branches are checked on state vectors, for every measurement
+string the injection can produce and on the inputs $|0_L\rangle$, $|+_L\rangle$ and
+$S_L|+_L\rangle$.
 
 ```wl
 rT = QECExtendedRectangle[steane, "T"];
@@ -767,6 +787,12 @@ thu = QECThreshold[steane, "Method" -> "Concatenation", "GateSet" -> "Universal"
 ```
 
 <!-- => {2.35*10^-6, "T"} -->
+
+Because the frame cannot search the $\pi/8$ exRec, its single faults are not checked either, and its
+bad-set bound assumes that none of them is malignant; `thu["OpenAssumptions"]` records that. A gate
+set is a promise about which gates the protocol performs, so a code without a gadget for one of them
+has no threshold for the set: Shor's code has no transversal $H$ or $S$ here, and
+`QECThreshold[QECCode["ShorCode"], "GateSet" -> "Universal"]` refuses, naming them.
 
 ---
 

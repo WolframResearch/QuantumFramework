@@ -40,6 +40,7 @@ qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 qecSym[name_String] := Symbol[qecScope <> name];
 
 steane = QECCode["SteaneCode"];
+shor = QECCode["ShorCode"];
 ecVerified = QECErrorCorrection[steane, "Ancilla" -> "Verified"];
 ecEncoder = QECErrorCorrection[steane];
 cnotRect = QECExtendedRectangle[steane, "CNOT"];
@@ -113,8 +114,8 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    Table[QECExtendedRectangle[steane, loc]["MalignantSingles"], {loc, {"Preparation", "Measurement", "Wait", "H", "CNOT"}}],
-    {0, 0, 0, 0, 0},
+    Table[QECExtendedRectangle[steane, loc, "Ancilla" -> "Verified"]["MalignantSingles"], {loc, {"Preparation", "Measurement", "Wait", "H", "S", "CNOT"}}],
+    {0, 0, 0, 0, 0, 0},
     TestID -> "QEC-ExRec-no-single-location-is-malignant"
 ]
 
@@ -122,6 +123,62 @@ VerificationTest[
     QECExtendedRectangle[steane, "H", "Ancilla" -> "Encoder"]["MalignantSingles"] > 0,
     True,
     TestID -> "QEC-ExRec-bare-encoder-has-malignant-single-faults"
+]
+
+(* QEC-01.  With the bare encoder one fault can make the H exRec fail, so its failure
+   probability has a term linear in p that no bound starting at p^2 covers.  The raw
+   counts stay readable; every bound on failure, and every threshold built from one,
+   is refused with the gate, the ancilla mode, the count and a witness location. *)
+qecBareH = QECExtendedRectangle[steane, "H", "Ancilla" -> "Encoder"];
+
+VerificationTest[
+    With[{ft = qecBareH["FaultToleranceCheck"]},
+        {qecBareH["MalignantSingles"], ft["Status"], ft["MalignantSingles"], ft["Witness"]}
+    ],
+    {42, "Violated", 42, <|"Index" -> 114, "Type" -> "Preparation"|>},
+    TestID -> "QEC-ExRec-bare-encoder-fault-tolerance-check-names-a-witness"
+]
+
+VerificationTest[
+    qecBareH["MalignantThresholdBound"]["MessageParameters"],
+    {"H", "Encoder", 42, 114, "Preparation"},
+    {QECExtendedRectangle::malignantsingle},
+    TestID -> "QEC-ExRec-bare-encoder-malignant-bound-refused"
+]
+
+VerificationTest[
+    {FailureQ[qecBareH["ThresholdBound"]], FailureQ[qecBareH["MalignantProbabilityBound", qecP]]},
+    {True, True},
+    {QECExtendedRectangle::malignantsingle, QECExtendedRectangle::malignantsingle},
+    TestID -> "QEC-ExRec-bare-encoder-bad-set-and-probability-bounds-refused"
+]
+
+(* the probability that two or more locations fault is still a correct combinatorial
+   quantity; it is only its use as a failure bound that is refused *)
+VerificationTest[
+    Head[qecBareH["BadProbabilityBound", qecP]] =!= Failure && ! FreeQ[qecBareH["BadProbabilityBound", qecP], qecP^2],
+    True,
+    TestID -> "QEC-ExRec-bare-encoder-keeps-the-combinatorial-bad-set-quantity"
+]
+
+(* the protocol refuses in both counting modes: falling back from malignant to bad-set
+   counting does not pass over a malignant single *)
+VerificationTest[
+    {FailureQ[QECThreshold[steane, "Ancilla" -> "Encoder"]], FailureQ[QECThreshold[steane, "Ancilla" -> "Encoder", "Counting" -> "BadSets"]]},
+    {True, True},
+    {QECThreshold::notft, QECThreshold::notft},
+    TestID -> "QEC-ExRec-bare-encoder-protocol-has-no-threshold"
+]
+
+(* the verified protocol passes the necessary check at every Clifford location, S
+   included, and keeps its value; what the check does not establish is recorded *)
+VerificationTest[
+    With[{th = QECThreshold[steane, "Method" -> "Concatenation"]},
+        {#["Status"] & /@ Values[th["FaultTolerance"]], 1.4565203 10^-5 < N[th["Value"]] < 1.4565204 10^-5,
+         AnyTrue[th["OpenAssumptions"], StringContainsQ[#, "level reduction"] &]}
+    ],
+    {ConstantArray["NoMalignantSingles", 6], True, True},
+    TestID -> "QEC-ExRec-verified-protocol-passes-the-single-fault-check"
 ]
 
 VerificationTest[
@@ -232,6 +289,33 @@ VerificationTest[
     TestID -> "QEC-ExRec-refuses-a-location-without-a-gadget"
 ]
 
+(* QEC-02.  A gate set is the set of gates the protocol performs.  Shor's code has no
+   transversal H or S here, so its Clifford and universal protocols are incomplete; the
+   threshold used to drop the missing exRecs and report a value for what was left. *)
+VerificationTest[
+    With[{th = QECThreshold[shor, "GateSet" -> "Universal", "Counting" -> "BadSets"]},
+        {FailureQ[th], th["Missing"], th["Built"], th["GateSet"]}
+    ],
+    {True, {"H", "S"}, {"Preparation", "Measurement", "Wait", "CNOT", "T"}, "Universal"},
+    {QECThreshold::incomplete},
+    TestID -> "QEC-ExRec-incomplete-universal-gate-set-refused"
+]
+
+VerificationTest[
+    {QECThreshold[shor, "GateSet" -> "Clifford"]["Missing"], QECThreshold[shor, "GateSet" -> "Clifford", "Counting" -> "BadSets"]["Missing"]},
+    {{"H", "S"}, {"H", "S"}},
+    {QECThreshold::incomplete, QECThreshold::incomplete},
+    TestID -> "QEC-ExRec-incomplete-clifford-gate-set-refused-in-both-countings"
+]
+
+(* the failure carries each missing location's own diagnostic *)
+VerificationTest[
+    Keys[QECThreshold[shor, "GateSet" -> "Clifford"]["Diagnostics"]],
+    {"H", "S"},
+    {QECThreshold::incomplete},
+    TestID -> "QEC-ExRec-incomplete-gate-set-keeps-diagnostics"
+]
+
 
 (* ============================================================================
    The pi/8 gate: magic state, test, injection
@@ -299,6 +383,29 @@ VerificationTest[
     TestID -> "QEC-ExRec-magic-injection-performs-T-dagger"
 ]
 
+(* QEC-02.  The same check over every measurement string the injection can produce,
+   not one per branch, and on three inputs, |0_L>, |+_L> and S_L |+_L>, which fix a
+   linear map up to phase: each outcome of either parity leaves T^dagger_L |psi>
+   after its correction. *)
+VerificationTest[
+    Module[{zb = Flatten @ Position[First[qecSym["codeLogicalVectors"][steaneRow]["Z"]][[8 ;; 14]], 1], run},
+        run[dataPrep_] := Module[{psi, proj, input, ideal, outcomes, fixed},
+            psi = qecVector[Join[dataPrep, shiftBy[qecMagic[steaneRow, 0, "Tdg"], 7], Table[{"CNOT", 7 + q, q}, {q, 7}]], 14];
+            proj[m_] := Normalize[psi[[Select[Range[0, 2^14 - 1], BitShiftRight[#, 7] === FromDigits[m, 2] &] + 1]]];
+            input = qecVector[dataPrep, 7];
+            ideal = (Conjugate[zeroL] . input) zeroL + Exp[-I Pi / 4.] (Conjugate[oneL] . input) oneL;
+            outcomes = Select[Tuples[{0, 1}, 7], Norm[proj[#]] > 0.5 &];
+            fixed[m_] := If[EvenQ[Total[m[[zb]]]], proj[m],
+                Fold[applyOne[#1, #2, 7] &, proj[m], Join[Table[{"X", q}, {q, 7}], Table[{"S", q}, {q, 7}]]]];
+            {KeySort @ Counts[Mod[Total[#[[zb]]], 2] & /@ outcomes], Min[Abs[Conjugate[ideal] . fixed[#]] & /@ outcomes]}
+        ];
+        run /@ {qecZero[steaneRow, 0], qecPlus[steaneRow, 0], Join[qecPlus[steaneRow, 0], Table[{"Sdg", q}, {q, 7}]]}
+    ],
+    ConstantArray[{<|0 -> 8, 1 -> 8|>, 1.}, 3],
+    SameTest -> (#1[[All, 1]] === #2[[All, 1]] && Max[Abs[#1[[All, 2]] - #2[[All, 2]]]] < 10^-10 &),
+    TestID -> "QEC-ExRec-magic-injection-every-outcome-both-branches"
+]
+
 VerificationTest[
     With[{r = QECExtendedRectangle[steane, "T"]},
         {r["LocationCounts"]["PiOver8Gate"], r["Verifications"], r["MagicPreparationLocations"], r["RectangleLocations"],
@@ -321,6 +428,20 @@ VerificationTest[
     ],
     {"T", "BadSets", True},
     TestID -> "QEC-ExRec-universal-protocol-bound-is-set-by-the-pi-over-8-exRec"
+]
+
+(* All seven universal operations are present for Steane; T alone is bounded by bad
+   sets, and its unchecked single faults are an open assumption, not a zero. *)
+VerificationTest[
+    With[{th = QECThreshold[steane, "Method" -> "Concatenation", "GateSet" -> "Universal"]},
+        {Keys[th["ExtendedRectangles"]], Lookup[th["ExtendedRectangles"], "T"]["Counting"],
+         Values[#["Counting"] & /@ KeyDrop[th["ExtendedRectangles"], "T"]],
+         th["FaultTolerance"]["T"]["Status"], MissingQ[th["FaultTolerance"]["T"]["MalignantSingles"]],
+         AnyTrue[th["OpenAssumptions"], StringContainsQ[#, "pi/8"] &]}
+    ],
+    {{"Preparation", "Measurement", "Wait", "H", "S", "CNOT", "T"}, "BadSets", ConstantArray["Malignant", 6],
+     "Unchecked", True, True},
+    TestID -> "QEC-ExRec-universal-steane-has-all-seven-operations"
 ]
 
 (* Table 14.1, from its own inputs: p_T = 2.7 x 10^-5, p = p_T / 10, eps = 0.01, B = 492. *)

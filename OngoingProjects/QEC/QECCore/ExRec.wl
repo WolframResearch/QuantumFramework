@@ -58,9 +58,10 @@ PackageScope[preparationAttemptLocations]
 (* 14.28-14.41), sec. 14.7.4 (eqs. 14.62-14.63, Def 14.10); fig. 13.3, 14.8a.    *)
 (* ============================================================================ *)
 
-QECExtendedRectangle::usage = "QECExtendedRectangle[code, location] gives the extended rectangle of a fault-tolerant protocol for a CSS code: the gadget for the location together with the error-correction gadgets around it.\nThe location is \"Preparation\", \"Measurement\", \"Wait\", a one-qubit Clifford such as \"H\", or \"CNOT\".\nThe options \"Ancilla\" (\"Verified\" or \"Encoder\") and \"Order\" are those of QECErrorCorrection.\nrect[\"BadProbabilityBound\", p] is the bound of Got26 eq. 14.29 with the post-selection correction of eq. 14.33.";
+QECExtendedRectangle::usage = "QECExtendedRectangle[code, location] gives the extended rectangle of a fault-tolerant protocol for a CSS code: the gadget for the location together with the error-correction gadgets around it.\nThe location is \"Preparation\", \"Measurement\", \"Wait\", a one-qubit Clifford such as \"H\", or \"CNOT\".\nThe options \"Ancilla\" (\"Verified\" or \"Encoder\") and \"Order\" are those of QECErrorCorrection.\nrect[\"BadProbabilityBound\", p] is the bound of Got26 eq. 14.29 with the post-selection correction of eq. 14.33 on the probability that t + 1 or more locations fault; it bounds the failure probability only when no t faults can make the exRec fail.\nrect[\"FaultToleranceCheck\"] reports that prerequisite; \"ThresholdBound\", \"MalignantProbabilityBound\" and \"MalignantThresholdBound\" give a failure instead of a number when a single fault is malignant.";
 
 QECExtendedRectangle::css = "Extended rectangles are built here from Steane error correction, which needs a CSS code with one logical qubit.";
+QECExtendedRectangle::malignantsingle = "The `1` extended rectangle with \"Ancilla\" -> \"`2`\" has `3` malignant single location(s), the first at location `4` (`5`): one fault can make it fail, so its failure probability is of order p and no bound starting at order p^2 bounds it, and no threshold follows from it.";
 QECExtendedRectangle::location = "`1` is not a location with a gadget for this code; use \"Preparation\", \"Measurement\", \"Wait\", a transversal one-qubit Clifford, or \"CNOT\".";
 
 Options[QECExtendedRectangle] = {"Ancilla" -> "Verified", "Order" -> "BitFlipFirst"};
@@ -248,6 +249,54 @@ QECExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[]] := With[
 ]
 
 
+(* ---- the fault-tolerance prerequisite ---- *)
+
+(* Every bound below starts at order p^(t+1), which bounds the failure probability
+   only if no set of t or fewer faults makes the exRec fail.  For a Clifford exRec of
+   a t = 1 code the malignant-set search checks this exactly for single faults.  For
+   t >= 2 only singles would be checked, which is necessary but not sufficient, so the
+   check reports the remaining obligation instead of certifying.  A pi/8 exRec cannot
+   be searched by the Pauli frame, so its single faults are unavailable: unchecked,
+   not zero. *)
+exRecFaultTolerance[d_Association] /; nonCliffordQ[d] := <|
+    "Status" -> "Unchecked", "MalignantSingles" -> Missing["NonClifford"],
+    "Obligations" -> {"No single fault in the pi/8 exRec is malignant: the Pauli frame cannot follow a fault through the pi/8 gate, so this is assumed, not checked."}
+|>
+
+exRecFaultTolerance[d_Association] /; d["Correctable"] < 1 := <|
+    "Status" -> "NoCorrection", "MalignantSingles" -> Missing["NotCounted"],
+    "Obligations" -> {"The code corrects no errors, so every single fault can be fatal."}
+|>
+
+exRecFaultTolerance[d_Association] /; d["Correctable"] > 1 := <|
+    "Status" -> "Unchecked", "MalignantSingles" -> Missing["NotCounted"],
+    "Obligations" -> {"No set of up to " <> ToString[d["Correctable"]] <> " faults is malignant: malignant sets are searched for t = 1 only."}
+|>
+
+exRecFaultTolerance[d_Association] := With[{c = exRecMalignantSingles[d]},
+    If[ c["Singles"] > 0,
+        <|"Status" -> "Violated", "MalignantSingles" -> c["Singles"],
+          "Witness" -> exRecWitness[d, First[c["SingleList"]]], "Obligations" -> {}|>,
+        <|"Status" -> "NoMalignantSingles", "MalignantSingles" -> 0, "Obligations" -> {}|>
+    ]
+]
+
+exRecWitness[d_Association, i_Integer] := <|"Index" -> i, "Type" -> $exRecTypeNames[d["LocationList"][[i, "Type"]]]|>
+
+(* The failure a bound gives instead of a number when one fault suffices. *)
+exRecFaultToleranceFailure[d_Association] := With[{ft = exRecFaultTolerance[d]},
+    If[ ft["Status"] === "Violated",
+        qecMessageFailure[QECExtendedRectangle::malignantsingle, d["Location"], d["Ancilla"], ft["MalignantSingles"],
+            ft["Witness"]["Index"], ft["Witness"]["Type"]],
+        None
+    ]
+]
+
+(* the bound, or the failure that says why there is none *)
+SetAttributes[withFaultTolerance, HoldRest];
+withFaultTolerance[d_Association, bound_] := Replace[exRecFaultToleranceFailure[d], None :> bound]
+
+
 (* ---- the bound ---- *)
 
 (* Eq. 14.29 with eq. 14.33: every set of t + 1 locations, each at rate p, over
@@ -303,7 +352,7 @@ $exRecProperties = {
     "Locations", "LocationCounts", "Verifications", "PreparationLocations", "Correctable",
     "BadProbabilityBound", "ThresholdBound", "RectangleLocations", "MagicPreparationLocations",
     "MalignantSingles", "MalignantPairs", "MalignantPairsByType", "MalignantProbabilityBound", "MalignantThresholdBound",
-    "Properties"
+    "FaultToleranceCheck", "Properties"
 };
 
 QECExtendedRectangle[_Association]["Properties"] := $exRecProperties
@@ -317,7 +366,10 @@ QECExtendedRectangle[d_Association]["Locations"] := Length[d["LocationList"]]
 QECExtendedRectangle[d_Association]["LocationCounts"] :=
     KeySort @ Counts[$exRecTypeNames[#["Type"]] & /@ d["LocationList"]]
 QECExtendedRectangle[d_Association]["BadProbabilityBound", p_] := exRecBadBound[d, p]
-QECExtendedRectangle[d_Association]["ThresholdBound"] := concatenationThreshold[
+QECExtendedRectangle[d_Association]["ThresholdBound"] := withFaultTolerance[d, exRecThresholdBound[d]]
+QECExtendedRectangle[d_Association]["FaultToleranceCheck"] := exRecFaultTolerance[d]
+
+exRecThresholdBound[d_Association] := concatenationThreshold[
     {Length[d["LocationList"]], d["PreparationLocations"], d["Verifications"], Lookup[d, "MagicPreparationLocations", 0]}, d["Correctable"]]
 
 (* A rectangle is the exRec without its leading EC gadgets: the unit FT(C) is cut
@@ -340,8 +392,8 @@ QECExtendedRectangle[d_Association]["MalignantSingles"] := exRecMalignantCounts[
 QECExtendedRectangle[d_Association]["MalignantPairs"] := exRecMalignantCounts[d]["Pairs"]
 QECExtendedRectangle[d_Association]["MalignantPairsByType"] :=
     KeyMap[Map[$exRecTypeNames], exRecMalignantCounts[d]["PairsByType"]]
-QECExtendedRectangle[d_Association]["MalignantProbabilityBound", p_] := exRecMalignantBound[d, p]
-QECExtendedRectangle[d_Association]["MalignantThresholdBound"] := malignantThreshold[d]
+QECExtendedRectangle[d_Association]["MalignantProbabilityBound", p_] := withFaultTolerance[d, exRecMalignantBound[d, p]]
+QECExtendedRectangle[d_Association]["MalignantThresholdBound"] := withFaultTolerance[d, malignantThreshold[d]]
 
 
 

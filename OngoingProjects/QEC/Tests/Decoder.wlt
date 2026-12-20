@@ -199,6 +199,55 @@ VerificationTest[
     TestID -> "QEC-Decoder-a-function-must-return-a-Pauli-of-the-right-size"
 ]
 
+(* QEC-04.  A callback correction must have the syndrome it was asked about.  The
+   identity returned for syndrome {0, 1} leaves that syndrome in place, so the state
+   is outside the code space and the outcome has no logical class; it used to be
+   scored as a success.  Direct decoding, the table, the exact and the sampled rate
+   all refuse it, each with one message. *)
+qecWrongDecoder = QECDecoder[bitFlip, Function[s, "III"]];
+
+VerificationTest[
+    {qecWrongDecoder[{0, 1}]["MessageParameters"], qecWrongDecoder[{0, 0}]},
+    {{"III", {0, 1}, {0, 0}}, "III"},
+    {QECDecoder::wrongsyn},
+    TestID -> "QEC-Decoder-wrong-syndrome-correction-refused-on-decode"
+]
+
+VerificationTest[
+    {FailureQ[qecWrongDecoder["Table"]], FailureQ[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Decoder" -> qecWrongDecoder]]},
+    {True, True},
+    {QECDecoder::wrongsyn, QECDecoder::wrongsyn},
+    TestID -> "QEC-Decoder-wrong-syndrome-correction-refused-by-exact-rate"
+]
+
+(* refused before any sample is drawn: the random state is untouched *)
+VerificationTest[
+    {FailureQ[SeedRandom[7]; QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[1/10]], 2000, "Decoder" -> qecWrongDecoder]],
+     RandomReal[] === (SeedRandom[7]; RandomReal[])},
+    {True, True},
+    {QECDecoder::wrongsyn},
+    TestID -> "QEC-Decoder-wrong-syndrome-correction-refused-before-sampling"
+]
+
+(* A valid correction in the wrong logical class is still a valid answer, scored as a
+   logical failure: XXI for syndrome {0, 1} has the right syndrome but differs from
+   the lightest correction IIX by the logical XXX. *)
+VerificationTest[
+    With[{dec = QECDecoder[bitFlip, Function[s, Lookup[<|{0, 0} -> "III", {1, 0} -> "XII", {1, 1} -> "IXI", {0, 1} -> "XXI"|>, Key[s]]]]},
+        {dec[{0, 1}], Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Decoder" -> dec]]}
+    ],
+    {"XXI", Expand[1 - (1 - qecP)^3 - 2 qecP (1 - qecP)^2 - qecP^2 (1 - qecP)]},
+    TestID -> "QEC-Decoder-valid-syndrome-wrong-class-is-a-logical-failure"
+]
+
+(* the deliberate Missing stays an unanswered syndrome, counted as failure, exactly *)
+VerificationTest[
+    Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]],
+        "Decoder" -> QECDecoder[bitFlip, Function[s, If[s === {0, 0}, "III", Missing[]]]]]],
+    3 qecP - 3 qecP^2 + qecP^3,
+    TestID -> "QEC-Decoder-partial-callback-polynomial-is-exact"
+]
+
 VerificationTest[
     FailureQ[QECLogicalErrorRate[steane, dep, "Decoder" -> QECDecoder[five]]],
     True,
