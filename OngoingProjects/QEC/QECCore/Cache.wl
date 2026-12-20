@@ -48,7 +48,7 @@ $QECMemoisedFunctions := {
     ftGateWord, codeExtraction, magicWire, registerLabelMatrix, registerLogicalVectors,
     codeEncoderMatrix, codeSyndromeProjectors, codeLogicalClassPaulis, demExactReport,
     codeStabilizerGroup, hierarchyPaulis, codeMatchingGraph, demMatchingGraph, codeNonGraphlikeLetter,
-    exRecMalignantCounts, blockTables, cssCorrectionTable, correctionResidualWeights, hadamardIsLogicalQ,
+    exRecMalignantCounts, exRecMalignantSingles, blockTables, cssCorrectionTable, correctionResidualWeights, hadamardIsLogicalQ,
     demRestrictBasis, demMaximumLikelihoodData, frameSensitivities, heraldOperator,
     bosonicElement, bosonicNorm
 };

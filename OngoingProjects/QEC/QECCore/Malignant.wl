@@ -5,6 +5,7 @@ Package["Wolfram`QuantumFramework`QEC`"]
 PackageScope[exRecMalignantCounts]
 PackageScope[exRecMalignantSingles]
 PackageScope[exRecAtomEffects]
+PackageScope[exRecAtomFields]
 PackageScope[blockTables]
 
 
@@ -44,7 +45,9 @@ PackageScope[blockTables]
 (* kept as a handful of integers -- herald parities, leading and trailing       *)
 (* syndromes, the seam frame, the final frame, the readout.  A fault is the XOR *)
 (* of its parts, a pair the XOR of two faults, and the decoders are table        *)
-(* lookups, so all pairs against one location are one vectorised pass.         *)
+(* lookups.  The verdict on a pair depends only on that XOR, so it is computed  *)
+(* once for every pair of distinct fault effects, each with itself included,    *)
+(* as one table.                                                                *)
 (* ============================================================================ *)
 
 
@@ -92,49 +95,61 @@ blockTables[a_Association] := qecMemoKey[blockTables[a]] = Module[
 
 (* ---- the effect of one single-qubit Pauli ---- *)
 
-(* For a list of elementary faults {index, qubit, {x, z}}, the effect of each as an
-   association of integers.  Blocks are packed side by side, n bits (or m bits of
-   syndrome) per block. *)
-exRecAtomEffects[d_Association, elementary_List] := With[
+(* For a list of elementary faults {index, qubit, {x, z}, rectQ}, the effect of
+   each, as an association from field name to one integer per fault.  Blocks are
+   packed side by side, n bits (or m bits of syndrome) per block.  All faults go
+   through the circuit's backward sensitivity table in one batch.  The herald,
+   seam-frame, final-frame and readout fields are 0/1 matrices times a column of
+   powers of two; the syndrome fields pack each block's EC record halves the same
+   way and look them up in the block's syndrome table. *)
+exRecAtomFields[_Association, {}] := AssociationThread[$atomFields -> ConstantArray[{}, Length[$atomFields]]]
+exRecAtomFields[d_Association, elementary_List] := With[
     {instr = d["Instructions"], nq = d["Qubits"], n = d["Code"]["Qubits"], B = d["Blocks"], order = d["Order"],
      hc = d["HeraldChecks"], tb = blockTables[d["Code"]],
      seam = Length[Lookup[d["Parts"], "LeadingEC", {}]],
      lead = Count[Lookup[d["Parts"], "LeadingEC", {}], {"M", _}],
-     meas = Count[Lookup[d["Parts"], "Measurement", {}], {"M", _}]},
-    {prefix = Take[instr, seam]},
-    Function[e, With[
-        {run = framePropagate[instr, nq, {e}]},
-        {r = run["Record"]},
-        {s1 = packSyndrome[r[[1 ;; lead]], n, order, tb],
-         s2 = packSyndrome[r[[lead + meas + 1 ;;]], n, order, tb],
-         (* the seam frame, for a part in the leading EC that does reach the seam *)
-         w = If[ e[[1]] <= seam && lead > 0 && ! TrueQ[e[[4]]],
-            packFrame[#, n, B] & /@ framePropagate[prefix, nq, {Most[e]}]["Frame"],
-            {0, 0}]},
-        <|
-            "H" -> bitsToInt[Catenate[Mod[#[[2]] . run["Heralds"][[#[[1]]]], 2] & /@ hc]],
-            "S1x" -> s1[[1]], "S1z" -> s1[[2]], "S2x" -> s2[[1]], "S2z" -> s2[[2]],
-            "Wx" -> w[[1]], "Wz" -> w[[2]],
-            "Fx" -> packFrame[run["Frame"][[1]], n, B], "Fz" -> packFrame[run["Frame"][[2]], n, B],
-            "R" -> bitsToInt[r[[lead + 1 ;; lead + meas]]]
-        |>
-    ]] /@ elementary
+     meas = Count[Lookup[d["Parts"], "Measurement", {}], {"M", _}],
+     len = Length[elementary]},
+    {run = framePropagateBatch[instr, nq, List /@ elementary],
+     (* the faults whose seam frame is read: in the leading EC, and not flagged as
+        ones the seam frame must not see *)
+     seen = If[ lead > 0, Flatten @ Position[elementary, {i_, _, _, r_} /; i <= seam && ! TrueQ[r], {1}, Heads -> False], {}]},
+    {rec = run["Record"],
+     w = If[ seen === {}, {ConstantArray[0, len], ConstantArray[0, len]},
+        With[{fr = framePropagateBatch[Take[instr, seam], nq, List /@ elementary[[seen, 1 ;; 3]]]["Frame"]},
+            ReplacePart[ConstantArray[0, len], Thread[seen -> packFrames[#, n B]]] & /@ fr]]},
+    {s1 = packSyndromes[rec[[All, 1 ;; lead]], n, order, tb],
+     s2 = packSyndromes[rec[[All, lead + meas + 1 ;;]], n, order, tb]},
+    <|
+        "H" -> If[ hc === {}, ConstantArray[0, len],
+            packFrames[Join[##, 2] & @@ (Mod[run["Heralds"][[All, #[[1]]]] . Transpose[#[[2]]], 2] & /@ hc), Total[Length[#[[2]]] & /@ hc]]],
+        "S1x" -> s1[[1]], "S1z" -> s1[[2]], "S2x" -> s2[[1]], "S2z" -> s2[[2]],
+        "Wx" -> w[[1]], "Wz" -> w[[2]],
+        "Fx" -> packFrames[run["Frame"][[1]], n B], "Fz" -> packFrames[run["Frame"][[2]], n B],
+        "R" -> packFrames[rec[[All, lead + 1 ;; lead + meas]], meas]
+    |>
 ]
 
-(* A frame on B blocks as one integer, n bits per block. *)
-packFrame[fr_List, n_Integer, B_Integer] := Total[Table[bitsToInt[fr[[(b - 1) n + 1 ;; b n]]] 2^((b - 1) n), {b, B}]]
-
-(* The 2n records of each EC on each block -> the packed X and Z syndromes. *)
-packSyndrome[{}, __] := {0, 0}
-packSyndrome[r_List, n_Integer, order_String, tb_Association] := With[
-    {halves = ecRecordHalves[order, n] /@ Partition[r, 2 n]},
-    {Total[Table[tb["SynZ"][[bitsToInt[halves[[b, 1]]] + 1]] 2^((b - 1) tb["mz"]), {b, Length[halves]}]],
-     Total[Table[tb["SynX"][[bitsToInt[halves[[b, 2]]] + 1]] 2^((b - 1) tb["mx"]), {b, Length[halves]}]]}
+(* The same, one association per fault. *)
+exRecAtomEffects[_Association, {}] := {}
+exRecAtomEffects[d_Association, elementary_List] := With[{f = exRecAtomFields[d, elementary]},
+    AssociationThread[Keys[f] -> #] & /@ Transpose[Values[f]]
 ]
 
-(* one EC's records as {the half that reads the Z checks, the half that reads the X checks} *)
-ecRecordHalves["BitFlipFirst", n_][rec_] := {rec[[1 ;; n]], rec[[n + 1 ;; 2 n]]}
-ecRecordHalves[_, n_][rec_] := {rec[[n + 1 ;; 2 n]], rec[[1 ;; n]]}
+(* The first w columns of 0/1 rows as integers, column 1 the lowest bit. *)
+packFrames[rows_List, 0] := ConstantArray[0, Length[rows]]
+packFrames[rows_List, w_Integer] := rows[[All, 1 ;; w]] . 2^Range[0, w - 1]
+
+(* The 2n records of each EC on each block, for every fault at once -> the packed
+   X and Z syndromes. *)
+packSyndromes[r_List, n_Integer, order_String, tb_Association] /; Length[First[r, {}]] === 0 :=
+    {ConstantArray[0, Length[r]], ConstantArray[0, Length[r]]}
+packSyndromes[r_List, n_Integer, order_String, tb_Association] := With[
+    {blocks = Quotient[Length[First[r]], 2 n]},
+    {zHalf = If[order === "BitFlipFirst", 0, n], xHalf = If[order === "BitFlipFirst", n, 0]},
+    {Total[Table[tb["SynZ"][[packFrames[r[[All, (b - 1) 2 n + zHalf + 1 ;; (b - 1) 2 n + zHalf + n]], n] + 1]] 2^((b - 1) tb["mz"]), {b, blocks}]],
+     Total[Table[tb["SynX"][[packFrames[r[[All, (b - 1) 2 n + xHalf + 1 ;; (b - 1) 2 n + xHalf + n]], n] + 1]] 2^((b - 1) tb["mx"]), {b, blocks}]]}
+]
 
 
 (* ---- counting ---- *)
@@ -172,7 +187,7 @@ exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
     (* every elementary X and Z, with a flag for parts that do not touch the seam *)
     elem = DeleteDuplicates @ Flatten[Table[faultParts[loc, f, lastLead, n B], {loc, locs}, {choice, loc["Faults"]}, {f, choice}], 3];
     elemIndex = AssociationThread[elem -> Range[Length[elem]]];
-    effects = Transpose[Lookup[exRecAtomEffects[d, elem], $atomFields]];  (* field -> list over elem *)
+    effects = Lookup[exRecAtomFields[d, elem], $atomFields];  (* field -> list over elem *)
 
     (* each fault choice as a vector of field integers *)
     faultVec[loc_, choice_] := BitXor @@@ (effects[[All, Lookup[elemIndex, Catenate[faultParts[loc, #, lastLead, n B] & /@ choice]]]] /. {} -> {0});
@@ -187,9 +202,9 @@ exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
     (* the leading correction's own effect downstream: a data Pauli placed at the
        seam, propagated through the rest -- linear, so tabulated over all values *)
     {c1x, c1z} = If[ seam === 0, {ConstantArray[{0, 0, 0, 0}, size], ConstantArray[{0, 0, 0, 0}, size]},
-        Module[{basis = exRecAtomEffects[d, Catenate @ Table[{seam, q, p, True}, {p, {{1, 0}, {0, 1}}}, {q, n B}]], bx, bz},
-            bx = Lookup[basis[[1 ;; n B]], {"S2x", "S2z", "Fx", "Fz"}];
-            bz = Lookup[basis[[n B + 1 ;;]], {"S2x", "S2z", "Fx", "Fz"}];
+        Module[{basis = Transpose @ Lookup[exRecAtomFields[d, Catenate @ Table[{seam, q, p, True}, {p, {{1, 0}, {0, 1}}}, {q, n B}]], {"S2x", "S2z", "Fx", "Fz"}], bx, bz},
+            bx = basis[[1 ;; n B]];
+            bz = basis[[n B + 1 ;;]];
             {xorSpan[bx], xorSpan[bz]}
         ]
     ];
@@ -231,19 +246,23 @@ exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
         Return[<|"Singles" -> Total[singles], "Locations" -> nloc, "SingleList" -> Flatten @ Position[singles, 1]|>, Module]
     ];
 
-    (* pairs: every choice at i against every choice at every j > i, in one pass per i *)
-    pairs = Catenate @ Table[
-        With[{js = Range[i + 1, nloc]},
-            If[js === {}, {},
-                With[{lens = Length /@ faults[[js]], flat = Catenate[faults[[js]]]},   (* flat: list of 10-int vectors *)
-                    {hit = Total @ Table[
-                        Max /@ TakeList[verdict[Transpose[BitXor[ConstantArray[fi, Length[flat]], flat]]], lens],
-                        {fi, faults[[i]]}]},
-                    {i, #} & /@ Pick[js, Unitize[hit], 1]
-                ]
-            ]
-        ],
-        {i, nloc}
+    (* pairs.  The verdict on a pair depends only on the XOR of the two faults'
+       field vectors, and many choices share a vector, so it is computed once for
+       every pair of distinct vectors, a vector with itself included (the upper
+       triangle and diagonal of a symmetric table V).  With
+       A the location-by-vector incidence matrix, an entry of A . V . Transpose[A]
+       is nonzero exactly when some choice at one location and some choice at the
+       other are malignant together. *)
+    pairs = With[{uniq = DeleteDuplicates[Catenate[faults]]},
+        {nu = Length[uniq], uT = Transpose[uniq], id = AssociationThread[uniq -> Range[Length[uniq]]]},
+        {incidence = SparseArray[
+            Catenate @ MapIndexed[Thread[{First[#2], DeleteDuplicates[Lookup[id, #1]]}] &, faults] -> 1,
+            {nloc, nu}],
+         table = SparseArray[Catenate @ Table[
+            Thread[{k, k - 1 + Flatten[Position[verdict[uT[[All, k ;;]] ~ BitXor ~ uniq[[k]]], 1]]}],
+            {k, nu}] -> 1, {nu, nu}]},
+        Sort @ SparseArray[UpperTriangularize[
+            incidence . (table + Transpose[table] - DiagonalMatrix[Diagonal[table]]) . Transpose[incidence], 1]]["NonzeroPositions"]
     ];
 
     <|"Singles" -> Total[singles], "Pairs" -> Length[pairs], "Locations" -> nloc,

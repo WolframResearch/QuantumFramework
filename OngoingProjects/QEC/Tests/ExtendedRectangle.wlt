@@ -230,6 +230,36 @@ VerificationTest[
     TestID -> "QEC-ExRec-malignant-count-agrees-with-direct-simulation"
 ]
 
+(* The single and pair counts of every Steane exRec, in both ancilla modes. *)
+VerificationTest[
+    Table[
+        With[{c = qecSym["exRecMalignantCounts"][First[QECExtendedRectangle[steane, op, "Ancilla" -> mode]]]},
+            {c["Singles"], c["Pairs"]}],
+        {mode, {"Verified", "Encoder"}}, {op, {"Preparation", "Measurement", "Wait", "H", "S", "CNOT"}}],
+    {{{0, 3215}, {0, 507}, {0, 22314}, {0, 26006}, {0, 30852}, {0, 67051}},
+     {{36, 20785}, {0, 971}, {42, 80977}, {42, 97498}, {42, 102361}, {84, 243476}}},
+    TestID -> "QEC-ExRec-pair-counts-of-every-steane-exrec"
+]
+
+(* No faults, no effects: one empty list per field. *)
+VerificationTest[
+    With[{d = First[QECExtendedRectangle[steane, "H"]]},
+        {qecSym["exRecAtomEffects"][d, {}], Normal[qecSym["exRecAtomFields"][d, {}]]}],
+    {{}, Thread[{"H", "S1x", "S1z", "S2x", "S2z", "Wx", "Wz", "Fx", "Fz", "R"} -> Table[{}, 10]]},
+    TestID -> "QEC-ExRec-no-faults-have-no-effects"
+]
+
+(* The single-fault search behind every bound is cached like the full count, and
+   QECClearCache[] releases it. *)
+VerificationTest[
+    With[{cached := Count[DownValues[Evaluate[qecSym["exRecMalignantSingles"]]], r_ /; FreeQ[First[r], Pattern]]},
+        QECExtendedRectangle[steane, "H"]["FaultToleranceCheck"];
+        {cached >= 1, QECClearCache[]; cached}
+    ],
+    {True, 0},
+    TestID -> "QEC-ExRec-single-fault-cache-is-cleared"
+]
+
 
 (* ============================================================================
    The concatenation threshold
