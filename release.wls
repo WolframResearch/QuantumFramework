@@ -3,9 +3,8 @@
    the project's Wolfram Cloud account, and publish its PacletPage documentation
    site (without submitting to the Paclet Repository; use submit.wls for that).
 
-   Tutorial order comes directly from the numbered Titles in the tutorials;
-   PacletPage 0.3.113+ strips the leading numbers in both the navigation rail
-   and the built Cloud/Studio pages.
+   PacletPage 0.4.0 keeps versioned sites and installation archives.
+   The site and its notebook footers use the same publishing account.
 
    Run with:
 
@@ -15,7 +14,7 @@
 *)
 
 $ProgressReporting = False
-$minPacletPageVersion = "0.3.113"
+$minPacletPageVersion = "0.4.0"
 
 $excludedPages = {
     "BosonicAlgebra",
@@ -76,10 +75,12 @@ Block[{$AllowInternet = True},
 
     Print["PacletPage ", pacletPage["Version"], ", account: ", $WolframID, If[dryRun, " (dry run)", ""]];
 
+    siteURL = URLBuild[{$CloudBase, "obj", $UserURLBase, "QuantumFramework"}];
     result = PublishPacletPage[
         pacletDir,
         "QuantumFramework",
         "Account" -> targetAccount,
+        "VersionHistory" -> True,
         "Build" -> ! skipBuild,
         "DryRun" -> dryRun,
         "Monitor" -> True,
@@ -92,16 +93,24 @@ Block[{$AllowInternet = True},
         },
         "ResourceOptions" -> {
             "Republish" -> republish,
+            "Build" -> Automatic,
+            "Exclude" -> {"*.code-workspace"},
+            "PageFeatures" -> <|
+                "CitationURL" -> siteURL,
+                "FeedbackFormURL" -> siteURL <> "Feedback/Form"
+            |>,
             "Incremental" -> True,
             "Parallel" -> False
         },
         "SiteOptions" -> {
+            "DetailsPreview" -> True,
             "StripTitleNumbers" -> True,
             "Feedback" -> True,
             "FeedbackOptions" -> {"Domains" -> {"wolframinstitute.org", "wolfram.com"}},
             "VersionLabel" -> True,
             "Footer" -> True
-        }
+        },
+        "CheckOptions" -> {"Feedback" -> False}
     ];
 
     If[ ! AssociationQ[result],
@@ -114,7 +123,10 @@ Block[{$AllowInternet = True},
         If[ result["Build"]["Failed"] =!= {} || result["Build"]["Unevaluated"] =!= <||>, Exit[1]]
     ];
     Print["resource: ", result["Resource"]["Resource"], If[TrueQ[result["Resource"]["Deployed"]], "", " (dry run)"]];
-    If[ AssociationQ[result["Site"]], Print["site: ", result["Site"]["Site"]]];
+    If[ AssociationQ[result["Site"]],
+        Print["site: ", result["Site"]["Site"]];
+        Print["admin: ", result["Site"]["Admin"]]
+    ];
 
     If[ AssociationQ[result["Check"]],
         Scan[

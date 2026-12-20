@@ -11,7 +11,7 @@
 *)
 
 $ProgressReporting = False
-$minPacletPageVersion = "0.3.113"
+$minPacletPageVersion = "0.4.0"
 
 pacletPage = First[PacletFind["WolframInstitute/PacletPage"], Missing["NotInstalled"]]
 
@@ -75,7 +75,11 @@ result = Block[{$AllowInternet = True},
         If[dryRun, "dry run", "submission"], ", ",
         If[TrueQ[$CloudConnected], "connected as " <> ToString[$WolframID], "offline"]
     ];
-    SubmitPacletResource[pacletDir, "Account" -> targetAccount, "DryRun" -> dryRun, "Incremental" -> True, "Parallel" -> False]
+    SubmitPacletResource[pacletDir,
+        "Account" -> targetAccount, "DryRun" -> dryRun,
+        "Exclude" -> {"*.code-workspace"},
+        "Incremental" -> True, "Parallel" -> False
+    ]
 ]
 
 If[ ! AssociationQ[result],
