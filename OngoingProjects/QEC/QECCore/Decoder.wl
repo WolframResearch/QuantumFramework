@@ -55,6 +55,7 @@ QECDecoder::neednoise = "The `1` decoder reads the noise; build it with QECDecod
 QECDecoder::method = "`1` is not a decoding method; the methods are Automatic, \"MaximumLikelihood\", \"Matching\" and \"MinimumWeight\".";
 QECDecoder::level = "This decoder was built for code-capacity noise and reads syndromes, not detector patterns; build it from the detector model to score a noisy experiment.";
 QECDecoder::othercode = "The decoder was built for a different code; it can only score the code it decodes.";
+QECDecoder::othergens = "The decoder was built for the same code written with other generators, and it reads syndromes against those generators; build it from the code being scored.";
 QECDecoder::detector = "A detector-model decoder reads detector patterns, not code-capacity syndromes. Its rate is QECDetectorModel[code, noise][\"LogicalErrorRate\"].";
 
 Options[QECDecoder] = {"Method" -> Automatic, "DecoderReach" -> Automatic, "Rounds" -> Automatic, "Extraction" -> "BareAncilla"};
@@ -268,14 +269,22 @@ methodClassTable[_, d_] := With[{table = decoderTable[d]},
 
 (* The rate's "Decoder" option accepts the object.  A detector-model decoder has no
    code-capacity class table -- it decodes detectors, not syndromes -- and a decoder
-   built for one code cannot score another. *)
+   built for one code cannot score another.  A code equal to the decoder's but
+   written with other generators is the same stabilizer group: minimum weight and
+   maximum likelihood choose the correction from the group alone, so they are built
+   again on the scored generators; a matching graph or a decoding function reads the
+   generators themselves, and is refused. *)
 decoderFor[a_Association, noise_Association, QECDecoder[d_Association], reach_] := Which[
     KeyExistsQ[d, "Model"],
         qecMessageFailure[QECDecoder::detector],
-    d["Code"] =!= a,
+    d["Code"] === a,
+        decoderClassTable[d],
+    ! TrueQ[QECCode[d["Code"]] == QECCode[a]],
         qecMessageFailure[QECDecoder::othercode],
+    MemberQ[{"MinimumWeight", "MaximumLikelihood"}, d["Method"]],
+        decoderClassTable[Append[d, "Code" -> a]],
     True,
-        decoderClassTable[d]
+        qecMessageFailure[QECDecoder::othergens]
 ]
 
 

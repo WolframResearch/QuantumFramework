@@ -273,8 +273,7 @@ VerificationTest[
     TestID -> "QEC-08-independent-locations-combine-by-parity"
 ]
 
-(* A control, true before and after the location-aware graph: reordering the rows
-   describes the same noise and gives the same graph. *)
+(* Reordering the rows describes the same noise and gives the same graph. *)
 VerificationTest[
     With[{dem = First[Last[qecZModels]]},
         With[{perm = BlockRandom[SeedRandom[7]; RandomSample[Range[Length[dem["Locations"]]]]]},

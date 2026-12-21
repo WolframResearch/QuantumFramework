@@ -200,7 +200,7 @@ VerificationTest[
     TestID -> "QEC-12-zero-noise-inside-the-range-is-unsupported"
 ]
 
-(* The controls, true before and after the zero-noise rule: noise that vanishes at the low end of its range keeps its answer.
+(* Noise that vanishes at the low end of its range keeps its answer.
    Majority decoding of the bit-flip code stops helping at p = 1/2, and at
    "BitFlip"[p^2] at p = 1/Sqrt[2], the same physical point. *)
 VerificationTest[
@@ -226,4 +226,66 @@ VerificationTest[
     Missing,
     {QECPseudothreshold::domain},
     TestID -> "QEC-12-unresolved-range-reported"
+]
+
+VerificationTest[
+    MatchQ[QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]]]]["Value"], Missing["UnresolvedDomain", _]],
+    True,
+    {QECPseudothreshold::domain},
+    TestID -> "QEC-12-unresolved-range-tag"
+]
+
+(* A periodic rate that starts at zero noise is followed up to its first maximum.
+   "BitFlip"[Sin[p]^2] reaches the physical rate 1/2, where majority decoding stops
+   helping, at p = Pi/4, and "BitFlip"[(1 - Cos[p])/2] at p = Pi/2. *)
+VerificationTest[
+    {QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]^2]]]["Value"],
+     QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[(1 - Cos[qecP])/2]]]["Value"]},
+    {Pi/4, Pi/2},
+    TestID -> "QEC-12-periodic-rate-followed-to-its-maximum"
+]
+
+(* Past its maximum the noise falls, and a crossing there is not on the way up:
+   "BitFlip"[p - p^2] peaks at 1/4, below the physical rate 1/2 at which the
+   bit-flip code stops helping, so encoding helps on the whole rising piece. *)
+VerificationTest[
+    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecP - qecP^2]]]["Value"],
+    Missing["NoCrossing"],
+    TestID -> "QEC-12-no-crossing-past-the-maximum"
+]
+
+(* Noise that dips and rises again is not followed from one maximum:
+   2 p^3 - 9/5 p^2 + 12/25 p peaks at p = 1/5, dips, and later passes 1/2. *)
+VerificationTest[
+    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[2 qecP^3 - 9/5 qecP^2 + 12/25 qecP]]]["Value"],
+    Missing["NonMonotoneNoise", 1/5],
+    {QECPseudothreshold::nonmonotone},
+    TestID -> "QEC-12-noise-that-rises-again-refused"
+]
+
+(* A periodic rate whose range is all p > 0 has its low end at 0: Sin[p]^2/3 never
+   reaches the physical rate 1/2, so encoding helps on the whole rising piece. *)
+VerificationTest[
+    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]^2/3]]]["Value"],
+    Missing["NoCrossing"],
+    TestID -> "QEC-12-periodic-range-low-end-found"
+]
+
+(* Crossings that cannot be found in closed form on a range without end are
+   reported with the pseudothreshold's own message alone: Sin[p]^2 Exp[-p] mixes a
+   periodic and a decaying factor, and neither the crossings nor the decoder's
+   probe point are put to the solver. *)
+VerificationTest[
+    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]^2 Exp[-qecP]]]]["Value"],
+    Missing["UnresolvedCrossings"],
+    {QECPseudothreshold::roots},
+    TestID -> "QEC-12-unresolved-crossings-report-only-their-own-message"
+]
+
+(* A model that is a channel at no value of p has no physical range. *)
+VerificationTest[
+    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[-qecP]]]["Value"],
+    Missing["NoPhysicalRange"],
+    {QECPseudothreshold::nochannel},
+    TestID -> "QEC-12-no-physical-range"
 ]

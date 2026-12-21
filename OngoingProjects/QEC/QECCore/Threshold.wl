@@ -56,6 +56,9 @@ QECThreshold::oldform = "A family's sizes go inside its name: `1`, not `2`.";
 QECThreshold::family = "`1` is not a family QECThreshold can size; use one of `2`, or give the codes themselves.";
 QECThreshold::range = "\"Range\" must be Automatic or {pmin, pmax} with 0 < pmin < pmax < 1; got `1`.";
 QECThreshold::domain = "The physical range `1` of `2` has no low end that can be found in closed form; write the rate so that the range is an interval starting where the noise vanishes.";
+QECThreshold::nochannel = "The noise model is a physical channel at no value of `1`.";
+QECThreshold::nonmonotone = "The noise stops growing at `1` = `2` and it cannot be shown that it stays below its value there further up the range; write the rate so that it grows from zero, or falls back without rising past that value.";
+QECThreshold::roots = "The points where the logical rates of sizes `1` cross between `2` = `3` and `4` cannot be found in closed form.";
 QECThreshold::zeronoise = "The noise does not vanish at the low end p = `1` of its physical range; a threshold follows the noise up from zero, so write the rate so that it grows from zero as `2` increases.";
 QECThreshold::grid = "The noise model is not a physical channel at `1` = `2` of the sweep; choose a range on which every rate is a probability.";
 
@@ -282,6 +285,7 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
     (* the crossings are sought upward from the rate at which the noise vanishes *)
     lower = zeroNoiseLowEnd[physicalDomain[n, 1, p], Total[Rest[n["Probabilities"]]], p];
     Replace[lower, {
+        Missing["NoPhysicalRange"] :> Message[QECThreshold::nochannel, p],
         Missing["UnsupportedDomain", lo_] :> Message[QECThreshold::zeronoise, lo, p],
         Missing["UnresolvedDomain", d_] :> Message[QECThreshold::domain, d, p]}];
     rates = Together[QECLogicalErrorRate[#, QECNoiseModel[n], All, "Decoder" -> decoder,
@@ -289,7 +293,7 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
     thresholdObject[m, n, p, <|
         "Method" -> "Exact",
         "Rates" -> AssociationThread[m["Sizes"], rates],
-        "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], exactCrossing[##, n, p, lower] & @@@ Partition[rates, 2, 1]],
+        "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], MapThread[exactCrossing[#1[[1]], #1[[2]], n, p, lower, #2] &, {Partition[rates, 2, 1], Partition[m["Sizes"], 2, 1]}]],
         "Decoder" -> Replace[decoder, Automatic -> "MaximumLikelihood"],
         "DecoderCalibration" -> decoderCalibration[decoder, "FixedAtReference"],
         "DecoderReference" -> If[decoderCalibration[decoder, "FixedAtReference"] === "FixedAtReference",
@@ -318,15 +322,26 @@ decoderReferenceRules[n_Association, _] := noiseProbeRules[n]
    order goes the other way, is not a threshold.  Roots are sought on the piece of
    the physical domain that starts at its low end, which for "BitFlip"[p/Pi] reaches
    p = Pi, each root once; its sign is read halfway to the neighbouring roots or to
-   the ends of that piece.  With no root, the side the codes are on is read at the
-   decoder's probe point. *)
-exactCrossing[_, _, _, _, lower_Missing] := lower
+   the ends of that piece.  The piece also ends where the noise stops growing, as for
+   "BitFlip"[Sin[p]^2] past p = Pi/2.  With no root, the side the codes are on is read
+   at the decoder's probe point. *)
+exactCrossing[_, _, _, _, lower_Missing, _] := lower
 
-exactCrossing[small_, large_, n_Association, p_, lower_] := With[
+exactCrossing[small_, large_, n_Association, p_, lower_, sizes_] := With[
     {diff = Together[large - small], domain = physicalDomain[n, 1, p]},
-    {upper = componentUpperBound[domain, p, lower]},
-    {roots = p /. Solve[diff == 0 && domain && lower < p && If[upper === Infinity, True, p < upper], p, Reals]},
-    {sorted = If[! FreeQ[roots, p] || roots === {}, {}, SortBy[DeleteDuplicates[roots, PossibleZeroQ[#1 - #2] &], N]]},
+    {upper = risingEnd[Total[Rest[n["Probabilities"]]], p, lower, componentUpperBound[domain, p, lower]]},
+    {roots = If[MissingQ[upper], upper, closedFormRoots[diff == 0 && domain && lower < p && If[upper === Infinity, True, p < upper], p, upper]]},
+    Which[
+        MatchQ[upper, Missing["NonMonotoneNoise", _]],
+        Message[QECThreshold::nonmonotone, p, Last[upper]]; upper,
+        MissingQ[roots],
+        Message[QECThreshold::roots, sizes, p, lower, upper]; Missing["UnresolvedCrossings"],
+        True,
+        exactCrossingFrom[diff, n, p, lower, upper, roots]
+    ]
+]
+
+exactCrossingFrom[diff_, n_Association, p_, lower_, upper_, sorted_List] := With[
     {marks = Join[{lower}, sorted, {If[upper === Infinity, 2 Max[N[Append[sorted, 1]]] + 1, upper]}]},
     SelectFirst[
         Transpose[{sorted, Most[Most[marks]], Rest[Rest[marks]]}],

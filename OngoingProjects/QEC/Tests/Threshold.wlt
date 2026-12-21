@@ -228,6 +228,30 @@ VerificationTest[
     TestID -> "QEC-12-exact-threshold-needs-zero-noise-at-low-end"
 ]
 
+(* A periodic rate whose range has no closed-form low end is reported as unresolved. *)
+VerificationTest[
+    MatchQ[QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[Sin[qecP]]]]["Value"], Missing["UnresolvedDomain", _]],
+    True,
+    {QECThreshold::domain},
+    TestID -> "QEC-12-exact-threshold-unresolved-range"
+]
+
+(* A periodic rate that starts at zero noise is followed up to its first maximum:
+   repetition codes cross at the physical rate 1/2, which "BitFlip"[Sin[p]^2]
+   reaches at p = Pi/4. *)
+VerificationTest[
+    QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[Sin[qecP]^2]]]["Value"],
+    Pi/4,
+    TestID -> "QEC-12-exact-threshold-periodic-rate"
+]
+
+VerificationTest[
+    QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[2 qecP^3 - 9/5 qecP^2 + 12/25 qecP]]]["Value"],
+    Missing["NonMonotoneNoise", 1/5],
+    {QECThreshold::nonmonotone},
+    TestID -> "QEC-12-exact-threshold-noise-that-rises-again-refused"
+]
+
 (* The exact route records the rates its decoder was fixed at. *)
 VerificationTest[
     {QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]]]["DecoderReference"],

@@ -468,7 +468,7 @@ demDecoderFor[dem_Association, {"MaximumLikelihood", ref_}] := demMaximumLikelih
 demDecoderFor[_, Automatic | "MinimumWeight"] := Automatic
 (* a detector-model decoder carries its own reach, and the rate honours it *)
 demDecoderFor[dem_Association, dec : QECDecoder[d_Association]] /; d["Method"] === "DetectorModel" := demTableFor[dem, dec]
-demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" && d["Code"] =!= dem["Code"] :=
+demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" && ! TrueQ[QECCode[d["Code"]] == QECCode[dem["Code"]]] :=
     qecMessageFailure[QECDecoder::othercode]
 demDecoderFor[_, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" := Automatic
 demDecoderFor[_, spec_] := (

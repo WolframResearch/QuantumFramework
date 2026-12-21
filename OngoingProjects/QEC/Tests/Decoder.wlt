@@ -395,3 +395,36 @@ VerificationTest[
     {QECDecoder::othercode},
     TestID -> "QEC-11-foreign-minimum-weight-decoder-refused"
 ]
+
+(* The Steane code built as the CSS code of the Hamming matrix is the same stabilizer
+   group with other generators.  Its minimum-weight and maximum-likelihood decoders
+   score the Steane code exactly as the Steane code's own; a decoding function reads
+   its own generators' syndromes and is refused. *)
+qecSteaneAsCSS = QECCode["CSS"[Symbol["Wolfram`QuantumFramework`QEC`PackageScope`classicalHammingMatrix"][3]]];
+
+VerificationTest[
+    {qecSteaneAsCSS == steane, qecSteaneAsCSS[[1]] === steane[[1]]},
+    {True, False},
+    TestID -> "QEC-11-equal-code-other-generators"
+]
+
+VerificationTest[
+    QECLogicalErrorRate[steane, QECNoiseModel["Circuit"[1/100]], "Rounds" -> 1, "Decoder" -> QECDecoder[qecSteaneAsCSS]] ===
+        QECLogicalErrorRate[steane, QECNoiseModel["Circuit"[1/100]], "Rounds" -> 1, "Decoder" -> QECDecoder[steane]],
+    True,
+    TestID -> "QEC-11-equal-code-minimum-weight-decoder-accepted-circuit"
+]
+
+VerificationTest[
+    {Expand[QECLogicalErrorRate[steane, dep, "Decoder" -> QECDecoder[qecSteaneAsCSS]] - QECLogicalErrorRate[steane, dep, "Decoder" -> QECDecoder[steane]]],
+     Expand[QECLogicalErrorRate[steane, dep, "Decoder" -> QECDecoder[qecSteaneAsCSS, dep]] - QECLogicalErrorRate[steane, dep, "Decoder" -> QECDecoder[steane, dep]]]},
+    {0, 0},
+    TestID -> "QEC-11-equal-code-decoders-accepted-capacity"
+]
+
+VerificationTest[
+    FailureQ[QECLogicalErrorRate[steane, dep, "Decoder" -> QECDecoder[qecSteaneAsCSS, Function[s, "IIIIIII"]]]],
+    True,
+    {QECDecoder::othergens},
+    TestID -> "QEC-11-equal-code-decoding-function-refused"
+]

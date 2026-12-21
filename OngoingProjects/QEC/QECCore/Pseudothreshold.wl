@@ -11,6 +11,8 @@ PackageScope[physicalDomain]
 PackageScope[zeroNoiseLowEnd]
 PackageScope[crossings]
 PackageScope[componentUpperBound]
+PackageScope[risingEnd]
+PackageScope[closedFormRoots]
 
 
 (* ============================================================================ *)
@@ -77,7 +79,7 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
     {ref = referenceRate[a, n], level = noiseLevel[n]},
     {domain = physicalDomain[n, report["Acceptance"], p]},
     {lower = zeroNoisePoint[domain, ref, p]},
-    {upper = componentUpperBound[domain, p, lower]},
+    {upper = risingEnd[ref, p, lower, componentUpperBound[domain, p, lower]]},
     {roots = crossings[rate, ref, p, domain, lower, upper]},
     {directions = crossingDirections[rate - ref, p, roots, lower, upper],
      slope = lowNoiseRatio[rate, ref, p, lower]},
@@ -130,7 +132,7 @@ referenceKind[_] := "Parameter"
    accepts something. *)
 physicalDomain[n_Association, acceptance_, p_] := With[
     {probs = Select[Flatten[{Lookup[n, "Probabilities", {}], Lookup[n, "MeasurementError", 0], Values[Lookup[n, "Rates", <||>]]}], ! FreeQ[#, p] &]},
-    Simplify[p > 0 && And @@ (0 <= # <= 1 & /@ probs) && If[FreeQ[acceptance, p], True, acceptance > 0]]
+    Simplify[p > 0 && And @@ (0 <= # <= 1 & /@ probs) && If[FreeQ[acceptance, p], True, acceptance > 0], Element[p, Reals]]
 ]
 
 (* THE PATH FROM ZERO NOISE.  A pseudothreshold follows the noise up from where it
@@ -141,12 +143,17 @@ physicalDomain[n_Association, acceptance_, p_] := With[
    unsupported rather than read from the wrong end.  Only the connected piece of the
    domain that starts at the zero-noise point is searched. *)
 QECPseudothreshold::domain = "The physical range `1` of `2` has no low end that can be found in closed form; write the rate so that the range is an interval starting where the noise vanishes.";
+QECPseudothreshold::nochannel = "The noise model is a physical channel at no value of `1`.";
+QECPseudothreshold::nonmonotone = "The noise stops growing at `1` = `2` and it cannot be shown that it stays below its value there further up the range; write the rate so that it grows from zero, or falls back without rising past that value.";
+QECPseudothreshold::roots = "The points where the logical rate meets the reference between `1` = `2` and `3` cannot be found in closed form.";
 QECPseudothreshold::zeronoise = "The noise does not vanish at the low end p = `1` of its physical range; a pseudothreshold follows the noise up from zero, so write the rate so that it grows from zero as `2` increases.";
 
 (* The low end of the physical range, where the noise must vanish.  A range whose
    low end MinValue cannot find, as for a periodic rate such as "BitFlip"[Sin[p]],
-   is reported as unresolved rather than guessed. *)
-zeroNoiseLowEnd[domain_, ref_, p_] := With[{lo = Quiet[MinValue[{p, domain}, p]]},
+   is reported as unresolved rather than guessed, and a model that is a channel at
+   no value of p is reported as having no physical range. *)
+zeroNoiseLowEnd[False, _, _] := Missing["NoPhysicalRange"]
+zeroNoiseLowEnd[domain_, ref_, p_] := With[{lo = MinValue[{p, domain}, p]},
     Which[
         ! NumericQ[lo], Missing["UnresolvedDomain", domain],
         TrueQ[PossibleZeroQ[Limit[ref, p -> lo, Direction -> "FromAbove"]]], lo,
@@ -155,21 +162,81 @@ zeroNoiseLowEnd[domain_, ref_, p_] := With[{lo = Quiet[MinValue[{p, domain}, p]]
 ]
 
 zeroNoisePoint[domain_, ref_, p_] := Replace[zeroNoiseLowEnd[domain, ref, p], {
+    m : Missing["NoPhysicalRange"] :> (Message[QECPseudothreshold::nochannel, p]; m),
     m : Missing["UnsupportedDomain", lo_] :> (Message[QECPseudothreshold::zeronoise, lo, p]; m),
     m : Missing["UnresolvedDomain", d_] :> (Message[QECPseudothreshold::domain, d, p]; m)}]
 
 (* The end of the piece of the domain that starts at the zero-noise point: the first
    value above it where the model stops being a channel, or Infinity. *)
 componentUpperBound[_, _, _Missing] := Missing["UnsupportedDomain"]
-componentUpperBound[domain_, p_, lo_] := Replace[Quiet[MinValue[{p, ! domain && p > lo}, p]], Except[_ ? NumericQ] -> Infinity]
+componentUpperBound[domain_, p_, lo_] := With[{outside = Reduce[! domain && p > lo, p, Reals]},
+    If[outside === False, Infinity, Replace[MinValue[{p, outside}, p], Except[_ ? NumericQ] -> Infinity]]
+]
+
+(* THE NOISE MUST KEEP GROWING.  Past a maximum of the reference rate, increasing p
+   lowers the noise again -- "BitFlip"[Sin[p]^2] peaks at p = Pi/2 -- so a crossing
+   there is not met on the way up from zero noise.  The searched piece ends at the
+   first stationary point after which the reference falls; a periodic reference has
+   one within a period of the low end.  The piece ends there only when the reference
+   never rises above that maximum later in the range, so every noise level the model
+   reaches is reached on the way up; noise that dips and rises again, as
+   2 p^3 - 9/5 p^2 + 12/25 p does past p = 1/5, is reported as Missing["NonMonotoneNoise"].
+   When the stationary points cannot be found in closed form the piece keeps its
+   end, and the crossings themselves are checked for closed form. *)
+risingEnd[_, _, _Missing, upper_] := upper
+risingEnd[ref_, p_, lo_, upper_] := With[
+    {period = FunctionPeriod[ref, p], slope = D[ref, p]},
+    {bound = If[NumericQ[period] && period > 0, Min[upper, lo + period], upper]},
+    {stationary = closedFormRoots[slope == 0 && lo < p && If[bound === Infinity, True, p < bound], p, bound]},
+    If[ MissingQ[stationary] || stationary === {},
+        upper,
+        Replace[
+            SelectFirst[
+                Transpose[{stationary, Append[Rest[stationary], If[bound === Infinity, 2 Max[N[stationary]] + 1, bound]]}],
+                TrueQ[(slope /. p -> between[#[[1]], #[[2]]]) < 0] &,
+                {upper}
+            ][[1]],
+            peak : Except[upper] :> If[
+                TrueQ[MaxValue[{ref, peak < p && If[bound === Infinity, True, p < bound]}, p] <= (ref /. p -> peak)],
+                peak,
+                Missing["NonMonotoneNoise", peak]
+            ]
+        ]
+    ]
+]
+
+(* The real solutions of a condition in p below hi, each once and in increasing
+   order, or Missing["Unresolved"] when they are not a finite list of closed-form
+   numbers: a condition that holds on a whole interval, or on a family indexed by an
+   integer, is unresolved.  Reduce isolates the roots of an analytic condition on a
+   bounded range; on a range without end it is asked only for conditions it can
+   solve there, those with no trigonometric function of p and those that are
+   periodic in p.  Any other condition on an endless range, such as
+   Sin[p]^2 Exp[-p] == 1/2, is unresolved without asking. *)
+closedFormRoots[cond_, p_, hi_] /; hi === Infinity && ! endlessRangeSolvableQ[cond, p] := Missing["Unresolved"]
+closedFormRoots[cond_, p_, _] := With[{roots = reducedRoots[Reduce[cond, p, Reals], p]},
+    If[ MissingQ[roots], roots, SortBy[DeleteDuplicates[roots, PossibleZeroQ[#1 - #2] &], N]]
+]
+
+endlessRangeSolvableQ[cond_, p_] :=
+    FreeQ[cond, (Sin | Cos | Tan | Cot | Sec | Csc)[x_] /; ! FreeQ[x, p]] ||
+    AllTrue[Cases[cond, Equal[l_, r_] :> l - r, {0, Infinity}], With[{t = FunctionPeriod[#, p]}, NumericQ[t] && t > 0] &]
+
+reducedRoots[False, _] := {}
+reducedRoots[Equal[p_, x_ ? NumericQ], p_] := {x}
+reducedRoots[eqs_Or, p_] := With[{roots = reducedRoots[#, p] & /@ List @@ eqs},
+    If[AnyTrue[roots, MissingQ], Missing["Unresolved"], Join @@ roots]
+]
+reducedRoots[_, _] := Missing["Unresolved"]
 
 (* Where the logical rate meets the reference inside that piece of the domain, each
    root once, in increasing order.  Its two ends have no far side inside the domain,
    so the advantage cannot change there, and neither is a crossing. *)
 crossings[_, _, _, _, _Missing, _] := {}
-crossings[rate_, ref_, p_, domain_, lower_, upper_] := With[
-    {roots = p /. Solve[rate == ref && domain && lower < p && If[upper === Infinity, True, p < upper], p, Reals]},
-    If[! FreeQ[roots, p], {}, SortBy[DeleteDuplicates[roots, PossibleZeroQ[#1 - #2] &], N]]
+crossings[_, _, p_, _, _, m : Missing["NonMonotoneNoise", peak_]] := (Message[QECPseudothreshold::nonmonotone, p, peak]; m)
+crossings[rate_, ref_, p_, domain_, lower_, upper_] := Replace[
+    closedFormRoots[rate == ref && domain && lower < p && If[upper === Infinity, True, p < upper], p, upper],
+    _Missing :> (Message[QECPseudothreshold::roots, p, lower, upper]; Missing["UnresolvedCrossings"])
 ]
 
 (* The sign of rate - ref on each side of each root decides what the root is: from
@@ -177,6 +244,7 @@ crossings[rate_, ref_, p_, domain_, lower_, upper_] := With[
    and a root with the same sign on both sides is a tangency that changes nothing.
    The sign is read at exact rational points strictly between neighbouring roots. *)
 crossingDirections[_, _, {}, _, _] := {}
+crossingDirections[_, _, roots_Missing, _, _] := roots
 crossingDirections[diff_, p_, roots_List, lower_, upper_] := With[
     {marks = Join[{lower}, roots, {If[upper === Infinity, 2 Max[N[roots]] + 1, upper]}]},
     {signs = Sign[diff /. p -> between[#1, #2]] & @@@ Partition[marks, 2, 1]},
@@ -197,7 +265,7 @@ lowNoiseRatio[rate_, ref_, p_, lower_] := Which[
     PossibleZeroQ[ref], Missing["ReferenceVanishes"],
     (* a ratio that diverges means the encoded rate is of lower order than the
        reference: encoding hurts, and the ratio is reported as Infinity *)
-    True, Replace[Quiet @ Limit[rate / ref, p -> lower, Direction -> "FromAbove"], {
+    True, Replace[Limit[rate / ref, p -> lower, Direction -> "FromAbove"], {
         _DirectedInfinity -> Infinity,
         r : Except[_ ? NumericQ] :> Missing["LowNoiseRatioUndefined", r]}]
 ]
@@ -208,8 +276,9 @@ lowNoiseRatio[rate_, ref_, p_, lower_] := Which[
    cross it further up, but that crossing is where encoding starts to help, the
    opposite statement, and it is reported under "Crossings", not as the value. *)
 pseudothresholdValue[slope_Missing, _, _] := slope
-pseudothresholdValue[slope_, roots_List, directions_List] := Which[
+pseudothresholdValue[slope_, roots_, directions_] := Which[
     ! TrueQ[slope < 1], Missing["EncodingDoesNotHelp"],
+    MissingQ[roots], roots,
     True, Replace[FirstPosition[directions, "LossOfAdvantage"], {{i_} :> roots[[i]], _ -> Missing["NoCrossing"]}]
 ]
 

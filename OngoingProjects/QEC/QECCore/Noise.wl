@@ -350,13 +350,14 @@ noisePhysicalRates[a_Association] := {1 - First[a["Probabilities"]], noiseMeasur
    is where the largest of them reaches r.  The target is a point on the physical
    rate, not on the symbol, so "Depolarizing"[2 p], "Depolarizing"[p^2] and
    "Depolarizing"[1000 p] are all read where a qubit fails with probability r, as
-   "Depolarizing"[p] is.  A rate that never equals r, or that Solve cannot invert,
-   falls back to t = r. *)
+   "Depolarizing"[p] is.  A rate that never equals r, or that cannot be inverted in closed form,
+   falls back to t = r, as does a rate whose solutions are a family indexed by an
+   integer. *)
 noiseProbeRules[a_Association, _ : None] /; noiseVariables[a] === {} := {}
 noiseProbeRules[a_Association, r_ : $QECDecoderProbeRate] := Module[{t, vars = noiseVariables[a]},
     Thread[vars -> Replace[
-        Min @ Cases[t /. Solve[Or @@ Thread[(Select[noisePhysicalRates[a], ! FreeQ[#, Alternatives @@ vars] &] /. Thread[vars -> t]) == r] && t > 0, t, Reals], _ ? NumericQ],
-        Infinity -> r
+        closedFormRoots[Or @@ Thread[(Select[noisePhysicalRates[a], ! FreeQ[#, Alternatives @@ vars] &] /. Thread[vars -> t]) == r] && t > 0, t, Infinity],
+        {{} | _Missing -> r, roots_List :> First[roots]}
     ]]
 ]
 
