@@ -14,6 +14,7 @@ PackageScope[codeNonGraphlikeLetter]
 PackageScope[matchingDecodeIndices]
 PackageScope[matchingDecodeKey]
 PackageScope[matchingSpecQ]
+PackageScope[matchingFromMechanisms]
 
 
 (* ============================================================================ *)
@@ -60,9 +61,13 @@ PackageScope[matchingSpecQ]
 (*    Stim's decompose_errors does for PyMatching.  A row with no consistent    *)
 (*    decomposition is dropped and counted, not guessed at.                    *)
 (*                                                                              *)
-(* Parallel edges are merged: mechanisms with the same observable combine as    *)
-(* independent flips, p + q - 2 p q; across different observables the more      *)
-(* likely one is kept.  Symbolic rates are evaluated at $QECDecoderProbeRate, as *)
+(* Parallel edges are merged.  The outcomes of one noise location are mutually  *)
+(* exclusive, so outcomes of one location that put the same observable flip on  *)
+(* the same edge add; distinct locations combine as independent flips,          *)
+(* p + q - 2 p q.  Across different observables the more likely one is kept,   *)
+(* and the number of edges where that choice was made is reported.  A          *)
+(* probability above 1/2 is clipped to an edge of nearly zero weight, and those  *)
+(* edges are counted too.  Symbolic rates are evaluated at $QECDecoderProbeRate, as *)
 (* the maximum-likelihood decoder does, because a matching needs numbers.       *)
 (*                                                                              *)
 (* The decoder is lazy: it decodes the syndromes it is asked about and          *)
@@ -85,40 +90,60 @@ edgeKeyFor[dets_List, boundary_Integer] := If[Length[dets] === 1, {First[dets], 
 
 edgeWeight[p_] := With[{q = Clip[N[p], {10^-300, 1/2 - 10^-12}]}, Log[(1 - q) / q]]
 
-(* mechanisms: {detector indices, observable key, probability, payload}.  The payload is
-   what the edge contributes to a correction: a symplectic vector at code capacity,
-   0 for a detector model, where only the observable is ever reported. *)
+(* mechanisms: {detector indices, observable key, probability, payload, location,
+   outcome}.  The payload is what the edge contributes to a correction: a symplectic
+   vector at code capacity, 0 for a detector model, where only the observable is ever
+   reported.  The location names the noise location the mechanism belongs to and the
+   outcome names which of its mutually exclusive outcomes it is; a mechanism given
+   without them is a location of its own. *)
 matchingFromMechanisms[nd_Integer, mechs_List] := With[
-    {boundary = nd + 1, live = Select[mechs, Length[#[[1]]] > 0 && TrueQ[#[[3]] > 0] &]},
-    {edges = matchingEdges[Select[live, Length[#[[1]]] <= 2 &], boundary],
-     hyper = Select[live, Length[#[[1]]] > 2 &]},
+    {boundary = nd + 1, live = MapIndexed[withLocation, Select[mechs, Length[#[[1]]] > 0 && TrueQ[#[[3]] > 0] &]]},
+    {graphlike = Select[live, Length[#[[1]]] <= 2 &], hyper = Select[live, Length[#[[1]]] > 2 &]},
+    {pieces = {edgeKeyFor[#[[1]], boundary], #[[2]], #[[3]], #[[4]], #[[5]], #[[6]]} & /@ graphlike},
     (* a mechanism that trips more than two detectors is split into edges that carry
        the same observable flip, when it can be; one that cannot is dropped *)
-    {parts = hyperDecompose[edges, boundary, #[[1]], #[[2]]] & /@ hyper},
-    {merged = addHyperProbabilities[
-        edges,
-        Catenate[MapThread[Function[{part, h}, If[FailureQ[part], {}, {#, h[[3]]} & /@ part[[All, 1]]]], {parts, hyper}]]
-    ]},
+    {parts = hyperDecompose[matchingEdges[pieces], boundary, #[[1]], #[[2]]] & /@ hyper},
+    {merged = matchingEdges[Join[pieces, Catenate[MapThread[
+        Function[{part, h}, If[FailureQ[part], {}, {#[[1]], #[[2]], h[[3]], 0, h[[5]], h[[6]]} & /@ part]],
+        {parts, hyper}]]]]},
     {graph = Graph[Range[boundary], UndirectedEdge @@@ Keys[merged], EdgeWeight -> (edgeWeight[#["Probability"]] & /@ Values[merged])]},
     <|
-        "Detectors" -> nd, "Boundary" -> boundary, "Graph" -> graph, "Edges" -> merged,
+        "Detectors" -> nd, "Boundary" -> boundary, "Graph" -> graph, "Edges" -> (KeyDrop[#, "Labels"] & /@ merged),
         "Distances" -> GraphDistanceMatrix[graph], "Paths" -> matchingPathCache[graph, merged],
-        "DroppedMechanisms" -> Count[parts, $Failed]
+        "DroppedMechanisms" -> Count[parts, $Failed],
+        "AmbiguousEdges" -> Count[merged, e_ /; e["Labels"] > 1],
+        "ClippedEdges" -> Count[merged, e_ /; e["Probability"] > 1/2]
     |>
 ]
 
-(* One edge per detector pair (or detector and boundary): among the mechanisms on it,
-   the observable flip with the most probability, the odd-parity total of that flip's
-   mechanisms, and the payload of its likeliest mechanism. *)
-matchingEdges[graphlike_List, boundary_Integer] := Map[
+withLocation[mech_List, {i_Integer}] := If[Length[mech] >= 6, mech, Join[Take[mech, 4], {{"Own", i}, {"Own", i}}]]
+
+(* One edge per detector pair (or detector and boundary).  Pieces are
+   {edge, observable, probability, payload, location, outcome}.  An outcome that puts
+   one edge down twice leaves it unflipped; one location's outcomes on the same edge
+   and observable add, being exclusive; different locations combine by odd parity.
+   Each edge keeps the observable flip with the most probability, the payload of its
+   likeliest piece, and the number of observable flips that had any. *)
+matchingEdges[pieces_List] := Map[
     Function[group,
-        With[{best = First @ MaximalBy[
-                KeyValueMap[{#1, Fold[oddParity, 0, #2[[All, 3]]], First[MaximalBy[#2, #[[3]] &]][[4]]} &, GroupBy[group, #[[2]] &]],
-                #[[2]] &]},
-            <|"Observable" -> best[[1]], "Probability" -> best[[2]], "Payload" -> best[[3]]|>
+        With[{byLabel = KeyValueMap[
+                {#1, Fold[oddParity, 0, Values[GroupBy[#2, #[[5]] &, Total[#[[All, 3]]] &]]], First[MaximalBy[#2, #[[3]] &]][[4]]} &,
+                GroupBy[group, #[[2]] &]]},
+            With[{best = First[MaximalBy[byLabel, #[[2]] &]]},
+                <|"Observable" -> best[[1]], "Probability" -> best[[2]], "Payload" -> best[[3]], "Labels" -> Length[byLabel]|>
+            ]
         ]
     ],
-    GroupBy[graphlike, edgeKeyFor[#[[1]], boundary] &]
+    GroupBy[outcomeParity[pieces], First]
+]
+
+(* The pieces of each outcome, reduced modulo two: an edge it puts down an even
+   number of times is not flipped, and the observables of an odd number add. *)
+outcomeParity[pieces_List] := Catenate @ KeyValueMap[
+    Function[{key, group}, If[OddQ[Length[group]],
+        {{key[[2]], BitXor @@ group[[All, 2]], group[[1, 3]], group[[1, 4]], group[[1, 5]], key[[1]]}},
+        {}]],
+    GroupBy[pieces, {#[[6]], #[[1]]} &]
 ]
 
 (* The detectors of a hyperedge as graph edges whose observables add up to its own:
@@ -140,19 +165,6 @@ decomposeFrom[edges_Association, boundary_Integer, obs_, rest_List, acc_List] :=
             r /; ! FailureQ[r]
         ],
         $Failed
-    ]
-]
-
-(* Each decomposed hyperedge's probability joins every edge it went into, as an odd
-   parity, in the order of the hyperedges. *)
-addHyperProbabilities[edges_Association, contributions_List] := With[
-    {extra = GroupBy[contributions, First -> Last, Fold[oddParity, 0, #] &]},
-    Association @ KeyValueMap[
-        #1 -> If[ KeyExistsQ[extra, #1],
-            ReplacePart[#2, "Probability" -> oddParity[#2["Probability"], Lookup[extra, Key[#1]]]],
-            #2
-        ] &,
-        edges
     ]
 ]
 
@@ -323,9 +335,9 @@ splitByBasis[mech_List, zCheckQ_List, k_Integer] := With[
     Select[
         {
             (* the X part: Z-check detectors, the Zbar bits *)
-            {Select[mech[[1]], zCheckQ[[#]] &], FromDigits[Join[ConstantArray[0, k], bits[[k + 1 ;; 2 k]]], 2], mech[[3]], 0},
+            Join[{Select[mech[[1]], zCheckQ[[#]] &], FromDigits[Join[ConstantArray[0, k], bits[[k + 1 ;; 2 k]]], 2], mech[[3]], 0}, Drop[mech, 4]],
             (* the Z part: X-check detectors, the Xbar bits *)
-            {Select[mech[[1]], ! zCheckQ[[#]] &], FromDigits[Join[bits[[1 ;; k]], ConstantArray[0, k]], 2], mech[[3]], 0}
+            Join[{Select[mech[[1]], ! zCheckQ[[#]] &], FromDigits[Join[bits[[1 ;; k]], ConstantArray[0, k]], 2], mech[[3]], 0}, Drop[mech, 4]]
         },
         #[[1]] =!= {} &
     ]
@@ -337,7 +349,7 @@ demMatching[a_Association] := notGraphlikeFailure[a["Code"]]
 demMatchingGraph[a_Association] := qecMemoKey[demMatchingGraph[a]] = With[
     {keys = demRowKeys[a], p = probeProbabilities[a]},
     (* the rows no herald rejects *)
-    {mechs = {Flatten @ Position[a["DetectorMatrix"][[#]], 1], keys[[2, #]], p[[#]], 0} & /@ Pick[Range[Length[keys[[1]]]], keys[[3]], 0]},
+    {mechs = {Flatten @ Position[a["DetectorMatrix"][[#]], 1], keys[[2, #]], p[[#]], 0, a["Locations"][[#]], #} & /@ Pick[Range[Length[keys[[1]]]], keys[[3]], 0]},
     matchingFromMechanisms[a["Detectors"], splitMechanisms[a, mechs]]
 ]
 

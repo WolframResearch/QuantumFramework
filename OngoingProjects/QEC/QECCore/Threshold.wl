@@ -55,6 +55,9 @@ QECThreshold::codes = "A threshold needs at least two codes of one family; `1` w
 QECThreshold::oldform = "A family's sizes go inside its name: `1`, not `2`.";
 QECThreshold::family = "`1` is not a family QECThreshold can size; use one of `2`, or give the codes themselves.";
 QECThreshold::range = "\"Range\" must be Automatic or {pmin, pmax} with 0 < pmin < pmax < 1; got `1`.";
+QECThreshold::domain = "The physical range `1` of `2` has no low end that can be found in closed form; write the rate so that the range is an interval starting where the noise vanishes.";
+QECThreshold::zeronoise = "The noise does not vanish at the low end p = `1` of its physical range; a threshold follows the noise up from zero, so write the rate so that it grows from zero as `2` increases.";
+QECThreshold::grid = "The noise model is not a physical channel at `1` = `2` of the sweep; choose a range on which every rate is a probability.";
 
 QECThreshold::counting = "\"Counting\" must be \"Malignant\" or \"BadSets\"; got `1`.";
 QECThreshold::method = "Without a noise model QECThreshold computes the concatenation bound; \"Method\" must be \"Concatenation\", got `1`.";
@@ -232,6 +235,8 @@ concatenationObject[code_QECCode, mode_, requested_String, gates_String, rects_A
     |>]
 ]
 
+QECThreshold[_, f_ ? FailureQ, ___] := f
+
 QECThreshold[members_, qc_Wolfram`QuantumFramework`QuantumChannel, opts : OptionsPattern[]] :=
     Replace[QECNoiseModel[qc], {noise_QECNoiseModel :> QECThreshold[members, noise, opts], f_ ? FailureQ :> f, _ -> $Failed}]
 
@@ -273,14 +278,22 @@ thresholdRoute[m_Association, n_Association, p_, opts : OptionsPattern[QECThresh
 (* ---- the exact route ---- *)
 
 exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern[QECThreshold]] := Module[
-    {rates},
+    {rates, lower},
+    (* the crossings are sought upward from the rate at which the noise vanishes *)
+    lower = zeroNoiseLowEnd[physicalDomain[n, 1, p], Total[Rest[n["Probabilities"]]], p];
+    Replace[lower, {
+        Missing["UnsupportedDomain", lo_] :> Message[QECThreshold::zeronoise, lo, p],
+        Missing["UnresolvedDomain", d_] :> Message[QECThreshold::domain, d, p]}];
     rates = Together[QECLogicalErrorRate[#, QECNoiseModel[n], All, "Decoder" -> decoder,
         "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"]]["Rate"]] & /@ m["Codes"];
     thresholdObject[m, n, p, <|
         "Method" -> "Exact",
         "Rates" -> AssociationThread[m["Sizes"], rates],
-        "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], exactCrossing[##, n, p] & @@@ Partition[rates, 2, 1]],
+        "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], exactCrossing[##, n, p, lower] & @@@ Partition[rates, 2, 1]],
         "Decoder" -> Replace[decoder, Automatic -> "MaximumLikelihood"],
+        "DecoderCalibration" -> decoderCalibration[decoder, "FixedAtReference"],
+        "DecoderReference" -> If[decoderCalibration[decoder, "FixedAtReference"] === "FixedAtReference",
+            decoderReferenceRules[n, decoder], None],
         "Shots" -> None,
         "Range" -> None,
         "Rounds" -> None,
@@ -288,19 +301,41 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
     |>]
 ]
 
+(* HOW THE DECODER WAS FIXED.  The exact route builds a decoder that depends on the
+   rates once, at its reference point, and scores that one rule at every p; the
+   sampled route builds it again at every point of the sweep.  The two are different
+   rules where the decoder's choice depends on p, so the result names which it used.
+   Minimum weight reads no rates. *)
+decoderCalibration["MinimumWeight", _] := "NotApplicable"
+decoderCalibration[_, policy_String] := policy
+
+(* The rates at which a decoder fixed at a reference point was built. *)
+decoderReferenceRules[n_Association, {"MaximumLikelihood", ref_}] := capacityProbeRules[n, ref]
+decoderReferenceRules[n_Association, _] := noiseProbeRules[n]
+
 (* The root where the larger code stops being better: the difference goes from
    negative just below it to positive just above.  A tangency, or a root where the
-   order goes the other way, is not a threshold.  Roots are sought where the model
-   is a physical channel, which for "BitFlip"[p/Pi] reaches p = Pi; with no root, the
-   side the codes are on is read at the decoder's probe point. *)
-exactCrossing[small_, large_, n_Association, p_] := With[
-    {diff = Together[large - small], eps = 10^-6},
-    {roots = p /. Solve[diff == 0 && physicalDomain[n, 1, p], p, Reals]},
-    SelectFirst[If[! FreeQ[roots, p] || roots === {}, {}, SortBy[roots, N]],
-        Function[r, (diff /. p -> N[r - eps, 30]) < 0 && (diff /. p -> N[r + eps, 30]) > 0],
-        If[ TrueQ[(diff /. noiseProbeRules[n]) < 0], Missing["AboveRange"], Missing["BelowRange"]]
-    ]
+   order goes the other way, is not a threshold.  Roots are sought on the piece of
+   the physical domain that starts at its low end, which for "BitFlip"[p/Pi] reaches
+   p = Pi, each root once; its sign is read halfway to the neighbouring roots or to
+   the ends of that piece.  With no root, the side the codes are on is read at the
+   decoder's probe point. *)
+exactCrossing[_, _, _, _, lower_Missing] := lower
+
+exactCrossing[small_, large_, n_Association, p_, lower_] := With[
+    {diff = Together[large - small], domain = physicalDomain[n, 1, p]},
+    {upper = componentUpperBound[domain, p, lower]},
+    {roots = p /. Solve[diff == 0 && domain && lower < p && If[upper === Infinity, True, p < upper], p, Reals]},
+    {sorted = If[! FreeQ[roots, p] || roots === {}, {}, SortBy[DeleteDuplicates[roots, PossibleZeroQ[#1 - #2] &], N]]},
+    {marks = Join[{lower}, sorted, {If[upper === Infinity, 2 Max[N[Append[sorted, 1]]] + 1, upper]}]},
+    SelectFirst[
+        Transpose[{sorted, Most[Most[marks]], Rest[Rest[marks]]}],
+        Function[t, (diff /. p -> midpoint[t[[2]], t[[1]]]) < 0 && (diff /. p -> midpoint[t[[1]], t[[3]]]) > 0],
+        {If[ TrueQ[(diff /. noiseProbeRules[n]) < 0], Missing["AboveRange"], Missing["BelowRange"]]}
+    ][[1]]
 ]
+
+midpoint[x_, y_] := Rationalize[N[(x + y) / 2, 40], 10^-30]
 
 
 (* ---- the sampled route ---- *)
@@ -308,13 +343,23 @@ exactCrossing[small_, large_, n_Association, p_] := With[
 sampledThreshold[m_Association, n_Association, p_, level_String, shots_Integer, decoder_,
     opts : OptionsPattern[QECThreshold]] := With[
     {range = OptionValue[QECThreshold, {opts}, "Range"], points = OptionValue[QECThreshold, {opts}, "Points"]},
-    If[ ! (range === Automatic || MatchQ[range, {lo_ ? NumericQ, hi_ ? NumericQ} /; 0 < lo < hi < 1]),
-        qecMessageFailure[QECThreshold::range, range],
-        Replace[sampledRange[m, n, p, level, range, points, shots, decoder, opts], {
-            f_ ? FailureQ :> f,
-            r_ :> sampledOver[m, n, p, level, r, points, shots, decoder, opts]}]
+    Which[
+        ! (range === Automatic || MatchQ[range, {lo_ ? NumericQ, hi_ ? NumericQ} /; 0 < lo < hi < 1]),
+            qecMessageFailure[QECThreshold::range, range],
+        (* every point of the sweep is checked before any shot is drawn; the automatic
+           range's coarse pass and its fine pass both lie on this grid's span *)
+        unphysicalGridPoint[n, p, thresholdGrid[Replace[range, Automatic :> thresholdDefaultRange[level]], points]] =!= None,
+            qecMessageFailure[QECThreshold::grid, p,
+                unphysicalGridPoint[n, p, thresholdGrid[Replace[range, Automatic :> thresholdDefaultRange[level]], points]]],
+        True,
+            Replace[sampledRange[m, n, p, level, range, points, shots, decoder, opts], {
+                f_ ? FailureQ :> f,
+                r_ :> sampledOver[m, n, p, level, r, points, shots, decoder, opts]}]
     ]
 ]
+
+(* The first point of a sweep at which the model is not a physical channel, or None. *)
+unphysicalGridPoint[n_Association, p_, grid_List] := SelectFirst[grid, ! TrueQ[physicalDomain[n, 1, p] /. p -> #] &, None]
 
 (* With the default range, a coarse pass with a fifth of the shots finds the
    bracket of the largest pair, and the fine pass is laid over it. *)
@@ -338,6 +383,8 @@ sampledOver[m_, n_, p_, level_, range_, points_, shots_, decoder_, opts___] := W
             "Rates" -> AssociationThread[m["Sizes"], Function[curve, Transpose[{grid, curve}]] /@ rates],
             "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], sampledCrossing[grid, ##] & @@@ Partition[rates, 2, 1]],
             "Decoder" -> Replace[decoder, Automatic -> "Default"],
+            "DecoderCalibration" -> decoderCalibration[decoder, "Pointwise"],
+            "DecoderReference" -> None,
             "Shots" -> shots,
             "Range" -> range,
             "Rounds" -> If[level === "CodeCapacity", None,
@@ -368,6 +415,7 @@ sampleCurves[m_Association, n_Association, p_, grid_List, shots_Integer, decoder
 curvePoint[report_Association /; NumericQ[report["Rate"]]] := With[{r = report["Rate"], k = report["Accepted"]},
     Around[r, Sqrt[Max[r (1 - r), 1 / k] / k]]
 ]
+curvePoint[f_ ? FailureQ] := Throw[f]
 curvePoint[_] := Throw[$Failed]
 
 (* What one point of a curve costs.  At code capacity the rate is sampled directly.
@@ -472,7 +520,7 @@ valueThresholdCaveat[_] := Nothing
 
 $thresholdProperties = {
     "Value", "Crossings", "Rates", "Sizes", "Family", "Codes", "Noise", "Parameter", "Level", "Method",
-    "Decoder", "Shots", "Range", "Rounds", "Extraction", "Worst", "ExtendedRectangles", "Counting", "GateSet", "Resources",
+    "Decoder", "DecoderCalibration", "DecoderReference", "Shots", "Range", "Rounds", "Extraction", "Worst", "ExtendedRectangles", "Counting", "GateSet", "Resources",
     "FaultTolerance", "OpenAssumptions",
     "Caveats", "Plot", "Properties"
 };
@@ -480,7 +528,7 @@ $thresholdProperties = {
 QECThreshold[_Association]["Properties"] := $thresholdProperties
 
 QECThreshold[d_Association][prop : "Value" | "Crossings" | "Rates" | "Sizes" | "Family" | "Parameter" | "Level" |
-    "Method" | "Decoder" | "Shots" | "Range" | "Rounds" | "Extraction" | "Worst" | "ExtendedRectangles" | "Counting" | "GateSet" |
+    "Method" | "Decoder" | "DecoderCalibration" | "DecoderReference" | "Shots" | "Range" | "Rounds" | "Extraction" | "Worst" | "ExtendedRectangles" | "Counting" | "GateSet" |
     "FaultTolerance" | "OpenAssumptions"] :=
     Lookup[d, prop, Missing["NotApplicable"]]
 QECThreshold[d_Association]["Codes"] := QECCode /@ d["Codes"]

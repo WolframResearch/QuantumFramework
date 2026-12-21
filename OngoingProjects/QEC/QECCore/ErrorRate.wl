@@ -15,6 +15,7 @@ PackageScope[codeLabelKeys]
 PackageScope[codeMaximumLikelihoodDecoder]
 PackageScope[codeMinimumWeightDecoder]
 PackageScope[decoderFor]
+PackageScope[capacityProbeRules]
 PackageScope[decoderReachFor]
 PackageScope[exactLogicalErrorRate]
 PackageScope[codeCapacityTransformQ]
@@ -184,20 +185,50 @@ cosetProbabilities[a_Association, noise_Association] := qecMemoKey[cosetProbabil
 ]
 
 (* syndrome -> the class carrying the most probability.  With a symbolic rate the
-   comparison is made at $QECDecoderProbeRate; see the note above. *)
-codeMaximumLikelihoodDecoder[a_Association, noise_Association] /; ! exactEnumerableQ[a] && codeCapacityTransformQ[a] :=
-    qecMemoKey[codeMaximumLikelihoodDecoder[a, noise]] = Replace[
-        demMaximumLikelihoodTable[codeCapacityModel[a, noise]],
+   comparison is made at a reference point: by default where the physical error rate
+   is $QECDecoderProbeRate (see the note above), or at the physical rate r of
+   {"MaximumLikelihood", r}, or at the point a list of rules sets. *)
+codeMaximumLikelihoodDecoder[a_Association, noise_Association] := codeMaximumLikelihoodDecoder[a, noise, Automatic]
+
+(* When only one readout is scored, maximum likelihood weighs the classes that agree
+   on that readout together and picks the most probable readout value, which is not
+   in general the readout of the most probable whole class.  The value is kept as a
+   class key with the other readout's bits zero. *)
+codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_, All] := codeMaximumLikelihoodDecoder[a, noise, ref]
+
+codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_, basis_String] /; ! exactEnumerableQ[a] && codeCapacityTransformQ[a] :=
+    qecMemoKey[codeMaximumLikelihoodDecoder[a, noise, ref, basis]] = With[{k = codeLogicalQubits[a]},
+        Replace[
+            demMaximumLikelihoodTable[readoutModel[codeCapacityModel[a, noise], basis, k], ref],
+            syndromeVector[v_List] :> AssociationThread[Range[0, Length[v] - 1] ->
+                If[basis === "X", Replace[v, x_Integer /; x >= 0 :> x 2^k, {1}], v]]
+        ]
+    ]
+
+codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_, basis_String] :=
+    qecMemoKey[codeMaximumLikelihoodDecoder[a, noise, ref, basis]] = With[
+        {mask = readoutMask[basis, codeLogicalQubits[a]], concrete = probeValues[cosetProbabilities[a, noise], noise, ref]},
+        {marginal = Merge[KeyValueMap[{#1[[1]], BitAnd[#1[[2]], mask]} -> #2 &, concrete], Total]},
+        GroupBy[Keys[marginal], First, Last[First[MaximalBy[#, marginal, 1]]] &]
+    ]
+
+codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_] /; ! exactEnumerableQ[a] && codeCapacityTransformQ[a] :=
+    qecMemoKey[codeMaximumLikelihoodDecoder[a, noise, ref]] = Replace[
+        demMaximumLikelihoodTable[codeCapacityModel[a, noise], ref],
         syndromeVector[v_List] :> AssociationThread[Range[0, Length[v] - 1] -> v]
     ]
 
-probeValues[probs_, noise_Association ? noiseSymbolicQ] := N[probs /. noiseProbeRules[noise]]
-probeValues[probs_, _] := N[probs]
+probeValues[probs_, noise_Association ? noiseSymbolicQ, ref_] := N[probs /. capacityProbeRules[noise, ref]]
+probeValues[probs_, _, _] := N[probs]
+
+capacityProbeRules[noise_, Automatic] := noiseProbeRules[noise]
+capacityProbeRules[noise_, r_ ? NumericQ] := noiseProbeRules[noise, r]
+capacityProbeRules[_, rules_List] := rules
 
 (* Keys of `concrete` are {syndrome, class} pairs; group them by syndrome and keep
    the class of the heaviest.  The value is the class alone, not the pair. *)
-codeMaximumLikelihoodDecoder[a_Association, noise_Association] := qecMemoKey[codeMaximumLikelihoodDecoder[a, noise]] = With[
-    {concrete = probeValues[cosetProbabilities[a, noise], noise]},
+codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_] := qecMemoKey[codeMaximumLikelihoodDecoder[a, noise, ref]] = With[
+    {concrete = probeValues[cosetProbabilities[a, noise], noise, ref]},
     GroupBy[Keys[concrete], First, Last[First[MaximalBy[#, concrete, 1]]] &]
 ]
 
@@ -232,6 +263,25 @@ decoderReachFor[_Association, w_Integer ? Positive] := w
    to minimum weight when the enumeration it needs is out of reach -- saying so, because
    the two answer different questions and a silent switch would make the number mean
    something the caller did not ask for. *)
+(* The decoders a code-capacity rate accepts.  Anything else is refused rather than
+   read as maximum likelihood. *)
+capacityDecoderSpecQ[spec_] := MatchQ[spec,
+    Automatic | "MaximumLikelihood" | {"MaximumLikelihood", _} | "Matching" | "MinimumWeight" | _QECDecoder]
+
+decoderFor[_Association, _Association, spec_, _] /; ! capacityDecoderSpecQ[spec] :=
+    qecMessageFailure[QECLogicalErrorRate::decoder, spec,
+        "Automatic, \"MinimumWeight\", \"Matching\", \"MaximumLikelihood\", {\"MaximumLikelihood\", p0} or a QECDecoder"]
+
+(* With one readout scored, a likelihood decoder maximises that readout's marginal;
+   every other decoder is the same whatever is scored. *)
+decoderFor[a_Association, noise_Association, spec_, reach_, All] := decoderFor[a, noise, spec, reach]
+
+decoderFor[a_Association, noise_Association, spec : Automatic | "MaximumLikelihood" | {"MaximumLikelihood", _}, reach_, basis_String] /;
+        (exactEnumerableQ[a] || codeCapacityTransformQ[a]) && ! (! noiseSymbolicQ[noise] && MatchQ[spec, {_, r_ /; r =!= Automatic}]) :=
+    codeMaximumLikelihoodDecoder[a, noise, Replace[spec, {{_, r_} :> r, _ -> Automatic}], basis]
+
+decoderFor[a_Association, noise_Association, spec_, reach_, _] := decoderFor[a, noise, spec, reach]
+
 decoderFor[a_Association, noise_Association, "Matching", _] :=
     Replace[codeMatching[a, noise], m_Association :> matchingLookup[m]]
 
@@ -240,6 +290,9 @@ decoderFor[a_Association, _, "MinimumWeight", reach_] := codeMinimumWeightDecode
 decoderFor[a_Association, noise_Association, spec_, reach_] :=
     likelihoodDecoder[a, noise, spec, reach, exactEnumerableQ[a] || codeCapacityTransformQ[a]]
 
+likelihoodDecoder[_, noise_ /; ! noiseSymbolicQ[noise], {"MaximumLikelihood", ref_ /; ref =!= Automatic}, _, _] :=
+    qecMessageFailure[QECLogicalErrorRate::decoderref, ref]
+likelihoodDecoder[a_, noise_, {"MaximumLikelihood", ref_}, _, True] := codeMaximumLikelihoodDecoder[a, noise, ref]
 likelihoodDecoder[a_, noise_, _, _, True] := codeMaximumLikelihoodDecoder[a, noise]
 
 likelihoodDecoder[a_, _, "MaximumLikelihood", _, False] :=
@@ -260,10 +313,31 @@ codeCosetRepresentatives[a_Association, noise_Association] := qecMemoKey[codeCos
 
 (* Exact: sum, over syndromes, of the probability the decoder guessed the class
    wrong.  Every term is exact, so a symbolic rate gives a polynomial. *)
-exactLogicalErrorRate[a_Association, noise_Association, decoder_] /; ! exactEnumerableQ[a] && codeCapacityTransformQ[a] := With[
+(* WHICH READOUT FAILS.  A class key holds 2k bits, the products with the Xbar first
+   and with the Zbar last.  An error whose Zbar bits differ from the correction's
+   flips the Z readout; one whose Xbar bits differ flips the X readout.  "Basis" -> All
+   scores any change of logical class, "Z" only the Z readout and "X" only the X
+   readout; the decoder is the same in all three. *)
+readoutMask[All, k_Integer] := 2^(2 k) - 1
+readoutMask["Z", k_Integer] := 2^k - 1
+readoutMask["X", k_Integer] := 2^(2 k) - 2^k
+
+(* The code-capacity model with only the scored readout's observables, and a table
+   reduced to them. *)
+readoutModel[model_Association, All, _Integer] := model
+readoutModel[model_Association, basis_String, k_Integer] := With[{cols = If[basis === "Z", Range[k + 1, 2 k], Range[k]]},
+    Join[model, <|"ObservableMatrix" -> model["ObservableMatrix"][[All, cols]], "Observables" -> k|>]
+]
+readoutTable[table_Association, All, _Integer] := table
+readoutTable[table_Association, "Z", k_Integer] := Mod[table, 2^k]
+readoutTable[table_Association, "X", k_Integer] := Quotient[table, 2^k]
+
+exactLogicalErrorRate[a_Association, noise_Association, decoder_] := exactLogicalErrorRate[a, noise, decoder, All]
+
+exactLogicalErrorRate[a_Association, noise_Association, decoder_, basis_] /; ! exactEnumerableQ[a] && codeCapacityTransformQ[a] := With[
     {r = demTransformFailure[
-        codeCapacityModel[a, noise],
-        decoderLookup[decoder, Range[0, 2^codeStabilizerCount[a] - 1]]
+        readoutModel[codeCapacityModel[a, noise], basis, codeLogicalQubits[a]],
+        readoutTable[decoderLookup[decoder, Range[0, 2^codeStabilizerCount[a] - 1]], basis, codeLogicalQubits[a]]
     ]},
     If[ FailureQ[r],
         qecMessageFailure[QECLogicalErrorRate::toobig, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
@@ -271,25 +345,33 @@ exactLogicalErrorRate[a_Association, noise_Association, decoder_] /; ! exactEnum
     ]
 ]
 
-exactLogicalErrorRate[a_Association, noise_Association, decoder_] := exactEnumeratedRate[a, noise, decoder]
+exactLogicalErrorRate[a_Association, noise_Association, decoder_, basis_] := exactEnumeratedRate[a, noise, decoder, basis]
 
-exactEnumeratedRate[a_Association, noise_Association, decoder_] := With[
-    {table = decoderLookup[decoder, Keys[cosetProbabilities[a, noise]][[All, 1]]]},
+exactEnumeratedRate[a_Association, noise_Association, decoder_] := exactEnumeratedRate[a, noise, decoder, All]
+
+(* An unanswered syndrome (-1) fails whatever the readout. *)
+exactEnumeratedRate[a_Association, noise_Association, decoder_, basis_] := With[
+    {table = decoderLookup[decoder, Keys[cosetProbabilities[a, noise]][[All, 1]]], mask = readoutMask[basis, codeLogicalQubits[a]]},
     Expand @ Total @ KeyValueMap[
-        If[#1[[2]] === Lookup[table, #1[[1]], -1], 0, #2] &,
+        With[{guess = Lookup[table, #1[[1]], -1]}, If[guess =!= -1 && BitAnd[BitXor[#1[[2]], guess], mask] === 0, 0, #2]] &,
         cosetProbabilities[a, noise]
     ]
 ]
 
 (* Sampled: draw errors, label them, and count the ones whose class the decoder
    would have missed.  No per-trial GF(2) work -- the label already decides it. *)
-sampledLogicalErrorRate[a_Association, noise_Association, count_Integer, decoder_] := With[
+sampledLogicalErrorRate[a_Association, noise_Association, count_Integer, decoder_] :=
+    sampledLogicalErrorRate[a, noise, count, decoder, All]
+
+sampledLogicalErrorRate[a_Association, noise_Association, count_Integer, decoder_, basis_] := With[
     {keys = codeLabelKeys[a, noiseSampleRows[noise, a["Qubits"], count]]},
     (* a matching decoder decodes only the syndromes the sample actually drew *)
     {table = decoderLookup[decoder, First[keys]]},
-    (* A syndrome absent from the decoder is one it cannot correct, which is a failure;
-       the -1 default never equals a real class key, so those draws count as such. *)
-    N @ Divide[Total[Unitize[Lookup[table, First[keys], -1] - Last[keys]]], count]
+    (* A syndrome absent from the decoder is one it cannot correct, which is a failure:
+       the -1 default is counted as one whatever the readout. *)
+    {guess = Lookup[table, First[keys], -1]},
+    N @ Divide[Total[Unitize[
+        BitAnd[BitXor[guess, Last[keys]], readoutMask[basis, codeLogicalQubits[a]]] + (1 - Unitize[guess + 1])]], count]
 ]
 
 
@@ -318,6 +400,10 @@ rateReport[r_, count_Integer] := <|"Rate" -> r, "Acceptance" -> 1., "Accepted" -
 
 rateValue[r_Association] := r["Rate"]
 rateValue[r_] := r
+
+(* A noise model that failed, as one made invalid by substitution, has said why;
+   the failure is passed on. *)
+QECLogicalErrorRate[_QECCode, f_ ? FailureQ, ___] := f
 
 QECLogicalErrorRate[code_QECCode, noise_QECNoiseModel, All, opts : OptionsPattern[]] :=
     rateReport[logicalErrorRate[First[code], First[noise], None, rateArguments[opts]], None]
@@ -360,30 +446,32 @@ logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, ro
 
 (* Code capacity has no circuit, so it has no extraction to choose; the option is
    accepted and ignored rather than refused, since a sweep across noise levels
-   should not have to strip it. *)
-logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, _, _, _] := Which[
+   should not have to strip it.  The basis chooses the logical readout scored. *)
+logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, _, _, basis_] := Which[
     codeLogicalQubits[a] === 0,
         qecMessageFailure[QECLogicalErrorRate::nological],
+    ! MemberQ[{All, "X", "Z"}, basis],
+        qecMessageFailure[QECDetectorModel::basis, basis],
     (* the exact route sums over every coset, so it needs the enumeration whatever
        decoder it is describing *)
     count === None && ! exactEnumerableQ[a] && ! codeCapacityTransformQ[a],
         qecMessageFailure[QECLogicalErrorRate::toobig, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
     IntegerQ[count] && noiseSymbolicQ[noise],
-        qecMessageFailure[QECNoiseModel::rates, noise["Probabilities"]],
+        qecMessageFailure[QECLogicalErrorRate::symbolicshots],
     True,
-        Replace[decoderFor[a, noise, spec, capacityReach[a, spec, reachSpec]], {
+        Replace[decoderFor[a, noise, spec, capacityReach[a, spec, reachSpec], basis], {
             f_ ? FailureQ :> f,
-            decoder_ :> capacityRate[a, noise, count, decoder]
+            decoder_ :> capacityRate[a, noise, count, decoder, basis]
         }]
 ]
 
 (* maximum likelihood, asked for or the default, needs no table of lightest
    errors, so no reach and no message about one *)
 capacityReach[a_Association, spec_, reachSpec_] := If[
-    matchingSpecQ[spec] || (MatchQ[spec, Automatic | "MaximumLikelihood"] && ! exactEnumerableQ[a] && codeCapacityTransformQ[a]),
+    matchingSpecQ[spec] || (MatchQ[spec, Automatic | "MaximumLikelihood" | {"MaximumLikelihood", _}] && ! exactEnumerableQ[a] && codeCapacityTransformQ[a]),
     1,
     decoderReachFor[a, reachSpec]
 ]
 
-capacityRate[a_Association, noise_Association, None, decoder_] := exactLogicalErrorRate[a, noise, decoder]
-capacityRate[a_Association, noise_Association, count_Integer, decoder_] := sampledLogicalErrorRate[a, noise, count, decoder]
+capacityRate[a_Association, noise_Association, None, decoder_, basis_] := exactLogicalErrorRate[a, noise, decoder, basis]
+capacityRate[a_Association, noise_Association, count_Integer, decoder_, basis_] := sampledLogicalErrorRate[a, noise, count, decoder, basis]

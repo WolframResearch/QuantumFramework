@@ -2,6 +2,8 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
+PackageScope[stimEncodingGates]
+
 PackageExport[QECStim]
 
 PackageScope[stimGateName]
@@ -64,7 +66,9 @@ qb[q_Integer] := ToString[q - 1]
 
 qbs[qs_List] := StringRiffle[qb /@ qs, " "]
 
-num[x_] := ToString[N[x], InputForm]
+(* A rate as a decimal Stim parses: the shortest digits that give back the same
+   machine number, with an exponent written e-8 rather than *^-8. *)
+num[x_] := StringReplace[ToString[N[x], InputForm, NumberMarks -> False], "*^" -> "e"]
 
 (* A noise channel on its targets, or nothing when its rate is zero. *)
 noiseLine[_String, 0, _] := Nothing
@@ -73,10 +77,24 @@ noiseLine[channel_String, rate_, targets_String] := channel <> "(" <> num[rate] 
 
 (* ---- pieces ---- *)
 
+(* The preparation of a memory experiment in a basis: the +1 eigenstate of every
+   check and of that basis's logical operators, so that with no noise every detector
+   and the logical readout are deterministic.  The Z memory starts in logical |0>,
+   which the code's encoder prepares; the X memory starts in logical |+>, the state
+   the encoder of the checks with the logical X operators added prepares. *)
+stimEncodingGates[a_Association, "Z"] := codeEncodingGates[a]
+stimEncodingGates[a_Association, "X"] := With[{xs = codeLogicalVectors[a]["X"]},
+    codeEncodingGates[<|
+        "CheckMatrix" -> Join[a["CheckMatrix"], Most /@ xs],
+        "Phases" -> Join[a["Phases"], Last /@ xs],
+        "Qubits" -> a["Qubits"]
+    |>]
+]
+
 (* The encoder as Stim lines.  These are arrows name -> order, the same shape
    "ApplyCircuit" takes. *)
-encoderLines[a_Association] := Replace[
-    codeEncodingGates[a],
+encoderLines[gates_List] := Replace[
+    gates,
     {
         (op_String -> q_Integer) :> stimGateName[op] <> " " <> qb[q],
         (op_String -> qs_List) :> stimGateName[op] <> " " <> qbs[qs]
@@ -163,7 +181,7 @@ codeStimCircuit[a_Association, noise_Association, rounds_Integer, basis_String] 
                 ToString[rounds] <> " noisy rounds, " <> basis <> "-basis memory",
              "# emitted by QECStim"},
             {"# --- encode ---"},
-            encoderLines[a],
+            encoderLines[stimEncodingGates[a, basis]],
             Catenate @ Map[
                 Function[r, Join[
                     {"# --- round " <> ToString[r] <> " ---"},
@@ -205,6 +223,9 @@ stimDataNoise[_, _, _] := {}
 (* ---- construction ---- *)
 
 Options[QECStim] = {"Observable" -> "Z"};
+
+(* A noise model that failed has said why; the failure is passed on. *)
+QECStim[_QECCode, f_ ? FailureQ, ___] := f
 
 QECStim[code_QECCode, opts : OptionsPattern[]] :=
     QECStim[code, QECNoiseModel["Circuit"[<||>]], 1, opts]

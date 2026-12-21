@@ -70,10 +70,11 @@ $QECExactDetectorLimit = 2^24;
 
 $QECDecoderSubsetLimit = 2 * 10^6;
 
-QECLogicalErrorRate::detbig = "The detector model has `1` detectors and `2` observables, so an exact sum needs a state space of `3`, past $QECExactDetectorLimit (`4`). Give a shot count to sample instead, or use fewer rounds.";
+QECLogicalErrorRate::detbig = "The detector model has `1` detectors and `2` observables, so an exact sum or a maximum-likelihood table needs a state space of `3`, past $QECExactDetectorLimit (`4`). Use fewer rounds, or sample with a decoder that needs no such table.";
 QECLogicalErrorRate::subsets = "Stopping the decoder table at weight `1`: weight `2` would need `3` fault subsets, past $QECDecoderSubsetLimit (`4`).";
 QECLogicalErrorRate::symbolicshots = "A sampled rate needs numeric noise rates.";
-QECLogicalErrorRate::decoder = "`1` is not a decoder for a detector model; the choices are `2`.";
+QECLogicalErrorRate::decoder = "`1` is not a decoder; the choices are `2`.";
+QECLogicalErrorRate::decoderref = "A reference rate `1` fixes the decoder of noise written in a symbolic rate; this noise has numeric rates, so its decoder is already fixed at them.";
 QECLogicalErrorRate::allrejected = "Every one of the `1` shots was rejected by a herald, so there is no accepted sample to take a rate from. Raise the shot count or lower the noise.";
 QECLogicalErrorRate::noacceptance = "The heralds reject with certainty, so the accepted probability is zero and there is no conditional rate to report. \"Rate\" comes back Indeterminate; \"Acceptance\" and \"Failure\" are still exact.";
 
@@ -156,14 +157,17 @@ demDecoderRows[a_Association] := With[{h = demRowKeys[a][[3]]},
 
 (* The table over sets of at most w faults, cached under the weight it really
    reaches, so a table the subset limit cut short is never handed out later as the
-   deeper one.  Lightest first wins: the weight-w answers are joined after the
-   heavier ones, and the empty association keeps the join well formed at w = 0. *)
-demTableUpTo[a_Association, w_Integer] := qecMemoKey[demTableUpTo[a, w]] = With[
+   deeper one, and under the reference point its weights were read at.  Lightest
+   first wins: the weight-w answers are joined after the heavier ones, and the empty
+   association keeps the join well formed at w = 0. *)
+demTableUpTo[a_Association, w_Integer] := demTableUpTo[a, w, demProbeRules[a]]
+
+demTableUpTo[a_Association, w_Integer, rules_List] := qecMemoKey[demTableUpTo[a, w, rules]] = With[
     {keys = demRowKeys[a], rows = demDecoderRows[a]},
     KeySort @ Join[
         Join @@ Prepend[
             Reverse[
-                demWeightTable[keys[[1, rows]], keys[[2, rows]], a["Locations"][[rows]], demDecoderWeights[a][[rows]], #] & /@ Range[w]
+                demWeightTable[keys[[1, rows]], keys[[2, rows]], a["Locations"][[rows]], demDecoderWeights[a, rules][[rows]], #] & /@ Range[w]
             ],
             <||>
         ],
@@ -171,14 +175,16 @@ demTableUpTo[a_Association, w_Integer] := qecMemoKey[demTableUpTo[a, w]] = With[
     ]
 ]
 
-(* The rows' probabilities as exact numbers to weigh fault sets with. *)
-demDecoderWeights[a_Association] := With[
-    {p = a["Probabilities"]},
-    Rationalize[
-        p /. Thread[Variables[p] -> $QECDecoderProbeRate],
-        0
-    ]
-]
+(* The rows' probabilities as exact numbers to weigh fault sets with, read at the
+   reference point: where the largest physical error rate is $QECDecoderProbeRate,
+   as for the likelihood and matching decoders, so that rewriting a symbol (p as
+   q/100) leaves the decoder unchanged.  Exact rationals stay as they are; any other
+   value, an algebraic number from inverting a nonlinear rate or a machine real, is
+   read as the exact rational of its 40-digit value. *)
+demDecoderWeights[a_Association, rules_List] := exactWeight /@ (a["Probabilities"] /. rules)
+
+exactWeight[x : (_Integer | _Rational)] := x
+exactWeight[x_ ? NumericQ] := Rationalize[N[x, 40], 0]
 
 (* Pattern -> most probable flip over the sets of exactly w faults at distinct
    locations. *)
@@ -372,8 +378,8 @@ demTableFor[a_Association, t_Association] := With[
     ]
 ]
 demTableFor[a_Association, QECDecoder[d_Association]] /; d["Method"] === "DetectorModel" := If[
-    d["Model"] === a,
-    demDecoderTable[a, d["Reach"]],
+    demSameShapeQ[d["Model"], a],
+    demDecoderTable[d["Model"], d["Reach"]],
     qecMessageFailure[QECDetectorModel::othermodel]
 ]
 demTableFor[a_Association, spec_] := Replace[demDecoderFor[a, spec], Automatic :> demDecoderTable[a, decoderReachFor[a["Code"], Automatic]]]
@@ -431,8 +437,25 @@ shotsReport[r_Association, _] := r
 shotsReport[r_, count_Integer] := <|"Rate" -> r, "Acceptance" -> 1., "Accepted" -> count, "Shots" -> count|>
 
 demDecoderFor[dem_Association, "Matching"] := Replace[demMatching[dem], m_Association :> matchingLookup[m]]
+
+(* A decoder object built from a detector model is a fixed rule, not a recipe: it
+   decodes with the model it was built from, at that model's rates, and scores any
+   experiment of the same shape -- same code, rounds, extraction, basis and
+   detectors -- whatever its rates.  An experiment of another shape is refused, and
+   a decoder built for code-capacity noise has no detector patterns to read. *)
+demSameShapeQ[m1_Association, m2_Association] := AllTrue[
+    {"Code", "Rounds", "Extraction", "Basis", "Checks", "Detectors", "Observables", "Heralds"},
+    Lookup[m1, #, None] === Lookup[m2, #, None] &
+]
+
+demDecoderFor[dem_Association, QECDecoder[d_Association]] /; ! KeyExistsQ[d, "Model"] && MemberQ[{"Matching", "MaximumLikelihood"}, d["Method"]] :=
+    qecMessageFailure[QECDecoder::level]
+demDecoderFor[dem_Association, QECDecoder[d_Association]] /; KeyExistsQ[d, "Model"] && ! demSameShapeQ[d["Model"], dem] :=
+    qecMessageFailure[QECDetectorModel::othermodel]
 demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "Matching" :=
-    demDecoderFor[dem, "Matching"]
+    Replace[demMatching[d["Model"]], m_Association :> matchingLookup[m]]
+demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "MaximumLikelihood" :=
+    demMaximumLikelihoodTable[d["Model"], Automatic]
 (* Maximum likelihood over the whole detector history, from the exact distribution
    (Transform.wl): at the model's own rates, at $QECDecoderProbeRate when they are
    symbolic, or at a reference point given as {"MaximumLikelihood", p0} or
@@ -445,6 +468,8 @@ demDecoderFor[dem_Association, {"MaximumLikelihood", ref_}] := demMaximumLikelih
 demDecoderFor[_, Automatic | "MinimumWeight"] := Automatic
 (* a detector-model decoder carries its own reach, and the rate honours it *)
 demDecoderFor[dem_Association, dec : QECDecoder[d_Association]] /; d["Method"] === "DetectorModel" := demTableFor[dem, dec]
+demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" && d["Code"] =!= dem["Code"] :=
+    qecMessageFailure[QECDecoder::othercode]
 demDecoderFor[_, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" := Automatic
 demDecoderFor[_, spec_] := (
     qecMessageFailure[QECLogicalErrorRate::decoder, spec,

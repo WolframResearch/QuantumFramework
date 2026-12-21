@@ -7,6 +7,7 @@ PackageExport[$QECTransformChunk]
 PackageScope[syndromeVector]
 PackageScope[whtTransform]
 PackageScope[whtSpan]
+PackageScope[demBits]
 PackageScope[whtLocationTables]
 PackageScope[demTransformFailure]
 PackageScope[demDistribution]
@@ -457,6 +458,14 @@ demMixErrorBound[plan_List] := $MachineEpsilon/2 Total[Replace[plan, {
    they are.  Symbolic rates are read where the largest physical error rate is
    $QECDecoderProbeRate, or the number given instead, or at the point the rules
    given set. *)
+(* The table needs the whole joint distribution of detectors, observables and
+   heralds, so its size is checked here, before anything is built or stored.  Every
+   route that wants the likelihood decoder -- exact, sampled, a sweep, the
+   code-capacity transform -- comes through this function. *)
+demMaximumLikelihoodData[a_Association, _] /; 2^demBits[a] > $QECExactDetectorLimit :=
+    qecMessageFailure[QECLogicalErrorRate::detbig, a["Detectors"], a["Observables"] + Lookup[a, "Heralds", 0],
+        2^demBits[a], $QECExactDetectorLimit]
+
 demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihoodData[a, ref]] = Module[
     {params, rules, plan, n = demBits[a], shape, f, res = None, tol, best, val, unsure,
         no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
@@ -497,6 +506,6 @@ demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihood
 ]
 
 demMaximumLikelihoodTable[a_Association] := demMaximumLikelihoodTable[a, Automatic]
-demMaximumLikelihoodTable[a_Association, ref_] := demMaximumLikelihoodData[a, ref]["Table"]
+demMaximumLikelihoodTable[a_Association, ref_] := Replace[demMaximumLikelihoodData[a, ref], d_Association :> d["Table"]]
 
 decoderLookup[syndromeVector[v_List], keys_List] := AssociationThread[keys, v[[keys + 1]]]

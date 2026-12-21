@@ -51,7 +51,9 @@ PackageScope[$channelPaulis]
 
 QECNoiseModel::usage = "QECNoiseModel[name[p]] represents independent identically distributed Pauli noise on each qubit: \"Depolarizing\"[p], \"BitFlip\"[p], \"PhaseFlip\"[p] or \"BitPhaseFlip\"[p], with perfect checks (code-capacity level). The bare name takes p = 1/100.\nQECNoiseModel[<|\"X\" -> px, \"Y\" -> py, \"Z\" -> pz|>] gives a general Pauli channel.\nQECNoiseModel[name[p], \"MeasurementError\" -> q] adds check outcomes that are misreported with probability q (phenomenological level).\nQECNoiseModel[\"Circuit\"[p]] puts depolarizing noise on every gate, measurement and reset of the syndrome-extraction circuit at rate p; QECNoiseModel[\"Circuit\"[<|\"OneQubit\" -> p1, ...|>]] sets the locations separately (circuit level).\nThe rates may be symbolic, in which case downstream quantities come back as exact expressions in them.\nnoise[prop] gives a property; noise[\"Properties\"] lists them; $QECNoiseNames lists the names.";
 
-QECNoiseModel::rates = "Error probabilities must be non-negative and sum to at most 1; got `1`.";
+QECNoiseModel::rates = "Pauli error probabilities must each lie between 0 and 1 and sum to 1; got `1`.";
+QECNoiseModel::readout = "The readout error `1` is not a probability between 0 and 1.";
+QECNoiseModel::circuitprob = "Circuit-level rates must lie between 0 and 1; got `1`.";
 QECNoiseModel::invalidName = "`1` is not a recognized QECNoiseModel constructor. The names are `2`.";
 QECNoiseModel::invalidArgs = "QECNoiseModel constructor `1` did not match any rule.";
 QECNoiseModel::oldform = "The rate goes inside the name: `1`, not `2`.";
@@ -127,15 +129,23 @@ $QECCircuitLocations = {"OneQubit", "TwoQubit", "Measurement", "Reset", "Idle"};
 
 Options[QECNoiseModel] = {"MeasurementError" -> 0};
 
-(* A numeric rate outside [0, 1] is a real error; a symbolic one cannot be checked
-   and is taken on trust, which is the whole point of allowing it. *)
-validRatesQ[{pI_, pX_, pY_, pZ_}] := ! AllTrue[{pI, pX, pY, pZ}, NumericQ] ||
-    (AllTrue[{pI, pX, pY, pZ}, # >= 0 &] && pI + pX + pY + pZ == 1)
+(* A number given as a probability lies in [0, 1].  A symbolic one cannot be checked
+   here and is taken on trust, which is the whole point of allowing it. *)
+probabilityQ[x_] := ! NumericQ[x] || TrueQ[Im[x] == 0 && 0 <= Re[x] <= 1]
 
-(* A readout error of exactly 0 is the code-capacity level; anything else, symbolic
-   included, is phenomenological. *)
-measurementLevel[0] := "CodeCapacity"
+(* Each numeric weight is a probability and the four sum to one.  A symbolic total
+   is refused only when it is provably not one, as 1 + p is; a total that merely
+   cannot be simplified to one is taken on trust. *)
+validRatesQ[rates : {_, _, _, _}] := AllTrue[rates, probabilityQ] &&
+    (TrueQ[Total[rates] == 1] || ! NumericQ[Total[rates]] && PossibleZeroQ[Total[rates] - 1])
+
+(* A readout error of zero, exact or a machine number, is the code-capacity level;
+   anything else, symbolic included, is phenomenological. *)
+measurementLevel[x_ /; NumericQ[x] && x == 0] := "CodeCapacity"
 measurementLevel[_] := "Phenomenological"
+
+fromRates[_List, _, _, measurementError_ /; ! probabilityQ[measurementError]] :=
+    qecFailure["InvalidArguments", QECNoiseModel::readout, measurementError]
 
 fromRates[rates_List ? validRatesQ, name_, params_, measurementError_ : 0] := QECNoiseModel[<|
     "Probabilities" -> rates,
@@ -146,6 +156,15 @@ fromRates[rates_List ? validRatesQ, name_, params_, measurementError_ : 0] := QE
 |>]
 
 fromRates[rates_List, __] := qecFailure["InvalidArguments", QECNoiseModel::rates, rates]
+
+(* A model is checked again whenever it is evaluated, so one whose rates were made
+   invalid by substitution, as "BitFlip"[p] /. p -> 2, is refused before it is used. *)
+QECNoiseModel[a_Association] /; KeyExistsQ[a, "Probabilities"] && ! validRatesQ[a["Probabilities"]] :=
+    qecFailure["InvalidArguments", QECNoiseModel::rates, a["Probabilities"]]
+QECNoiseModel[a_Association] /; KeyExistsQ[a, "MeasurementError"] && ! probabilityQ[a["MeasurementError"]] :=
+    qecFailure["InvalidArguments", QECNoiseModel::readout, a["MeasurementError"]]
+QECNoiseModel[a_Association] /; KeyExistsQ[a, "Rates"] && AssociationQ[a["Rates"]] && ! AllTrue[Values[a["Rates"]], probabilityQ] :=
+    qecFailure["InvalidArguments", QECNoiseModel::circuitprob, a["Rates"]]
 
 (* The named single-qubit channels: name -> its {pI, pX, pY, pZ} as a function of p.
    One rule per name is generated from the table, each with the literal name as its
@@ -174,6 +193,10 @@ QECNoiseModel["Circuit"[p : _ ? (! AssociationQ[#] && (NumericQ[#] || ! FreeQ[#,
     QECNoiseModel["Circuit"[<|"OneQubit" -> p, "TwoQubit" -> p, "Measurement" -> p, "Reset" -> p, "Idle" -> 0|>]]
 
 QECNoiseModel["Circuit"[]] := QECNoiseModel["Circuit"[$QECNoiseDefaultRate]]
+
+QECNoiseModel["Circuit"[rates_Association]] /; ContainsOnly[Keys[rates], $QECCircuitLocations] &&
+    ! AllTrue[Values[rates], probabilityQ] :=
+    qecFailure["InvalidArguments", QECNoiseModel::circuitprob, rates]
 
 QECNoiseModel["Circuit"[rates_Association]] /; ContainsOnly[Keys[rates], $QECCircuitLocations] := QECNoiseModel[<|
     "Name" -> "Circuit",
@@ -309,7 +332,8 @@ QECNoiseModel /: Unequal[n1_QECNoiseModel, n2_QECNoiseModel] := ! Equal[n1, n2]
 noiseProbabilities[QECNoiseModel[a_Association]] := noiseProbabilities[a]
 noiseProbabilities[a_Association] := a["Probabilities"]
 
-noiseSymbolicQ[a_Association] := ! AllTrue[noiseRateValues[a], NumericQ]
+(* The readout error counts: numeric data noise with a symbolic readout is symbolic. *)
+noiseSymbolicQ[a_Association] := ! AllTrue[noiseNumbers[a], NumericQ]
 
 (* The free symbols the rates depend on.  "Parameters" holds the rate as given, which
    for "Depolarizing"[2 p] is 2 p, not p. *)

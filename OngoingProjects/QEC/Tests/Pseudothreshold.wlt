@@ -167,7 +167,7 @@ VerificationTest[
 (* a tangency leaves the advantage unchanged and is not a pseudothreshold: on
    (p - 1/4)^2 (p - 1/2) the first sign change is at 1/2 *)
 VerificationTest[
-    With[{dirs = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`crossingDirections"][(qecP - 1/4)^2 (qecP - 1/2), qecP, {1/4, 1/2}, 1]},
+    With[{dirs = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`crossingDirections"][(qecP - 1/4)^2 (qecP - 1/2), qecP, {1/4, 1/2}, 0, 1]},
         {dirs, Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pseudothresholdValue"][1/2, {1/4, 1/2}, dirs]}
     ],
     {{"Tangency", "LossOfAdvantage"}, 1/2},
@@ -181,4 +181,49 @@ VerificationTest[
         Symbol["Wolfram`QuantumFramework`QEC`PackageScope`lowNoiseRatio"][Sqrt[qecP], qecP, qecP], {}, {}],
     Missing["EncodingDoesNotHelp"],
     TestID -> "QEC-Pseudothreshold-diverging-ratio-means-no-advantage"
+]
+
+
+(* ---- the path from zero noise ----
+
+   A pseudothreshold follows the noise up from where it vanishes.  "BitFlip"[(p - 2)^2]
+   vanishes at p = 2, in the middle of its physical range [1, 3], so increasing p
+   from the low end of the range lowers the noise first: there is no single
+   direction of increasing noise, and the result says so instead of reporting the
+   end of the range as a crossing, a negative ratio of probabilities, or the same
+   root twice. *)
+VerificationTest[
+    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[(qecP - 2)^2]]]},
+        {MissingQ[ps["Value"]], MissingQ[ps["LowNoiseRatio"]], ps["Crossings"]}],
+    {True, True, {}},
+    {QECPseudothreshold::zeronoise},
+    TestID -> "QEC-12-zero-noise-inside-the-range-is-unsupported"
+]
+
+(* The controls, true before and after the zero-noise rule: noise that vanishes at the low end of its range keeps its answer.
+   Majority decoding of the bit-flip code stops helping at p = 1/2, and at
+   "BitFlip"[p^2] at p = 1/Sqrt[2], the same physical point. *)
+VerificationTest[
+    {QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecP]]]["Value"],
+     QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecP^2]], "Decoder" -> "MinimumWeight"]["Value"]},
+    {1/2, 1/Sqrt[2]},
+    TestID -> "QEC-12-zero-noise-at-the-low-end-kept"
+]
+
+(* A root of higher multiplicity is one crossing: (p - 1/4)^2 (p - 1/2) has the
+   double root 1/4, which Solve lists twice. *)
+VerificationTest[
+    Symbol["Wolfram`QuantumFramework`QEC`PackageScope`crossings"][
+        qecP + (qecP - 1/4)^2 (qecP - 1/2), qecP, qecP, 0 <= qecP <= 1, 0, 1],
+    {1/4, 1/2},
+    TestID -> "QEC-12-crossings-are-distinct"
+]
+
+(* A periodic rate has a physical range whose low end is not found in closed form;
+   it is reported as unresolved, not as noise that fails to vanish. *)
+VerificationTest[
+    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]]]]["Value"] // Head,
+    Missing,
+    {QECPseudothreshold::domain},
+    TestID -> "QEC-12-unresolved-range-reported"
 ]

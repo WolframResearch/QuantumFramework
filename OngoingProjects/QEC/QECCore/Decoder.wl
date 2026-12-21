@@ -51,6 +51,9 @@ QECDecoder::usage = "QECDecoder[code] is the minimum-weight lookup decoder of a 
 QECDecoder::badsyn = "The syndrome must be a 0/1 list of length `1`.";
 QECDecoder::badcorr = "The decoding function returned `1` for syndrome `2`, which is neither a Pauli on `3` qubits nor a Missing.";
 QECDecoder::wrongsyn = "The decoding function returned `1` for syndrome `2`, but `1` has syndrome `3`, so it does not return the state to the code space.";
+QECDecoder::neednoise = "The `1` decoder reads the noise; build it with QECDecoder[code, noise, \"Method\" -> \"`1`\"].";
+QECDecoder::method = "`1` is not a decoding method; the methods are Automatic, \"MaximumLikelihood\", \"Matching\" and \"MinimumWeight\".";
+QECDecoder::level = "This decoder was built for code-capacity noise and reads syndromes, not detector patterns; build it from the detector model to score a noisy experiment.";
 QECDecoder::othercode = "The decoder was built for a different code; it can only score the code it decodes.";
 QECDecoder::detector = "A detector-model decoder reads detector patterns, not code-capacity syndromes. Its rate is QECDetectorModel[code, noise][\"LogicalErrorRate\"].";
 
@@ -61,14 +64,36 @@ decoderData[QECDecoder[d_Association]] := d
 
 (* ---- construction ---- *)
 
+(* A noise model that failed, as one made invalid by substitution, has said why;
+   the failure is passed on. *)
+QECDecoder[_QECCode, f_ ? FailureQ, ___] := f
+
+QECDecoder[_QECCode, opts : OptionsPattern[]] /; ! decoderMethodQ[OptionValue[QECDecoder, {opts}, "Method"]] :=
+    qecMessageFailure[QECDecoder::method, OptionValue[QECDecoder, {opts}, "Method"]]
+
+QECDecoder[_QECCode, opts : OptionsPattern[]] /; MatchQ[OptionValue[QECDecoder, {opts}, "Method"], "MaximumLikelihood" | "Matching"] :=
+    qecMessageFailure[QECDecoder::neednoise, OptionValue[QECDecoder, {opts}, "Method"]]
+
 QECDecoder[QECCode[a_Association], opts : OptionsPattern[]] := With[
     {reach = decoderReachFor[a, OptionValue[QECDecoder, {opts}, "DecoderReach"]]},
     QECDecoder[<|"Method" -> "MinimumWeight", "Code" -> a, "Reach" -> reach|>]
 ]
 
+(* The methods a decoder can be built with.  Anything else is refused before any
+   decoder is built, rather than replaced by a default. *)
+decoderMethodQ[m_] := MatchQ[m, Automatic | "MaximumLikelihood" | "Matching" | "MinimumWeight"]
+
+QECDecoder[_QECCode, _QECNoiseModel, opts : OptionsPattern[]] /; ! decoderMethodQ[OptionValue[QECDecoder, {opts}, "Method"]] :=
+    qecMessageFailure[QECDecoder::method, OptionValue[QECDecoder, {opts}, "Method"]]
+
+QECDecoder[_QECDetectorModel, opts : OptionsPattern[]] /; ! decoderMethodQ[OptionValue[QECDecoder, {opts}, "Method"]] :=
+    qecMessageFailure[QECDecoder::method, OptionValue[QECDecoder, {opts}, "Method"]]
+
 QECDecoder[QECCode[a_Association], QECNoiseModel[noise_Association], opts : OptionsPattern[]] := Which[
     OptionValue[QECDecoder, {opts}, "Method"] === "Matching" && noiseLevel[noise] === "CodeCapacity",
         Replace[codeMatching[a, noise], _Association :> QECDecoder[<|"Method" -> "Matching", "Code" -> a, "Noise" -> noise|>]],
+    OptionValue[QECDecoder, {opts}, "Method"] === "MinimumWeight" && noiseLevel[noise] === "CodeCapacity",
+        QECDecoder[QECCode[a], "DecoderReach" -> OptionValue[QECDecoder, {opts}, "DecoderReach"]],
     noiseLevel[noise] =!= "CodeCapacity",
         With[{r = OptionValue[QECDecoder, {opts}, "Rounds"], e = OptionValue[QECDecoder, {opts}, "Extraction"]},
             QECDecoder[
@@ -87,7 +112,14 @@ QECDecoder[QECCode[a_Association], QECNoiseModel[noise_Association], opts : Opti
 QECDecoder[code_QECCode, qc_Wolfram`QuantumFramework`QuantumChannel, opts : OptionsPattern[]] :=
     Replace[QECNoiseModel[qc], {noise_QECNoiseModel :> QECDecoder[code, noise, opts], f_ ? FailureQ :> f, _ -> $Failed}]
 
+(* From a detector model the decoder is fixed at that model's rates: scored on an
+   experiment of the same shape at other rates it keeps its rule (see demDecoderFor). *)
 QECDecoder[QECDetectorModel[dem_Association], opts : OptionsPattern[]] := Which[
+    OptionValue[QECDecoder, {opts}, "Method"] === "MaximumLikelihood" && 2^demBits[dem] > $QECExactDetectorLimit,
+        qecMessageFailure[QECLogicalErrorRate::detbig, dem["Detectors"], dem["Observables"] + Lookup[dem, "Heralds", 0],
+            2^demBits[dem], $QECExactDetectorLimit],
+    OptionValue[QECDecoder, {opts}, "Method"] === "MaximumLikelihood",
+        QECDecoder[<|"Method" -> "MaximumLikelihood", "Code" -> dem["Code"], "Model" -> dem|>],
     OptionValue[QECDecoder, {opts}, "Method"] =!= "Matching",
         With[{reach = decoderReachFor[dem["Code"], OptionValue[QECDecoder, {opts}, "DecoderReach"]]},
             QECDecoder[<|"Method" -> "DetectorModel", "Code" -> dem["Code"], "Model" -> dem, "Reach" -> reach|>]
@@ -125,6 +157,14 @@ decoderDecode[d_Association, syn_] := decodeWith[d["Method"], d, syn]
 decodeWith["MinimumWeight", d_, syn_] := Replace[
     Lookup[codeDecoderToWeight[d["Code"], d["Reach"]], Key[syn], Missing["UndecodableSyndrome", syn]],
     v : {__Integer} :> pauliString[v]
+]
+
+decodeWith["MaximumLikelihood", d_ /; KeyExistsQ[d, "Model"], syn_] := Replace[
+    demMaximumLikelihoodTable[d["Model"]], {
+        f_ ? FailureQ :> f,
+        table_ :> Replace[
+            Lookup[decoderLookup[table, {FromDigits[syn, 2]}], FromDigits[syn, 2], Missing["UndecodableSyndrome", syn]],
+            obs_Integer :> IntegerDigits[obs, 2, d["Model"]["Observables"]]]}
 ]
 
 decodeWith["MaximumLikelihood", d_, syn_] := Replace[
@@ -175,6 +215,12 @@ decodeWith["Function", d_, syn_] := With[{n = d["Code"]["Qubits"], out = d["Func
 decoderTable[d_Association] := methodTable[d["Method"], d]
 
 methodTable["MinimumWeight", d_] := pauliString /@ codeDecoderToWeight[d["Code"], d["Reach"]]
+
+methodTable["MaximumLikelihood", d_ /; KeyExistsQ[d, "Model"]] := With[
+    {nd = d["Model"]["Detectors"], no = d["Model"]["Observables"]},
+    Replace[demMaximumLikelihoodTable[d["Model"]], t : Except[_ ? FailureQ] :>
+        AssociationMap[IntegerDigits[decoderLookup[t, {FromDigits[#, 2]}][FromDigits[#, 2]], 2, no] &, Tuples[{0, 1}, nd]]]
+]
 
 methodTable["MaximumLikelihood", d_] := With[{m = codeStabilizerCount[d["Code"]]},
     KeyMap[IntegerDigits[#, 2, m] &, pauliString /@ codeCosetRepresentatives[d["Code"], d["Noise"]]]
@@ -235,7 +281,7 @@ decoderFor[a_Association, noise_Association, QECDecoder[d_Association], reach_] 
 
 (* ---- properties ---- *)
 
-$decoderProperties = {"Method", "Code", "Reach", "Noise", "DetectorModel", "Table", "Decode", "Graph", "Properties"};
+$decoderProperties = {"Method", "Code", "Reach", "Noise", "DetectorModel", "ReferenceRates", "Table", "Decode", "Graph", "Properties"};
 
 QECDecoder[_Association]["Properties"] := $decoderProperties
 QECDecoder[d_Association]["Method"] := d["Method"]
@@ -243,6 +289,14 @@ QECDecoder[d_Association]["Code"] := QECCode[d["Code"]]
 QECDecoder[d_Association]["Reach"] := Lookup[d, "Reach", Missing["NotApplicable"]]
 QECDecoder[d_Association]["Noise"] := Replace[Lookup[d, "Noise", Missing["NotApplicable"]], n_Association :> QECNoiseModel[n]]
 QECDecoder[d_Association]["DetectorModel"] := Replace[Lookup[d, "Model", Missing["NotApplicable"]], m_Association :> QECDetectorModel[m]]
+(* The rates at which the decoder's weights were taken: a symbolic model's parameters
+   set to the reference point, and nothing to set for numeric rates. *)
+QECDecoder[d_Association]["ReferenceRates"] := Which[
+    d["Method"] === "MinimumWeight" || d["Method"] === "Function", Missing["NotApplicable"],
+    KeyExistsQ[d, "Model"], demProbeRules[d["Model"]],
+    KeyExistsQ[d, "Noise"], noiseProbeRules[d["Noise"]],
+    True, Missing["NotApplicable"]
+]
 QECDecoder[d_Association]["Table"] := decoderTable[d]
 QECDecoder[d_Association]["Decode", syn_] := decoderDecode[d, syn]
 

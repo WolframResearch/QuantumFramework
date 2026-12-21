@@ -279,3 +279,41 @@ VerificationTest[
     <|"NearTies" -> 0|>,
     TestID -> "QEC-Transform-ML-report-counts-near-ties"
 ]
+
+(* ---- the state-space limit comes before the likelihood table ----
+
+   The likelihood table needs the whole joint distribution of detectors and
+   observables, so the size check must run before any of it is built.  A tiny
+   limit tests the order without a large allocation: the refusal arrives and no
+   table is stored. *)
+VerificationTest[
+    QECClearCache[];
+    With[{before = Length[DownValues[Evaluate[qecMLData]]]},
+        {FailureQ[Block[{$QECExactDetectorLimit = 4},
+            QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]]],
+         Length[DownValues[Evaluate[qecMLData]]] - before}],
+    {True, 0},
+    {QECLogicalErrorRate::detbig},
+    TestID -> "QEC-14-exact-likelihood-refused-before-table"
+]
+
+VerificationTest[
+    QECClearCache[];
+    With[{before = Length[DownValues[Evaluate[qecMLData]]],
+            dem = First[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 1]]},
+        {FailureQ[Block[{$QECExactDetectorLimit = 4}, qecMLData[dem, Automatic]]],
+         Length[DownValues[Evaluate[qecMLData]]] - before}],
+    {True, 0},
+    {QECLogicalErrorRate::detbig},
+    TestID -> "QEC-14-likelihood-table-checks-its-own-size"
+]
+
+(* The control: at the ordinary limit the same request builds its table once. *)
+VerificationTest[
+    QECClearCache[];
+    With[{before = Length[DownValues[Evaluate[qecMLData]]]},
+        {NumericQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]],
+         Length[DownValues[Evaluate[qecMLData]]] - before}],
+    {True, 1},
+    TestID -> "QEC-14-likelihood-table-built-within-limit"
+]

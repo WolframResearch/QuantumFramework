@@ -362,3 +362,42 @@ VerificationTest[
     True,
     TestID -> "QEC-Circuit-depth-agrees-with-the-schedule"
 ]
+
+
+(* ---- the exported memory experiment ----
+
+   A memory experiment in a basis starts in a +1 eigenstate of that basis's
+   logical operator, so that with no noise every detector and the logical readout
+   are deterministic.  The X memory must therefore prepare logical |+>, not the
+   logical |0> the Z memory prepares. *)
+qecStimEncoding = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`stimEncodingGates"];
+qecLogicals = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`codeLogicalVectors"];
+qecPauliStr = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliString"];
+
+VerificationTest[
+    Table[
+        With[{a = First[code]},
+            With[{state = Wolfram`QuantumFramework`PauliStabilizer[a["Qubits"]]["ApplyCircuit", qecStimEncoding[a, basis]]},
+                AllTrue[
+                    Join[qecPauliStr /@ MapThread[Append, {a["CheckMatrix"], a["Phases"]}], qecPauliStr /@ qecLogicals[a][basis]],
+                    state["Expectation", #] === 1 &]]],
+        {code, {QECCode["Surface"[3]], QECCode["SteaneCode"], QECCode["BitFlipCode"]}}, {basis, {"X", "Z"}}],
+    {{True, True}, {True, True}, {True, True}},
+    TestID -> "QEC-13-memory-prepares-the-basis-eigenstate"
+]
+
+(* Rates are written as decimals Stim reads, 1.e-8 rather than 1.*^-8. *)
+VerificationTest[
+    With[{s = QECStim[QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/10^8]], 1]},
+        {StringContainsQ[s, "*^"], StringContainsQ[s, "(1.e-8)"]}],
+    {False, True},
+    TestID -> "QEC-13-small-rate-written-as-a-decimal"
+]
+
+(* A failed noise model is passed on by the Stim writer. *)
+VerificationTest[
+    FailureQ[QECStim[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]] /. qecP -> 2, 1]],
+    True,
+    {QECNoiseModel::circuitprob},
+    TestID -> "QEC-10-stim-passes-on-a-failed-model"
+]

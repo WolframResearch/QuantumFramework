@@ -371,3 +371,51 @@ VerificationTest[
     0,
     TestID -> "QEC-PairDecoder-rate-option-honours-the-decoder's-reach"
 ]
+
+
+(* ---- the decoder's reference point is a physical rate ----
+
+   A symbolic model is decoded where its largest physical error rate equals
+   $QECDecoderProbeRate, not where its symbols do.  Writing the two-qubit rate as
+   p or as q/100 with q = 100 p describes the same circuit, with every location
+   failing with the same probability, so the pair decoder must make the same
+   choices and give the same exact rate.  The readout rate is nonlinear in the
+   symbol so that the reference point is not a simple rescaling. *)
+qecRewrite[z_] := QECNoiseModel["Circuit"[<|"TwoQubit" -> z, "Measurement" -> 1000 z^2|>]];
+
+VerificationTest[
+    Table[
+        With[{table = Normal[QECDecoder[QECDetectorModel[code, qecRewrite[#], 1], "DecoderReach" -> 2]["Table"]] &},
+            table[qecP] === table[qecQ/100]],
+        {code, {QECCode["BitFlipCode"], QECCode["Surface"[3]]}}],
+    {True, True},
+    TestID -> "QEC-09-rewritten-variable-same-table"
+]
+
+VerificationTest[
+    Table[
+        With[{rate = QECLogicalErrorRate[code, qecRewrite[#], "Rounds" -> 1, "DecoderReach" -> 2] &},
+            Expand[rate[qecP] - (rate[qecQ/100] /. qecQ -> 100 qecP)]],
+        {code, {QECCode["BitFlipCode"], QECCode["Surface"[3]]}}],
+    {0, 0},
+    TestID -> "QEC-09-rewritten-variable-same-rate"
+]
+
+(* The control: a different circuit, readout at 10 p^2 instead of 1000 p^2, is a
+   different experiment and gives a different rate. *)
+VerificationTest[
+    With[{code = QECCode["BitFlipCode"]},
+        Expand[QECLogicalErrorRate[code, qecRewrite[qecP], "Rounds" -> 1, "DecoderReach" -> 2] -
+            QECLogicalErrorRate[code, QECNoiseModel["Circuit"[<|"TwoQubit" -> qecP, "Measurement" -> 10 qecP^2|>]], "Rounds" -> 1, "DecoderReach" -> 2]] =!= 0],
+    True,
+    TestID -> "QEC-09-changed-circuit-changes-rate"
+]
+
+(* The decoder says at which rates its weights were taken. *)
+VerificationTest[
+    {QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]], 1]]["ReferenceRates"],
+     QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/100]], 1]]["ReferenceRates"],
+     QECDecoder[QECCode["BitFlipCode"]]["ReferenceRates"]},
+    {{qecP -> 1/1000}, {}, Missing["NotApplicable"]},
+    TestID -> "QEC-09-decoder-reports-reference-rates"
+]

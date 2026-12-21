@@ -23,15 +23,22 @@ cases = {
     {"shor-phen",   QECCode["ShorCode"],    QECNoiseModel["Depolarizing"[1/50], "MeasurementError" -> 1/100], 1},
     {"5q-circ",     QECCode["5QubitCode"],  QECNoiseModel["Circuit"[1/500]], 2},
     {"surface3-circ", QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/500]], 3},
-    {"toric3-phen",   QECCode["Toric"[3]],   QECNoiseModel["Depolarizing"[1/100], "MeasurementError" -> 1/100], 2}
+    {"toric3-phen",   QECCode["Toric"[3]],   QECNoiseModel["Depolarizing"[1/100], "MeasurementError" -> 1/100], 2},
+    (* the X-basis memory, a rate small enough to need an exponent, and no noise *)
+    {"surface3-circ-x", QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/500]], 2, "X"},
+    {"steane-circ-x",   QECCode["SteaneCode"], QECNoiseModel["Circuit"[1/500]], 2, "X"},
+    {"surface3-tiny",   QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/10^8]], 2},
+    {"surface3-zero",   QECCode["Surface"[3]], QECNoiseModel["Circuit"[0]], 2}
 };
 
 Do[
-    Module[{name = c[[1]], code = c[[2]], noise = c[[3]], r = c[[4]], dem},
-        Export[FileNameJoin[{out, name <> ".stim"}], QECStim[code, noise, r], "Text"];
+    Module[{name = c[[1]], code = c[[2]], noise = c[[3]], r = c[[4]], basis = If[Length[c] > 4, c[[5]], "Z"], dem},
+        Export[FileNameJoin[{out, name <> ".stim"}], QECStim[code, noise, r, "Observable" -> basis], "Text"];
         dem = QECDetectorModel[code, noise, r];
         Export[FileNameJoin[{out, name <> ".json"}], <|
-            "name" -> name, "rounds" -> r,
+            "name" -> name, "rounds" -> r, "basis" -> basis,
+            (* matching decodes only codes whose single faults trip at most two checks *)
+            "decode" -> If[Symbol["Wolfram`QuantumFramework`QEC`PackageScope`codeGraphlikeQ"][First[code]], "Required", "Unsupported"],
             "detectors" -> dem["Detectors"], "faults" -> dem["Faults"],
             "detectorRates" -> N[dem["DetectorRates"]],
             "observableRates" -> N[dem["ObservableRates"]]
@@ -39,3 +46,6 @@ Do[
         Print[name, ": ", dem["Faults"], " faults, ", dem["Detectors"], " detectors"];
     ],
     {c, cases}];
+
+(* the cases check.py must find *)
+Export[FileNameJoin[{out, "manifest.json"}], First /@ cases, "JSON"];

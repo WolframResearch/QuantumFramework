@@ -8,6 +8,9 @@ PackageScope[crossingDirections]
 PackageScope[pseudothresholdValue]
 PackageScope[lowNoiseRatio]
 PackageScope[physicalDomain]
+PackageScope[zeroNoiseLowEnd]
+PackageScope[crossings]
+PackageScope[componentUpperBound]
 
 
 (* ============================================================================ *)
@@ -50,6 +53,8 @@ Options[QECPseudothreshold] = Options[QECLogicalErrorRate];
 
 (* ---- construction ---- *)
 
+QECPseudothreshold[_QECCode, f_ ? FailureQ, ___] := f
+
 QECPseudothreshold[code_QECCode, qc_Wolfram`QuantumFramework`QuantumChannel, opts : OptionsPattern[]] :=
     Replace[QECNoiseModel[qc], {noise_QECNoiseModel :> QECPseudothreshold[code, noise, opts], f_ ? FailureQ :> f, _ -> $Failed}]
 
@@ -71,10 +76,11 @@ pseudothresholdFrom[a_Association, n_Association, report_Association, opts___] :
 pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, opts___] := With[
     {ref = referenceRate[a, n], level = noiseLevel[n]},
     {domain = physicalDomain[n, report["Acceptance"], p]},
-    {upper = domainUpperBound[domain, p]},
-    {roots = crossings[rate, ref, p, domain, upper]},
-    {directions = crossingDirections[rate - ref, p, roots, upper],
-     slope = lowNoiseRatio[rate, ref, p]},
+    {lower = zeroNoisePoint[domain, ref, p]},
+    {upper = componentUpperBound[domain, p, lower]},
+    {roots = crossings[rate, ref, p, domain, lower, upper]},
+    {directions = crossingDirections[rate - ref, p, roots, lower, upper],
+     slope = lowNoiseRatio[rate, ref, p, lower]},
     {value = pseudothresholdValue[slope, roots, directions]},
     QECPseudothreshold[<|
         "Value" -> value,
@@ -127,22 +133,52 @@ physicalDomain[n_Association, acceptance_, p_] := With[
     Simplify[p > 0 && And @@ (0 <= # <= 1 & /@ probs) && If[FreeQ[acceptance, p], True, acceptance > 0]]
 ]
 
-domainUpperBound[domain_, p_] := Replace[Quiet[MaxValue[{p, domain}, p]], Except[_ ? NumericQ] -> Infinity]
+(* THE PATH FROM ZERO NOISE.  A pseudothreshold follows the noise up from where it
+   vanishes, so the low end of the physical domain must be a point where the
+   reference rate is zero; increasing p then increases the noise.  A model whose
+   noise vanishes elsewhere -- "BitFlip"[(p - 2)^2] vanishes at p = 2, inside its
+   domain [1, 3] -- has no single direction of increasing noise, and is reported as
+   unsupported rather than read from the wrong end.  Only the connected piece of the
+   domain that starts at the zero-noise point is searched. *)
+QECPseudothreshold::domain = "The physical range `1` of `2` has no low end that can be found in closed form; write the rate so that the range is an interval starting where the noise vanishes.";
+QECPseudothreshold::zeronoise = "The noise does not vanish at the low end p = `1` of its physical range; a pseudothreshold follows the noise up from zero, so write the rate so that it grows from zero as `2` increases.";
 
-(* Where the logical rate meets the reference inside the physical domain, in
-   increasing order.  A meeting at the end of the domain has no far side, so the
-   advantage cannot change there and it is not a crossing. *)
-crossings[rate_, ref_, p_, domain_, upper_] := With[{roots = p /. Solve[rate == ref && domain, p, Reals]},
-    If[! FreeQ[roots, p], {}, SortBy[Select[roots, ! PossibleZeroQ[# - upper] &], N]]
+(* The low end of the physical range, where the noise must vanish.  A range whose
+   low end MinValue cannot find, as for a periodic rate such as "BitFlip"[Sin[p]],
+   is reported as unresolved rather than guessed. *)
+zeroNoiseLowEnd[domain_, ref_, p_] := With[{lo = Quiet[MinValue[{p, domain}, p]]},
+    Which[
+        ! NumericQ[lo], Missing["UnresolvedDomain", domain],
+        TrueQ[PossibleZeroQ[Limit[ref, p -> lo, Direction -> "FromAbove"]]], lo,
+        True, Missing["UnsupportedDomain", lo]
+    ]
+]
+
+zeroNoisePoint[domain_, ref_, p_] := Replace[zeroNoiseLowEnd[domain, ref, p], {
+    m : Missing["UnsupportedDomain", lo_] :> (Message[QECPseudothreshold::zeronoise, lo, p]; m),
+    m : Missing["UnresolvedDomain", d_] :> (Message[QECPseudothreshold::domain, d, p]; m)}]
+
+(* The end of the piece of the domain that starts at the zero-noise point: the first
+   value above it where the model stops being a channel, or Infinity. *)
+componentUpperBound[_, _, _Missing] := Missing["UnsupportedDomain"]
+componentUpperBound[domain_, p_, lo_] := Replace[Quiet[MinValue[{p, ! domain && p > lo}, p]], Except[_ ? NumericQ] -> Infinity]
+
+(* Where the logical rate meets the reference inside that piece of the domain, each
+   root once, in increasing order.  Its two ends have no far side inside the domain,
+   so the advantage cannot change there, and neither is a crossing. *)
+crossings[_, _, _, _, _Missing, _] := {}
+crossings[rate_, ref_, p_, domain_, lower_, upper_] := With[
+    {roots = p /. Solve[rate == ref && domain && lower < p && If[upper === Infinity, True, p < upper], p, Reals]},
+    If[! FreeQ[roots, p], {}, SortBy[DeleteDuplicates[roots, PossibleZeroQ[#1 - #2] &], N]]
 ]
 
 (* The sign of rate - ref on each side of each root decides what the root is: from
    below to above is where encoding stops helping, the reverse is where it starts,
    and a root with the same sign on both sides is a tangency that changes nothing.
    The sign is read at exact rational points strictly between neighbouring roots. *)
-crossingDirections[_, _, {}, _] := {}
-crossingDirections[diff_, p_, roots_List, upper_] := With[
-    {marks = Join[{0}, roots, {If[upper === Infinity, 2 Max[N[roots]] + 1, upper]}]},
+crossingDirections[_, _, {}, _, _] := {}
+crossingDirections[diff_, p_, roots_List, lower_, upper_] := With[
+    {marks = Join[{lower}, roots, {If[upper === Infinity, 2 Max[N[roots]] + 1, upper]}]},
     {signs = Sign[diff /. p -> between[#1, #2]] & @@@ Partition[marks, 2, 1]},
     MapThread[directionOf, {Most[signs], Rest[signs]}]
 ]
@@ -153,13 +189,15 @@ directionOf[-1, 1] := "LossOfAdvantage"
 directionOf[1, -1] := "GainOfAdvantage"
 directionOf[_, _] := "Tangency"
 
-(* The ratio of the logical rate to the reference as p -> 0.  A reference that is
-   identically zero, or a ratio with no limit, is reported rather than compared. *)
-lowNoiseRatio[rate_, ref_, p_] := Which[
+(* The ratio of the logical rate to the reference as the noise goes to zero, at the
+   zero-noise point.  A reference that is identically zero, or a ratio with no
+   limit, is reported rather than compared. *)
+lowNoiseRatio[_, _, _, lower_Missing] := lower
+lowNoiseRatio[rate_, ref_, p_, lower_] := Which[
     PossibleZeroQ[ref], Missing["ReferenceVanishes"],
     (* a ratio that diverges means the encoded rate is of lower order than the
        reference: encoding hurts, and the ratio is reported as Infinity *)
-    True, Replace[Quiet @ Limit[rate / ref, p -> 0, Direction -> "FromAbove"], {
+    True, Replace[Quiet @ Limit[rate / ref, p -> lower, Direction -> "FromAbove"], {
         _DirectedInfinity -> Infinity,
         r : Except[_ ? NumericQ] :> Missing["LowNoiseRatioUndefined", r]}]
 ]

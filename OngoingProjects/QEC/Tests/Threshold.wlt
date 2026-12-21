@@ -190,3 +190,58 @@ VerificationTest[
     {QECThreshold::oldform},
     TestID -> "QEC-Threshold-old-member-form-refused"
 ]
+
+
+(* ---- every sampled point is a physical channel ----
+
+   "BitFlip"[2 p] stops being a probability above p = 1/2.  A sweep over
+   0.25 to 0.75 would draw shots from a negative identity probability; it is refused
+   before any shot is drawn. *)
+VerificationTest[
+    BlockRandom[SeedRandom[321];
+        FailureQ[QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[2 qecP]], "Decoder" -> "MaximumLikelihood",
+            "Shots" -> 1000, "Range" -> {1/4, 3/4}, "Points" -> 5]]],
+    True,
+    {QECThreshold::grid},
+    TestID -> "QEC-12-unphysical-grid-refused"
+]
+
+(* How the decoder was calibrated is part of the answer.  The exact route fixes the
+   likelihood decoder once, at its reference point, and scores that rule at every
+   p; the sampled route builds it again at every grid point.  The two can disagree
+   where the decoder's choice depends on p, so each result says which it used. *)
+VerificationTest[
+    {QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]]]["DecoderCalibration"],
+     BlockRandom[SeedRandom[1];
+        QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]], "Shots" -> 200, "Range" -> {1/10, 2/5}, "Points" -> 3]["DecoderCalibration"]]},
+    {"FixedAtReference", "Pointwise"},
+    TestID -> "QEC-12-threshold-reports-decoder-calibration"
+]
+
+
+(* The exact route follows the noise up from zero too: noise that vanishes inside its
+   range, not at its low end, has no threshold to report. *)
+VerificationTest[
+    MissingQ[QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[(qecP - 2)^2]]]["Value"]],
+    True,
+    {QECThreshold::zeronoise},
+    TestID -> "QEC-12-exact-threshold-needs-zero-noise-at-low-end"
+]
+
+(* The exact route records the rates its decoder was fixed at. *)
+VerificationTest[
+    {QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]]]["DecoderReference"],
+     QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]], "Decoder" -> {"MaximumLikelihood", 1/5}]["DecoderReference"]},
+    {{qecP -> 1/1000}, {qecP -> 1/5}},
+    TestID -> "QEC-12-threshold-records-decoder-reference"
+]
+
+(* A sweep whose decoder would pass the table limit returns the refusal itself. *)
+VerificationTest[
+    Block[{$QECExactDetectorLimit = 4},
+        BlockRandom[SeedRandom[1]; QECThreshold["Repetition"[{3, 5}], QECNoiseModel["Circuit"[qecP]],
+            "Decoder" -> "MaximumLikelihood", "Shots" -> 200, "Points" -> 3, "Range" -> {1/100, 1/10}]]] // Head,
+    Failure,
+    {QECLogicalErrorRate::detbig},
+    TestID -> "QEC-14-threshold-sweep-returns-the-refusal"
+]

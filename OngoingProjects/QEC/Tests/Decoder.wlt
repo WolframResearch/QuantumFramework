@@ -261,3 +261,137 @@ VerificationTest[
     {QECDecoder::badsyn},
     TestID -> "QEC-Decoder-refuses-a-wrong-length-syndrome"
 ]
+
+
+(* ============================================================================
+   What a decoder object means
+   ============================================================================ *)
+
+(* A likelihood decoder asked of a detector model is a likelihood decoder: as an
+   object it scores the same as the name. *)
+VerificationTest[
+    With[{ml = QECDecoder[bitFlipDem, "Method" -> "MaximumLikelihood"]},
+        {ml["Method"],
+         QECLogicalErrorRate[bitFlip, circuit, "Rounds" -> 1, "Decoder" -> ml] ==
+            QECLogicalErrorRate[bitFlip, circuit, "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]}],
+    {"MaximumLikelihood", True},
+    TestID -> "QEC-11-likelihood-object-scores-as-its-name"
+]
+
+(* A method or a decoder that does not exist is refused, not replaced. *)
+VerificationTest[
+    {FailureQ[QECDecoder[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Method" -> "NoSuchMethod"]],
+     FailureQ[QECDecoder[bitFlipDem, "Method" -> "NoSuchMethod"]]},
+    {True, True},
+    {QECDecoder::method, QECDecoder::method},
+    TestID -> "QEC-11-unknown-method-refused"
+]
+
+VerificationTest[
+    FailureQ[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Decoder" -> "NoSuchDecoder"]],
+    True,
+    {QECLogicalErrorRate::decoder},
+    TestID -> "QEC-11-unknown-decoder-refused-at-code-capacity"
+]
+
+(* Minimum weight asked of a code and noise is minimum weight. *)
+VerificationTest[
+    QECDecoder[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Method" -> "MinimumWeight"]["Method"],
+    "MinimumWeight",
+    TestID -> "QEC-11-minimum-weight-method-kept"
+]
+
+(* A decoder built from one detector model keeps its rule.  It scores an
+   experiment with the same code, rounds, extraction and basis at other rates
+   exactly as its frozen table would, and it refuses an experiment of another
+   shape rather than being rebuilt for it. *)
+VerificationTest[
+    With[{dec = QECDecoder[QECDetectorModel[bitFlip, circuit, 1], "DecoderReach" -> 2],
+            other = QECNoiseModel["Circuit"[<|"TwoQubit" -> 1/100, "Measurement" -> 1/1000|>]]},
+        QECLogicalErrorRate[bitFlip, other, "Rounds" -> 1, "Decoder" -> dec] ==
+            QECDetectorModel[bitFlip, other, 1]["LogicalErrorRate", dec["Table"]]],
+    True,
+    TestID -> "QEC-11-frozen-decoder-scores-other-rates"
+]
+
+VerificationTest[
+    FailureQ[QECLogicalErrorRate[bitFlip, circuit, "Rounds" -> 1,
+        "Decoder" -> QECDecoder[QECDetectorModel[QECCode["Surface"[3]], circuit, 1], "Method" -> "Matching"]]],
+    True,
+    {QECDetectorModel::othermodel},
+    TestID -> "QEC-11-matching-decoder-of-another-experiment-refused"
+]
+
+(* At code capacity the basis chooses the logical readout that is scored.  Phase
+   flips on the bit-flip code never change its Z readout, and change its X readout
+   whenever an odd number of qubits flips. *)
+VerificationTest[
+    Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["PhaseFlip"[qecP]], "Basis" -> #] & /@ {All, "X", "Z"}],
+    {3 qecP - 6 qecP^2 + 4 qecP^3, 3 qecP - 6 qecP^2 + 4 qecP^3, 0},
+    TestID -> "QEC-11-code-capacity-basis-phase-flips"
+]
+
+VerificationTest[
+    Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Basis" -> #] & /@ {All, "X", "Z"}],
+    {3 qecP^2 - 2 qecP^3, 0, 3 qecP^2 - 2 qecP^3},
+    TestID -> "QEC-11-code-capacity-basis-bit-flips"
+]
+
+VerificationTest[
+    FailureQ[QECLogicalErrorRate[bitFlip, QECNoiseModel["PhaseFlip"[qecP]], "Basis" -> "nonsense"]],
+    True,
+    {QECDetectorModel::basis},
+    TestID -> "QEC-11-code-capacity-unknown-basis-refused"
+]
+
+(* A likelihood decoder with a reference point is fixed there.  Read at bit-flip
+   probability 4/5 it bets on the complement of the majority, and its rate as a
+   function of p is 1 - 3 p^2 + 2 p^3; at p = 4/5 that is 13/125, the rate of the
+   decoder recalibrated at that point. *)
+VerificationTest[
+    {Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Decoder" -> {"MaximumLikelihood", 4/5}]],
+     QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[4/5]], "Decoder" -> "MaximumLikelihood"]},
+    {1 - 3 qecP^2 + 2 qecP^3, 13/125},
+    TestID -> "QEC-11-code-capacity-reference-point-honoured"
+]
+
+
+(* Without noise only the minimum-weight decoder can be built; any other method is
+   refused rather than replaced by it. *)
+VerificationTest[
+    {FailureQ[QECDecoder[QECCode["BitFlipCode"], "Method" -> "Bogus"]],
+     FailureQ[QECDecoder[QECCode["BitFlipCode"], "Method" -> "Matching"]],
+     QECDecoder[QECCode["BitFlipCode"], "Method" -> "MinimumWeight"]["Method"]},
+    {True, True, "MinimumWeight"},
+    {QECDecoder::method, QECDecoder::neednoise},
+    TestID -> "QEC-11-method-without-noise-refused"
+]
+
+(* A reference rate fixes the decoder of noise written in a symbolic rate; numeric
+   noise has no rate to set, so the request is refused rather than ignored. *)
+VerificationTest[
+    {FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[1/10]], "Decoder" -> {"MaximumLikelihood", 4/5}]],
+     QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[1/10]], "Decoder" -> {"MaximumLikelihood", Automatic}]},
+    {True, 7/250},
+    {QECLogicalErrorRate::decoderref},
+    TestID -> "QEC-11-reference-rate-needs-symbolic-noise"
+]
+
+(* A likelihood decoder object is refused when its table would pass the limit, and
+   never hands back an unevaluated lookup. *)
+VerificationTest[
+    Block[{$QECExactDetectorLimit = 4},
+        FailureQ[QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 1], "Method" -> "MaximumLikelihood"]]],
+    True,
+    {QECLogicalErrorRate::detbig},
+    TestID -> "QEC-14-likelihood-decoder-object-refused-past-limit"
+]
+
+(* A minimum-weight decoder of another code is refused in a noisy experiment. *)
+VerificationTest[
+    FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/100]], "Rounds" -> 1,
+        "Decoder" -> QECDecoder[QECCode["Surface"[3]]]]],
+    True,
+    {QECDecoder::othercode},
+    TestID -> "QEC-11-foreign-minimum-weight-decoder-refused"
+]

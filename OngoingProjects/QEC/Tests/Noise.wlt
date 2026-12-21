@@ -101,6 +101,83 @@ VerificationTest[FailureQ[Quiet[QECNoiseModel[{1/2, 9/10, 0, 0}]]], True, TestID
 
 VerificationTest[Head[QECNoiseModel[{1 - qecP, qecP, 0, 0}]], QECNoiseModel, TestID -> "QEC-Noise-accept-symbolic-rates"]
 
+(* Every number a model is given is a probability.  A circuit rate or a readout
+   error outside [0, 1] is refused where the model is made, before any decoder or
+   sample can be built from it; otherwise a readout error of 2 gives detectors
+   that fire with probability 2. *)
+VerificationTest[
+    FailureQ[QECNoiseModel["Circuit"[<|"Measurement" -> 2|>]]],
+    True,
+    {QECNoiseModel::circuitprob},
+    TestID -> "QEC-10-circuit-rate-above-one"
+]
+
+VerificationTest[
+    FailureQ[QECNoiseModel["Circuit"[-1/100]]],
+    True,
+    {QECNoiseModel::circuitprob},
+    TestID -> "QEC-10-negative-circuit-rate"
+]
+
+VerificationTest[
+    FailureQ[QECNoiseModel["BitFlip"[1/50], "MeasurementError" -> 2]],
+    True,
+    {QECNoiseModel::readout},
+    TestID -> "QEC-10-readout-above-one"
+]
+
+VerificationTest[
+    FailureQ[QECNoiseModel["BitFlip"[1/50], "MeasurementError" -> -0.1]],
+    True,
+    {QECNoiseModel::readout},
+    TestID -> "QEC-10-negative-readout"
+]
+
+(* A symbolic channel whose weights cannot sum to one is refused: {1, p} sums to
+   1 + p, and the three-qubit logical probabilities built from it sum to (1 + p)^3.
+   A numeric weight among symbolic ones is still checked on its own. *)
+VerificationTest[
+    FailureQ[QECNoiseModel[<|"I" -> 1, "X" -> qecP|>]],
+    True,
+    {QECNoiseModel::rates},
+    TestID -> "QEC-10-unnormalized-symbolic-weights"
+]
+
+VerificationTest[
+    FailureQ[QECNoiseModel[<|"X" -> qecP, "Y" -> 2|>]],
+    True,
+    {QECNoiseModel::rates},
+    TestID -> "QEC-10-numeric-weight-among-symbolic"
+]
+
+VerificationTest[
+    Expand[Total[Values[QECCode["BitFlipCode"]["LogicalPauliProbabilities", QECNoiseModel[<|"I" -> 1 - qecP, "X" -> qecP|>]]]]],
+    1,
+    TestID -> "QEC-10-normalized-symbolic-control"
+]
+
+(* A symbolic readout error makes the model symbolic, even over numeric data
+   noise, and a readout error of zero is the code-capacity level whether it is
+   written exactly or as a machine number. *)
+VerificationTest[
+    QECNoiseModel["BitFlip"[1/100], "MeasurementError" -> qecQ]["SymbolicQ"],
+    True,
+    TestID -> "QEC-10-symbolic-readout"
+]
+
+VerificationTest[
+    QECNoiseModel["BitFlip"[1/100], "MeasurementError" -> #]["Level"] & /@ {0, 0.},
+    {"CodeCapacity", "CodeCapacity"},
+    TestID -> "QEC-10-zero-readout-forms"
+]
+
+VerificationTest[
+    {QECNoiseModel["Depolarizing"[qecP], "MeasurementError" -> qecQ]["Level"],
+     QECNoiseModel["Circuit"[<|"TwoQubit" -> qecP, "Measurement" -> 1000 qecP^2|>]]["SymbolicQ"]},
+    {"Phenomenological", True},
+    TestID -> "QEC-10-symbolic-families-kept"
+]
+
 
 (* ============================================================================
    Error probabilities
@@ -872,4 +949,38 @@ VerificationTest[
         "Decoder" -> {"MaximumLikelihood", 1/1000}] /. qecP -> 0,
     0,
     TestID -> "QEC-Rate-scaled-numeric-reference-point"
+]
+
+
+(* A model made invalid by substitution is refused when it is next evaluated, before
+   any detector model or rate is computed from it. *)
+VerificationTest[
+    {FailureQ[QECNoiseModel["BitFlip"[qecP]] /. qecP -> 2],
+     FailureQ[QECNoiseModel["BitFlip"[qecP], "MeasurementError" -> qecQ] /. qecQ -> 3],
+     FailureQ[QECNoiseModel["Circuit"[qecP]] /. qecP -> 2]},
+    {True, True, True},
+    {QECNoiseModel::rates, QECNoiseModel::readout, QECNoiseModel::circuitprob},
+    TestID -> "QEC-10-substitution-revalidated"
+]
+
+VerificationTest[
+    FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecP]] /. qecP -> 2]],
+    True,
+    {QECNoiseModel::rates},
+    TestID -> "QEC-10-substituted-model-gives-no-rate"
+]
+
+(* The control: a valid substitution keeps the model. *)
+VerificationTest[
+    (QECNoiseModel["BitFlip"[qecP], "MeasurementError" -> qecQ] /. {qecP -> 1/10, qecQ -> 1/20})["Probabilities"],
+    {9/10, 1/10, 0, 0},
+    TestID -> "QEC-10-valid-substitution-kept"
+]
+
+(* A complex readout error is refused with its own message and no comparison error. *)
+VerificationTest[
+    FailureQ[QECNoiseModel["BitFlip"[1/10], "MeasurementError" -> I]],
+    True,
+    {QECNoiseModel::readout},
+    TestID -> "QEC-10-complex-readout-refused"
 ]

@@ -355,6 +355,10 @@ defaultRounds[a_Association] := Replace[codeDistance[a], {d_Integer ? Positive :
 
 Options[QECDetectorModel] = {"Extraction" -> "BareAncilla", "Basis" -> All};
 
+(* A noise model that failed, as one made invalid by substitution, has said why;
+   the failure is passed on. *)
+QECDetectorModel[_QECCode, f_ ? FailureQ, ___] := f
+
 QECDetectorModel[QECCode[a_Association], noise_QECNoiseModel, opts : OptionsPattern[]] :=
     QECDetectorModel[QECCode[a], noise, defaultRounds[a], opts]
 

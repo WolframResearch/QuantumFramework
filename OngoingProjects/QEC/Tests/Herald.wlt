@@ -200,3 +200,18 @@ VerificationTest[
     True,
     TestID -> "QEC-Herald-decoder-does-not-see-heralds"
 ]
+
+(* Sampling does not avoid the likelihood decoder's cost: the decoder itself needs
+   the whole distribution, so a sampled request past the limit is refused before
+   any table is stored or any shot is drawn. *)
+VerificationTest[
+    QECClearCache[];
+    With[{ml = Symbol[qecScope <> "demMaximumLikelihoodData"]},
+        With[{before = Length[DownValues[Evaluate[ml]]]},
+            {FailureQ[Block[{$QECExactDetectorLimit = 4},
+                QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 10, "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]]],
+             Length[DownValues[Evaluate[ml]]] - before}]],
+    {True, 0},
+    {QECLogicalErrorRate::detbig},
+    TestID -> "QEC-14-sampled-likelihood-refused-before-table"
+]
