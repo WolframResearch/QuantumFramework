@@ -382,7 +382,9 @@ demTableFor[a_Association, QECDecoder[d_Association]] /; d["Method"] === "Detect
     demDecoderTable[d["Model"], d["Reach"]],
     qecMessageFailure[QECDetectorModel::othermodel]
 ]
-demTableFor[a_Association, spec_] := Replace[demDecoderFor[a, spec], Automatic :> demDecoderTable[a, decoderReachFor[a["Code"], Automatic]]]
+(* a model read from a circuit has no code, so its minimum-weight table covers single faults *)
+demTableFor[a_Association, spec_] := Replace[demDecoderFor[a, spec],
+    Automatic :> demDecoderTable[a, If[KeyExistsQ[a, "Code"], decoderReachFor[a["Code"], Automatic], 1]]]
 
 demPatternQ[k_Integer, bits_Integer] := 0 <= k < 2^bits
 demPatternQ[v_List, bits_Integer] := Length[v] === bits && VectorQ[v, MatchQ[0 | 1]]

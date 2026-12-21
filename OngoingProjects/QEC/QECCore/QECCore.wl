@@ -42,6 +42,7 @@ Module[{dir = DirectoryName[$InputFileName]},
         "Malignant.wl",
         "Threshold.wl",
         "Stim.wl",
+        "StimImport.wl",
         "Bosonic.wl",
         "Objects.wl",
         "Cache.wl"

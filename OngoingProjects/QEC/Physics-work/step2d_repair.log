@@ -1,0 +1,6 @@
+changed decisions: 16
+p^2 terms: 12647/25 and 107599/225
+difference: degree 130, lowest order 2, begins 6224/225 p^2 + -3127793/1125 p^3
+roots of difference/p^2 in [0, 1/100]: 0
+difference/p^2 at 0 and 1/100: 6224/225, 10.31962814
+at 3/1000: correlated 0.004312508451663, repaired 0.004128030424449

@@ -1,0 +1,12 @@
+== 1 round(s)
+  matching, weights at 1/1000: p^2 66898/225, lowest order 2, at 1/1000 0.0002908800790266, at 3/1000 0.002505877869098
+  matching, weights at 3/1000: p^2 66898/225, lowest order 2, at 1/1000 0.0002908800790266, at 3/1000 0.002505877869098
+  pairing on Stim's graph (ordinary PyMatching), weights at 3/1000: p^2 2720/9, lowest order 2, at 1/1000 0.0002956277534493, at 3/1000 0.002546016492142
+  maximum likelihood at 1/1000: p^2 65836/225, lowest order 2, at 1/1000 0.0002862084619110, at 3/1000 0.002464834274092
+  maximum likelihood at 3/1000: p^2 65836/225, lowest order 2, at 1/1000 0.0002862084619110, at 3/1000 0.002464834274092
+== 2 round(s)
+  matching, weights at 1/1000: p^2 24146/45, lowest order 2, at 1/1000 0.0005227447637073, at 3/1000 0.004463462887534
+  matching, weights at 3/1000: p^2 13422/25, lowest order 2, at 1/1000 0.0005230266433790, at 3/1000 0.004465669837500
+  pairing on Stim's graph (ordinary PyMatching), weights at 3/1000: p^2 123476/225, lowest order 2, at 1/1000 0.0005343778979787, at 3/1000 0.004558579545114
+  maximum likelihood at 1/1000: p^2 104668/225, lowest order 2, at 1/1000 0.0004582450438904, at 3/1000 0.003990451219585
+  maximum likelihood at 3/1000: p^2 34916/75, lowest order 2, at 1/1000 0.0004584438538977, at 3/1000 0.003989776346887

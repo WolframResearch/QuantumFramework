@@ -54,7 +54,10 @@ PackageScope[matchingFromMechanisms]
 (*  - A detector model: its rows, with the rows a herald rejects left out (the  *)
 (*    same filter demDecoderTable applies, for the same reason).  On a CSS code *)
 (*    each row is first SPLIT into its X part and its Z part (splitByBasis),    *)
-(*    since the two are seen by disjoint sets of detectors.  A part that still  *)
+(*    since the two are seen by disjoint sets of detectors.  A model read from  *)
+(*    a circuit has no code, and carries instead the responses of each          *)
+(*    outcome's X letters alone and Z letters alone; those are its two parts.   *)
+(*    A part that still                                                         *)
 (*    trips more than two detectors -- a fault that spreads -- is               *)
 (*    DECOMPOSED into edges the graph already has, whose observables must XOR   *)
 (*    to its own; its probability is then added to each of them, which is what *)
@@ -79,6 +82,7 @@ PackageScope[matchingFromMechanisms]
 (* (1965); Higgott, PyMatching, ACM TQC 3, 16 (2022).                           *)
 (* ============================================================================ *)
 
+QECDecoder::matchcircuit = "Matching splits each fault into its X and Z parts, and this model carries neither a code nor the responses of the parts. Use \"MaximumLikelihood\", {\"MaximumLikelihood\", p0} or a decoder table for it.";
 QECDecoder::notgraphlike = "Matching needs every single-qubit error to trip at most two checks; on this code `1` trips `2`. Use \"MaximumLikelihood\" or \"MinimumWeight\" for it.";
 
 
@@ -343,6 +347,8 @@ splitByBasis[mech_List, zCheckQ_List, k_Integer] := With[
     ]
 ]
 
+demMatching[a_Association /; ! KeyExistsQ[a, "Code"]] /; ! KeyExistsQ[a, "PauliParts"] := qecMessageFailure[QECDecoder::matchcircuit]
+demMatching[a_Association /; ! KeyExistsQ[a, "Code"]] := demMatchingGraph[a]
 demMatching[a_Association /; codeGraphlikeQ[a["Code"]]] := demMatchingGraph[a]
 demMatching[a_Association] := notGraphlikeFailure[a["Code"]]
 
@@ -365,5 +371,14 @@ splitMechanisms[a_Association, mechs_List] /; codeCSSQ[a["Code"]] && Lookup[a, "
     {zCheck = With[{n = code["Qubits"]}, Total[#[[1 ;; n]]] === 0 & /@ code["CheckMatrix"]][[
         Mod[Range[a["Detectors"]] - 1, codeStabilizerCount[code]] + 1]]},
     Catenate[splitByBasis[#, zCheck, codeLogicalQubits[code]] & /@ mechs]
+]
+(* A model read from a circuit carries the response of each outcome's X part and Z
+   part, the Pauli split by letter, so each mechanism becomes those two. *)
+splitMechanisms[a_Association, mechs_List] /; KeyExistsQ[a, "PauliParts"] := With[
+    {parts = Function[part, {Flatten[Position[#, 1]] & /@ part[[1]], bitRowsToIntegers[part[[2]]]}] /@ a["PauliParts"]},
+    Select[
+        Catenate[Function[mech, {parts[#][[1, mech[[6]]]], parts[#][[2, mech[[6]]]], mech[[3]], 0, mech[[5]], mech[[6]]} & /@ {"X", "Z"}] /@ mechs],
+        #[[1]] =!= {} &
+    ]
 ]
 splitMechanisms[_Association, mechs_List] := mechs

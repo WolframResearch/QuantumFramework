@@ -1,0 +1,14 @@
+PASS A-exclusive projected edge
+PASS A-independent projected edge
+PASS C-negative circuit rate
+PASS C-valid normalized symbolic control
+PASS D-full class control
+PASS D-Z memory control
+PASS E-no negative low-noise ratio
+PASS E-distinct roots
+PASS E-no spurious lower endpoint
+PASS E-pointwise ML control
+PASS E-invalid grid gets structured failure
+PASS G-sampled likelihood preflight
+failed tests 0
+exit 0

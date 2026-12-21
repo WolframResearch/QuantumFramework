@@ -1,0 +1,2286 @@
+  Paclet:     /Users/mohammadb/Documents/GitHub/QuantumFramework/QuantumFramework
+  Test files: 35
+
+
+TestReport: Families.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: ErrorRate.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Bosonic.wlt | 19 SuccessEvaluating tests (19)Elapsed time 9s
+
+TestReport: Bosonic.wlt | 23 SuccessEvaluating tests (23)Elapsed time 9s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 10s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 10s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 10s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 11s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 11s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 12s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 12s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 12s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 13s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 13s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 14s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 14s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 15s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 15s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 15s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 16s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 16s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 17s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 17s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 17s
+
+TestReport: Bosonic.wlt | 26 SuccessEvaluating tests (26)Elapsed time 18s
+
+TestReport: Bosonic.wlt | 27 SuccessEvaluating tests (27)Elapsed time 18s
+
+TestReport: Bosonic.wlt | 31 SuccessEvaluating tests (31)Elapsed time 19s
+
+TestReport: Bosonic.wlt | 31 SuccessEvaluating tests (31)Elapsed time 19s
+
+TestReport: Bosonic.wlt | 32 SuccessEvaluating tests (32)Elapsed time 19s
+
+TestReport: Bosonic.wlt | 44 SuccessEvaluating tests (44)Elapsed time 20s
+
+TestReport: Bosonic.wlt | 56 SuccessEvaluating tests (56)Elapsed time 20s
+
+TestReport: Bosonic.wlt | 57 SuccessEvaluating tests (57)Elapsed time 21s
+
+TestReport: Bosonic.wlt | 69 SuccessEvaluating tests (69)Elapsed time 21s
+
+TestReport: Bosonic.wlt | 71 SuccessEvaluating tests (71)Elapsed time 21s
+
+TestReport: Bosonic.wlt | 71 SuccessEvaluating tests (71)Elapsed time 22s
+
+TestReport: Bosonic.wlt | 71 SuccessEvaluating tests (71)Elapsed time 22s
+FILE	Bosonic.wlt	79	79
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Cat.wlt	24	24
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: CircuitNoise.wlt | 30 SuccessEvaluating tests (30)Elapsed time 8s
+
+TestReport: CircuitNoise.wlt | 30 SuccessEvaluating tests (30)Elapsed time 10s
+
+TestReport: CircuitNoise.wlt | 30 SuccessEvaluating tests (30)Elapsed time 10s
+FILE	CircuitNoise.wlt	41	41
+
+TestReport: Families.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: ErrorRate.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Circuit.wlt | 14 SuccessEvaluating tests (14)Elapsed time 8s
+
+TestReport: Circuit.wlt | 22 SuccessEvaluating tests (22)Elapsed time 9s
+
+TestReport: Circuit.wlt | 22 SuccessEvaluating tests (22)Elapsed time 9s
+
+TestReport: Circuit.wlt | 22 SuccessEvaluating tests (22)Elapsed time 10s
+
+TestReport: Circuit.wlt | 22 SuccessEvaluating tests (22)Elapsed time 10s
+
+TestReport: Circuit.wlt | 22 SuccessEvaluating tests (22)Elapsed time 10s
+
+TestReport: Circuit.wlt | 24 SuccessEvaluating tests (24)Elapsed time 11s
+
+TestReport: Circuit.wlt | 24 SuccessEvaluating tests (24)Elapsed time 11s
+
+TestReport: Circuit.wlt | 32 SuccessEvaluating tests (32)Elapsed time 12s
+FILE	Circuit.wlt	38	38
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	CliffordHierarchy.wlt	8	8
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Code.wlt | 39 SuccessEvaluating tests (39)Elapsed time 8s
+FILE	Code.wlt	40	40
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Constructions.wlt | 16 SuccessEvaluating tests (16)Elapsed time 8s
+
+TestReport: Constructions.wlt | 16 SuccessEvaluating tests (16)Elapsed time 8s
+
+TestReport: Constructions.wlt | 16 SuccessEvaluating tests (16)Elapsed time 9s
+FILE	Constructions.wlt	32	32
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Decoder.wlt | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Decoder.wlt	43	43
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Encoder.wlt	19	19
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: ErrorCorrection.wlt | 11 SuccessEvaluating tests (11)Elapsed time 8s
+FILE	ErrorCorrection.wlt	20	20
+FILE	ErrorRate.wlt	1	1
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: ErrorRate.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: ExtendedRectangle.wlt | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: ExtendedRectangle.wlt | 3 SuccessEvaluating tests (3)Elapsed time 9s
+
+TestReport: ExtendedRectangle.wlt | 5 SuccessEvaluating tests (5)Elapsed time 9s
+
+TestReport: ExtendedRectangle.wlt | 7 SuccessEvaluating tests (7)Elapsed time 10s
+
+TestReport: ExtendedRectangle.wlt | 7 SuccessEvaluating tests (7)Elapsed time 10s
+
+TestReport: ExtendedRectangle.wlt | 7 SuccessEvaluating tests (7)Elapsed time 10s
+
+TestReport: ExtendedRectangle.wlt | 7 SuccessEvaluating tests (7)Elapsed time 11s
+
+TestReport: ExtendedRectangle.wlt | 8 SuccessEvaluating tests (8)Elapsed time 11s
+
+TestReport: ExtendedRectangle.wlt | 13 SuccessEvaluating tests (13)Elapsed time 12s
+
+TestReport: ExtendedRectangle.wlt | 14 SuccessEvaluating tests (14)Elapsed time 12s
+
+TestReport: ExtendedRectangle.wlt | 14 SuccessEvaluating tests (14)Elapsed time 12s
+
+TestReport: ExtendedRectangle.wlt | 16 SuccessEvaluating tests (16)Elapsed time 13s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 13s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 14s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 14s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 14s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 15s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 15s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 16s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 16s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 17s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 17s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 17s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 18s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 18s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 19s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 19s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 19s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 20s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 20s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 21s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 21s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 21s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 22s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 22s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 23s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 23s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 23s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 24s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 24s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 25s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 25s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 25s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 26s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 26s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 27s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 27s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 27s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 28s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 28s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 29s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 29s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 29s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 30s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 30s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 31s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 31s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 31s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 32s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 32s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 33s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 33s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 33s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 34s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 34s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 35s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 35s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 35s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 36s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 36s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 37s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 37s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 37s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 38s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 38s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 39s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 39s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 39s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 40s
+
+TestReport: ExtendedRectangle.wlt | 19 SuccessEvaluating tests (19)Elapsed time 40s
+
+TestReport: ExtendedRectangle.wlt | 20 SuccessEvaluating tests (20)Elapsed time 41s
+
+TestReport: ExtendedRectangle.wlt | 20 SuccessEvaluating tests (20)Elapsed time 41s
+
+TestReport: ExtendedRectangle.wlt | 20 SuccessEvaluating tests (20)Elapsed time 41s
+
+TestReport: ExtendedRectangle.wlt | 20 SuccessEvaluating tests (20)Elapsed time 42s
+
+TestReport: ExtendedRectangle.wlt | 20 SuccessEvaluating tests (20)Elapsed time 42s
+
+TestReport: ExtendedRectangle.wlt | 20 SuccessEvaluating tests (20)Elapsed time 43s
+
+TestReport: ExtendedRectangle.wlt | 20 SuccessEvaluating tests (20)Elapsed time 43s
+
+TestReport: ExtendedRectangle.wlt | 20 SuccessEvaluating tests (20)Elapsed time 44s
+
+TestReport: ExtendedRectangle.wlt | 20 SuccessEvaluating tests (20)Elapsed time 44s
+
+TestReport: ExtendedRectangle.wlt | 23 SuccessEvaluating tests (23)Elapsed time 44s
+
+TestReport: ExtendedRectangle.wlt | 23 SuccessEvaluating tests (23)Elapsed time 45s
+
+TestReport: ExtendedRectangle.wlt | 23 SuccessEvaluating tests (23)Elapsed time 45s
+
+TestReport: ExtendedRectangle.wlt | 23 SuccessEvaluating tests (23)Elapsed time 46s
+
+TestReport: ExtendedRectangle.wlt | 23 SuccessEvaluating tests (23)Elapsed time 46s
+
+TestReport: ExtendedRectangle.wlt | 23 SuccessEvaluating tests (23)Elapsed time 46s
+
+TestReport: ExtendedRectangle.wlt | 26 SuccessEvaluating tests (26)Elapsed time 47s
+
+TestReport: ExtendedRectangle.wlt | 30 SuccessEvaluating tests (30)Elapsed time 47s
+
+TestReport: ExtendedRectangle.wlt | 34 SuccessEvaluating tests (34)Elapsed time 48s
+
+TestReport: ExtendedRectangle.wlt | 34 SuccessEvaluating tests (34)Elapsed time 48s
+
+TestReport: ExtendedRectangle.wlt | 34 SuccessEvaluating tests (34)Elapsed time 48s
+
+TestReport: ExtendedRectangle.wlt | 35 SuccessEvaluating tests (35)Elapsed time 49s
+
+TestReport: ExtendedRectangle.wlt | 35 SuccessEvaluating tests (35)Elapsed time 49s
+
+TestReport: ExtendedRectangle.wlt | 35 SuccessEvaluating tests (35)Elapsed time 50s
+
+TestReport: ExtendedRectangle.wlt | 35 SuccessEvaluating tests (35)Elapsed time 50s
+
+TestReport: ExtendedRectangle.wlt | 35 SuccessEvaluating tests (35)Elapsed time 50s
+
+TestReport: ExtendedRectangle.wlt | 35 SuccessEvaluating tests (35)Elapsed time 51s
+
+TestReport: ExtendedRectangle.wlt | 35 SuccessEvaluating tests (35)Elapsed time 51s
+
+TestReport: ExtendedRectangle.wlt | 35 SuccessEvaluating tests (35)Elapsed time 52s
+
+TestReport: ExtendedRectangle.wlt | 35 SuccessEvaluating tests (35)Elapsed time 52s
+
+TestReport: ExtendedRectangle.wlt | 38 SuccessEvaluating tests (38)Elapsed time 52s
+
+TestReport: ExtendedRectangle.wlt | 39 SuccessEvaluating tests (39)Elapsed time 53s
+FILE	ExtendedRectangle.wlt	41	41
+
+TestReport: Constructions.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 9s
+
+TestReport: Extraction.wlt | 15 SuccessEvaluating tests (15)Elapsed time 9s
+FILE	Extraction.wlt	18	18
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Families.wlt | 29 SuccessEvaluating tests (29)Elapsed time 8s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 9s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 9s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 10s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 10s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 10s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 11s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 11s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 12s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 12s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 12s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 13s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 13s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 14s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 14s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 15s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 15s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 15s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 16s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 16s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 17s
+
+TestReport: Families.wlt | 30 SuccessEvaluating tests (30)Elapsed time 17s
+
+TestReport: Families.wlt | 37 SuccessEvaluating tests (37)Elapsed time 17s
+
+TestReport: Families.wlt | 37 SuccessEvaluating tests (37)Elapsed time 18s
+
+TestReport: Families.wlt | 37 SuccessEvaluating tests (37)Elapsed time 18s
+
+TestReport: Families.wlt | 38 SuccessEvaluating tests (38)Elapsed time 19s
+
+TestReport: Families.wlt | 39 SuccessEvaluating tests (39)Elapsed time 19s
+
+TestReport: Families.wlt | 42 SuccessEvaluating tests (42)Elapsed time 19s
+
+TestReport: Families.wlt | 42 SuccessEvaluating tests (42)Elapsed time 20s
+
+TestReport... | 54 SuccessEvaluating tests (54)Elapsed time 20s
+FILE	Families.wlt	54	54
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: FaultTolerant.wlt | 5 SuccessEvaluating tests (5)Elapsed time 8s
+
+TestReport: FaultTolerant.wlt | 13 SuccessEvaluating tests (13)Elapsed time 9s
+
+TestReport: FaultTolerant.wlt | 13 SuccessEvaluating tests (13)Elapsed time 9s
+
+TestReport: FaultTolerant.wlt | 13 SuccessEvaluating tests (13)Elapsed time 10s
+
+TestReport: FaultTolerant.wlt | 13 SuccessEvaluating tests (13)Elapsed time 10s
+
+TestReport: FaultTolerant.wlt | 13 SuccessEvaluating tests (13)Elapsed time 10s
+
+TestReport: FaultTolerant.wlt | 13 SuccessEvaluating tests (13)Elapsed time 11s
+
+TestReport: FaultTolerant.wlt | 13 SuccessEvaluating tests (13)Elapsed time 11s
+
+TestReport: FaultTolerant.wlt | 13 SuccessEvaluating tests (13)Elapsed time 12s
+
+TestReport: FaultTolerant.wlt | 13 SuccessEvaluating tests (13)Elapsed time 12s
+FILE	FaultTolerant.wlt	23	23
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Gadget.wlt | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 9s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 9s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 10s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 10s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 10s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 11s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 11s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 12s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 12s
+
+TestReport: Gadget.wlt | 2 SuccessEvaluating tests (2)Elapsed time 12s
+FILE	Gadget.wlt	10	10
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Herald.wlt	16	16
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Idle.wlt	24	24
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Matching.wlt | 1 SuccessEvaluating tests (1)Elapsed time 8s
+
+TestReport: Matching.wlt | 1 SuccessEvaluating tests (1)Elapsed time 9s
+
+TestReport: Matching.wlt | 1 SuccessEvaluating tests (1)Elapsed time 9s
+
+TestReport: Matching.wlt | 6 SuccessEvaluating tests (6)Elapsed time 10s
+
+TestReport: Matching.wlt | 6 SuccessEvaluating tests (6)Elapsed time 10s
+
+TestReport: Matching.wlt | 6 SuccessEvaluating tests (6)Elapsed time 10s
+
+TestReport: Matching.wlt | 6 SuccessEvaluating tests (6)Elapsed time 11s
+
+TestReport: Matching.wlt | 8 SuccessEvaluating tests (8)Elapsed time 11s
+
+TestReport: Matching.wlt | 12 SuccessEvaluating tests (12)Elapsed time 12s
+FILE	Matching.wlt	21	21
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: ErrorRate.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Measurement.wlt | 10 SuccessEvaluating tests (10)Elapsed time 8s
+FILE	Measurement.wlt	25	25
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: ErrorRate.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Noise.wlt | 37 SuccessEvaluating tests (37)Elapsed time 8s
+
+TestReport: Noise.wlt | 47 SuccessEvaluating tests (47)Elapsed time 9s
+
+TestReport: Noise.wlt | 61 SuccessEvaluating tests (61)Elapsed time 9s
+
+TestReport: Noise.wlt | 61 SuccessEvaluating tests (61)Elapsed time 10s
+
+TestReport: Noise.wlt | 61 SuccessEvaluating tests (61)Elapsed time 10s
+
+TestReport: Noise.wlt | 61 SuccessEvaluating tests (61)Elapsed time 10s
+
+TestReport: Noise.wlt | 61 SuccessEvaluating tests (61)Elapsed time 11s
+
+TestReport: Noise.wlt | 61 SuccessEvaluating tests (61)Elapsed time 11s
+
+TestReport: Noise.wlt | 61 SuccessEvaluating tests (61)Elapsed time 12s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 12s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 12s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 13s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 13s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 14s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 14s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 14s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 15s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 15s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 16s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 16s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 17s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 17s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 17s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 18s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 18s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 19s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 19s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 19s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 20s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 20s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 21s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 21s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 21s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 22s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 22s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 23s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 23s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 23s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 24s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 24s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 25s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 25s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 25s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 26s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 26s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 27s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 27s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 27s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 28s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 28s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 29s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 29s
+
+TestReport: Noise.wlt | 62 SuccessEvaluating tests (62)Elapsed time 29s
+
+TestReport: Noise.wlt | 64 SuccessEvaluating tests (64)Elapsed time 30s
+
+TestReport: Noise.wlt | 67 SuccessEvaluating tests (67)Elapsed time 30s
+
+TestReport: Noise.wlt | 67 SuccessEvaluating tests (67)Elapsed time 31s
+
+TestReport: Noise.wlt | 67 SuccessEvaluating tests (67)Elapsed time 31s
+
+TestReport: Noise.wlt | 67 SuccessEvaluating tests (67)Elapsed time 31s
+
+TestReport: Noise.wlt | 80 SuccessEvaluating tests (80)Elapsed time 32s
+
+TestReport: Noise.wlt | 80 SuccessEvaluating tests (80)Elapsed time 32s
+
+TestReport: Noise.wlt | 81 SuccessEvaluating tests (81)Elapsed time 33s
+
+TestReport: Noise.wlt | 82 SuccessEvaluating tests (82)Elapsed time 33s
+
+TestReport: Noise.wlt | 83 SuccessEvaluating tests (83)Elapsed time 33s
+
+TestReport: Noise.wlt | 83 SuccessEvaluating tests (83)Elapsed time 34s
+
+TestReport: Noise.wlt | 83 SuccessEvaluating tests (83)Elapsed time 34s
+
+TestReport: Noise.wlt | 84 SuccessEvaluating tests (84)Elapsed time 35s
+
+TestReport: Noise.wlt | 85 SuccessEvaluating tests (85)Elapsed time 35s
+
+TestReport: Noise.wlt | 94 SuccessEvaluating tests (94)Elapsed time 35s
+
+TestReport: Noise.wlt | 98 SuccessEvaluating tests (98)Elapsed time 36s
+FILE	Noise.wlt	106	106
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: ErrorRate.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Operational.wlt | Collecting tests...Evaluating tests (0)Elapsed time 9s
+
+TestReport: Operational.wlt | Collecting tests...Evaluating tests (0)Elapsed time 9s
+
+TestReport: Operational.wlt | 1 SuccessEvaluating tests (1)Elapsed time 10s
+
+TestReport: Operational.wlt | 6 SuccessEvaluating tests (6)Elapsed time 10s
+
+TestReport: Operational.wlt | 21 SuccessEvaluating tests (21)Elapsed time 10s
+FILE	Operational.wlt	32	32
+
+TestReport: Families.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: ErrorRate.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: QECCore.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: PairDecoder.wlt | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: PairDecoder.wlt | Collecting tests...Evaluating tests (0)Elapsed time 9s
+
+TestReport: PairDecoder.wlt | Collecting tests...Evaluating tests (0)Elapsed time 9s
+
+TestReport: PairDecoder.wlt | 4 SuccessEvaluating tests (4)Elapsed time 10s
+
+TestReport: PairDecoder.wlt | 4 SuccessEvaluating tests (4)Elapsed time 10s
+
+TestReport: PairDecoder.wlt | 4 SuccessEvaluating tests (4)Elapsed time 10s
+
+TestReport: PairDecoder.wlt | 4 SuccessEvaluating tests (4)Elapsed time 11s
+
+TestReport: PairDecoder.wlt | 4 SuccessEvaluating tests (4)Elapsed time 11s
+
+TestReport: PairDecoder.wlt | 4 SuccessEvaluating tests (4)Elapsed time 12s
+
+TestReport: PairDecoder.wlt | 4 SuccessEvaluating tests (4)Elapsed time 12s
+
+TestReport: PairDecoder.wlt | 5 SuccessEvaluating tests (5)Elapsed time 12s
+
+TestReport: PairDecoder.wlt | 7 SuccessEvaluating tests (7)Elapsed time 13s
+
+TestReport: PairDecoder.wlt | 8 SuccessEvaluating tests (8)Elapsed time 13s
+
+TestReport: PairDecoder.wlt | 8 SuccessEvaluating tests (8)Elapsed time 14s
+
+TestReport: PairDecoder.wlt | 8 SuccessEvaluating tests (8)Elapsed time 14s
+
+TestReport: PairDecoder.wlt | 8 SuccessEvaluating tests (8)Elapsed time 14s
+
+TestReport: PairDecoder.wlt | 8 SuccessEvaluating tests (8)Elapsed time 15s
+
+TestReport: PairDecoder.wlt | 9 SuccessEvaluating tests (9)Elapsed time 15s
+
+TestReport: PairDecoder.wlt | 9 SuccessEvaluating tests (9)Elapsed time 16s
+
+TestReport: PairDecoder.wlt | 9 SuccessEvaluating tests (9)Elapsed time 16s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 17s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 17s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 17s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 18s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 18s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 19s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 19s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 19s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 20s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 20s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 21s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 21s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 21s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 22s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 22s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 23s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 23s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 23s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 24s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 24s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 25s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 25s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 25s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 26s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 26s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 27s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 27s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 27s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 28s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 28s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 29s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 29s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 29s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 30s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 30s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 31s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 31s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 31s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 32s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 32s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 33s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 33s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 33s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 34s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 34s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 35s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 35s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 35s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 36s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 36s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 37s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 37s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 37s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 38s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 38s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 39s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 39s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 39s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 40s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 40s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 41s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 41s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 41s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 42s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 42s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 43s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 43s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 43s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 44s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 44s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 45s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 45s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 46s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 46s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 46s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 47s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 47s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 48s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 48s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 48s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 49s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 49s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 50s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 50s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 50s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 51s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 51s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 52s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 52s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 52s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 53s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 53s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 54s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 54s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 54s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 55s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 55s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 56s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 56s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 56s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 57s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 57s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 58s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 58s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 58s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 59s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 59s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m00s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m00s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m00s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m01s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m01s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m02s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m02s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m02s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m03s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m03s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m04s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m04s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m04s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m05s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m05s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m06s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m06s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m06s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m07s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m07s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m08s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m08s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m08s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m09s
+
+TestReport: PairDecoder.wlt | 10 SuccessEvaluating tests (10)Elapsed time 1m09s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m10s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m10s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m11s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m11s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m11s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m12s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m12s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m13s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m13s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m13s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m14s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m14s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m15s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m15s
+
+TestReport: PairDecoder.wlt | 16 SuccessEvaluating tests (16)Elapsed time 1m15s
+
+TestReport: PairDecoder.wlt | 17 SuccessEvaluating tests (17)Elapsed time 1m16s
+
+TestReport: PairDecoder.wlt | 17 SuccessEvaluating tests (17)Elapsed time 1m16s
+
+TestReport: PairDecoder.wlt | 17 SuccessEvaluating tests (17)Elapsed time 1m17s
+
+TestReport: PairDecoder.wlt | 19 SuccessEvaluating tests (19)Elapsed time 1m17s
+
+TestReport: PairDecoder.wlt | 19 SuccessEvaluating tests (19)Elapsed time 1m17s
+
+TestReport: PairDecoder.wlt | 19 SuccessEvaluating tests (19)Elapsed time 1m18s
+
+TestReport: PairDecoder.wlt | 19 SuccessEvaluating tests (19)Elapsed time 1m18s
+
+TestReport: PairDecoder.wlt | 19 SuccessEvaluating tests (19)Elapsed time 1m19s
+
+TestReport: PairDecoder.wlt | 20 SuccessEvaluating tests (20)Elapsed time 1m19s
+
+TestReport: PairDecoder.wlt | 21 SuccessEvaluating tests (21)Elapsed time 1m19s
+FILE	PairDecoder.wlt	24	24
+
+TestReport: Families.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: ErrorRate.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: FaultTolerant.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Pauli.wlt | 62 SuccessEvaluating tests (62)Elapsed time 8s
+FILE	Pauli.wlt	64	64
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Pseudothreshold.wlt | 9 SuccessEvaluating tests (9)Elapsed time 8s
+
+TestReport: Pseudothreshold.wlt | 23 SuccessEvaluating tests (23)Elapsed time 9s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 9s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 10s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 10s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 10s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 11s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 11s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 12s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 12s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 12s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 13s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 13s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 14s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 14s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 14s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 15s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 15s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 16s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 16s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 16s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 17s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 17s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 18s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 18s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 18s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 19s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 19s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 20s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 20s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 20s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 21s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 21s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 22s
+
+TestReport: Pseudothreshold.wlt | 27 SuccessEvaluating tests (27)Elapsed time 22s
+FILE	Pseudothreshold.wlt	29	29
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Register.wlt	17	17
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Register.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Decoder.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: StimImport.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: StimImport.wlt | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 8s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 9s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 9s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 10s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 10s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 10s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 11s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 11s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 12s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 12s
+
+TestReport: StimImport.wlt | 7 SuccessEvaluating tests (7)Elapsed time 12s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 13s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 13s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 14s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 14s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 15s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 15s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 15s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 16s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 16s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 17s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 17s
+
+TestReport: StimImport.wlt | 10 SuccessEvaluating tests (10)Elapsed time 17s
+
+TestReport: StimImport.wlt | 36 SuccessEvaluating tests (36)Elapsed time 18s
+
+TestReport: StimImport.wlt | 44 SuccessEvaluating tests (44)Elapsed time 18s
+FILE	StimImport.wlt	45	45
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Structure.wlt	43	43
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: ErrorRate.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Style.wlt	19	19
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Surface.wlt	21	21
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Syndrome.wlt	58	58
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Memory.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Threshold.wlt | 3 SuccessEvaluating tests (3)Elapsed time 8s
+
+TestReport: Threshold.wlt | 4 SuccessEvaluating tests (4)Elapsed time 9s
+
+TestReport: Threshold.wlt | 4 SuccessEvaluating tests (4)Elapsed time 9s
+
+TestReport: Threshold.wlt | 4 SuccessEvaluating tests (4)Elapsed time 10s
+
+TestReport: Threshold.wlt | 4 SuccessEvaluating tests (4)Elapsed time 10s
+
+TestReport: Threshold.wlt | 5 SuccessEvaluating tests (5)Elapsed time 10s
+
+TestReport: Threshold.wlt | 5 SuccessEvaluating tests (5)Elapsed time 11s
+
+TestReport: Threshold.wlt | 6 SuccessEvaluating tests (6)Elapsed time 11s
+
+TestReport: Threshold.wlt | 8 SuccessEvaluating tests (8)Elapsed time 12s
+
+TestReport: Threshold.wlt | 19 SuccessEvaluating tests (19)Elapsed time 12s
+FILE	Threshold.wlt	23	23
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: WeightEnumerator.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Magic.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Transform.wlt | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Transform.wlt | 1 SuccessEvaluating tests (1)Elapsed time 9s
+
+TestReport: Transform.wlt | 1 SuccessEvaluating tests (1)Elapsed time 9s
+
+TestReport: Transform.wlt | 1 SuccessEvaluating tests (1)Elapsed time 10s
+
+TestReport: Transform.wlt | 2 SuccessEvaluating tests (2)Elapsed time 10s
+
+TestReport: Transform.wlt | 2 SuccessEvaluating tests (2)Elapsed time 10s
+
+TestReport: Transform.wlt | 2 SuccessEvaluating tests (2)Elapsed time 11s
+
+TestReport: Transform.wlt | 2 SuccessEvaluating tests (2)Elapsed time 11s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 12s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 12s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 12s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 13s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 13s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 14s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 14s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 14s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 15s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 15s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 16s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 16s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 17s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 17s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 17s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 18s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 18s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 19s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 19s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 19s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 20s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 20s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 21s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 21s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 21s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 22s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 22s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 23s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 23s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 23s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 24s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 24s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 25s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 25s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 25s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 26s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 26s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 27s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 27s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 27s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 28s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 28s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 29s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 29s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 29s
+
+TestReport: Transform.wlt | 4 SuccessEvaluating tests (4)Elapsed time 30s
+
+TestReport: Transform.wlt | 8 SuccessEvaluating tests (8)Elapsed time 30s
+
+TestReport: Transform.wlt | 10 SuccessEvaluating tests (10)Elapsed time 31s
+
+TestReport: Transform.wlt | 14 SuccessEvaluating tests (14)Elapsed time 31s
+
+TestReport: Transform.wlt | 14 SuccessEvaluating tests (14)Elapsed time 31s
+
+TestReport: Transform.wlt | 14 SuccessEvaluating tests (14)Elapsed time 32s
+
+TestReport: Transform.wlt | 14 SuccessEvaluating tests (14)Elapsed time 32s
+
+TestReport: Transform.wlt | 14 SuccessEvaluating tests (14)Elapsed time 33s
+
+TestReport: Transform.wlt | 14 SuccessEvaluating tests (14)Elapsed time 33s
+
+TestReport: Transform.wlt | 14 SuccessEvaluating tests (14)Elapsed time 33s
+
+TestReport: Transform.wlt | 14 SuccessEvaluating tests (14)Elapsed time 34s
+
+TestReport: Transform.wlt | 14 SuccessEvaluating tests (14)Elapsed time 34s
+FILE	Transform.wlt	25	25
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Cat.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Malignant.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Objects.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	Transversal.wlt	24	24
+
+TestReport: Noise.wl | Collecting tests...Evaluating tests (0)Elapsed time 2s
+
+TestReport: DetectorModel.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: Measurement.wl | Collecting tests...Evaluating tests (0)Elapsed time 3s
+
+TestReport: ErrorCorrection.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Transversal.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: Operational.wl | Collecting tests...Evaluating tests (0)Elapsed time 4s
+
+TestReport: CliffordHierarchy.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Transform.wl | Collecting tests...Evaluating tests (0)Elapsed time 5s
+
+TestReport: Matching.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Pseudothreshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: ExRec.wl | Collecting tests...Evaluating tests (0)Elapsed time 6s
+
+TestReport: Threshold.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Stim.wl | Collecting tests...Evaluating tests (0)Elapsed time 7s
+
+TestReport: Bosonic.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+
+TestReport: Cache.wl | Collecting tests...Evaluating tests (0)Elapsed time 8s
+FILE	WeightEnumerator.wlt	15	15
+
+TOTAL	1122	1122
+STATUS	GREEN
+suite exit 0

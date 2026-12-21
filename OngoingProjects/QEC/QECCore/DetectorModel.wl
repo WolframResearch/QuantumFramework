@@ -487,7 +487,17 @@ QECDetectorModel[a_Association]["HeraldRates"] := heraldFiringRates[a]
    same number QECLogicalErrorRate[code, noise] gives at this level, and here the
    natural home of the post-selected report: the acceptance is a property of the
    heralds, which are a property of the model.  Exact; a sample count estimates it. *)
+demReach[a_Association] /; ! KeyExistsQ[a, "Code"] := 1
 demReach[a_Association] := decoderReachFor[a["Code"], Automatic]
+
+(* A model read from a circuit (QECStimDetectorModel) has no code, so there is no
+   guaranteed weight to stop a minimum-weight table at.  Its own decoder is maximum
+   likelihood instead, chosen where the largest physical error rate is
+   $QECDecoderProbeRate when the rates are symbolic and at the rates themselves when
+   they are numbers. *)
+demCodeFreeQ[a_Association] := ! KeyExistsQ[a, "Code"]
+
+demExactReport[a_Association ? demCodeFreeQ] := demDecoderReport[a, "MaximumLikelihood"]
 
 (* Remembered only when the table reaches the full default weight: a rate computed
    from a table the subset limit cut short must not outlive the limit. *)
@@ -495,6 +505,14 @@ demExactReport[a_Association] := If[
     demAffordableWeight[a, demReach[a]] === demReach[a],
     qecMemoKey[demExactReport[a]] = rateReport[demExactFailure[a, demReach[a]], None],
     rateReport[demExactFailure[a, demReach[a]], None]
+]
+
+demSampledReport[a_Association ? demCodeFreeQ, _Integer] /; ! VectorQ[a["Probabilities"], NumericQ] :=
+    qecMessageFailure[QECLogicalErrorRate::symbolicshots]
+
+demSampledReport[a_Association ? demCodeFreeQ, count_Integer] := Replace[
+    demMaximumLikelihoodTable[a, Automatic],
+    table : Except[_ ? FailureQ] :> rateReport[demSampledFailure[a, count, 1, table], count]
 ]
 
 demSampledReport[a_Association, _Integer] /; noiseSymbolicQ[a["Noise"]] :=

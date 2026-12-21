@@ -1,0 +1,5917 @@
+{
+ "1": {
+  "rates": {
+   "1/1000": {
+    "optimum": "299243278705676329387074464371040349572440000704768547155580410626382156476751500798852535704198066119345067681721973102179725447843921684562135321856103/1045543086698393969234442186912782968462879708971680725826348609674987244488875148817896842956542968750000000000000000000000000000000000000000000000000000000",
+    "optimum, Z-check detectors only": "299243278705676329387074464371040349572440000704768547155580410626382156476751500798852535704198066119345067681721973102179725447843921684562135321856103/1045543086698393969234442186912782968462879708971680725826348609674987244488875148817896842956542968750000000000000000000000000000000000000000000000000000000",
+    "package matching": "202751770456372885594139879023569271132673970386577390211022944239414614685438048552828267078213423991438014527419776131397723041887314444671414806571581/697028724465595979489628124608521978975253139314453817217565739783324829659250099211931228637695312500000000000000000000000000000000000000000000000000000000",
+    "ordinary PyMatching": "412122071806810952675280526825234598913172324666392429319323315318495185833637329367879832795866182140067787979914439160897452520106566003992455468158787/1394057448931191958979256249217043957950506278628907634435131479566649659318500198423862457275390625000000000000000000000000000000000000000000000000000000000"
+   },
+   "3/1000": {
+    "optimum": "463583802385250887798826158474267787804328966977980276715784844285555039171791677948028572038915446276568745796997085305664988239754190367/188079096131566001274997845955559308450986489083534003441400273004546761512756347656250000000000000000000000000000000000000000000000000000000",
+    "optimum, Z-check detectors only": "463583802385250887798826158474267787804328966977980276715784844285555039171791677948028572038915446276568745796997085305664988239754190367/188079096131566001274997845955559308450986489083534003441400273004546761512756347656250000000000000000000000000000000000000000000000000000000",
+    "package matching": "942606489272016680463432379284070585581527629250821149389259909265270301208838214054004339502758347988429272221138084834623706814464345327/376158192263132002549995691911118616901972978167068006882800546009093523025512695312500000000000000000000000000000000000000000000000000000000",
+    "ordinary PyMatching": "1915409922312492662493549297662318606173073735157294713857434117010387168425972766128451863888789678515582327582851296857316670813032112529/752316384526264005099991383822237233803945956334136013765601092018187046051025390625000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "p2": {
+   "optimum": "65836/225",
+   "optimum, Z-check detectors only": "65836/225",
+   "package matching": "66898/225",
+   "ordinary PyMatching": "2720/9"
+  },
+  "patterns that depend on X-check detectors": {
+   "package matching": 0,
+   "ordinary PyMatching": 0
+  },
+  "breakdown": {
+   "lost information": {
+    "patterns": 0,
+    "excess p2": 0,
+    "net by fault pair": []
+   },
+   "lost decoding, package matching": {
+    "patterns": 44,
+    "excess p2": "118/25",
+    "net by fault pair": [
+     [
+      "flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)",
+      "4"
+     ],
+     [
+      "X on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "2/3"
+     ],
+     [
+      "Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "2/3"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + flip on data (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + flip on data (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + X on data (single-qubit step)",
+      "4/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + X on data (single-qubit step)",
+      "4/45"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "4/45"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "4/45"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + Y on data (single-qubit step)",
+      "4/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + Y on data (single-qubit step)",
+      "4/45"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "4/45"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "4/45"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "2/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "2/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "2/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "2/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on data + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "CX fault: Y on data + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "X on data (single-qubit step) + flip on data (reset or measurement)",
+      "-2/3"
+     ],
+     [
+      "Y on data (single-qubit step) + flip on data (reset or measurement)",
+      "-2/3"
+     ],
+     [
+      "flip on data (reset or measurement) + flip on data (reset or measurement)",
+      "-2"
+     ]
+    ]
+   },
+   "lost decoding, ordinary PyMatching": {
+    "patterns": 51,
+    "excess p2": "2164/225",
+    "net by fault pair": [
+     [
+      "flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)",
+      "8"
+     ],
+     [
+      "X on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "4/3"
+     ],
+     [
+      "Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "4/3"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + flip on data (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + flip on data (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: X on data + flip on Z-check ancilla (reset or measurement)",
+      "8/15"
+     ],
+     [
+      "CX fault: Y on data + flip on Z-check ancilla (reset or measurement)",
+      "8/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + X on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + X on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + Y on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + Y on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data",
+      "2/45"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data",
+      "2/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on Z-check ancilla",
+      "2/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data",
+      "2/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/45"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "2/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/45"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "2/45"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, Z on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: X on data + X on data (single-qubit step)",
+      "-1/9"
+     ],
+     [
+      "CX fault: Y on data + X on data (single-qubit step)",
+      "-1/9"
+     ],
+     [
+      "CX fault: X on data + Y on data (single-qubit step)",
+      "-1/9"
+     ],
+     [
+      "CX fault: Y on data + Y on data (single-qubit step)",
+      "-1/9"
+     ],
+     [
+      "CX fault: X on X-check ancilla + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: X on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: Y on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "X on data (single-qubit step) + flip on data (reset or measurement)",
+      "-4/3"
+     ],
+     [
+      "Y on data (single-qubit step) + flip on data (reset or measurement)",
+      "-4/3"
+     ],
+     [
+      "flip on data (reset or measurement) + flip on data (reset or measurement)",
+      "-4"
+     ]
+    ]
+   }
+  }
+ },
+ "2": {
+  "rates": {
+   "1/1000": {
+    "optimum": "756635820680282974104408945366200391779813397184002151396513396374396065729677058265636938639838054541076331156224061855037976914453264271449909745167117619512252802273172232579714666297282283206931972403416526467417004251075140315108329701706665964679424685208119277533397106377125154084993277434168522575911138130578012072392862596597035717878257610248609365055237347570844231395809/1651159855994361088452902406089664657977124674633920929408300300431123088447119178087974424777371581974572217450163865118489701739762411999027855304813477968602563662652831986508528159190516810904793623682174086297891335561871528625488281250000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "optimum, Z-check detectors only": "201543606102795143428590774029050256861720088870995262395695000276032091565064856425074411122820095078541647110971687336777262855099417341737120376742795949875239897230367832278970002338814950446558002520012156569917897648575720155860533710374313493022367396921567017643/391257327997282400162451211879830952118307092324447638579017981604586476798167602185700826608700308286305106436100779063000762614311774871111299090031820924195926636457443237304687500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "package matching": "2159001492907225438348280822600581314127808964126214648269939135218367320426974470160896422734715537550168509363915912238647676306371508549760729620990737538743452724132510464431137426846714213001555980809191038132000204923096499300979140239216181908541599022985366793984750317070985207029367972677138872560180793787854691014110465087728634660039467939925935865053679845177594231395809/4127899639985902721132256015224161644942811686584802323520750751077807721117797945219936061943428954936430543625409662796224254349406029997569638262033694921506409156632079966271320397976292027261984059205435215744728338904678821563720703125000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "ordinary PyMatching": "52269817125983657171692457998860171344287616236470895464183366700095256704569329665224107733859076821217150607304109647973730470443237773903963762598493672249602857818060959203880311777146542379791631608439467424965820017221322171513634135668859572538257792657588542533/97814331999320600040612802969957738029576773081111909644754495401146619199541900546425206652175077071576276609025194765750190653577943717777824772507955231048981659114360809326171875000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "3/1000": {
+    "optimum": "401125068646499242251030793135989939528880557427300217350548285227763377885825025341515914709014303429481195854705547851075779633379948071014194407692434804316698517748318698761266255082328929854076531442809093755884255747966661693816988266754877050414195835800139751069630106188873274823932039124437049043602394927364479485415477874738326137536217/100538234169297439807401409638118925168132413695988727093484525919991915616700740740302804665084558382636719545653900871949678973141498243129497903597751571502143599912137972296477528288960456848144531250000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "optimum, Z-check detectors only": "167002770119856702367214610305928818846434003001932266043732240995335680719589752037586207744158227210264225783717992994142397765603066518505603457930903073203191609087233011112323377832392028889319486562580757055149777576136883141061330363/37982270983039194989892969078247828616883863334479779865119119963316032922579244636132475727085654400372110531952651868436987570021301507949829101562500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "package matching": "1122426399613359722814080353157422712183982980109830788905052873290229582035948627338869296283079516236210584999340706015583169347675547082200512492417225283470429702841276383681588237628082107725329502645305320503647777581882849889149366423379492186892829421208375523660955394729347572710551521385010411486650172068239969886158612660484981980351969/251345585423243599518503524095297312920331034239971817733711314799979789041751851850757011662711395956591798864134752179874197432853745607823744758994378928755358999780344930741193820722401142120361328125000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "ordinary PyMatching": "43286300895067932605098952291724016335559583671233142314615778708564616518021761514410068377213093255559937560327615049110663089776097322360847879033625104425462708353372492354293663349504144773202068114773084487255766242373235913331512791/9495567745759798747473242269561957154220965833619944966279779990829008230644811159033118931771413600093027632988162967109246892505325376987457275390625000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "p2": {
+   "optimum": "11628/25",
+   "optimum, Z-check detectors only": "118996/225",
+   "package matching": "13422/25",
+   "ordinary PyMatching": "123476/225"
+  },
+  "patterns that depend on X-check detectors": {
+   "package matching": 191,
+   "ordinary PyMatching": 0
+  },
+  "breakdown": {
+   "lost information": {
+    "patterns": 1382,
+    "excess p2": "14344/225",
+    "net by fault pair": [
+     [
+      "Y on data (single-qubit step) + flip on data (reset or measurement)",
+      "32/3"
+     ],
+     [
+      "flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)",
+      "4"
+     ],
+     [
+      "CX fault: Y on data + flip on data (reset or measurement)",
+      "59/15"
+     ],
+     [
+      "Y on data (single-qubit step) + Y on data (single-qubit step)",
+      "23/9"
+     ],
+     [
+      "X on data (single-qubit step) + Y on data (single-qubit step)",
+      "7/3"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "34/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "32/15"
+     ],
+     [
+      "Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "2"
+     ],
+     [
+      "CX fault: Y on data + Y on data (single-qubit step)",
+      "28/15"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "5/3"
+     ],
+     [
+      "CX fault: X on data + Y on data (single-qubit step)",
+      "17/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + flip on data (reset or measurement)",
+      "17/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "17/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "49/45"
+     ],
+     [
+      "CX fault: Y on data + X on data (single-qubit step)",
+      "16/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "16/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "1"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "14/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "13/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "13/15"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "37/45"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "32/45"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "31/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "31/45"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "2/3"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "2/3"
+     ],
+     [
+      "X on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "2/3"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "29/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "29/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + Y on data (single-qubit step)",
+      "28/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "28/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "3/5"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "3/5"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "3/5"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + X on data (single-qubit step)",
+      "3/5"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "26/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data",
+      "26/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "26/45"
+     ],
+     [
+      "CX fault: Y on data + flip on Z-check ancilla (reset or measurement)",
+      "8/15"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "8/15"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + flip on data (reset or measurement)",
+      "8/15"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "113/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "22/45"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla, X on data",
+      "4/9"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data",
+      "11/25"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "19/45"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "2/5"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "2/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla + Y on data (single-qubit step)",
+      "17/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "17/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + X on data (single-qubit step)",
+      "16/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + X on data (single-qubit step)",
+      "16/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on X-check ancilla, X on data",
+      "16/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "16/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on X-check ancilla, Y on data",
+      "26/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data",
+      "1/3"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data",
+      "1/3"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data",
+      "1/3"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "14/45"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data",
+      "68/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data",
+      "13/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data",
+      "7/25"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data",
+      "62/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data",
+      "62/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data",
+      "61/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "61/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + Y on data (single-qubit step)",
+      "4/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on X-check ancilla, Y on data",
+      "53/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, X on Z-check ancilla",
+      "52/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla",
+      "2/9"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, X on data",
+      "2/9"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "49/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "47/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "47/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, Z on data",
+      "47/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data",
+      "46/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "1/5"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "1/5"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "44/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "14/75"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "41/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "41/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, Y on data",
+      "8/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "8/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "13/75"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "38/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "38/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "38/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on X-check ancilla, Y on data",
+      "38/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "37/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on X-check ancilla, X on data",
+      "37/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "4/25"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, X on Z-check ancilla",
+      "4/25"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "7/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "7/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, X on data",
+      "7/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, X on data",
+      "7/45"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "7/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data",
+      "34/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data",
+      "34/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "34/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "32/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "32/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "31/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "31/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "31/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "2/15"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "2/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on data + flip on Z-check ancilla (reset or measurement)",
+      "2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, X on data",
+      "29/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "28/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "28/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data",
+      "28/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "28/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, X on data",
+      "3/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "3/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "3/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "26/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "26/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "26/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, Y on data",
+      "26/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "1/9"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, Y on Z-check ancilla",
+      "1/9"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "1/9"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "8/75"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "8/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "8/75"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "8/75"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "8/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on X-check ancilla, Y on data",
+      "8/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, Z on Z-check ancilla",
+      "23/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, Y on data",
+      "23/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, X on Z-check ancilla",
+      "23/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "23/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on X-check ancilla, X on data",
+      "23/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "23/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on X-check ancilla, Y on data",
+      "23/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on X-check ancilla",
+      "23/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on X-check ancilla, X on data",
+      "23/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, Z on Z-check ancilla",
+      "22/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "22/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "22/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, Z on data",
+      "22/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "22/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, Y on Z-check ancilla",
+      "7/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, Z on Z-check ancilla",
+      "7/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "7/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on X-check ancilla, Y on data",
+      "7/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "4/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, Z on data",
+      "4/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, Y on Z-check ancilla",
+      "4/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "4/45"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + X on data (single-qubit step)",
+      "4/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "19/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, Z on Z-check ancilla",
+      "19/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "19/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on X-check ancilla, Z on data",
+      "19/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on X-check ancilla, Z on data",
+      "19/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on X-check ancilla",
+      "19/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, X on data",
+      "19/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, Z on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "17/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "17/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "17/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "17/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on X-check ancilla, Y on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on X-check ancilla, Y on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, Y on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on X-check ancilla, X on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on X-check ancilla, Z on data",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "1/15"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on X-check ancilla, Z on data",
+      "1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on X-check ancilla",
+      "14/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on X-check ancilla, X on data",
+      "14/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "13/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, Y on data",
+      "13/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on X-check ancilla, Z on data",
+      "13/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on X-check ancilla, Z on data",
+      "13/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "4/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on X-check ancilla, Y on data",
+      "4/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, X on Z-check ancilla",
+      "2/45"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "2/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + Y on data (single-qubit step)",
+      "2/45"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "2/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "1/25"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, X on Z-check ancilla",
+      "1/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "1/25"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "1/25"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "7/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "7/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "7/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on X-check ancilla, Y on data",
+      "7/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on X-check ancilla, Z on data",
+      "7/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on X-check ancilla, Z on data",
+      "7/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on X-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on X-check ancilla",
+      "2/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "2/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on X-check ancilla, X on data",
+      "2/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, Z on Z-check ancilla",
+      "1/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, Y on Z-check ancilla",
+      "1/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, X on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on X-check ancilla, Z on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, Z on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Z on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "-2/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "-2/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "-2/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-2/75"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data",
+      "-2/75"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, Z on data",
+      "-2/75"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data",
+      "-2/75"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, Z on data",
+      "-2/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data",
+      "-2/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Z on data",
+      "-2/75"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-2/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on Z-check ancilla",
+      "-2/75"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data",
+      "-2/75"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Z on data",
+      "-2/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, X on Z-check ancilla",
+      "-7/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-7/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-7/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "-7/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-7/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data",
+      "-7/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data",
+      "-7/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data",
+      "-7/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Z on data",
+      "-7/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on data + Z on X-check ancilla (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + Z on X-check ancilla (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + Z on X-check ancilla (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla, Z on data",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on data + X on X-check ancilla (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + X on X-check ancilla (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + X on X-check ancilla (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-11/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "-11/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data",
+      "-11/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on X-check ancilla, Z on data",
+      "-11/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-4/75"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data",
+      "-4/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "-13/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-13/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "-14/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "-14/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "-14/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-14/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "-16/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-16/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-16/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-16/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "-17/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "-17/225"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "-4/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on data + Y on X-check ancilla (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + Y on X-check ancilla (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + Y on X-check ancilla (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + Z on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + Z on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Z on data + X on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Z on data + Y on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "-7/75"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-22/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "-22/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "-23/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "-23/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "-8/75"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + Z on data (single-qubit step)",
+      "-1/9"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "-26/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on Z-check ancilla",
+      "-26/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "-26/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "-28/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + Z on data (single-qubit step)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + Z on data (single-qubit step)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + Z on data (single-qubit step)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + Z on data (single-qubit step)",
+      "-2/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "-31/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "-31/225"
+     ],
+     [
+      "CX fault: X on data + X on data (single-qubit step)",
+      "-7/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + Z on data (single-qubit step)",
+      "-7/45"
+     ],
+     [
+      "CX fault: Y on data + Z on data (single-qubit step)",
+      "-1/5"
+     ],
+     [
+      "X on data (single-qubit step) + X on data (single-qubit step)",
+      "-2/9"
+     ],
+     [
+      "CX fault: X on data + Z on data (single-qubit step)",
+      "-11/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + X on data (single-qubit step)",
+      "-4/15"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "-4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla + flip on data (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: Y on data + flip on X-check ancilla (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on X-check ancilla (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on X-check ancilla (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on Z-check ancilla (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "-4/15"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, X on Z-check ancilla",
+      "-7/25"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "X on data (single-qubit step) + Z on data (single-qubit step)",
+      "-4/9"
+     ],
+     [
+      "Y on data (single-qubit step) + Z on data (single-qubit step)",
+      "-4/9"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "-8/15"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "-28/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-2/3"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-2/3"
+     ],
+     [
+      "CX fault: X on data + flip on data (reset or measurement)",
+      "-2/3"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "-2/3"
+     ],
+     [
+      "X on data (single-qubit step) + flip on data (reset or measurement)",
+      "-4/3"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-22/15"
+     ]
+    ]
+   },
+   "lost decoding, package matching": {
+    "patterns": 19632,
+    "excess p2": "1802/225",
+    "net by fault pair": [
+     [
+      "flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)",
+      "4"
+     ],
+     [
+      "X on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "2"
+     ],
+     [
+      "Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "2"
+     ],
+     [
+      "CX fault: X on data + flip on Z-check ancilla (reset or measurement)",
+      "2/3"
+     ],
+     [
+      "CX fault: Y on data + flip on Z-check ancilla (reset or measurement)",
+      "2/3"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + flip on data (reset or measurement)",
+      "8/15"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + flip on data (reset or measurement)",
+      "8/15"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "8/15"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "8/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "2/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + flip on Z-check ancilla (reset or measurement)",
+      "4/15"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + X on data (single-qubit step)",
+      "8/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + X on data (single-qubit step)",
+      "8/45"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "8/45"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "8/45"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + Y on data (single-qubit step)",
+      "8/45"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + Y on data (single-qubit step)",
+      "8/45"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "8/45"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "8/45"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data",
+      "4/75"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data",
+      "4/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on Z-check ancilla",
+      "4/75"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data",
+      "4/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/75"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/75"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/75"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "8/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "4/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "1/75"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data",
+      "2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data",
+      "2/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "1/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, Z on Z-check ancilla",
+      "1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data",
+      "1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "1/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "1/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla, X on data",
+      "1/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on X-check ancilla, Z on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on X-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on X-check ancilla, Z on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on X-check ancilla, Z on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on X-check ancilla, Z on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on X-check ancilla, Z on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on X-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on X-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on X-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on X-check ancilla, Z on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on X-check ancilla, Z on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, Z on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, Z on Z-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on X-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, Z on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, X on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, Z on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, X on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on X-check ancilla, X on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, X on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on X-check ancilla, Z on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on X-check ancilla, Z on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on X-check ancilla, Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, X on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, Y on data",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data",
+      "-7/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data",
+      "-7/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + Y on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-2/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + Y on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-4/45"
+     ],
+     [
+      "CX fault: X on data + Y on data (single-qubit step)",
+      "-1/9"
+     ],
+     [
+      "CX fault: Y on data + Y on data (single-qubit step)",
+      "-1/9"
+     ],
+     [
+      "CX fault: X on data + X on data (single-qubit step)",
+      "-2/15"
+     ],
+     [
+      "CX fault: Y on data + X on data (single-qubit step)",
+      "-2/15"
+     ],
+     [
+      "X on data (single-qubit step) + X on data (single-qubit step)",
+      "-2/9"
+     ],
+     [
+      "Y on data (single-qubit step) + Y on data (single-qubit step)",
+      "-2/9"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-1/3"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-1/3"
+     ],
+     [
+      "CX fault: X on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: Y on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-2/5"
+     ],
+     [
+      "X on data (single-qubit step) + Y on data (single-qubit step)",
+      "-4/9"
+     ],
+     [
+      "X on data (single-qubit step) + flip on data (reset or measurement)",
+      "-1"
+     ],
+     [
+      "Y on data (single-qubit step) + flip on data (reset or measurement)",
+      "-1"
+     ]
+    ]
+   },
+   "lost decoding, ordinary PyMatching": {
+    "patterns": 20752,
+    "excess p2": "896/45",
+    "net by fault pair": [
+     [
+      "flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)",
+      "8"
+     ],
+     [
+      "X on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "4"
+     ],
+     [
+      "Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)",
+      "4"
+     ],
+     [
+      "CX fault: X on data + flip on Z-check ancilla (reset or measurement)",
+      "8/5"
+     ],
+     [
+      "CX fault: Y on data + flip on Z-check ancilla (reset or measurement)",
+      "8/5"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + flip on data (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + flip on data (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + flip on Z-check ancilla (reset or measurement)",
+      "4/5"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + X on data (single-qubit step)",
+      "2/5"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + X on data (single-qubit step)",
+      "2/5"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "2/5"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "2/5"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + Y on data (single-qubit step)",
+      "2/5"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + Y on data (single-qubit step)",
+      "2/5"
+     ],
+     [
+      "CX fault: Z on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "2/5"
+     ],
+     [
+      "CX fault: Z on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "2/5"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data",
+      "34/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data",
+      "34/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on Z-check ancilla",
+      "34/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data",
+      "34/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, X on Z-check ancilla",
+      "34/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "34/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "34/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "34/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "2/25"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "16/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on data, Y on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on data, X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on Z-check ancilla",
+      "16/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Z on X-check ancilla, X on data",
+      "-1/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, Z on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on X-check ancilla, X on data",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/225"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: X on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: X on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: X on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: X on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, Z on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, X on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on X-check ancilla, Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + CX fault: Y on data",
+      "-1/75"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, X on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-4/225"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + CX fault: Z on X-check ancilla, Y on data",
+      "-4/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, Y on Z-check ancilla",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-8/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, Y on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + CX fault: Z on X-check ancilla, X on data",
+      "-8/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: X on data, Z on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, X on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, Y on Z-check ancilla",
+      "-1/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/45"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on X-check ancilla, Y on data",
+      "-4/75"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla, Y on data",
+      "-4/75"
+     ],
+     [
+      "CX fault: X on data + CX fault: Z on X-check ancilla, X on data",
+      "-4/75"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Z on X-check ancilla, X on data",
+      "-4/75"
+     ],
+     [
+      "CX fault: X on X-check ancilla + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data",
+      "-1/15"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data",
+      "-1/15"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, X on Z-check ancilla",
+      "-17/225"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + CX fault: Y on data",
+      "-17/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, Y on Z-check ancilla",
+      "-17/225"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + CX fault: Y on data",
+      "-17/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, X on Z-check ancilla",
+      "-17/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, X on Z-check ancilla",
+      "-17/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-17/225"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, Y on Z-check ancilla",
+      "-17/225"
+     ],
+     [
+      "CX fault: X on data + CX fault: X on data, Z on Z-check ancilla",
+      "-2/25"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/25"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + CX fault: Y on data",
+      "-2/25"
+     ],
+     [
+      "CX fault: Y on data + CX fault: Y on data, Z on Z-check ancilla",
+      "-2/25"
+     ],
+     [
+      "CX fault: X on data + CX fault: Y on data",
+      "-2/15"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + X on data (single-qubit step)",
+      "-7/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + Y on data (single-qubit step)",
+      "-7/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + X on data (single-qubit step)",
+      "-7/45"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + Y on data (single-qubit step)",
+      "-7/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + X on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + X on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + X on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + Y on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + Y on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + Y on data (single-qubit step)",
+      "-8/45"
+     ],
+     [
+      "CX fault: X on X-check ancilla + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "CX fault: X on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Z on data + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "CX fault: Y on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-1/5"
+     ],
+     [
+      "CX fault: X on data + X on data (single-qubit step)",
+      "-1/3"
+     ],
+     [
+      "CX fault: Y on data + X on data (single-qubit step)",
+      "-1/3"
+     ],
+     [
+      "CX fault: X on data + Y on data (single-qubit step)",
+      "-1/3"
+     ],
+     [
+      "CX fault: Y on data + Y on data (single-qubit step)",
+      "-1/3"
+     ],
+     [
+      "X on data (single-qubit step) + X on data (single-qubit step)",
+      "-4/9"
+     ],
+     [
+      "Y on data (single-qubit step) + Y on data (single-qubit step)",
+      "-4/9"
+     ],
+     [
+      "CX fault: Y on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "-3/5"
+     ],
+     [
+      "CX fault: X on data, Z on Z-check ancilla + flip on data (reset or measurement)",
+      "-3/5"
+     ],
+     [
+      "CX fault: X on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-3/5"
+     ],
+     [
+      "CX fault: X on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-3/5"
+     ],
+     [
+      "CX fault: Y on data, X on Z-check ancilla + flip on data (reset or measurement)",
+      "-3/5"
+     ],
+     [
+      "CX fault: Y on data, Y on Z-check ancilla + flip on data (reset or measurement)",
+      "-3/5"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, X on data + flip on data (reset or measurement)",
+      "-2/3"
+     ],
+     [
+      "CX fault: Z on X-check ancilla, Y on data + flip on data (reset or measurement)",
+      "-2/3"
+     ],
+     [
+      "X on data (single-qubit step) + Y on data (single-qubit step)",
+      "-8/9"
+     ],
+     [
+      "CX fault: X on data + flip on data (reset or measurement)",
+      "-19/15"
+     ],
+     [
+      "CX fault: Y on data + flip on data (reset or measurement)",
+      "-19/15"
+     ],
+     [
+      "X on data (single-qubit step) + flip on data (reset or measurement)",
+      "-8/3"
+     ],
+     [
+      "Y on data (single-qubit step) + flip on data (reset or measurement)",
+      "-8/3"
+     ]
+    ]
+   }
+  }
+ }
+}

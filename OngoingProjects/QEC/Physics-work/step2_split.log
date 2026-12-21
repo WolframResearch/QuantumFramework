@@ -1,0 +1,56 @@
+== 1 round
+  at 1/1000 {'optimum': '0.000286208462', 'optimum, Z-check detectors only': '0.000286208462', 'package matching': '0.000290880079', 'ordinary PyMatching': '0.000295627753'}
+  at 3/1000 {'optimum': '0.002464834274', 'optimum, Z-check detectors only': '0.002464834274', 'package matching': '0.002505877869', 'ordinary PyMatching': '0.002546016492'}
+  p^2 {'optimum': '65836/225', 'optimum, Z-check detectors only': '65836/225', 'package matching': '66898/225', 'ordinary PyMatching': '2720/9'}
+  decisions that change with an X-check detector: {'package matching': 0, 'ordinary PyMatching': 0}
+  lost information: 0 patterns, excess p^2 0
+  lost decoding, package matching: 44 patterns, excess p^2 118/25
+               4  flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)
+             2/3  X on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)
+             2/3  Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)
+             2/5  CX fault: X on Z-check ancilla + flip on data (reset or measurement)
+             2/5  CX fault: Y on Z-check ancilla + flip on data (reset or measurement)
+             2/5  CX fault: Z on data, X on Z-check ancilla + flip on data (reset or measurement)
+             2/5  CX fault: Z on data, Y on Z-check ancilla + flip on data (reset or measurement)
+            4/15  CX fault: X on data + flip on Z-check ancilla (reset or measurement)
+  lost decoding, ordinary PyMatching: 51 patterns, excess p^2 2164/225
+               8  flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)
+             4/3  X on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)
+             4/3  Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)
+             4/5  CX fault: X on Z-check ancilla + flip on data (reset or measurement)
+             4/5  CX fault: Y on Z-check ancilla + flip on data (reset or measurement)
+             4/5  CX fault: Z on data, X on Z-check ancilla + flip on data (reset or measurement)
+             4/5  CX fault: Z on data, Y on Z-check ancilla + flip on data (reset or measurement)
+            8/15  CX fault: X on data + flip on Z-check ancilla (reset or measurement)
+== 2 rounds
+  at 1/1000 {'optimum': '0.000458245044', 'optimum, Z-check detectors only': '0.000515117780', 'package matching': '0.000523026643', 'ordinary PyMatching': '0.000534377898'}
+  at 3/1000 {'optimum': '0.003989776347', 'optimum, Z-check detectors only': '0.004396861109', 'package matching': '0.004465669838', 'ordinary PyMatching': '0.004558579545'}
+  p^2 {'optimum': '11628/25', 'optimum, Z-check detectors only': '118996/225', 'package matching': '13422/25', 'ordinary PyMatching': '123476/225'}
+  decisions that change with an X-check detector: {'package matching': 191, 'ordinary PyMatching': 0}
+  lost information: 1382 patterns, excess p^2 14344/225
+            32/3  Y on data (single-qubit step) + flip on data (reset or measurement)
+               4  flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)
+           59/15  CX fault: Y on data + flip on data (reset or measurement)
+            23/9  Y on data (single-qubit step) + Y on data (single-qubit step)
+             7/3  X on data (single-qubit step) + Y on data (single-qubit step)
+           34/15  CX fault: Z on X-check ancilla, Y on data + flip on data (reset or measurement)
+           32/15  CX fault: Z on X-check ancilla, X on data + flip on data (reset or measurement)
+               2  Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)
+  lost decoding, package matching: 19632 patterns, excess p^2 1802/225
+               4  flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)
+               2  X on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)
+               2  Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)
+             2/3  CX fault: X on data + flip on Z-check ancilla (reset or measurement)
+             2/3  CX fault: Y on data + flip on Z-check ancilla (reset or measurement)
+            8/15  CX fault: X on Z-check ancilla + flip on data (reset or measurement)
+            8/15  CX fault: Y on Z-check ancilla + flip on data (reset or measurement)
+            8/15  CX fault: Z on data, X on Z-check ancilla + flip on data (reset or measurement)
+  lost decoding, ordinary PyMatching: 20752 patterns, excess p^2 896/45
+               8  flip on Z-check ancilla (reset or measurement) + flip on data (reset or measurement)
+               4  X on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)
+               4  Y on data (single-qubit step) + flip on Z-check ancilla (reset or measurement)
+             8/5  CX fault: X on data + flip on Z-check ancilla (reset or measurement)
+             8/5  CX fault: Y on data + flip on Z-check ancilla (reset or measurement)
+             4/5  CX fault: X on Z-check ancilla + flip on data (reset or measurement)
+             4/5  CX fault: Y on Z-check ancilla + flip on data (reset or measurement)
+             4/5  CX fault: Z on data, X on Z-check ancilla + flip on data (reset or measurement)

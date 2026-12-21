@@ -1,0 +1,16 @@
+== 1 round
+  ok    same 23 edges as Stim's decomposed model
+  ok    each edge flips the same observable, and Stim gives it only one
+  info  edge probabilities differ from Stim's by up to 100%: Stim breaks some faults that fire two detectors into two boundary pieces, the package keeps each letter of a fault whole
+  ok    package decisions are minimum weight on its own graph (1 tied patterns, 0 disagreements)
+  ok    package matching rate 0.002505877869 recomputed from the exact law
+  info  on Stim's weights: 1 tied patterns, 7 decisions differ from the package's; exact failure 0.002546016492; experiment.md ordinary PyMatching 0.002546016492
+== 2 rounds
+  ok    same 46 edges as Stim's decomposed model
+  ok    each edge flips the same observable, and Stim gives it only one
+  info  edge probabilities differ from Stim's by up to 100%: Stim breaks some faults that fire two detectors into two boundary pieces, the package keeps each letter of a fault whole
+  ok    package decisions are minimum weight on its own graph (257 tied patterns, 0 disagreements)
+  ok    package matching rate 0.004465669838 recomputed from the exact law
+  info  on Stim's weights: 1 tied patterns, 2984 decisions differ from the package's; exact failure 0.004558579545; experiment.md ordinary PyMatching 0.004558579545
+MISMATCHES: 0
+exit 0
