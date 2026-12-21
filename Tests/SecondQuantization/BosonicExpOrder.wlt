@@ -1276,6 +1276,53 @@ VerificationTest[
     TestID -> "LadderThroughMiddle"
 ]
 
+(* An exponential wing crosses a mixing middle M = :e^(u ad b + v bd a): the same way, e^(P(a)) M = M e^(P((1 + K) a)) and
+   M e^(G(ad)) = e^(G((1 + K)^T ad)) M with K = {{0, u}, {v, 0}}. Since M|w> is proportional to |(1 + K) w>, the coherent
+   element of the first is e^(P((1 + K) w)) <u|M|w>. *)
+VerificationTest[
+    With[{a = \[FormalA], b = \[FormalB], ad = SuperDagger[\[FormalA]], bd = SuperDagger[\[FormalB]], sq = GeneralizedPower[NonCommutativeMultiply, #, 2] &},
+        With[{m = NormalOrdered[Exp[u ad ** b + v bd ** a], $vAB]},
+            {
+                Replace[BosonicExpOrder[Exp[al a + be sq[a]] ** m, $vAB],
+                    _NormalOrdered ** Exp[e_] :> Simplify[e - (al (a + u b) + be (sq[a] + 2 u a ** b + u^2 sq[b]))]],
+                Replace[BosonicExpOrder[m ** Exp[ga bd + de sq[bd]], $vAB],
+                    Exp[e_] ** _NormalOrdered :> Simplify[e - (ga (bd + u ad) + de (sq[bd] + 2 u ad ** bd + u^2 sq[ad]))]],
+                Simplify[BosonicMatrixElement[{{u1, u2}, {w1, w2}}, Exp[al a + be sq[a]] ** m, $vAB, "Basis" -> "Coherent"] /
+                    BosonicMatrixElement[{{u1, u2}, {w1, w2}}, m, $vAB, "Basis" -> "Coherent"] - Exp[al (w1 + u w2) + be (w1 + u w2)^2]]
+            }
+        ]
+    ],
+    {0, 0, 0},
+    TestID -> "ExponentialWingThroughMixingMiddle"
+]
+
+(* The antinormal mirror, M = AN[e^(u a bd + v b ad)], K = {{0, v}, {u, 0}} read as creator-annihilator: a creator wing
+   on the left leaves as e^(G((1 - K^T) ad)) and an annihilator wing on the right as e^(P((1 - K) a)). *)
+VerificationTest[
+    With[{a = \[FormalA], b = \[FormalB], ad = SuperDagger[\[FormalA]], bd = SuperDagger[\[FormalB]], sq = GeneralizedPower[NonCommutativeMultiply, #, 2] &},
+        With[{m = AntinormalOrdered[Exp[u a ** bd + v b ** ad], $vAB]},
+            {
+                Replace[BosonicExpOrder[Exp[ga ad + de sq[ad]] ** m, $vAB, "Ordering" -> "Antinormal"],
+                    _AntinormalOrdered ** Exp[e_] :> Simplify[e - (ga (ad - u bd) + de (sq[ad] - 2 u ad ** bd + u^2 sq[bd]))]],
+                Replace[BosonicExpOrder[m ** Exp[al b + be sq[b]], $vAB, "Ordering" -> "Antinormal"],
+                    Exp[e_] ** _AntinormalOrdered :> Simplify[e - (al (b - u a) + be (sq[b] - 2 u a ** b + u^2 sq[a]))]]
+            }
+        ]
+    ],
+    {0, 0},
+    TestID -> "ExponentialWingThroughMixingMiddleAntinormal"
+]
+
+(* e^(ga ad bd) e^(al a + be a^2) is already in normal order; its antinormal form has the wings on both sides of a mixing
+   middle, and normal ordering that gives the product back *)
+VerificationTest[
+    With[{p = Exp[ga SuperDagger[\[FormalA]] ** SuperDagger[\[FormalB]]] ** Exp[al \[FormalA] + be GeneralizedPower[NonCommutativeMultiply, \[FormalA], 2]]},
+        BosonicExpOrder[BosonicExpOrder[p, $vAB, "Ordering" -> "Antinormal"], $vAB] === p
+    ],
+    True,
+    TestID -> "AntinormalWingsThroughMixingMiddleRoundTrip"
+]
+
 (* Around a coupled Gaussian the order is readable: <m|a U|n> = Sqrt[m_a + 1] <m + e_a|U|n> and
    <m|U bd|n> = Sqrt[n_b + 1] <m|U|n + e_b>, for a two-mode squeezer and a beamsplitter. *)
 VerificationTest[

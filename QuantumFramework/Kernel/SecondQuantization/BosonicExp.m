@@ -455,23 +455,26 @@ numberCoefficients[e_, ops_, sg_] :=
     With[{ns = MapThread[NonCommutativeMultiply, ops]}, {m = Expand[e /. Thread[MapThread[NonCommutativeMultiply, Reverse[ops]] -> ns + sg]]},
         {c = Coefficient[m, #] & /@ ns}, If[FreeQ[Expand[m - c . ns], Alternatives @@ Flatten[ops]], c, $Failed]]
 
-(* a wing of ops[[j]] alone passes a middle that scales each mode's ladder operator by s *)
+(* a wing of ops[[j]] alone passes a middle that maps the ladder operators xs of that kind to s . xs *)
 wingThrough[p_, s_, ops_, j_] :=
     Module[{x, y, xs, d},
         xs = Array[x, Length[First[ops]]];
         d = dequantize[p, Join[Thread[ops[[j]] -> xs], Thread[ops[[3 - j]] -> Array[y, Length[xs]]]]];
-        If[ListQ[s] && FreeQ[d, y] && ! FreeQ[d, x] && PolynomialQ[d, xs], ncPolynomial[Expand[d /. Thread[xs -> s xs]], xs, ops[[j]]], $Failed]
+        If[MatrixQ[s] && FreeQ[d, y] && ! FreeQ[d, x] && PolynomialQ[d, xs], ncPolynomial[Expand[d /. Thread[xs -> s . xs]], xs, ops[[j]]], $Failed]
     ]
+
+(* M = head[e^(ops1 K ops2)]: M^-1 ops2 M = (1 + sg K) ops2 and M ops1 M^-1 = (1 + sg K)^T ops1, K read in the head's own order *)
+middleScale[e_, lv_, sg_] := Replace[middleMatrix[e, lv], {kk_, _} :> IdentityMatrix[Length[kk]] + sg If[sg > 0, kk, Transpose[kk]]]
 
 numberWingRules[lv_, head_] :=
     With[{sg = If[head === NormalOrdered, 1, -1]}, {ops = If[sg > 0, Identity, Reverse] @ ladderVars[lv]}, {g = Alternatives @@ Flatten[ops]}, {
-        Exp[p_] ** head[k_. Exp[e_], vv_] :> With[{w = wingThrough[p, Replace[numberCoefficients[e, ops, sg], c_List :> 1 + sg c], ops, 2]},
+        Exp[p_] ** head[k_. Exp[e_], vv_] :> With[{w = wingThrough[p, middleScale[e, lv, sg], ops, 2]},
             ncJoin[head[k Exp[e], vv], Exp[w]] /; w =!= $Failed],
-        head[k_. Exp[e_], vv_] ** Exp[p_] :> With[{w = wingThrough[p, Replace[numberCoefficients[e, ops, sg], c_List :> 1 + sg c], ops, 1]},
+        head[k_. Exp[e_], vv_] ** Exp[p_] :> With[{w = wingThrough[p, Replace[middleScale[e, lv, sg], m_?MatrixQ :> Transpose[m]], ops, 1]},
             ncJoin[Exp[w], head[k Exp[e], vv]] /; w =!= $Failed],
-        Exp[p_] ** Power[x_ /; x =!= E && FreeQ[x, g], n_ /; ! FreeQ[n, g]] :> With[{w = wingThrough[p, Replace[numberCoefficients[n, ops, sg], c_List :> x^(sg c)], ops, 2]},
+        Exp[p_] ** Power[x_ /; x =!= E && FreeQ[x, g], n_ /; ! FreeQ[n, g]] :> With[{w = wingThrough[p, Replace[numberCoefficients[n, ops, sg], c_List :> DiagonalMatrix[x^(sg c)]], ops, 2]},
             ncJoin[Power[x, n], Exp[w]] /; w =!= $Failed],
-        Power[x_ /; x =!= E && FreeQ[x, g], n_ /; ! FreeQ[n, g]] ** Exp[p_] :> With[{w = wingThrough[p, Replace[numberCoefficients[n, ops, sg], c_List :> x^(sg c)], ops, 1]},
+        Power[x_ /; x =!= E && FreeQ[x, g], n_ /; ! FreeQ[n, g]] ** Exp[p_] :> With[{w = wingThrough[p, Replace[numberCoefficients[n, ops, sg], c_List :> DiagonalMatrix[x^(sg c)]], ops, 1]},
             ncJoin[Exp[w], Power[x, n]] /; w =!= $Failed]
     }]
 
