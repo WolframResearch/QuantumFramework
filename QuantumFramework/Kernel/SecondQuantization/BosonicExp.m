@@ -478,6 +478,16 @@ numberWingRules[lv_, head_] :=
             ncJoin[Exp[w], Power[x, n]] /; w =!= $Failed]
     }]
 
+(* head[e^(ops1 K1 ops2)] ** head[e^(ops1 K2 ops2)] = head[e^(ops1 K ops2)] with 1 + sg K = (1 + sg K1) . (1 + sg K2), K read in the head's own order *)
+middleMergeRule[lv_, head_] :=
+    With[{g = Alternatives @@ lv["Generators"], sg = If[head === NormalOrdered, 1, -1], id = IdentityMatrix[Length[lv["Creators"]]]},
+        {t = If[sg > 0, Identity, Transpose], w = Outer[NonCommutativeMultiply, ##] & @@ If[sg > 0, Identity, Reverse] @ ladderVars[lv]},
+        NonCommutativeMultiply[l___, head[k1_. Exp[e1_], vv_], head[k2_. Exp[e2_], vv_], r___] /; FreeQ[{k1, k2}, g] :>
+            With[{m1 = middleMatrix[e1, lv], m2 = middleMatrix[e2, lv]},
+                ncJoin[l, k1 k2 E^(m1[[2]] + m2[[2]]) head[Exp[Total[Flatten[sg Expand[(id + sg t[First[m1]]) . (id + sg t[First[m2]]) - id] w]]], vv], r] /; m1 =!= $Failed && m2 =!= $Failed
+            ]
+    ]
+
 numberPowerRules[lv_, head_] := With[{g = Alternatives @@ lv["Generators"], sg = If[head === NormalOrdered, 1, -1]},
     NonCommutativeMultiply[l___, Power[x_, n_], head[k_. Exp[e_], vv_], r___] |
             NonCommutativeMultiply[l___, head[k_. Exp[e_], vv_], Power[x_, n_], r___] /; ! FreeQ[n, g] :>
@@ -488,9 +498,16 @@ numberPowerRules[lv_, head_] := With[{g = Alternatives @@ lv["Generators"], sg =
         ]
 ]
 
+(* a Gaussian middle in closed form: with K its ad_i a_j coefficients, AN[k e^(a K^T ad + c)] = k e^c / det(1 - K) :e^(ad ((1 - K)^-1 - 1) a): *)
+antinormalToNormal[k_. Exp[e_], vv_, lv_] /; FreeQ[k, Alternatives @@ lv["Generators"]] :=
+    With[{m = middleMatrix[e, lv], id = IdentityMatrix[Length[lv["Creators"]]]},
+        k E^Last[m] / Det[id - First[m]] NormalOrdered[Exp[Total[Flatten[(Inverse[id - First[m]] - id) Outer[NonCommutativeMultiply, lv["Creators"], lv["Annihilators"]]]]], vv] /;
+            m =!= $Failed && ! PossibleZeroQ[Det[id - First[m]]]
+    ]
+
 (* AN[f] = Integral f(b) |b><b| d^2b/Pi, so its normal symbol is the Gaussian smoothing of f,
    the s = -1 -> 1 heat step; requantized with every creator left of every annihilator. *)
-antinormalToNormal[f_, vv_] :=
+antinormalToNormal[f_, vv_, _] :=
     Module[{x, y, xs, ys, z, ts},
         {xs, ys} = Array[#, Length[First[vv]]] & /@ {x, y};
         z = Join[xs, ys];
@@ -504,7 +521,7 @@ antinormalToNormal[f_, vv_] :=
     ]
 
 expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
-    {AntinormalOrdered[f_, vv_] :> With[{w = antinormalToNormal[f, vv]}, w /; w =!= $Failed],
+    {AntinormalOrdered[f_, vv_] :> With[{w = antinormalToNormal[f, vv, lv]}, w /; w =!= $Failed],
      n : (_NormalOrdered | _AntinormalOrdered) :> n,
      f : _Times | _Plus /; ! MatchQ[f, c_. Exp[_] /; FreeQ[c, Alternatives @@ lv["Generators"]]] && AnyTrue[ladderPairs[lv], Function[pair, numberFunctionQ[f, pair]]] &&
         FreeQ[Hold[f] //. Thread[NonCommutativeMultiply @@@ ladderPairs[lv] -> 1], Alternatives @@ lv["Generators"]] :> f},
@@ -522,12 +539,7 @@ expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
             With[{c = crossMiddle[{l}, p, m, {r}, Left, lv]}, c /; c =!= $Failed],
         NonCommutativeMultiply[l___, m : NormalOrdered[k_. Exp[_], _], p_, r___] /; FreeQ[k, g] && shiftPolynomialQ[p, lv] && ladderRank[lv][p] =!= 3 :>
             With[{c = crossMiddle[{l}, p, m, {r}, Right, lv]}, c /; c =!= $Failed],
-        NonCommutativeMultiply[l___, NormalOrdered[k1_. Exp[e1_], vv_], NormalOrdered[k2_. Exp[e2_], vv_], r___] /; FreeQ[{k1, k2}, g] :>
-            With[{m1 = middleMatrix[e1, lv], m2 = middleMatrix[e2, lv]},
-                With[{id = IdentityMatrix[Length[lv["Creators"]]]},
-                    ncJoin[l, k1 k2 E^(m1[[2]] + m2[[2]]) NormalOrdered[Exp[Total[Flatten[Expand[(id + First[m1]) . (id + First[m2]) - id] Outer[NonCommutativeMultiply, lv["Creators"], lv["Annihilators"]]]]], vv], r]
-                ] /; m1 =!= $Failed && m2 =!= $Failed
-            ]}],
+        middleMergeRule[lv, NormalOrdered]}],
     {numberPowerRules[lv, NormalOrdered],
      m : NonCommutativeMultiply[___, _Plus, ___] /; MemberQ[m, f_ /; AnyTrue[ladderPairs[lv], Function[pair, numberFunctionQ[f, pair]]]] :> LiftNCScalars[Distribute[m], lv["Generators"]]},
     Catenate[shiftRules /@ ladderPairs[lv]]
@@ -544,7 +556,7 @@ expRules[lv_, "Antinormal"] := expRules[lv, "Antinormal"] = Join[
             IntersectingQ[ladderModes[lv, p], ladderModes[lv, q]] :> With[{d = gaussianProduct[{p, q}, lv, -1]}, d /; d =!= $Failed]},
     {modeSwap[lv, 4 - ladderRank[lv][#] &], modeMerge[lv]},
     numberWingRules[lv, AntinormalOrdered],
-    {numberPowerRules[lv, AntinormalOrdered]}
+    {middleMergeRule[lv, AntinormalOrdered], numberPowerRules[lv, AntinormalOrdered]}
 ]
 
 

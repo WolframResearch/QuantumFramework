@@ -322,3 +322,47 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+
+BeginTestSection["BosonicExpOrder - anti-normal Gaussian middles"]
+
+(* AN[e^(a C a^dagger)] = det(1 - C)^-1 :e^(a^dagger ((1 - C)^-T - 1) a):, C read as a_i C_ij a_j^dagger, so two
+   such middles merge into one with 1 - C = (1 - C1)(1 - C2) and the determinants cancel; C1 and C2 do not commute *)
+VerificationTest[
+    With[{a = \[FormalA], b = \[FormalB], ad = SuperDagger[\[FormalA]], bd = SuperDagger[\[FormalB]]},
+        Replace[BosonicExpOrder[AntinormalOrdered[Exp[u a ** bd + v b ** ad], $v2] ** AntinormalOrdered[Exp[x a ** bd + y b ** ad], $v2], $v2, "Ordering" -> "Antinormal"],
+            AntinormalOrdered[Exp[e_], _] :> Simplify[e - (-u y a ** ad + (u + x) a ** bd + (v + y) b ** ad - v x b ** bd)]]
+    ],
+    0,
+    TestID -> "BosonicExpAnti-MiddleMerge"
+]
+
+(* the merge keeps prefactors and constants; on the Fock diagonal it is the product of the two diagonals,
+   <n|AN[e^(k + c a a^dagger)]|n> = e^k (1 - c)^-(n + 1) *)
+VerificationTest[
+    With[{a = \[FormalA], ad = SuperDagger[\[FormalA]]},
+        With[{r = BosonicExpOrder[AntinormalOrdered[2 Exp[s + c a ** ad], $v1] ** AntinormalOrdered[Exp[d a ** ad], $v1], $v1, "Ordering" -> "Antinormal"]},
+            {MatchQ[r, _AntinormalOrdered], Simplify @ Table[anDiag[r, {a ** ad}, {n}] - 2 E^s (1 - c)^-(n + 1) (1 - d)^-(n + 1), {n, 0, 4}]}
+        ]
+    ],
+    {True, ConstantArray[0, 5]},
+    TestID -> "BosonicExpAnti-MiddleMergeFockDiagonal"
+]
+
+(* normal ordering a Gaussian anti-normal middle by the closed form above: the three-mode form was recorded from
+   the Gaussian smoothing of the symbol, and a merged two-mode middle comes out within seconds, equal to normal
+   ordering its two factors and merging them in normal order *)
+VerificationTest[
+    With[{a = \[FormalA], b = \[FormalB], cc = \[FormalC], ad = SuperDagger[\[FormalA]], bd = SuperDagger[\[FormalB]], cd = SuperDagger[\[FormalC]],
+          v3 = {{SuperDagger[\[FormalA]], SuperDagger[\[FormalB]], SuperDagger[\[FormalC]]}, {\[FormalA], \[FormalB], \[FormalC]}},
+          coh = BosonicMatrixElement[{{u1, u2}, {w1, w2}}, #, $v2, "Basis" -> "Coherent"] &},
+        {BosonicExpOrder[AntinormalOrdered[Exp[1/2 a ** ad + 1/3 a ** bd - 1/5 a ** cd + 1/7 b ** ad + 1/4 b ** bd + 2/9 b ** cd - 1/6 cc ** ad + 1/8 cc ** bd + 1/3 cc ** cd], v3], v3] ===
+            NormalOrdered[22680/4429 Exp[(ad ** (12562 a + 2640 b - 4860 cc) + bd ** (8946 a + 4750 b + 315 cc) + cd ** (-3444 a + 3744 b + 5992 cc))/8858], v3],
+         Simplify[coh[BosonicExpOrder[AntinormalOrdered[Exp[p a ** ad + (u - q u) a ** bd + (v - p v) b ** ad + q b ** bd], $v2], $v2, TimeConstraint -> 5]] -
+            coh[BosonicExpOrder[AntinormalOrdered[Exp[u a ** bd + v b ** ad], $v2] ** AntinormalOrdered[Exp[p a ** ad + q b ** bd], $v2], $v2]]]}
+    ],
+    {True, 0},
+    TestID -> "BosonicExpAnti-GaussianMiddleToNormal"
+]
+
+EndTestSection[]
