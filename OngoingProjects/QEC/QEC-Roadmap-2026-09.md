@@ -141,7 +141,7 @@ leaves more than one error; extended rectangles counted location by location, wh
 matches the book's 263 CNOTs, 112 preparations, 112 measurements and 8 post-selections exactly;
 malignant pairs counted by trying every Pauli on every pair (Theorem 14.1 checked: no single
 location is malignant); and `QECThreshold[code, "Method" -> "Concatenation"]`, the rigorous lower
-bound — 1.46 × 10⁻⁵ for the 7-qubit protocol, against the book's 3.6 × 10⁻⁶ from bad sets and
+bound — 1.24 × 10⁻⁵ for the 7-qubit protocol, against the book's 3.6 × 10⁻⁶ from bad sets and
 2.7 × 10⁻⁵ with malignant counting and a hand-optimised circuit. Then universality: the π/8
 gate by magic-state injection — the magic state prepared by the CSS encoder with a T on one wire
 (fig. 14.8b), tested with a cat state (fig. 14.9), injected (fig. 13.7), each step checked on state

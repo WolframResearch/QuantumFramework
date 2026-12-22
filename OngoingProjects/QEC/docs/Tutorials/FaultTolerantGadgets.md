@@ -387,7 +387,8 @@ the action of a CNOT on the logical pair.
 On the five-qubit code the same gate does something else, and *how* it fails is worth keeping in
 mind: the $Z$ half of the action still comes out right and only the $X$ half breaks, so a check
 that looked only at the logical operators would have passed half the time. What decides is whether
-the gate maps the stabilizer group to itself — the next section's question.
+the gate maps the stabilizer group to itself — the next section's question. For that code
+`"LogicalAction"` gives `Missing["NotTransversal"]`.
 
 ## 5. `QECTransversalGate` — the gates a code performs for free
 
@@ -694,11 +695,11 @@ the comparison alike.
   "of" -> Binomial[rect["Locations"], 2]|>
 ```
 
-<!-- => <|"singles" -> 0, "pairs" -> 67051, "of" -> 303031|> -->
+<!-- => <|"singles" -> 0, "pairs" -> 79043, "of" -> 303031|> -->
 
 No single location is malignant — Theorem 14.1, checked on this circuit, and with the bare encoder
 it fails (`QECExtendedRectangle[steane, "H", "Ancilla" -> "Encoder"]["MalignantSingles"]` is 42).
-Of the 303 031 pairs, 67 051 are malignant, about one in four.
+Of the 303 031 pairs, 79 043 are malignant, about one in four.
 
 ---
 
@@ -727,10 +728,10 @@ thc = QECThreshold[steane, "Method" -> "Concatenation"];
   "per exRec" -> (N[#FixedPoint] & /@ thc["ExtendedRectangles"])|>
 ```
 
-<!-- => bound 1.46*10^-5, worst "CNOT"; per exRec: Preparation 2.5*10^-4, Measurement 7.5*10^-4,
-     Wait 4.4*10^-5, H 3.8*10^-5, S 3.2*10^-5, CNOT 1.46*10^-5 -->
+<!-- => bound 1.24*10^-5, worst "CNOT"; per exRec: Preparation 2.5*10^-4, Measurement 7.3*10^-4,
+     Wait 4.4*10^-5, H 3.8*10^-5, S 2.7*10^-5, CNOT 1.24*10^-5 -->
 
-$1.46 \times 10^{-5}$, against $3.3 \times 10^{-6}$ from bad sets. The book reaches
+$1.24 \times 10^{-5}$, against $3.3 \times 10^{-6}$ from bad sets. The book reaches
 $2.7 \times 10^{-5}$ for its protocol with malignant counting *and* circuit optimizations; the extra
 waits of an ASAP layout, and the triples still charged in full, are where the remaining factor lies.
 

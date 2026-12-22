@@ -1844,8 +1844,8 @@ fit in 8 are merged into one matrix, applied with one `Transpose` and one matrix
 non-negative numbers are added, so every probability is accurate to about $10^{-13}$ of its own
 size. `demMaximumLikelihoodTable` keeps the accepted slice and takes the most probable class of each
 syndrome. Two classes closer than the proven error bound are compared modulo two primes: equal
-residues are an exact tie and go to the first class. Unequal classes that close are real near-ties
-(their gap is a power of the rate); they go by the machine order, and the detector model's
+residues are an exact tie and go to the first class. Unequal classes that close are real near-ties,
+and the exact sign of the difference, recovered from enough primes, decides them; the detector model's
 `"LogicalErrorRate"` report for `"MaximumLikelihood"` counts them as `"NearTies"`. The table is
 memoised on the model and the reference point.
 

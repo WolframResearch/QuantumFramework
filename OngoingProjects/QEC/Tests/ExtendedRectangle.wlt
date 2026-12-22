@@ -174,7 +174,7 @@ VerificationTest[
    included, and keeps its value; what the check does not establish is recorded *)
 VerificationTest[
     With[{th = QECThreshold[steane, "Method" -> "Concatenation"]},
-        {#["Status"] & /@ Values[th["FaultTolerance"]], 1.4565203 10^-5 < N[th["Value"]] < 1.4565204 10^-5,
+        {#["Status"] & /@ Values[th["FaultTolerance"]], 1.2425288 10^-5 < N[th["Value"]] < 1.2425289 10^-5,
          AnyTrue[th["OpenAssumptions"], StringContainsQ[#, "level reduction"] &]}
     ],
     {ConstantArray["NoMalignantSingles", 6], True, True},
@@ -183,7 +183,7 @@ VerificationTest[
 
 VerificationTest[
     {measRect["MalignantPairs"], cnotRect["MalignantPairs"], cnotRect["MalignantPairs"] < Binomial[779, 2] / 4},
-    {583, 67051, True},
+    {583, 79043, False},
     TestID -> "QEC-ExRec-malignant-pairs-counted"
 ]
 
@@ -245,6 +245,71 @@ VerificationTest[
     TestID -> "QEC-ExRec-malignant-count-agrees-with-direct-simulation"
 ]
 
+(* The same oracle for a gate: with the faults and both corrections applied as Paulis,
+   decoding the output of every block has to give the logical gate applied to the decoded
+   input of every block.  The input is decoded at the seam, before the gate, and the
+   logical gate is its action on the decoded classes {x, z} of the blocks, written out by
+   hand.  A logical operator of this code is all ones, so a class is a parity. *)
+oracleLogicalGate["CNOT", {{xc_, zc_}, {xt_, zt_}}] := {{xc, Mod[zc + zt, 2]}, {Mod[xc + xt, 2], zt}}
+oracleLogicalGate["S", {{x_, z_}}] := {{x, Mod[x + z, 2]}}
+oracleLogicalGate["H", {{x_, z_}}] := {{z, x}}
+
+oracleGateMalignantQ[rect_, op_String, idx_List] := Module[
+    {d = First[rect], n = 7, blocks, instr, nq, seam, locs, lead, h, fix, class, lastLead, inRect, correction, paulis, choices, run, c1, before, out, in, c2},
+    instr = d["Instructions"]; nq = d["Qubits"]; locs = d["LocationList"]; blocks = d["Blocks"];
+    seam = Length[d["Parts"]["LeadingEC"]];
+    lead = Count[d["Parts"]["LeadingEC"], {"M", _}];
+    h = Select[d["Code"]["CheckMatrix"], Total[#[[1 ;; n]]] == 0 &][[All, n + 1 ;; 2 n]];   (* self-dual: X and Z alike *)
+    fix = oracleCorrection[h, n];
+    class[v_] := Mod[Total[v + fix[oracleSyndrome[h, v]]], 2];
+    lastLead[q_] := Max[0, Max @ Flatten @ Position[Take[instr, seam], {_, ___, q, ___}, {1}, Heads -> False]];
+    inRect[loc_, f_] := If[loc["Type"] === "Wait", f[[2]] <= n blocks && f[[1]] === lastLead[f[[2]]], loc["Index"] > seam];
+    (* the corrections {x, z} of every block, from the 2 n outcomes of its gadget *)
+    correction[rec_] := Map[fix[oracleSyndrome[h, #]] &, Partition[Partition[rec, n], 2], {2}];
+    paulis[c_] := Catenate @ Table[
+        If[c[[b, 1, q]] + c[[b, 2, q]] > 0, {seam, n (b - 1) + q, c[[b, All, q]]}, Nothing], {b, blocks}, {q, n}];
+    choices = Tuples[locs[[#]]["Faults"] & /@ idx];
+    AnyTrue[choices, Function[ch,
+        run = qecSym["framePropagate"][instr, nq, Join @@ ch];
+        qecSym["acceptedQ"][run["Heralds"], d["HeraldChecks"]] && (
+            c1 = paulis[correction[Take[run["Record"], lead]]];
+            run = qecSym["framePropagate"][instr, nq, Join[Join @@ ch, c1]];
+            c2 = correction[Drop[run["Record"], lead]];
+            before = Join @@ MapThread[Function[{k, f}, Select[f, ! inRect[locs[[k]], #] &]], {idx, ch}];
+            in = qecSym["framePropagate"][Take[instr, seam], nq, Join[before, c1]]["Frame"];
+            out = Table[class[Mod[run["Frame"][[p, n (b - 1) + 1 ;; n b]] + c2[[b, p]], 2]], {b, blocks}, {p, 2}];
+            in = Table[class[in[[p, n (b - 1) + 1 ;; n b]]], {b, blocks}, {p, 2}];
+            out =!= oracleLogicalGate[op, in])
+    ]]
+]
+
+(* Pairs drawn from both sides of the count.  For the CNOT and for S the order matters:
+   one correctable error on each of two blocks, or one that S turns from X into Y, is
+   removed by decoding before the gate and may not be by decoding after it. *)
+VerificationTest[
+    BlockRandom[SeedRandom[14];
+        Table[
+            With[{rect = QECCircuit[steane, "ExtendedRectangle"[op]]},
+                With[{pl = qecSym["exRecMalignantCounts"][First[rect]]["PairList"], nl = rect["Locations"]},
+                    {AllTrue[RandomSample[pl, 12], oracleGateMalignantQ[rect, op, #] &],
+                     NoneTrue[Take[Complement[Sort /@ Table[RandomSample[Range[nl], 2], 60], pl], 12], oracleGateMalignantQ[rect, op, #] &]}]],
+            {op, {"CNOT", "S", "H"}}]
+    ],
+    ConstantArray[{True, True}, 3],
+    TestID -> "QEC-ExRec-gate-counts-agree-with-direct-simulation"
+]
+
+(* With the bare encoder single faults are malignant, and more of them for S than for H:
+   every location of the S rectangle, one at a time. *)
+VerificationTest[
+    With[{rect = QECCircuit[steane, "ExtendedRectangle"["S"], "Ancilla" -> "Encoder"]},
+        {qecSym["exRecMalignantSingles"][First[rect]]["SingleList"] ===
+            Select[Range[rect["Locations"]], oracleGateMalignantQ[rect, "S", {#}] &],
+         rect["MalignantSingles"]}],
+    {True, 59},
+    TestID -> "QEC-ExRec-bare-encoder-S-singles-agree-with-direct-simulation"
+]
+
 (* The bit-flip code has no X-type checks and the phase-flip code no Z-type
    checks: every error of the uncorrected type has the empty syndrome and the
    empty correction. *)
@@ -288,8 +353,8 @@ VerificationTest[
         With[{c = qecSym["exRecMalignantCounts"][First[QECCircuit[steane, "ExtendedRectangle"[op], "Ancilla" -> mode]]]},
             {c["Singles"], c["Pairs"]}],
         {mode, {"Verified", "Encoder"}}, {op, {"Preparation", "Measurement", "Wait", "H", "S", "CNOT"}}],
-    {{{0, 3215}, {0, 583}, {0, 22314}, {0, 26006}, {0, 30852}, {0, 67051}},
-     {{36, 20785}, {0, 1119}, {42, 80977}, {42, 97498}, {42, 102361}, {84, 243476}}},
+    {{{0, 3215}, {0, 583}, {0, 22314}, {0, 26006}, {0, 36858}, {0, 79043}},
+     {{36, 20785}, {0, 1119}, {42, 80977}, {42, 97498}, {59, 110860}, {84, 273429}}},
     TestID -> "QEC-ExRec-pair-counts-of-every-steane-exrec"
 ]
 
@@ -319,7 +384,7 @@ VerificationTest[
 
 VerificationTest[
     With[{th = QECThreshold[steane, "Method" -> "Concatenation"]},
-        {th["Method"], th["Counting"], th["Worst"], 1.45 10^-5 < N[th["Value"]] < 1.47 10^-5,
+        {th["Method"], th["Counting"], th["Worst"], 1.23 10^-5 < N[th["Value"]] < 1.25 10^-5,
          StringContainsQ[First[th["Caveats"]], "lower bound"]}
     ],
     {"Concatenation", "Malignant", "CNOT", True, True},
@@ -533,4 +598,13 @@ VerificationTest[
     ],
     {{3.57, 4.57, 6.57, 10.57, 18.57, 34.57}, {1, 492, 242064, 119095488, 58594980096, 28828730207232}},
     TestID -> "QEC-ExRec-resources-reproduce-table-14-1"
+]
+
+(* The injection of a T gate uses the CNOT between two blocks, which takes a code with a
+   generator of sign -1 out of its code space, so such a code has no T rectangle. *)
+VerificationTest[
+    FailureQ[QECCircuit[QECCode[MapAt["-" <> # &, steane["Generators"], 1]], "ExtendedRectangle"["T"]]],
+    True,
+    {QECExtendedRectangle::location},
+    TestID -> "QEC-ExRec-no-T-rectangle-when-the-CNOT-is-not-logical"
 ]

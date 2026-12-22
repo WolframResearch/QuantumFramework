@@ -24,10 +24,14 @@ PackageScope[blockTables]
 (* CORRECT, computed.  The rectangle is correct when decoding after it gives    *)
 (* the ideal gate applied to the decoding of what entered it (Def 14.5).  In    *)
 (* the Pauli frame: E_mid is the residual on the data at the seam, the leading  *)
-(* EC's correction included; E_ref is E_mid pushed through the gate gadget     *)
-(* alone; E_out is the residual at the end, both corrections included.  The      *)
-(* exRec is correct iff the ideal decoder puts E_out and E_ref in the same      *)
-(* logical class.  For a preparation only the logical X part counts (a logical  *)
+(* EC's correction included; E_ref is E_mid times the ideal decoder's            *)
+(* correction of it, block by block, pushed through the gate gadget alone;      *)
+(* E_out is the residual at the end, both corrections included.  The exRec is   *)
+(* correct iff the ideal decoder puts E_out and E_ref in the same logical       *)
+(* class.  Decoding comes before the gate because a gate between two blocks, or *)
+(* one that mixes X and Z, can turn a correctable error on each block into one  *)
+(* that is not correctable after it.                                            *)
+(* For a preparation only the logical X part counts (a logical                  *)
 (* Z does nothing to |0_L>); for a measurement, the decoded readout is compared *)
 (* with the ideal decoding of E_mid.                                            *)
 (*                                                                              *)
@@ -169,7 +173,7 @@ exRecMalignantSingles[d_Association] := qecMemoKey[exRecMalignantSingles[d]] = e
 
 exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
     {a = d["Code"], n = d["Code"]["Qubits"], B = d["Blocks"], tb, locs, seam, lastLead, elem, elemIndex,
-     effects, faultVec, faults, corrXP, corrZP, classXP, classZP, c1x, c1z, gadget, refTables,
+     effects, faultVec, faults, corrXP, corrZP, perBlock, classXP, classZP, fixedX, fixedZ, c1x, c1z, gadget, refTables,
      verdict, singles, pairs, kind = d["Location"], size, nloc},
 
     tb = blockTables[a];
@@ -196,8 +200,13 @@ exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
     (* packed tables over the blocks *)
     corrXP = With[{s = Range[0, 2^(tb["mz"] B) - 1]}, Total[Table[tb["CorrX"][[BitAnd[BitShiftRight[s, (b - 1) tb["mz"]], 2^tb["mz"] - 1] + 1]] 2^((b - 1) n), {b, B}]]];
     corrZP = With[{s = Range[0, 2^(tb["mx"] B) - 1]}, Total[Table[tb["CorrZ"][[BitAnd[BitShiftRight[s, (b - 1) tb["mx"]], 2^tb["mx"] - 1] + 1]] 2^((b - 1) n), {b, B}]]];
-    classXP = With[{x = Range[0, size - 1]}, Total[Table[tb["ClassX"][[BitAnd[BitShiftRight[x, (b - 1) n], 2^n - 1] + 1]] 2^(b - 1), {b, B}]]];
-    classZP = With[{z = Range[0, size - 1]}, Total[Table[tb["ClassZ"][[BitAnd[BitShiftRight[z, (b - 1) n], 2^n - 1] + 1]] 2^(b - 1), {b, B}]]];
+    (* a table over the frames of one block, read on every block, w bits each *)
+    perBlock = Function[{t, w}, With[{x = Range[0, size - 1]}, Total[Table[t[[BitAnd[BitShiftRight[x, (b - 1) n], 2^n - 1] + 1]] 2^((b - 1) w), {b, B}]]]];
+    classXP = perBlock[tb["ClassX"], 1];
+    classZP = perBlock[tb["ClassZ"], 1];
+    (* every frame with the ideal decoder's correction applied: a logical operator *)
+    fixedX = BitXor[Range[0, size - 1], perBlock[tb["CorrX"][[tb["SynZ"] + 1]], n]];
+    fixedZ = BitXor[Range[0, size - 1], perBlock[tb["CorrZ"][[tb["SynX"] + 1]], n]];
 
     (* the leading correction's own effect downstream: a data Pauli placed at the
        seam, propagated through the rest -- linear, so tabulated over all values *)
@@ -209,7 +218,7 @@ exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
         ]
     ];
 
-    (* the reference: E_mid through the gate gadget alone *)
+    (* the reference: decoded E_mid through the gate gadget alone *)
     gadget = Lookup[d["Parts"], "Gate", {}];
     refTables = If[ gadget === {}, None,
         Module[{gq = d["Qubits"], basis, bx, bz},
@@ -234,7 +243,7 @@ exRecMalignantSearch[d_Association, withPairs : (True | False)] := Module[
         (1 - Unitize[h]) Unitize[BitXor @@ Switch[kind,
             "Preparation", {classXP[[fxc + 1]], 0},
             "Measurement", {classXP[[BitXor[r, cx1] + 1]], classXP[[mx + 1]]},
-            _, With[{e = referenceFrame[refTables, mx, mz]},
+            _, With[{e = referenceFrame[refTables, fixedX[[mx + 1]], fixedZ[[mz + 1]]]},
                 {classXP[[fxc + 1]] + 2^B classZP[[fzc + 1]], classXP[[e[[1]] + 1]] + 2^B classZP[[e[[2]] + 1]]}]
         ]]
     ];
@@ -283,6 +292,6 @@ faultParts[loc_Association, f_List, lastLead_Association, seam_Integer, nB_Integ
      If[f[[3, 2]] === 1, {f[[1]], f[[2]], {0, 1}, rectQ}, Nothing]}
 ]
 
-(* E_ref: the seam frame pushed through the gate gadget alone, or left as it is when there is none. *)
+(* E_ref: the decoded seam frame pushed through the gate gadget alone, or left as it is when there is none. *)
 referenceFrame[None, mx_, mz_] := {mx, mz}
 referenceFrame[{tx_, tz_}, mx_, mz_] := {BitXor[tx[[mx + 1, 1]], tz[[mz + 1, 1]]], BitXor[tx[[mx + 1, 2]], tz[[mz + 1, 2]]]}

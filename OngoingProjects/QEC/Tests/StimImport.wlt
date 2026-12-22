@@ -624,3 +624,29 @@ VerificationTest[
     {QECStimDetectorModel::rate, QECStimDetectorModel::rate},
     TestID -> "QEC-StimImport-infinite-rate-refused"
 ]
+
+(* The best decoder of one bit flipped with probability q fails with probability
+   min(q, 1 - q), however close q is to 1/2. *)
+simOneBit[channel_, rate_] := QECCircuit["R 0 1\n" <> channel <> "(0.1) 0\nM 0 1\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-2]", 1/10 -> rate]["DetectorModel"];
+
+VerificationTest[
+    simOneBit["X_ERROR", #]["LogicalErrorRate", "MaximumLikelihood"] & /@ {1/2 + 10^-20, 1/2 - 10^-20, 1/2},
+    {1/2 - 10^-20, 1/2 - 10^-20, 1/2},
+    TestID -> "QEC-StimImport-near-tie-goes-to-the-likelier-class"
+]
+
+(* Depolarizing noise at p > 1 is no channel, though X and Y, the outcomes this circuit
+   sees, each have a rate below 1 there, and at p = 6/5 even their sum is. *)
+VerificationTest[
+    FailureQ[simOneBit["DEPOLARIZE1", simP]["LogicalErrorRate", {"MaximumLikelihood", simP -> #}]] & /@ {2, 6/5},
+    {True, True},
+    {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
+    TestID -> "QEC-StimImport-impossible-depolarizing-reference-refused"
+]
+
+VerificationTest[
+    simOneBit["DEPOLARIZE1", simP]["LogicalErrorRate", {"MaximumLikelihood", simP -> #}] & /@ {1, 1/1000},
+    {1 - 2 simP / 3, 2 simP / 3},
+    SameTest -> (AllTrue[Expand[#1 - #2], # === 0 &] &),
+    TestID -> "QEC-StimImport-physical-depolarizing-reference-accepted"
+]

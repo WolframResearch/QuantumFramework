@@ -1904,7 +1904,10 @@ $\bar{Z}_1\bar{Z}_2$, exactly as a CNOT would. Only the $X$ half breaks:
 
 ```wl
 Module[{reg5 = QECRegister[QECCode["5QubitCode"], 2], act, x, z, prod},
-    act = reg5["LogicalAction", 1, 2];
+    act = AssociationMap[
+        QECPauli[Wolfram`QuantumFramework`QEC`PackageScope`registerConjugate[
+            reg5["TransversalCNOT", 1, 2], reg5["Qubits"], reg5["LogicalVectors"][#[[1]]][[#[[2]]]]]]["String"] &,
+        {{"X", 1, 1}, {"Z", 2, 1}}];
     x = (QECPauli[#]["String"] &) /@ reg5["LogicalVectors"]["X"];
     z = (QECPauli[#]["String"] &) /@ reg5["LogicalVectors"]["Z"];
     prod[s1_, s2_] := (QECPauli[s1] ** QECPauli[s2])["String"];
@@ -1915,6 +1918,8 @@ Module[{reg5 = QECRegister[QECCode["5QubitCode"], 2], act, x, z, prod},
 <!-- => <|"Z half behaves" -> True, "X half behaves" -> False|> -->
 
 Checking the logical action alone would have passed half the time and been wrong.
+So `"LogicalAction"` checks the group first, signs included, and gives
+`Missing["NotTransversal"]` for this code.
 
 ## The gates a code gives you for free
 
@@ -2539,7 +2544,7 @@ caveats say so, rather than a crossing being invented; `"Range"` moves the grid.
 "Threshold" has a second meaning, and the function answers it too. Given a code alone,
 `QECThreshold[code, "Method" -> "Concatenation"]` gives a *rigorous lower bound* on the threshold of
 concatenating its fault-tolerant protocol, from the protocol's extended rectangles and their
-malignant sets (Got26 ch. 14). For the 7-qubit code it is $1.46 \times 10^{-5}$. That is a proof
+malignant sets (Got26 ch. 14). For the 7-qubit code it is $1.24 \times 10^{-5}$. That is a proof
 that a threshold exists, under adversarial noise, not an estimate of where one lies; section 8 of
 the *Fault-Tolerant Gadgets* tech note builds it.
 

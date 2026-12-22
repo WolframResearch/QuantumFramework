@@ -274,3 +274,48 @@ VerificationTest[
     {QECCircuit::undefprop},
     TestID -> "QEC-EC-unknown-property-is-refused"
 ]
+
+(* ---- the signs of the code, with no faults at all ----
+
+   Pauli frames carry no signs, so these run the gadgets on stabilizer states.  Each code
+   is one with some generators at -1; the last has all of them. *)
+qecSteaneSigned[k_List] := QECCode[MapAt["-" <> # &, QECCode["SteaneCode"]["Generators"], List /@ k]];
+qecSignedCodes = {QECCode[{"-ZZ"}], QECCode[{"-ZZI", "-IZZ"}], QECCode[{"-XXI", "IXX"}],
+    qecSteaneSigned[{1}], qecSteaneSigned[{5}], qecSteaneSigned[Range[6]]};
+
+(* The generators and the logical Z of the data block, padded to nq qubits, in the state
+   the unitary part of a circuit leaves. *)
+qecSignedValues[code_, instr_, nq_] := With[
+    {state = Symbol[qecScope <> "applyGates"][PauliStabilizer[nq], Symbol[qecScope <> "instructionEngineGates"][instr]],
+     zbar = Symbol[qecScope <> "pauliString"][First[Symbol[qecScope <> "codeLogicalVectors"][First[code]]["Z"]]]},
+    state["Expectation", # <> StringRepeat["I", nq - code["Qubits"]]] & /@ Append[code["Generators"], zbar]
+]
+
+(* Both preparations of |0_L> leave every generator, sign included, and the logical Z at
+   +1. *)
+VerificationTest[
+    Table[
+        Union[qecSignedValues[code, Symbol[qecScope <> "preparationGadget"][mode, First[code]], 2 code["Qubits"]]],
+        {code, qecSignedCodes}, {mode, {"Verified", "Encoder"}}],
+    ConstantArray[{{1}, {1}}, 6],
+    TestID -> "QEC-SteaneEC-preparation-keeps-the-signs-of-the-code"
+]
+
+(* Error correction with no faults leaves an encoded state alone: its ancillas are in the
+   code whose signs are all +1, whatever the signs of the data's code.  The bare encoder
+   uses one ancilla block twice, reset in between; here the second half has its own, since
+   the state is followed without measuring. *)
+VerificationTest[
+    Table[
+        With[{a = First[code], n = code["Qubits"]},
+            {pieces = Symbol[qecScope <> "steanePieces"][a, n, order, mode][[All, 2]]},
+            {gadget = Catenate @ If[mode === "Encoder",
+                Join[pieces[[;; 2]], Replace[pieces[[3 ;;]], q_Integer /; q > n :> q + n, {3}]],
+                pieces]},
+            Union[qecSignedValues[code,
+                Join[qecZeroInstr[a, 0], gadget],
+                If[mode === "Encoder", 3 n, 5 n]]]],
+        {code, qecSignedCodes}, {mode, {"Verified", "Encoder"}}, {order, {"BitFlipFirst", "PhaseFirst"}}],
+    ConstantArray[{1}, {6, 2, 2}],
+    TestID -> "QEC-SteaneEC-correction-keeps-the-signs-of-the-code"
+]

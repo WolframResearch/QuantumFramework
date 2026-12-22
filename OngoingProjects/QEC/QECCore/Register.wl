@@ -64,7 +64,7 @@ PackageScope[blockRow]
 (* ============================================================================ *)
 
 QECRegister::oldform = "Gates are written as for QuantumCircuitOperator, gate -> qubits: `1`, not `2`.";
-QECRegister::usage = "QECRegister[code, b] represents b blocks of a code laid out in order, so that block j owns qubits (j-1)n+1 through jn.\nreg[prop] gives a property; reg[\"Properties\"] lists them.\nreg[\"TransversalCNOT\", c, t] gives the instructions of a transversal CNOT from block c to block t, and reg[\"LogicalAction\", c, t] what it does to the logical operators.";
+QECRegister::usage = "QECRegister[code, b] represents b blocks of a code laid out in order, so that block j owns qubits (j-1)n+1 through jn.\nreg[prop] gives a property; reg[\"Properties\"] lists them.\nreg[\"TransversalCNOT\", c, t] gives the instructions of a transversal CNOT from block c to block t, and reg[\"LogicalAction\", c, t] what it does to the logical operators, or Missing[\"NotTransversal\"] when it does not preserve the code space.";
 
 QECRegister::blocks = "The number of blocks must be a positive integer; got `1`.";
 QECRegister::block = "`1` is not a block of this register; it has `2`.";
@@ -206,10 +206,15 @@ QECRegister[a_Association]["TransversalCNOT", c_Integer, t_Integer] := Which[
 (* The claim, checked rather than cited: conjugate each block's logical operators
    through the transversal CNOT and report the images.  For a CSS code these come
    back as the CNOT action on the logical pair; for a code where they do not, this
-   says so, which is the point of computing it. *)
+   says so, which is the point of computing it.  A CNOT that takes the blocks out of the
+   code space has no logical action.  Signs count: the CNOT sends -ZZ on the target block
+   to -ZZ on both blocks, while the code there has (-ZZ)(-ZZ) = +ZZ on both. *)
 QECRegister[a_Association]["LogicalAction", c_Integer, t_Integer] := Replace[
     QECRegister[a]["TransversalCNOT", c, t],
-    gates_List :> registerLogicalAction[a, instructionTuples[gates], c, t]
+    gates_List :> If[ transversalValidQ[a["Code"], "CNOT", 2],
+        registerLogicalAction[a, instructionTuples[gates], c, t],
+        Missing["NotTransversal"]
+    ]
 ]
 
 (* Three iterators over a body that is a single Rule, so the Table is three levels

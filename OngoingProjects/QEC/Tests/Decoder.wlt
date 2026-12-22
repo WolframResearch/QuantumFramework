@@ -445,3 +445,22 @@ VerificationTest[
     {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
     TestID -> "QEC-Decoder-impossible-reference-refused-by-circuit-and-threshold"
 ]
+
+(* On either side of 1/2 the bit-flip code's best correction changes, and it changes there
+   exactly: the failure rate is the smaller of the two codings' however close to 1/2. *)
+VerificationTest[
+    QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[#]]] - Min[3 #^2 - 2 #^3, 1 - 3 #^2 + 2 #^3] & /@
+        {1/2 + 10^-20, 1/2 - 10^-20, 1/2, 1/10},
+    {0, 0, 0, 0},
+    TestID -> "QEC-Decoder-maximum-likelihood-exact-next-to-one-half"
+]
+
+(* At a reference p > 1 every outcome of circuit noise can still have a rate below 1, but
+   the outcomes of one location cannot add up to more than 1. *)
+VerificationTest[
+    With[{m = QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]], 1]},
+        FailureQ[m["LogicalErrorRate", {"MaximumLikelihood", qecP -> #}]] & /@ {2, 5/4, 1/1000}],
+    {True, True, False},
+    {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
+    TestID -> "QEC-Decoder-impossible-location-total-refused"
+]

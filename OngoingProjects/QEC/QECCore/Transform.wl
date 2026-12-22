@@ -444,11 +444,31 @@ demMixArithmetic[{"Mod", q_Integer}] = {
     N[Mod[Round[#], q]] &
 };
 
-(* Two primes below 2^22 that divide no denominator of the weights. *)
-demMixPrimes[plan_List] := With[{dens = DeleteDuplicates[Denominator[Flatten[{
-        Cases[plan, {"Block", _, locs_} :> locs[[All, 2]]],
-        Cases[plan, {"Gather", {_, ps_}} :> ps]}]]]},
-    Take[Select[NestList[NextPrime[#, -1] &, NextPrime[2^22, -1], 40], Function[q, AllTrue[dens, Mod[#, q] != 0 &]]], 2]
+(* The probabilities of each location of the plan. *)
+demMixWeights[plan_List] := Join[
+    Catenate @ Cases[plan, {"Block", _, locs_} :> locs[[All, 2]]],
+    Cases[plan, {"Gather", {_, ps_}} :> ps]
+]
+
+(* The first k primes below 2^22 that divide no denominator of the weights.  A
+   denominator d has at most Log2[d] / 21 prime factors above 2^21, which bounds how many
+   primes there can be to skip. *)
+demMixPrimes[plan_List, k_Integer] := With[{dens = DeleteDuplicates[Denominator[Flatten[demMixWeights[plan]]]]},
+    Take[Select[
+        NestList[NextPrime[#, -1] &, NextPrime[2^22, -1], k + Total[Floor[Log2[N[dens]] / 21]]],
+        Function[q, AllTrue[dens, Mod[#, q] != 0 &]]], k]
+]
+
+(* The sign of P[class j] - P[class b] at the given syndromes, exactly.  den, the product
+   over the locations of a common denominator of their weights, makes every probability an
+   integer between 0 and den, so the difference is known from its residues modulo primes
+   whose product exceeds 2 den.  shape turns the distribution into classes by syndromes. *)
+demMixExactSigns[plan_List, n_Integer, shape_, j_Integer, bs_List, syndromes_List] := With[
+    {den = Times @@ (LCM @@ Denominator[#] & /@ demMixWeights[plan])},
+    {primes = demMixPrimes[plan, Ceiling[BitLength[2 den] / 21]]},
+    {residues = Function[q, With[{f = shape[Round[demMixDistribution[plan, n, demMixArithmetic[{"Mod", q}]]]]},
+        Mod[(f[[j, syndromes]] - Extract[f, Transpose[{bs, syndromes}]]) Mod[den, q], q]]] /@ primes},
+    With[{r = ChineseRemainder[#, primes]}, If[r > den, -1, Sign[r]]] & /@ Transpose[residues]
 ]
 
 
@@ -462,13 +482,14 @@ demMixErrorBound[plan_List] := $MachineEpsilon/2 Total[Replace[plan, {
 }, {1}]]
 
 (* For every syndrome the observable class with the most accepted probability, and the
-   number of syndromes where that choice is not certain.  The machine-real
+   number of syndromes where machine arithmetic cannot make that choice.  The machine-real
    distribution decides every pair of classes further apart than its error bound
    allows.  Closer pairs are compared modulo two primes: equal residues make an exact
    tie, which goes to the first class (an unequal pair agrees modulo both with
    probability below 10^-13).  Unequal pairs closer than the bound are real near-ties
-   whose gap is a power of the rate and can be arbitrarily small; they are decided by
-   the machine-real order and counted.  Inexact rates are read as the exact rationals
+   whose gap can be arbitrarily small; they are counted, and decided by the exact sign of
+   the difference.  Irrational rates have no residues and go by the machine-real order.
+   Inexact rates are read as the exact rationals
    they are.  Symbolic rates are read where the largest physical error rate is
    $QECDecoderProbeRate, or the number given instead, or at the point the rules
    given set. *)
@@ -476,7 +497,7 @@ demMixErrorBound[plan_List] := $MachineEpsilon/2 Total[Replace[plan, {
    heralds, so its size is checked here, before anything is built or stored.  Every
    route that wants the likelihood decoder -- exact, sampled, a sweep, the
    code-capacity transform -- comes through this function. *)
-demMaximumLikelihoodData[a_Association, ref_] /; ! referenceRateQ[a["Probabilities"], ref] := referenceRateFailure[ref]
+demMaximumLikelihoodData[a_Association, ref_] /; ! demReferenceRateQ[a, ref] := referenceRateFailure[ref]
 demMaximumLikelihoodData[a_Association, _] /; 2^demBits[a] > $QECExactDetectorLimit :=
     qecMessageFailure[QECLogicalErrorRate::detbig, a["Detectors"], a["Observables"] + Lookup[a, "Heralds", 0],
         2^demBits[a], $QECExactDetectorLimit]
@@ -500,17 +521,21 @@ demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihood
     unsure = ConstantArray[0, Length[best]];
     val = First[f];
     Do[
-        Module[{d, near, same, better},
+        Module[{d, near, same, better, close},
             d = f[[j]] - val;
             near = UnitStep[tol (f[[j]] + val + Abs[d])/2 - Abs[d]];
             better = Ramp[Sign[d]];
             If[ Total[near] > 0,
                 If[ res === None,
-                    res = Flatten[shape[Round[demMixDistribution[plan, n, demMixArithmetic[{"Mod", #}]]]]] & /@ demMixPrimes[plan]
+                    res = Flatten[shape[Round[demMixDistribution[plan, n, demMixArithmetic[{"Mod", #}]]]]] & /@ demMixPrimes[plan, 2]
                 ];
                 same = Times @@ (1 - Unitize[#[[Length[best] (j - 1) + Range[Length[best]]]] - #[[Length[best] (best - 1) + Range[Length[best]]]]] & /@ res);
                 better = better (1 - near same);
-                unsure = unsure + near (1 - same)
+                unsure = unsure + near (1 - same);
+                close = Flatten[Position[near (1 - same), 1]];
+                If[ close =!= {} && VectorQ[Flatten[demMixWeights[plan]], MatchQ[#, _Integer | _Rational] &],
+                    better[[close]] = Ramp[demMixExactSigns[plan, n, shape, j, best[[close]], close]]
+                ]
             ];
             best = best + better (j - best);
             val = val + better (f[[j]] - val)

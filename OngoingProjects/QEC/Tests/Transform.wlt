@@ -266,6 +266,26 @@ VerificationTest[
     TestID -> "QEC-Transform-ML-ties-and-near-ties"
 ]
 
+(* A gap below what machine arithmetic resolves goes to the larger class all the same. *)
+VerificationTest[
+    Function[p2, First[qecMLData[qecBareModel[{{1}, {1}}, {{0}, {1}}, {1/10, p2}], Automatic]["Table"]]] /@
+        {1/10 (1 + 10^-17), 1/10 (1 - 10^-17), 1/10 (1 + 10^-40), 1/10 (1 - 10^-40)},
+    {{0, 1}, {0, 0}, {0, 1}, {0, 0}},
+    TestID -> "QEC-Transform-ML-near-ties-decided-exactly"
+]
+
+(* Four pairs of mechanisms with the same detectors and nearly the same rates, two of the
+   four classes: every syndrome whose classes nearly tie, against exact arithmetic. *)
+VerificationTest[
+    With[{det = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {1, 1, 1}}, r = {1/10, 1/20, 3/100, 1/7},
+          shift = 1 + {10^-17, -10^-21, 10^-19, -10^-25}},
+        With[{pr = Join[r, r shift], obs = Join[ConstantArray[{0, 0}, 4], {{0, 1}, {1, 0}, {1, 1}, {0, 1}}]},
+            With[{d = qecMLData[qecBareModel[Join[det, det], obs, pr], Automatic]},
+                {First[d["Table"]] === qecExactML[Join[det, det], obs, pr], d["NearTies"] > 0}]]],
+    {True, True},
+    TestID -> "QEC-Transform-ML-near-ties-agree-with-exact-arithmetic"
+]
+
 (* A gap of 10^-17 is below what machine arithmetic resolves: the residues show the
    classes differ, and the syndrome is counted as a near-tie. *)
 VerificationTest[

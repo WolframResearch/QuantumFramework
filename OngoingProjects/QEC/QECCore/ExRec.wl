@@ -11,6 +11,7 @@ PackageScope[exRecLayout]
 PackageScope[exRecLocations]
 PackageScope[concatenationThreshold]
 PackageScope[preparationAttemptLocations]
+PackageScope[preparationGadget]
 
 
 (* ============================================================================ *)
@@ -130,7 +131,8 @@ exRecLayout[a_Association, location_, mode_String, order_String] := With[
 ]
 
 (* The parts of each exRec, in emission order, or a failure when the location has no gadget. *)
-exRecParts["T", a_, _, n_, w_, ec_, _] := With[
+(* the injection's CNOT between blocks has to be the logical CNOT *)
+exRecParts["T", a_, _, n_, w_, ec_, _] /; transversalValidQ[a, "CNOT", 2] := With[
     (* data block 1..n, magic block n+1..2n; then the leading EC's workspace,
        the magic block's EC workspace, the cat and its check, the trailing
        EC's workspace *)
@@ -152,6 +154,7 @@ exRecParts["Measurement", a_, _, _, _, _, blockEC_] :=
     {"LeadingEC" -> blockEC[1, 1], "Measurement" -> ftMeasurement[a, 1]}
 exRecParts["Wait", _, _, _, _, _, blockEC_] :=
     {"LeadingEC" -> blockEC[1, 1], "Wait" -> {}, "TrailingEC" -> blockEC[1, 2]}
+exRecParts["T", ___] := $Failed
 exRecParts[gate_String, a_, _, _, _, _, blockEC_] := If[MemberQ[$circuitTwoQubitOps, gate],
     Replace[ftTwoQubitInstructions[a, gate, 1, 2], gadget : Except[_?FailureQ] :>
         {"LeadingEC" -> Join[blockEC[1, 1], blockEC[2, 1]], "Gate" -> gadget, "TrailingEC" -> Join[blockEC[1, 2], blockEC[2, 2]]}],
@@ -161,7 +164,7 @@ exRecParts[___] := $Failed
 
 (* the |0_L> the preparation exRec starts from: verified, in the workspace right after
    the block, or the bare encoder *)
-preparationGadget["Verified", a_] := verifiedZeroInstructions[a, 0, a["Qubits"]]
+preparationGadget["Verified", a_] := verifiedPreparation[a, 0, a["Qubits"]]
 preparationGadget[_, a_] := Join[Thread[{"R", Range[a["Qubits"]]}], codeEncodedZeroInstructions[a, 0]]
 
 (* The herald checks of the whole exRec, as {positions among its heralds, rows}:

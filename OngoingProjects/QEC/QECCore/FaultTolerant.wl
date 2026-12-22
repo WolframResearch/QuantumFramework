@@ -134,7 +134,7 @@ ftPreparation[a_Association, b_Integer, _Integer, "Encoder"] := With[{base = (b 
 (* Verified: the block itself is the kept copy, and the first n qubits of its own
    error-correction workspace -- idle at this point -- are the checker. *)
 ftPreparation[a_Association, b_Integer, blocks_Integer, "Verified"] := With[{n = a["Qubits"]},
-    verifiedZeroInstructions[a, (b - 1) n, blocks n + (b - 1) ancillaWidth[a, "Verified"]]
+    verifiedPreparation[a, (b - 1) n, blocks n + (b - 1) ancillaWidth[a, "Verified"]]
 ]
 
 (* Measurement of the logical Z: measure every qubit of the block.  The logical bit

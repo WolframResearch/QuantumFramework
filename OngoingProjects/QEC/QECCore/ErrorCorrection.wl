@@ -9,6 +9,7 @@ PackageScope[buildErrorCorrection]
 PackageScope[codeLogicalWires]
 PackageScope[codeEncodedZeroInstructions]
 PackageScope[codeEncodedPlusInstructions]
+PackageScope[unsignedCode]
 PackageScope[steaneBitFlipInstructions]
 PackageScope[steanePhaseInstructions]
 PackageScope[steaneInstructions]
@@ -17,6 +18,7 @@ PackageScope[steaneResidualWeights]
 PackageScope[correctionData]
 PackageScope[verifiedZeroInstructions]
 PackageScope[verifiedZeroPieces]
+PackageScope[verifiedPreparation]
 PackageScope[verifiedPlusPieces]
 PackageScope[hadamardIsLogicalQ]
 PackageScope[piecesHeraldChecks]
@@ -141,6 +143,13 @@ codeEncodedPlusInstructions[a_Association, offset_Integer] := engineGateInstruct
     offset
 ]
 
+(* The code with every generator's sign +1, which is the code the ancilla blocks of the
+   gadget are encoded in.  The transversal CNOT multiplies each data generator of one type
+   by the same generator on the ancilla, so an ancilla with a generator at -1 would flip
+   that sign on the data and take it out of its code; an ancilla at +1 leaves the data
+   alone, whatever the signs of the data's code are. *)
+unsignedCode[a_Association] := Append[a, "Phases" -> 0 a["Phases"]]
+
 
 (* ---- the two halves ---- *)
 
@@ -159,7 +168,7 @@ orderedHalves[_, bit_, phase_] := Join[phase, bit]
 steaneBitFlipInstructions[a_Association, offset_Integer] := With[{n = a["Qubits"]},
     Join[
         blockGate["R", offset, n],
-        codeEncodedPlusInstructions[a, offset],
+        codeEncodedPlusInstructions[unsignedCode[a], offset],
         blockCNOT[0, offset, n],
         blockGate["M", offset, n]
     ]
@@ -170,7 +179,7 @@ steaneBitFlipInstructions[a_Association, offset_Integer] := With[{n = a["Qubits"
 steanePhaseInstructions[a_Association, offset_Integer] := With[{n = a["Qubits"]},
     Join[
         blockGate["R", offset, n],
-        codeEncodedZeroInstructions[a, offset],
+        codeEncodedZeroInstructions[unsignedCode[a], offset],
         blockCNOT[offset, 0, n],
         blockGate["H", offset, n],
         blockGate["M", offset, n]
@@ -202,7 +211,7 @@ steaneInstructions[a_Association, offset_Integer, order_String] :=
    data when the gadget starts, which is the input an EC gadget exists to fix,
    not a fault of its own. *)
 steaneRegions[a_Association, order_String] := With[
-    {n = a["Qubits"], k = Length[codeLogicalVectors[a]["X"]], enc = Length[codeEncodingGates[a]]},
+    {n = a["Qubits"], k = Length[codeLogicalVectors[a]["X"]], enc = Length[codeEncodingGates[unsignedCode[a]]]},
     (* {preparation, interaction} lengths of the first half and of the second *)
     {halves = orderedHalves[order, {{n + k + enc, 2 n}}, {{n + enc, 3 n}}]},
     {first = First[halves], second = Last[halves]},
@@ -367,16 +376,24 @@ verifiedPlusPieces[a_Association, keep_Integer, check_Integer] := With[{n = a["Q
 verifiedZeroInstructions[a_Association, keep_Integer, check_Integer] := Catenate[verifiedZeroPieces[a, keep, check][[All, 2]]]
 verifiedPlusInstructions[a_Association, keep_Integer, check_Integer] := Catenate[verifiedPlusPieces[a, keep, check][[All, 2]]]
 
+(* A data block prepared in |0_L>.  The verified block has every generator at +1; one Pauli
+   gate per qubit then sets the signs of the code.  It comes after the verification, where a
+   fault in it stays on its own qubit, and it is absent when every sign is +1. *)
+verifiedPreparation[a_Association, keep_Integer, check_Integer] := Join[
+    verifiedZeroInstructions[a, keep, check],
+    engineGateInstructions[signFixup[a, instructionEngineGates[cssZeroInstructions[a, 0]]], keep]
+]
+
 (* The whole gadget as pieces, in order: the region each instruction belongs to
    and the herald checks are read off this, never matched out of the list. *)
 steanePieces[a_Association, offset_Integer, order_String, "Encoder"] := With[{n = a["Qubits"]},
     orderedHalves[order,
         {
-            {"Preparation", Join[blockGate["R", offset, n], codeEncodedPlusInstructions[a, offset]], None},
+            {"Preparation", Join[blockGate["R", offset, n], codeEncodedPlusInstructions[unsignedCode[a], offset]], None},
             {"Interaction", Join[blockCNOT[0, offset, n], blockGate["M", offset, n]], None}
         },
         {
-            {"Preparation", Join[blockGate["R", offset, n], codeEncodedZeroInstructions[a, offset]], None},
+            {"Preparation", Join[blockGate["R", offset, n], codeEncodedZeroInstructions[unsignedCode[a], offset]], None},
             {"Interaction", Join[blockCNOT[offset, 0, n], blockGate["H", offset, n], blockGate["M", offset, n]], None}
         }
     ]

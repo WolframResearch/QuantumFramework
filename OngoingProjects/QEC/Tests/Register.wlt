@@ -169,7 +169,9 @@ VerificationTest[
    would have passed half the time and been wrong. *)
 VerificationTest[
     With[{
-        act = reg5["LogicalAction", 1, 2],
+        act = AssociationThread[{{"X", 1, 1}, {"X", 2, 1}, {"Z", 1, 1}, {"Z", 2, 1}},
+            qecPauliString[qecConjugate[reg5["TransversalCNOT", 1, 2], reg5["Qubits"], #]] & /@
+                Catenate[Values[reg5["LogicalVectors"]]]],
         x = qecPauliString /@ reg5["LogicalVectors"]["X"],
         z = qecPauliString /@ reg5["LogicalVectors"]["Z"]
     },
@@ -245,4 +247,22 @@ VerificationTest[
         QECCode[QECRegister[code, 3]["Generators"]]["Signs"]],
     Join @@ ConstantArray[{1, -1, 1, -1}, 3],
     TestID -> "QEC-Register-signs-in-every-block"
+]
+
+(* The CNOT sends the generator -ZZ of the target block to -ZZ on both blocks, while the
+   code there has (-ZZ)(-ZZ) = +ZZ on both.  So two blocks of a code with a sign -1 leave
+   the code space, as two blocks of a non-CSS code do, and no logical action is reported;
+   with every sign +1 it is the CNOT. *)
+VerificationTest[
+    Append[
+        QECRegister[QECCode[#], 2]["LogicalAction", 1, 2] & /@ {{"-ZZ"}, {"ZZI", "-IZZ"}, {"-XXI", "IXX"}},
+        reg5["LogicalAction", 1, 2]],
+    ConstantArray[Missing["NotTransversal"], 4],
+    TestID -> "QEC-Register-no-logical-action-outside-the-code-space"
+]
+
+VerificationTest[
+    QECRegister[QECCode[{"ZZ"}], 2]["LogicalAction", 1, 2],
+    <|{"X", 1, 1} -> "XXXX", {"X", 2, 1} -> "IIXX", {"Z", 1, 1} -> "IZII", {"Z", 2, 1} -> "IZIZ"|>,
+    TestID -> "QEC-Register-logical-CNOT-when-the-signs-are-positive"
 ]

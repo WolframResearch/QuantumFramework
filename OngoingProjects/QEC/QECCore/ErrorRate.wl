@@ -22,6 +22,7 @@ PackageScope[codeCapacityTransformQ]
 PackageScope[demProbeRules]
 PackageScope[referenceRateQ]
 PackageScope[referenceRateFailure]
+PackageScope[demReferenceRateQ]
 PackageScope[codeCapacityModel]
 PackageScope[sampledLogicalErrorRate]
 PackageScope[$QECDecoderProbeRate]
@@ -98,6 +99,18 @@ referenceRateQ[_, r_ ? NumericQ] := probabilityQ[r] && r != 0
 referenceRateQ[rates_List, rules : ((_Rule | _RuleDelayed) | {(_Rule | _RuleDelayed) ...})] :=
     AllTrue[rates /. rules, NumericQ[#] && probabilityQ[#] &]
 referenceRateQ[_, _] := False
+
+(* The same for a detector model.  Its mechanisms are exclusive outcomes of locations, so
+   each location's total has to be a probability too; and so do the physical rates the
+   model was built from, since mechanisms with no effect are left out of it. *)
+demReferenceRateQ[a_Association, ref_] := With[{rates = a["Probabilities"]},
+    referenceRateQ[Join[rates, Total[rates[[#]]] & /@ demGroups[a]], ref] &&
+        AllTrue[
+            Join[If[AssociationQ[Lookup[a, "Noise"]], noiseNumbers[a["Noise"]], {}], Lookup[a, {"Rate"}, 0]] /.
+                Replace[ref, Except[_List | _Rule | _RuleDelayed] -> {}],
+            probabilityQ
+        ]
+]
 
 referenceRateFailure[ref_] := qecMessageFailure[QECLogicalErrorRate::refrate, ref]
 
@@ -223,9 +236,9 @@ codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_, basis_Strin
 
 codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_, basis_String] :=
     qecMemoKey[codeMaximumLikelihoodDecoder[a, noise, ref, basis]] = With[
-        {mask = readoutMask[basis, codeLogicalQubits[a]], concrete = probeValues[cosetProbabilities[a, noise], noise, ref]},
+        {mask = readoutMask[basis, codeLogicalQubits[a]], concrete = decoderProbabilities[a, noise, ref]},
         {marginal = Merge[KeyValueMap[{#1[[1]], BitAnd[#1[[2]], mask]} -> #2 &, concrete], Total]},
-        GroupBy[Keys[marginal], First, Last[First[MaximalBy[#, marginal, 1]]] &]
+        GroupBy[Keys[marginal], First, Last[mostProbable[#, marginal]] &]
     ]
 
 codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_] /; ! exactEnumerableQ[a] && codeCapacityTransformQ[a] :=
@@ -234,8 +247,21 @@ codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_] /; ! exactE
         syndromeVector[v_List] :> AssociationThread[Range[0, Length[v] - 1] -> v]
     ]
 
-probeValues[probs_, noise_Association ? noiseSymbolicQ, ref_] := N[probs /. capacityProbeRules[noise, ref]]
-probeValues[probs_, _, _] := N[probs]
+(* The coset probabilities a likelihood decoder compares, as exact numbers: a symbolic
+   model at its reference point, decimal rates read as the fractions they stand for. *)
+decoderProbabilities[a_Association, noise_Association, ref_] := With[
+    {exact = noise /. x_Real :> Rationalize[x, 0]},
+    cosetProbabilities[a, exact] /. If[noiseSymbolicQ[noise], capacityProbeRules[exact, ref] /. x_Real :> Rationalize[x, 0], {}]
+]
+
+(* The first of the most probable keys.  Machine numbers settle every comparison further
+   apart than their rounding; the keys left are compared exactly. *)
+mostProbable[keys_List, probs_] := With[{v = N[Lookup[probs, keys]]},
+    Fold[If[exactPositiveQ[probs[#2] - probs[#1]], #2, #1] &, Pick[keys, UnitStep[v - (1 - 10^-9) Max[v]], 1]]
+]
+
+exactPositiveQ[d : (_Integer | _Rational)] := d > 0
+exactPositiveQ[d_] := ! PossibleZeroQ[d] && TrueQ[d > 0]
 
 capacityProbeRules[noise_, Automatic] := noiseProbeRules[noise]
 capacityProbeRules[noise_, r_ ? NumericQ] := noiseProbeRules[noise, r]
@@ -244,8 +270,8 @@ capacityProbeRules[_, rules : (_List | _Rule | _RuleDelayed)] := rules
 (* Keys of `concrete` are {syndrome, class} pairs; group them by syndrome and keep
    the class of the heaviest.  The value is the class alone, not the pair. *)
 codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_] := qecMemoKey[codeMaximumLikelihoodDecoder[a, noise, ref]] = With[
-    {concrete = probeValues[cosetProbabilities[a, noise], noise, ref]},
-    GroupBy[Keys[concrete], First, Last[First[MaximalBy[#, concrete, 1]]] &]
+    {concrete = decoderProbabilities[a, noise, ref]},
+    GroupBy[Keys[concrete], First, Last[mostProbable[#, concrete]] &]
 ]
 
 (* The same syndrome -> class map, read off the minimum-weight lookup table instead.

@@ -4,6 +4,7 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageScope[codeReductionGates]
 PackageScope[invertGate]
+PackageScope[signFixup]
 
 
 (* ============================================================================ *)
@@ -108,11 +109,17 @@ invertGate["S" -> q_] := {"S" -> q, "S" -> q, "S" -> q}
    for the Pauli whose symplectic products with the completed generators match the
    pattern of wrong signs, and applying it flips exactly those. *)
 codeEncodingGates[a_Association] := qecMemoKey[codeEncodingGates[a]] = With[
-    {n = a["Qubits"], encoder = Catenate[invertGate /@ Reverse[codeReductionGates[a]]]},
+    {encoder = Catenate[invertGate /@ Reverse[codeReductionGates[a]]]},
+    Replace[signFixup[a, encoder], fix_List :> Join[encoder, fix]]
+]
+
+(* The single-qubit Paulis that turn the state an encoder leaves, right up to signs,
+   into |0_L> of the code: every generator and every logical Z at +1. *)
+signFixup[a_Association, encoder_List] := With[{n = a["Qubits"]},
     Replace[codeCompletedGenerators[a], completed_List :> With[
         {prepared = applyGates[Wolfram`QuantumFramework`PauliStabilizer[n], encoder]},
         {wrong = Boole[prepared["Expectation", #] === -1] & /@ (pauliString /@ completed)},
-        Join[encoder, encodingFixup[completed, wrong, n]]
+        encodingFixup[completed, wrong, n]
     ]]
 ]
 
