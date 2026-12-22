@@ -40,11 +40,11 @@ five = QECCode["5QubitCode"];
 (* One of every circuit-bearing head. *)
 gadgets = {
     QECSyndromeCircuit[steane],
-    QECCatState[4],
-    QECPauliMeasurement[five, "XZZXI"],
-    QECErrorCorrection[steane],
+    QECCircuit["CatState"[4]],
+    QECCircuit[five, "PauliMeasurement"["XZZXI"]],
+    QECCircuit[steane, "SteaneCorrection"],
     QECTransversalGate[steane, "S"],
-    QECFaultTolerantCircuit[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}, steane]
+    QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}]]
 };
 
 
@@ -81,7 +81,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    #["Label"] & /@ QECCatState[4]["QuantumCircuitOperator"]["Operators"],
+    #["Label"] & /@ QECCircuit["CatState"[4]]["QuantumCircuitOperator"]["Operators"],
     {"Reset"["0"], "Reset"["0"], "Reset"["0"], "Reset"["0"], "H",
      Subscript["C", "NOT"][{1}, {}], Subscript["C", "NOT"][{2}, {}],
      Subscript["C", "NOT"][{3}, {}], "Reset"["0"],
@@ -92,7 +92,7 @@ VerificationTest[
 (* A herald is a measurement whose outcome rejects the shot, so it draws as a
    measurement that says so, rather than as an anonymous one. *)
 VerificationTest[
-    Last[#["Label"] & /@ QECCatState[4]["QuantumCircuitOperator"]["Operators"]],
+    Last[#["Label"] & /@ QECCircuit["CatState"[4]]["QuantumCircuitOperator"]["Operators"]],
     "MH",
     TestID -> "QEC-Gadget-a-herald-is-labelled-as-one"
 ]
@@ -118,8 +118,8 @@ VerificationTest[
    the regression that keeps them that way after the six copies were removed. *)
 VerificationTest[
     Table[g["Depth"] === qecGadgetDepth[g["Instructions"], g["Qubits"]],
-        {g, {QECSyndromeCircuit[steane], QECPauliMeasurement[five, "XZZXI"],
-             QECErrorCorrection[steane]}}],
+        {g, {QECSyndromeCircuit[steane], QECCircuit[five, "PauliMeasurement"["XZZXI"]],
+             QECCircuit[steane, "SteaneCorrection"]}}],
     {True, True, True},
     TestID -> "QEC-Gadget-the-shared-depth-is-the-heads-depth"
 ]

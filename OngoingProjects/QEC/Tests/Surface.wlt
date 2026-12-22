@@ -119,8 +119,8 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    Head[QECFaultTolerantCircuit[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}, steane]],
-    QECFaultTolerantCircuit,
+    Head[QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}]]],
+    QECCircuit,
     TestID -> "QEC-Surface-fault-tolerant-circuit-head"
 ]
 

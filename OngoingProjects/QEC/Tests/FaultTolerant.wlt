@@ -59,7 +59,7 @@ four = QECCode["DistanceTwo"[4]];
 steaneData = qecCodeData[steane];
 
 (* R, H, CNOT, M -- one of each kind of location, and one block left idling. *)
-ft = QECFaultTolerantCircuit[{"Reset" -> 1, "Reset" -> 2, "H" -> 1, "CNOT" -> {1, 2}, "Measurement" -> 1, "Measurement" -> 2}, steane];
+ft = QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "Reset" -> 2, "H" -> 1, "CNOT" -> {1, 2}, "Measurement" -> 1, "Measurement" -> 2}]];
 
 (* The instructions of the gadgets of a given kind, in order. *)
 qecGadgetInstructions[obj_, kinds_List] := obj["GadgetInstructions", kinds]
@@ -112,7 +112,7 @@ VerificationTest[
 
 (* The smallest FT(C) there is: one preparation, one error correction. *)
 VerificationTest[
-    With[{one = QECFaultTolerantCircuit[{"Reset" -> 1}, steane]},
+    With[{one = QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1}]]},
         {one["GadgetCounts"], one["Qubits"], one["CircuitLocations"]}
     ],
     {<|"Preparation" -> 1, "ErrorCorrection" -> 1|>, 14, 1},
@@ -152,7 +152,7 @@ VerificationTest[
 VerificationTest[
     Module[{gates, named},
         gates = qecGadgetInstructions[
-            QECFaultTolerantCircuit[{"Reset" -> 1, "H" -> 1, "S" -> 1}, steane],
+            QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "H" -> 1, "S" -> 1}]],
             {"Preparation", "Gate"}];
         named = Join[Drop[gates, -7], Table[{"S", q}, {q, 7}]];
         {qecFinalState[gates, 14]["Expectation", ybar],
@@ -168,7 +168,7 @@ VerificationTest[
     Module[{state, prod},
         state = qecFinalState[
             qecGadgetInstructions[
-                QECFaultTolerantCircuit[{"Reset" -> 1, "Reset" -> 2, "H" -> 1, "CNOT" -> {1, 2}}, steane],
+                QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "Reset" -> 2, "H" -> 1, "CNOT" -> {1, 2}}]],
                 {"Preparation", "Gate"}],
             28];
         prod[s1_, s2_] := qecPauliString[
@@ -198,7 +198,7 @@ VerificationTest[
 VerificationTest[
     {Length[ft["GadgetInstructions", "Gate"]],
      Union[First /@ ft["GadgetInstructions", "Gate"]],
-     Union[First /@ QECFaultTolerantCircuit[{"Reset" -> 1, "S" -> 1}, steane]["GadgetInstructions", "Gate"]]},
+     Union[First /@ QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "S" -> 1}]]["GadgetInstructions", "Gate"]]},
     {14, {"CNOT", "H"}, {SuperDagger["S"]}},
     TestID -> "QEC-FT-the-gadgets-can-be-taken-apart-again"
 ]
@@ -253,7 +253,7 @@ VerificationTest[
    qubit: 7 data and 7 ancilla, and the ancilla is per block so that the
    corrections of one layer can run in parallel. *)
 VerificationTest[
-    With[{three = QECFaultTolerantCircuit[{"Reset" -> 1, "Reset" -> 2, "Reset" -> 3}, steane]},
+    With[{three = QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "Reset" -> 2, "Reset" -> 3}]]},
         {three["Qubits"], three["QubitOverhead"]}
     ],
     {42, 14},
@@ -276,7 +276,7 @@ VerificationTest[
 (* Outside the Clifford group there is no transversal gadget, and chapter 13 is
    where that is fixed -- so it is refused rather than approximated. *)
 VerificationTest[
-    FailureQ[QECFaultTolerantCircuit[{"Reset" -> 1, "T" -> 1}, steane]],
+    FailureQ[QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "T" -> 1}]]],
     True,
     {QECFaultTolerantCircuit::gate},
     TestID -> "QEC-FT-refuses-a-gate-with-no-gadget"
@@ -284,7 +284,7 @@ VerificationTest[
 
 (* Steane EC is CSS-only, so the protocol is. *)
 VerificationTest[
-    FailureQ[QECFaultTolerantCircuit[{"Reset" -> 1}, five]],
+    FailureQ[QECCircuit[five, "FaultTolerant"[{"Reset" -> 1}]]],
     True,
     {QECFaultTolerantCircuit::css},
     TestID -> "QEC-FT-needs-a-CSS-code"
@@ -293,15 +293,15 @@ VerificationTest[
 (* One logical qubit per block, which is Def 10.4's own simplification and what
    makes "the gadget for logical g" a well-posed question. *)
 VerificationTest[
-    FailureQ[QECFaultTolerantCircuit[{"Reset" -> 1}, four]],
+    FailureQ[QECCircuit[four, "FaultTolerant"[{"Reset" -> 1}]]],
     True,
     {QECFaultTolerantCircuit::logical},
     TestID -> "QEC-FT-needs-one-logical-qubit-per-block"
 ]
 
 VerificationTest[
-    FailureQ /@ {QECFaultTolerantCircuit[{"H" -> 1}, steane],
-     QECFaultTolerantCircuit[{"Reset" -> 1, "Measurement" -> 1, "H" -> 1}, steane]},
+    FailureQ /@ {QECCircuit[steane, "FaultTolerant"[{"H" -> 1}]],
+     QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "Measurement" -> 1, "H" -> 1}]]},
     {True, True},
     {QECFaultTolerantCircuit::unprepared, QECFaultTolerantCircuit::measured},
     TestID -> "QEC-FT-a-block-has-to-be-live-to-be-used"
@@ -310,7 +310,7 @@ VerificationTest[
 VerificationTest[
     MatchQ[ft["Nonsense"], _[_]["Nonsense"]],
     True,
-    {QECFaultTolerantCircuit::undefprop},
+    {QECCircuit::undefprop},
     TestID -> "QEC-FT-unknown-property-is-refused"
 ]
 
@@ -320,14 +320,14 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    QECFaultTolerantCircuit[{{"R", 1}, {"M", 1}}, steane][[1]],
+    QECCircuit[steane, "FaultTolerant"[{{"R", 1}, {"M", 1}}]][[1]],
     "InvalidArguments",
     {QECFaultTolerantCircuit::oldform},
     TestID -> "QEC-FT-old-tuple-form-refused"
 ]
 
 VerificationTest[
-    With[{ft = QECFaultTolerantCircuit[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}, steane]},
+    With[{ft = QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}]]},
         {ft["Circuit"], MatchQ[ft["Instructions"], {(_String -> (_Integer | {__Integer}))..}]}
     ],
     {{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}, True},

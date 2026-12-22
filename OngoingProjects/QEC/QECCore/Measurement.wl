@@ -4,6 +4,8 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[QECPauliMeasurement]
 
+PackageScope[buildPauliMeasurement]
+
 PackageScope[catMeasureInstructions]
 PackageScope[pauliMeasureInstructions]
 PackageScope[pauliMeasureRepetitions]
@@ -203,10 +205,12 @@ Options[QECPauliMeasurement] = {
     "ErrorCorrection" -> None
 };
 
-QECPauliMeasurement[code_QECCode, p_, opts : OptionsPattern[]] :=
-    QECPauliMeasurement[code, p, pauliMeasureRepetitions[code["Distance"]], opts]
+(* buildPauliMeasurement makes the gadget; QECCircuit[code, "PauliMeasurement"[...]]
+   and the deprecated QECPauliMeasurement both call it. *)
+buildPauliMeasurement[code_QECCode, p_, opts : OptionsPattern[QECPauliMeasurement]] :=
+    buildPauliMeasurement[code, p, pauliMeasureRepetitions[code["Distance"]], opts]
 
-QECPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[]] := With[
+buildPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[QECPauliMeasurement]] := With[
     {n = code["Qubits"], ec = OptionValue["ErrorCorrection"],
      (* QECPauliQ is the message-free guard the Pauli layer provides for exactly this
         question, so asking it is what the house rule wants instead of silencing
@@ -230,6 +234,12 @@ QECPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[]] := With[
     ]
 ]
 
+QECPauliMeasurement[code_QECCode, p_, opts : OptionsPattern[]] :=
+    (deprecated[QECPauliMeasurement, "QECCircuit[code, \"PauliMeasurement\"[P]]"]; buildPauliMeasurement[code, p, opts])
+
+QECPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[]] :=
+    (deprecated[QECPauliMeasurement, "QECCircuit[code, \"PauliMeasurement\"[P, r]]"]; buildPauliMeasurement[code, p, reps, opts])
+
 pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catReps_] := With[
     {n = code["Qubits"], support = supportOf[v, code["Qubits"]]},
     {cat = Range[n + 1, n + Length[support]], check = n + Length[support] + 1,
@@ -239,7 +249,7 @@ pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catRe
        Got26 sec. 12.1.4 notes that one at the start would be redundant, since the
        standard FT simulation (Def 10.6) already puts an EC between every adjacent
        pair of gadgets. *)
-    {ecGadget = If[ec === "Steane", QECErrorCorrection[code, check], None]},
+    {ecGadget = If[ec === "Steane", buildErrorCorrection[code, check], None]},
     QECPauliMeasurement[<|
         "Code" -> First[code],
         "Pauli" -> Take[v, 2 n],
@@ -293,7 +303,7 @@ QECPauliMeasurement[a_Association]["Diagram"] := gadgetDiagram[a["Instructions"]
 QECPauliMeasurement[a_Association]["GateCounts"] := gadgetGateCounts[a["Instructions"]]
 
 QECPauliMeasurement[a_Association]["Cat"] :=
-    QECCatState[a["CatQubits"], a["CheckQubit"],
+    buildCatState[a["CatQubits"], a["CheckQubit"],
         "Pairs" -> a["Pairs"], "Repetitions" -> a["CatRepetitions"]]
 
 (* Transversality is a structural claim and is checked structurally: no cat qubit
@@ -321,7 +331,7 @@ QECPauliMeasurement[a_Association]["TransversalQ"] := With[
 pauliMeasureSkipIndices[a_Association] /; a["ErrorCorrection"] === None := {}
 
 pauliMeasureSkipIndices[a_Association] := With[
-    {ec = QECErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]]},
+    {ec = buildErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]]},
     {prep = steaneRegions[a["Code"], ec["Order"]]["Preparation"],
      stride = Length[a["Instructions"]] / a["Repetitions"]},
     Catenate @ Table[(r - 1) stride + (stride - ec["InstructionCount"]) + prep, {r, a["Repetitions"]}]
@@ -346,7 +356,7 @@ QECPauliMeasurement[a_Association]["OpenAssumptions"] /; a["ErrorCorrection"] ==
     {"No error correction is spliced between repetitions, so a data error anticommuting with the measured Pauli defeats every repetition alike (Got26 sec. 12.1.4). The gadget handles ancilla faults only."}
 
 QECPauliMeasurement[a_Association]["OpenAssumptions"] :=
-    QECErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]]["OpenAssumptions"]
+    buildErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]]["OpenAssumptions"]
 
 
 

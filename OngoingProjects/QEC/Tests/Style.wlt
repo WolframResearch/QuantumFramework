@@ -51,23 +51,23 @@ VerificationTest[
 VerificationTest[
     Head /@ {
         QuantumCircuitOperator[QECCode["SteaneCode"]["SyndromeCircuit"]["Instructions"]],
-        QuantumCircuitOperator[QECCatState[4]["Instructions"]],
-        QuantumCircuitOperator[QECFaultTolerantCircuit[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}, steane]["Instructions"]]
+        QuantumCircuitOperator[QECCircuit["CatState"[4]]["Instructions"]],
+        QuantumCircuitOperator[QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}]]["Instructions"]]
     },
     {QuantumCircuitOperator, QuantumCircuitOperator, QuantumCircuitOperator},
     TestID -> "QEC-Style-instructions-are-framework-circuits"
 ]
 
 VerificationTest[
-    With[{h = Cases[QECCatState[4]["Instructions"], _QuantumMeasurementOperator]},
-        {Length[h], First[h]["Label"], QECCatState[4]["GateCounts"]["Herald"]}
+    With[{h = Cases[QECCircuit["CatState"[4]]["Instructions"], _QuantumMeasurementOperator]},
+        {Length[h], First[h]["Label"], QECCircuit["CatState"[4]]["GateCounts"]["Herald"]}
     ],
     {1, "Herald", 1},
     TestID -> "QEC-Style-heralds-are-labelled-measurements"
 ]
 
 VerificationTest[
-    QECFaultTolerantCircuit[{"R" -> 1, "H" -> 1}, steane][[1]],
+    QECCircuit[steane, "FaultTolerant"[{"R" -> 1, "H" -> 1}]][[1]],
     "InvalidArguments",
     {QECFaultTolerantCircuit::oldform},
     TestID -> "QEC-Style-short-names-refused"
@@ -149,7 +149,7 @@ VerificationTest[
 VerificationTest[
     {QECCodeQ[steane], QECCodeQ[QECCode[<|"Qubits" -> 3|>]], QECCodeQ[3],
      QECNoiseModelQ[QECNoiseModel["Depolarizing"[p]]], QECDecoderQ[QECDecoder[steane]],
-     QECCatStateQ[QECCatState[4]], steane["ValidQ"]},
+     QECCircuitQ[QECCircuit["CatState"[4]]], steane["ValidQ"]},
     {True, False, False, True, True, True, True},
     TestID -> "QEC-Style-predicates"
 ]

@@ -41,10 +41,10 @@ qecSym[name_String] := Symbol[qecScope <> name];
 
 steane = QECCode["SteaneCode"];
 shor = QECCode["ShorCode"];
-ecVerified = QECErrorCorrection[steane, "Ancilla" -> "Verified"];
-ecEncoder = QECErrorCorrection[steane];
-cnotRect = QECExtendedRectangle[steane, "CNOT"];
-measRect = QECExtendedRectangle[steane, "Measurement"];
+ecVerified = QECCircuit[steane, "SteaneCorrection", "Ancilla" -> "Verified"];
+ecEncoder = QECCircuit[steane, "SteaneCorrection"];
+cnotRect = QECCircuit[steane, "ExtendedRectangle"["CNOT"]];
+measRect = QECCircuit[steane, "ExtendedRectangle"["Measurement"]];
 
 
 (* ============================================================================
@@ -114,13 +114,13 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    Table[QECExtendedRectangle[steane, loc, "Ancilla" -> "Verified"]["MalignantSingles"], {loc, {"Preparation", "Measurement", "Wait", "H", "S", "CNOT"}}],
+    Table[QECCircuit[steane, "ExtendedRectangle"[loc], "Ancilla" -> "Verified"]["MalignantSingles"], {loc, {"Preparation", "Measurement", "Wait", "H", "S", "CNOT"}}],
     {0, 0, 0, 0, 0, 0},
     TestID -> "QEC-ExRec-no-single-location-is-malignant"
 ]
 
 VerificationTest[
-    QECExtendedRectangle[steane, "H", "Ancilla" -> "Encoder"]["MalignantSingles"] > 0,
+    QECCircuit[steane, "ExtendedRectangle"["H"], "Ancilla" -> "Encoder"]["MalignantSingles"] > 0,
     True,
     TestID -> "QEC-ExRec-bare-encoder-has-malignant-single-faults"
 ]
@@ -129,7 +129,7 @@ VerificationTest[
    probability has a term linear in p that no bound starting at p^2 covers.  The raw
    counts stay readable; every bound on failure, and every threshold built from one,
    is refused with the gate, the ancilla mode, the count and a witness location. *)
-qecBareH = QECExtendedRectangle[steane, "H", "Ancilla" -> "Encoder"];
+qecBareH = QECCircuit[steane, "ExtendedRectangle"["H"], "Ancilla" -> "Encoder"];
 
 VerificationTest[
     With[{ft = qecBareH["FaultToleranceCheck"]},
@@ -263,7 +263,7 @@ VerificationTest[
 VerificationTest[
     QECClearCache[];
     Table[
-        With[{r = QECExtendedRectangle[QECCode[c], "Measurement", "Ancilla" -> mode]},
+        With[{r = QECCircuit[QECCode[c], "ExtendedRectangle"["Measurement"], "Ancilla" -> mode]},
             {r["MalignantSingles"], r["MalignantPairs"], r["FaultToleranceCheck"]["Status"]}],
         {c, {"BitFlipCode", "PhaseFlipCode"}}, {mode, {"Verified", "Encoder"}}],
     {{{0, 73, "NoCorrection"}, {0, 97, "NoCorrection"}}, {{3, 138, "NoCorrection"}, {3, 141, "NoCorrection"}}},
@@ -273,7 +273,7 @@ VerificationTest[
 (* Every single fault and every pair, against the direct simulation. *)
 VerificationTest[
     Table[
-        With[{rect = QECExtendedRectangle[QECCode[c], "Measurement", "Ancilla" -> mode]},
+        With[{rect = QECCircuit[QECCode[c], "ExtendedRectangle"["Measurement"], "Ancilla" -> mode]},
             With[{counts = qecSym["exRecMalignantCounts"][First[rect]]},
                 {counts["SingleList"] === Select[Range[counts["Locations"]], bruteMalignantQ[rect, {#}] === 1 &],
                  counts["PairList"] === Select[Subsets[Range[counts["Locations"]], {2}], bruteMalignantQ[rect, #] === 1 &]}]],
@@ -285,7 +285,7 @@ VerificationTest[
 (* The single and pair counts of every Steane exRec, in both ancilla modes. *)
 VerificationTest[
     Table[
-        With[{c = qecSym["exRecMalignantCounts"][First[QECExtendedRectangle[steane, op, "Ancilla" -> mode]]]},
+        With[{c = qecSym["exRecMalignantCounts"][First[QECCircuit[steane, "ExtendedRectangle"[op], "Ancilla" -> mode]]]},
             {c["Singles"], c["Pairs"]}],
         {mode, {"Verified", "Encoder"}}, {op, {"Preparation", "Measurement", "Wait", "H", "S", "CNOT"}}],
     {{{0, 3215}, {0, 583}, {0, 22314}, {0, 26006}, {0, 30852}, {0, 67051}},
@@ -295,7 +295,7 @@ VerificationTest[
 
 (* No faults, no effects: one empty list per field. *)
 VerificationTest[
-    With[{d = First[QECExtendedRectangle[steane, "H"]]},
+    With[{d = First[QECCircuit[steane, "ExtendedRectangle"["H"]]]},
         {qecSym["exRecAtomEffects"][d, {}], Normal[qecSym["exRecAtomFields"][d, {}]]}],
     {{}, Thread[{"H", "S1x", "S1z", "S2x", "S2z", "Wx", "Wz", "Fx", "Fz", "R"} -> Table[{}, 10]]},
     TestID -> "QEC-ExRec-no-faults-have-no-effects"
@@ -305,7 +305,7 @@ VerificationTest[
    QECClearCache[] releases it. *)
 VerificationTest[
     With[{cached := Count[DownValues[Evaluate[qecSym["exRecMalignantSingles"]]], r_ /; FreeQ[First[r], Pattern]]},
-        QECExtendedRectangle[steane, "H"]["FaultToleranceCheck"];
+        QECCircuit[steane, "ExtendedRectangle"["H"]]["FaultToleranceCheck"];
         {cached >= 1, QECClearCache[]; cached}
     ],
     {True, 0},
@@ -349,7 +349,7 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    With[{ft = QECFaultTolerantCircuit[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}, steane, "Ancilla" -> "Verified"]},
+    With[{ft = QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}], "Ancilla" -> "Verified"]},
         {ft["Ancilla"], Length[ft["HeraldChecks"]], Count[ft["Instructions"], _QuantumMeasurementOperator], ft["Qubits"],
          StringContainsQ[First[ft["OpenAssumptions"]], "verified"]}
     ],
@@ -358,14 +358,14 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECExtendedRectangle[QECCode["5QubitCode"], "H"]],
+    FailureQ[QECCircuit[QECCode["5QubitCode"], "ExtendedRectangle"["H"]]],
     True,
     {QECExtendedRectangle::css},
     TestID -> "QEC-ExRec-refuses-a-non-CSS-code"
 ]
 
 VerificationTest[
-    FailureQ[QECExtendedRectangle[steane, "Toffoli"]],
+    FailureQ[QECCircuit[steane, "ExtendedRectangle"["Toffoli"]]],
     True,
     {QECExtendedRectangle::location},
     TestID -> "QEC-ExRec-refuses-a-location-without-a-gadget"
@@ -489,7 +489,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{r = QECExtendedRectangle[steane, "T"]},
+    With[{r = QECCircuit[steane, "ExtendedRectangle"["T"]]},
         {r["LocationCounts"]["PiOver8Gate"], r["Verifications"], r["MagicPreparationLocations"], r["RectangleLocations"],
          MissingQ[r["MalignantPairs"]], N[r["ThresholdBound"]] < 3 10^-6}
     ],

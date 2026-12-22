@@ -4,6 +4,8 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[QECErrorCorrection]
 
+PackageScope[buildErrorCorrection]
+
 PackageScope[codeLogicalWires]
 PackageScope[codeEncodedZeroInstructions]
 PackageScope[codeEncodedPlusInstructions]
@@ -486,10 +488,12 @@ Options[QECErrorCorrection] = {"Order" -> "BitFlipFirst", "Ancilla" -> "Encoder"
 
 QECErrorCorrection::ancilla = "\"Ancilla\" must be one of `2`; got `1`.";
 
-QECErrorCorrection[code_QECCode, opts : OptionsPattern[]] :=
-    QECErrorCorrection[code, code["Qubits"], opts]
+(* buildErrorCorrection makes the gadget; QECCircuit[code, "SteaneCorrection"] and the
+   deprecated QECErrorCorrection both call it. *)
+buildErrorCorrection[code_QECCode, opts : OptionsPattern[QECErrorCorrection]] :=
+    buildErrorCorrection[code, code["Qubits"], opts]
 
-QECErrorCorrection[code_QECCode, offset_Integer, opts : OptionsPattern[]] := With[
+buildErrorCorrection[code_QECCode, offset_Integer, opts : OptionsPattern[QECErrorCorrection]] := With[
     {a = First[code], order = OptionValue["Order"], mode = OptionValue["Ancilla"]},
     Which[
         ! codeCSSQ[a],
@@ -502,6 +506,12 @@ QECErrorCorrection[code_QECCode, offset_Integer, opts : OptionsPattern[]] := Wit
             steaneGadget[a, offset, order, mode, steanePieces[a, offset, order, mode]]
     ]
 ]
+
+QECErrorCorrection[code_QECCode, opts : OptionsPattern[]] :=
+    (deprecated[QECErrorCorrection, "QECCircuit[code, \"SteaneCorrection\"]"]; buildErrorCorrection[code, opts])
+
+QECErrorCorrection[code_QECCode, offset_Integer, opts : OptionsPattern[]] :=
+    (deprecated[QECErrorCorrection, "QECCircuit[code, \"SteaneCorrection\"[offset]]"]; buildErrorCorrection[code, offset, opts])
 
 steaneGadget[a_Association, offset_Integer, order_String, mode_String, pieces_List] := QECErrorCorrection[<|
     "Code" -> a,

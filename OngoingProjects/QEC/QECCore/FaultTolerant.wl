@@ -4,6 +4,8 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[QECFaultTolerantCircuit]
 
+PackageScope[buildFaultTolerantCircuit]
+
 PackageScope[ftGateWord]
 PackageScope[ftGateInstructions]
 PackageScope[ftTwoQubitInstructions]
@@ -312,7 +314,9 @@ Options[QECFaultTolerantCircuit] = {"Order" -> "BitFlipFirst", "Ancilla" -> "Enc
 
 (* The old spellings -- a tuple per instruction, or the layer's short names "R", "M",
    "Sdg" in a rule -- say how they are written now. *)
-QECFaultTolerantCircuit[circuit_List, code_QECCode, opts : OptionsPattern[]] /; AnyTrue[circuit, oldInstructionQ] := With[
+(* buildFaultTolerantCircuit makes FT(C); QECCircuit[code, "FaultTolerant"[circuit]] and
+   the deprecated QECFaultTolerantCircuit both call it. *)
+buildFaultTolerantCircuit[circuit_List, code_QECCode, opts : OptionsPattern[QECFaultTolerantCircuit]] /; AnyTrue[circuit, oldInstructionQ] := With[
     {first = First[Select[circuit, oldInstructionQ]]},
     With[{new = instructionRule[instructionTuple[first]]},
         Message[QECFaultTolerantCircuit::oldform, new, first];
@@ -321,8 +325,11 @@ QECFaultTolerantCircuit[circuit_List, code_QECCode, opts : OptionsPattern[]] /; 
     ]
 ]
 
-QECFaultTolerantCircuit[gates_List, code_QECCode, opts : OptionsPattern[]] /; AllTrue[gates, publicInstructionQ] :=
+buildFaultTolerantCircuit[gates_List, code_QECCode, opts : OptionsPattern[QECFaultTolerantCircuit]] /; AllTrue[gates, publicInstructionQ] :=
     faultTolerantCircuit[instructionTuples[gates], code, opts]
+
+QECFaultTolerantCircuit[circuit_List, code_QECCode, opts : OptionsPattern[]] /; AnyTrue[circuit, oldInstructionQ] || AllTrue[circuit, publicInstructionQ] :=
+    (deprecated[QECFaultTolerantCircuit, "QECCircuit[code, \"FaultTolerant\"[circuit]]"]; buildFaultTolerantCircuit[circuit, code, opts])
 
 faultTolerantCircuit[circuit_List, code_QECCode, opts : OptionsPattern[QECFaultTolerantCircuit]] := With[
     {a = First[code], order = OptionValue["Order"], mode = OptionValue["Ancilla"],

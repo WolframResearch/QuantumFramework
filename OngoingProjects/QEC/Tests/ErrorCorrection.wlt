@@ -51,7 +51,7 @@ steane = QECCode["SteaneCode"];
 bitFlip = QECCode["BitFlipCode"];
 five = QECCode["5QubitCode"];
 
-ec = QECErrorCorrection[steane];
+ec = QECCircuit[steane, "SteaneCorrection"];
 
 (* Run a preparation as an actual stabilizer state, to check what it prepares. *)
 qecPrepared[instrs_, n_] := qecApply[PauliStabilizer[n], qecEngGates[instrs]]
@@ -155,8 +155,8 @@ VerificationTest[
 
 (* The data-ancilla interaction is one CNOT per position and nothing else. *)
 VerificationTest[
-    {ec["TransversalQ"], QECErrorCorrection[bitFlip]["TransversalQ"],
-     QECErrorCorrection[steane, 7, "Order" -> "PhaseFirst"]["TransversalQ"]},
+    {ec["TransversalQ"], QECCircuit[bitFlip, "SteaneCorrection"]["TransversalQ"],
+     QECCircuit[steane, "SteaneCorrection"[7], "Order" -> "PhaseFirst"]["TransversalQ"]},
     {True, True, True},
     TestID -> "QEC-EC-data-ancilla-interaction-is-transversal"
 ]
@@ -189,8 +189,8 @@ VerificationTest[
    data error, for either order and either CSS code. *)
 VerificationTest[
     {ec["DataWeights"],
-     QECErrorCorrection[steane, 7, "Order" -> "PhaseFirst"]["DataWeights"],
-     QECErrorCorrection[bitFlip]["DataWeights"]},
+     QECCircuit[steane, "SteaneCorrection"[7], "Order" -> "PhaseFirst"]["DataWeights"],
+     QECCircuit[bitFlip, "SteaneCorrection"]["DataWeights"]},
     {{0, 1}, {0, 1}, {0, 1}},
     TestID -> "QEC-EC-additivity-one-fault-one-data-error"
 ]
@@ -199,7 +199,7 @@ VerificationTest[
    encoder, so a fault there does reach several data qubits.  This is the open
    assumption, measured rather than caveated. *)
 VerificationTest[
-    {Max[ec["PreparationDataWeights"]], Max[QECErrorCorrection[bitFlip]["PreparationDataWeights"]]},
+    {Max[ec["PreparationDataWeights"]], Max[QECCircuit[bitFlip, "SteaneCorrection"]["PreparationDataWeights"]]},
     {4, 3},
     TestID -> "QEC-EC-preparation-is-where-fault-tolerance-is-missing"
 ]
@@ -220,8 +220,8 @@ VerificationTest[
    Theorem 12.1's structure is complete. *)
 VerificationTest[
     With[{
-        m0 = QECPauliMeasurement[steane, First[steane["LogicalZ"]]],
-        m1 = QECPauliMeasurement[steane, First[steane["LogicalZ"]], "ErrorCorrection" -> "Steane"]
+        m0 = QECCircuit[steane, "PauliMeasurement"[First[steane["LogicalZ"]]]],
+        m1 = QECCircuit[steane, "PauliMeasurement"[First[steane["LogicalZ"]]], "ErrorCorrection" -> "Steane"]
     },
         {m0["MeasurementCorrectQ"], m1["MeasurementCorrectQ"],
          m0["Qubits"], m1["Qubits"], m1["DataWeights"]}
@@ -233,7 +233,7 @@ VerificationTest[
 (* The measurement inherits the sub-gadget's open assumption rather than hiding it
    behind that True. *)
 VerificationTest[
-    QECPauliMeasurement[steane, First[steane["LogicalZ"]], "ErrorCorrection" -> "Steane"]["OpenAssumptions"]
+    QECCircuit[steane, "PauliMeasurement"[First[steane["LogicalZ"]]], "ErrorCorrection" -> "Steane"]["OpenAssumptions"]
         === ec["OpenAssumptions"],
     True,
     TestID -> "QEC-EC-open-assumptions-are-inherited"
@@ -248,21 +248,21 @@ VerificationTest[
    property.  The five-qubit code is not CSS and is refused rather than silently
    producing a gadget that does not measure what it claims. *)
 VerificationTest[
-    FailureQ[QECErrorCorrection[five]],
+    FailureQ[QECCircuit[five, "SteaneCorrection"]],
     True,
     {QECErrorCorrection::css},
     TestID -> "QEC-EC-needs-a-CSS-code"
 ]
 
 VerificationTest[
-    FailureQ[QECPauliMeasurement[five, "ZZZZZ", "ErrorCorrection" -> "Steane"]],
+    FailureQ[QECCircuit[five, "PauliMeasurement"["ZZZZZ"], "ErrorCorrection" -> "Steane"]],
     True,
     {QECPauliMeasurement::eccss},
     TestID -> "QEC-EC-the-measurement-refuses-a-non-CSS-code-too"
 ]
 
 VerificationTest[
-    FailureQ[QECErrorCorrection[steane, 7, "Order" -> "Sideways"]],
+    FailureQ[QECCircuit[steane, "SteaneCorrection"[7], "Order" -> "Sideways"]],
     True,
     {QECErrorCorrection::order},
     TestID -> "QEC-EC-order-must-name-a-half"
@@ -271,6 +271,6 @@ VerificationTest[
 VerificationTest[
     MatchQ[ec["Nonsense"], _[_]["Nonsense"]],
     True,
-    {QECErrorCorrection::undefprop},
+    {QECCircuit::undefprop},
     TestID -> "QEC-EC-unknown-property-is-refused"
 ]

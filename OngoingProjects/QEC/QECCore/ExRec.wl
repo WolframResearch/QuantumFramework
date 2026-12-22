@@ -4,6 +4,8 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[QECExtendedRectangle]
 
+PackageScope[buildExtendedRectangle]
+
 PackageScope[exRecLiveWaits]
 PackageScope[exRecLayout]
 PackageScope[exRecLocations]
@@ -224,10 +226,12 @@ preparationAttemptLocations[_Association, "Encoder"] := 0
 
 (* ---- construction ---- *)
 
-QECExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[]] /; ! FreeQ[location, _SuperDagger] :=
-    QECExtendedRectangle[code, location /. SuperDagger[g_String] :> internalOp[SuperDagger[g]], opts]
+(* buildExtendedRectangle makes the exRec; QECCircuit[code, "ExtendedRectangle"[location]]
+   and the deprecated QECExtendedRectangle both call it. *)
+buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[QECExtendedRectangle]] /; ! FreeQ[location, _SuperDagger] :=
+    buildExtendedRectangle[code, location /. SuperDagger[g_String] :> internalOp[SuperDagger[g]], opts]
 
-QECExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[]] := With[
+buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[QECExtendedRectangle]] := With[
     {a = First[code], mode = OptionValue["Ancilla"], order = OptionValue["Order"]},
     Which[
         ! codeCSSQ[a] || codeLogicalQubits[a] =!= 1, qecMessageFailure[QECExtendedRectangle::css],
@@ -247,6 +251,9 @@ QECExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[]] := With[
             |>]]}]
     ]
 ]
+
+QECExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[]] :=
+    (deprecated[QECExtendedRectangle, "QECCircuit[code, \"ExtendedRectangle\"[location]]"]; buildExtendedRectangle[code, location, opts])
 
 
 (* ---- the fault-tolerance prerequisite ---- *)

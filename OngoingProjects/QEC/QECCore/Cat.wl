@@ -12,6 +12,7 @@ PackageScope[catCheckPairs]
 PackageScope[catChecksCoverQ]
 PackageScope[catCanonicalPattern]
 PackageScope[catData]
+PackageScope[buildCatState]
 
 
 (* ============================================================================ *)
@@ -167,10 +168,12 @@ catInstructions[qubits_List, check_Integer, pairs_List, reps_Integer] := Join[
 
 Options[QECCatState] = {"Pairs" -> Automatic, "Repetitions" -> 1};
 
-QECCatState[m_Integer, opts : OptionsPattern[]] :=
-    QECCatState[Range[m], m + 1, opts]
+(* buildCatState makes the gadget; QECCircuit["CatState"[...]] and the deprecated
+   QECCatState both call it. *)
+buildCatState[m_Integer, opts : OptionsPattern[QECCatState]] :=
+    buildCatState[Range[m], m + 1, opts]
 
-QECCatState[qubits_List, check_Integer, opts : OptionsPattern[]] := With[
+buildCatState[qubits_List, check_Integer, opts : OptionsPattern[QECCatState]] := With[
     {m = Length[qubits], reps = OptionValue["Repetitions"]},
     {pairs = Replace[OptionValue["Pairs"], Automatic :> catCheckPairs[m]]},
     Which[
@@ -192,6 +195,12 @@ QECCatState[qubits_List, check_Integer, opts : OptionsPattern[]] := With[
             |>]
     ]
 ]
+
+QECCatState[m_Integer, opts : OptionsPattern[]] :=
+    (deprecated[QECCatState, "QECCircuit[\"CatState\"[m]]"]; buildCatState[m, opts])
+
+QECCatState[qubits_List, check_Integer, opts : OptionsPattern[]] :=
+    (deprecated[QECCatState, "QECCircuit[\"CatState\"[qubits, check]]"]; buildCatState[qubits, check, opts])
 
 
 (* ---- properties ---- *)

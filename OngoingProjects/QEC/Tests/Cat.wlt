@@ -207,13 +207,13 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    QECCatState[4]["ChecksCoverQ"],
+    QECCircuit["CatState"[4]]["ChecksCoverQ"],
     True,
     TestID -> "QEC-Cat-object-checks-cover"
 ]
 
 VerificationTest[
-    With[{cat = QECCatState[4]},
+    With[{cat = QECCircuit["CatState"[4]]},
         {cat["Size"], cat["CatQubits"], cat["CheckQubit"], cat["Pairs"], cat["Heralds"]}
     ],
     {4, {1, 2, 3, 4}, 5, {{2, 3}}, 1},
@@ -223,7 +223,7 @@ VerificationTest[
 (* Repetitions guard against a faulty check qubit tricking us into keeping a bad cat,
    so they multiply the heralds and nothing else. *)
 VerificationTest[
-    With[{a = QECCatState[6], b = QECCatState[6, "Repetitions" -> 3]},
+    With[{a = QECCircuit["CatState"[6]], b = QECCircuit["CatState"[6], "Repetitions" -> 3]},
         {a["Heralds"], b["Heralds"], b["Pairs"] === a["Pairs"]}
     ],
     {3, 9, True},
@@ -232,7 +232,7 @@ VerificationTest[
 
 (* A hand-given pair set is honoured, and reported as not covering if it does not. *)
 VerificationTest[
-    With[{cat = QECCatState[4, "Pairs" -> {{1, 2}}]},
+    With[{cat = QECCircuit["CatState"[4], "Pairs" -> {{1, 2}}]},
         {cat["Pairs"], cat["ChecksCoverQ"]}
     ],
     {{{1, 2}}, False},
@@ -240,29 +240,29 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECCatState[1]],
+    FailureQ[QECCircuit["CatState"[1]]],
     True,
     {QECCatState::size},
     TestID -> "QEC-Cat-too-small-refused"
 ]
 
 VerificationTest[
-    FailureQ[QECCatState[4, "Repetitions" -> 0]],
+    FailureQ[QECCircuit["CatState"[4], "Repetitions" -> 0]],
     True,
     {QECCatState::reps},
     TestID -> "QEC-Cat-bad-repetitions-refused"
 ]
 
 VerificationTest[
-    FailureQ[QECCatState[4, "Pairs" -> {{1, 9}}]],
+    FailureQ[QECCircuit["CatState"[4], "Pairs" -> {{1, 9}}]],
     True,
     {QECCatState::pairs},
     TestID -> "QEC-Cat-out-of-range-pairs-refused"
 ]
 
 VerificationTest[
-    MatchQ[QECCatState[4]["Nonsense"], _[_]["Nonsense"]],
+    MatchQ[QECCircuit["CatState"[4]]["Nonsense"], _[_]["Nonsense"]],
     True,
-    {QECCatState::undefprop},
+    {QECCircuit::undefprop},
     TestID -> "QEC-Cat-bad-property"
 ]
