@@ -317,3 +317,57 @@ VerificationTest[
     {True, 1},
     TestID -> "QEC-14-likelihood-table-built-within-limit"
 ]
+
+(* ---- rates at which a transform factor vanishes ----
+
+   A fault of probability 1/2 makes its factor 1 - 2 p exactly 0.  The rate there is
+   the value of the rate's polynomial, exact or decimal as the input is. *)
+VerificationTest[
+    With[{code = QECCode["BitFlipCode"]},
+        {rate = Function[noise, QECLogicalErrorRate[code, noise, "Rounds" -> 1]]},
+        {circuit = rate[QECNoiseModel["Circuit"[p]]], readout = rate[QECNoiseModel["BitFlip"[1/10], "MeasurementError" -> q]]},
+        {Table[rate[QECNoiseModel["Circuit"[r]]] === (circuit /. p -> r), {r, {1/2, 15/16}}],
+         rate[QECNoiseModel["BitFlip"[1/10], "MeasurementError" -> 1/2]] === (readout /. q -> 1/2),
+         Chop[rate[QECNoiseModel["Circuit"[0.5]]] - (circuit /. p -> 1/2)]}
+    ],
+    {{True, True}, True, 0},
+    TestID -> "QEC-Transform-rate-at-a-vanishing-factor"
+]
+
+(* The observable is the detector, so reading the detector corrects every fault. *)
+VerificationTest[
+    QECStimDetectorModel["R 0\nX_ERROR(0.01) 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/100 -> #]["LogicalErrorRate"] & /@ {1/2, 0.5},
+    {0, 0.},
+    TestID -> "QEC-Transform-fault-of-probability-one-half-is-corrected"
+]
+
+(* ---- rare failures at decimal rates ----
+
+   The repetition code on 13 qubits fails when 7 or more bits flip: a binomial tail,
+   far below 10^-16 at these rates, and a sum of positive terms to compare with. *)
+VerificationTest[
+    With[{tail = Function[r, Sum[Binomial[13, j] r^j (1 - r)^(13 - j), {j, 7, 13}]]},
+        AllTrue[{1/1000, 1/2000},
+            Abs[QECLogicalErrorRate[QECCode["Repetition"[13]], QECNoiseModel["BitFlip"[N[#]]]] / tail[#] - 1] < 10^-12 &]
+    ],
+    True,
+    TestID -> "QEC-Transform-rare-failure-at-decimal-rate"
+]
+
+VerificationTest[
+    With[{rate = Function[r, QECLogicalErrorRate[QECCode["Repetition"[5]], QECNoiseModel["Circuit"[r]], "Rounds" -> 1]]},
+        Abs[rate[1.*^-9] / rate[10^-9] - 1] < 10^-12
+    ],
+    True,
+    TestID -> "QEC-Transform-rare-circuit-failure-at-decimal-rate"
+]
+
+(* A circuit that declares no detector and no observable has nothing to get wrong. *)
+VerificationTest[
+    With[{dem = QECStimDetectorModel["R 0\nX_ERROR(0.01) 0\nM 0", 1/100 -> 1/100]},
+        Function[method, QECClearCache[]; dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]] /@
+            {Automatic, "MaximumLikelihood", "Matching", "MinimumWeight"}
+    ],
+    {0, 0, 0, 0},
+    TestID -> "QEC-Transform-nothing-observed-nothing-wrong"
+]

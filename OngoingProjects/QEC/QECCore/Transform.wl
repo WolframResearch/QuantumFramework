@@ -279,8 +279,13 @@ whtSums[batches_List, n_Integer, ws_List, kmax_Integer] := With[
     ]
 ]
 
-whtMonomial[key_Integer, factors_List, radix_List, maxCount_List] :=
-    Times @@ (factors ^ Mod[Quotient[key, radix], maxCount + 1])
+(* The product of the factors, each to its count in the group.  At a rate such as 1/2 a
+   factor is 0 itself; to the count 0 it contributes 1, as every other factor does,
+   while 0^0 has no value.  1 + f is that 1, exact or decimal as f is. *)
+whtMonomial[key_Integer, factors_List, radix_List, maxCount_List] := Times @@ MapThread[
+    Function[{f, count}, If[count === 0 && NumberQ[f] && f == 0, 1 + f, f ^ count]],
+    {factors, Mod[Quotient[key, radix], maxCount + 1]}
+]
 
 whtCollect[{factors_, radix_, maxCount_, _}, sums_Association, n_Integer] :=
     Expand[2^-n Total[KeyValueMap[#2 whtMonomial[#1, factors, radix, maxCount] &, sums]]]
@@ -294,7 +299,15 @@ demTableVector[a_Association, table_] := With[{keys = Range[0, 2^a["Detectors"] 
 
 (* {failure and acceptance, acceptance} probabilities of a decoder table, exactly:
    symbolic if the rates are.  $Failed when the factors are too varied to group, which
-   needs a model whose locations nearly all have different rates. *)
+   needs a model whose locations nearly all have different rates.
+
+   The transform reaches a small failure by subtracting numbers of order one, which in
+   machine arithmetic leaves an error of about 10^-16 however small the answer is.
+   Decimal rates are therefore read as the fractions they stand for, and only the
+   result is made decimal. *)
+demTransformFailure[a_Association, table_] /; ! FreeQ[a["Probabilities"], _Real ? MachineNumberQ] :=
+    N[demTransformFailure[MapAt[# /. x_Real ? MachineNumberQ :> Rationalize[x, 0] &, a, "Probabilities"], table]]
+
 demTransformFailure[a_Association, table_] := With[
     {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0], vec = demTableVector[a, table]},
     (* failure over (syndrome, observables), then the heralds: only x with no herald
@@ -394,6 +407,7 @@ demMixVector[vec_, {keys_List, ps_List}, wt_, red_] := With[{r = Range[0, Length
 
 (* The distribution over the 2^n values of x, in the arithmetic {wt, red, post}: post
    is applied to every block product (Round and Mod for the modular arithmetic). *)
+demMixDistribution[_List, 0, {_, _, post_}] := post[{1}]   (* nothing observed: one value of x, certain *)
 demMixDistribution[plan_List, n_Integer, {wt_, red_, post_}] := Module[
     {canonical = Range[n - 1, 0, -1], toCanonical, t, cur},
     t = ArrayReshape[UnitVector[2^n, 1] 1, ConstantArray[2, n]] // post;
