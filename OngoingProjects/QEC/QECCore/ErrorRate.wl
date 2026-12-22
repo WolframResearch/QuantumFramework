@@ -23,6 +23,7 @@ PackageScope[demProbeRules]
 PackageScope[referenceRateQ]
 PackageScope[referenceRateFailure]
 PackageScope[demReferenceRateQ]
+PackageScope[exactRates]
 PackageScope[codeCapacityModel]
 PackageScope[sampledLogicalErrorRate]
 PackageScope[$QECDecoderProbeRate]
@@ -80,6 +81,16 @@ $QECExactEnumerationLimit = 4^10;
    the error rate reported for it is exact for every p.  The value is a physical
    error rate, not a value of the symbol: see noiseProbeRules. *)
 $QECDecoderProbeRate = 1/1000;
+
+(* Every decimal number in an expression as an exact fraction: the decimal itself when it
+   has at most 12 digits, and otherwise, as for 0.001/15, the simplest fraction that rounds
+   to it. *)
+exactRates[expr_] := expr /. x_Real :> exactRate[x]
+exactRate[x_ ? MachineNumberQ] := With[
+    {d = Round[SetPrecision[x, Infinity], 10^(Last[MantissaExponent[x]] - 12)]},
+    If[N[d] - x == 0, d, Rationalize[x, 0]]
+]
+exactRate[x_] := Rationalize[x, 0]
 
 (* The probe point of a detector model, at physical rate r: its noise model's, when
    it carries one, or where the one rate of a circuit read from Stim equals r.  A model
@@ -248,10 +259,10 @@ codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_] /; ! exactE
     ]
 
 (* The coset probabilities a likelihood decoder compares, as exact numbers: a symbolic
-   model at its reference point, decimal rates read as the fractions they stand for. *)
+   model at its reference point, decimal rates and references read as fractions first. *)
 decoderProbabilities[a_Association, noise_Association, ref_] := With[
-    {exact = noise /. x_Real :> Rationalize[x, 0]},
-    cosetProbabilities[a, exact] /. If[noiseSymbolicQ[noise], capacityProbeRules[exact, ref] /. x_Real :> Rationalize[x, 0], {}]
+    {exact = exactRates[noise]},
+    cosetProbabilities[a, exact] /. If[noiseSymbolicQ[noise], capacityProbeRules[exact, exactRates[ref]], {}]
 ]
 
 (* The first of the most probable keys.  Machine numbers settle every comparison further

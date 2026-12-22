@@ -1843,11 +1843,13 @@ location touches that is a small matrix with no negative entries, and locations 
 fit in 8 are merged into one matrix, applied with one `Transpose` and one matrix product. Only
 non-negative numbers are added, so every probability is accurate to about $10^{-13}$ of its own
 size. `demMaximumLikelihoodTable` keeps the accepted slice and takes the most probable class of each
-syndrome. Two classes closer than the proven error bound are compared modulo two primes: equal
-residues are an exact tie and go to the first class. Unequal classes that close are real near-ties,
-and the exact sign of the difference, recovered from enough primes, decides them; the detector model's
-`"LogicalErrorRate"` report for `"MaximumLikelihood"` counts them as `"NearTies"`. The table is
-memoised on the model and the reference point.
+syndrome. Classes closer than the proven error bound are compared by the exact difference of their
+probabilities, recovered from its remainders modulo enough primes: a difference of zero is an exact
+tie and goes to the first class, and any other is a real near-tie, which goes to the larger class; the
+detector model's `"LogicalErrorRate"` report for `"MaximumLikelihood"` counts these syndromes as
+`"NearTies"`. Irrational rates have no such remainders: classes that close go
+to the first one, and the syndrome is counted unless all its classes are zero as machine numbers. The
+table is memoised on the model and the reference point.
 
 `demRestrictBasis` (DetectorModel.wl) is the one-basis memory, `"Basis" -> "X" | "Z"`. It keeps the
 checks of one type in every round and the observables of the same letter, projects every row onto

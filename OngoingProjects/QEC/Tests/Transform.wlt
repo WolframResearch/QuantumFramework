@@ -286,6 +286,72 @@ VerificationTest[
     TestID -> "QEC-Transform-ML-near-ties-agree-with-exact-arithmetic"
 ]
 
+(* A gap that is a multiple of 4194301 and of 4194287, the two largest primes below 2^22,
+   is still a gap: the two classes agree modulo both. *)
+VerificationTest[
+    With[{gap = 4194301*4194287/10^30},
+        Function[p2, Values[MapAt[First, qecMLData[qecBareModel[{{1}, {1}}, {{0}, {1}}, {1/10, p2}], Automatic], "Table"]]] /@
+            {1/10 + gap, 1/10 - gap}],
+    {{{0, 1}, 1}, {{0, 0}, 1}},
+    TestID -> "QEC-Transform-ML-gap-divisible-by-large-primes"
+]
+
+(* Irrational rates: six mechanisms of one rate, with exact ties at two syndromes.  The
+   classes are those at the rational 7/22, the ties go to the first class, and they are
+   counted because machine numbers do not show that they are exact. *)
+VerificationTest[
+    With[{det = {{1, 1}, {1, 0}, {0, 0}, {0, 0}, {0, 0}, {1, 0}}, obs = {{0}, {0}, {1}, {1}, {0}, {1}}},
+        Append[
+            Values[MapAt[First, qecMLData[qecBareModel[det, obs, ConstantArray[#, 6]], Automatic], "Table"]] & /@ {1/Pi, 7/22},
+            qecExactML[det, obs, ConstantArray[7/22, 6]]]],
+    {{{0, 0, 0, 0}, 2}, {{0, 0, 0, 0}, 0}, {0, 0, 0, 0}},
+    TestID -> "QEC-Transform-ML-irrational-rates"
+]
+
+(* Probabilities near 5 10^-324, the smallest machine number.  At the last syndrome the
+   first class is the sum of two terms of 2.4 10^-324, each lost to underflow, and the second
+   is a single 3 10^-324. *)
+VerificationTest[
+    With[{det = {{1, 0, 0}, {0, 1, 1}, {0, 1, 0}, {1, 0, 1}, {0, 0, 1}, {1, 1, 0}}, obs = {{0}, {0}, {0}, {0}, {1}, {0}},
+          pr = 10^-162 {1, 12/5, 1, 12/5, 1, 3}},
+        {First[qecMLData[qecBareModel[det, obs, pr], Automatic]["Table"]], qecExactML[det, obs, pr]}],
+    {{0, 1, 0, 0, 0, 0, 0, 0}, {0, 1, 0, 0, 0, 0, 0, 0}},
+    TestID -> "QEC-Transform-ML-below-the-machine-range"
+]
+
+(* Probabilities as small as 10^-291 and 10^-300 are told apart by machine numbers. *)
+VerificationTest[
+    Function[u, Values[MapAt[First, qecMLData[qecBareModel[{{1}, {1}}, {{0}, {1}}, u {10^-300, 10^-291}], Automatic], "Table"]]] /@ {1, Pi},
+    {{{0, 1}, 0}, {{0, 1}, 0}},
+    TestID -> "QEC-Transform-ML-small-probabilities-told-apart"
+]
+
+(* Decimal rates stand for fractions: 0.3 in one class against 0.1 + 0.2, two outcomes of one
+   location, in the other is an exact tie, for a model with decimal rates and for a symbolic
+   one read at a decimal rate.  So is 0.223456789 against 0.1 + 0.123456789. *)
+VerificationTest[
+    With[{model = Append[qecBareModel[{{1}, {1}, {1}}, {{0}, {1}, {1}}, #], "Locations" -> {1, 2, 2}] &},
+        Values[MapAt[First, #, "Table"]] & /@ {
+            qecMLData[model[{3/10, 1/10, 2/10}], Automatic], qecMLData[model[{0.3, 0.1, 0.2}], Automatic],
+            qecMLData[model[{0.223456789, 0.1, 0.123456789}], Automatic],
+            qecMLData[model[{\[FormalQ], \[FormalQ]/3, 2 \[FormalQ]/3}], \[FormalQ] -> 3/1000],
+            qecMLData[model[{\[FormalQ], \[FormalQ]/3, 2 \[FormalQ]/3}], \[FormalQ] -> 0.003]}],
+    ConstantArray[{{0, 0}, 0}, 5],
+    TestID -> "QEC-Transform-ML-decimal-rates-are-fractions"
+]
+
+(* One location with 3000 outcomes over 11 detectors, and an observable flipped with
+   probability 1/2 + 10^-19: the second class is the larger one at every syndrome. *)
+VerificationTest[
+    With[{outcomes = IntegerDigits[Range[2, 3001], 2, 12]},
+        With[{det = Join[IdentityMatrix[11], {ConstantArray[0, 11]}, outcomes[[All, ;; 11]]],
+              obs = Join[ConstantArray[{0}, 11], {{1}}, ConstantArray[{0}, 3000]],
+              pr = Join[1/Range[3, 13], {1/2 + 10^-19}, ConstantArray[1/7000, 3000]]},
+            Values[MapAt[Union @* First, qecMLData[Append[qecBareModel[det, obs, pr], "Locations" -> Join[Range[12], ConstantArray[13, 3000]]], Automatic], "Table"]]]],
+    {{1}, 2048},
+    TestID -> "QEC-Transform-ML-location-with-many-outcomes"
+]
+
 (* A gap of 10^-17 is below what machine arithmetic resolves: the residues show the
    classes differ, and the syndrome is counted as a near-tie. *)
 VerificationTest[

@@ -464,3 +464,16 @@ VerificationTest[
     {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
     TestID -> "QEC-Decoder-impossible-location-total-refused"
 ]
+
+(* A reference rate of 0.5 is 1/2, where the two corrections tie exactly and the first is
+   taken: by enumeration, and from the detector model of a circuit. *)
+VerificationTest[
+    With[{circuit = "R 0 1\nX_ERROR(0.1) 0\nM 0 1\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-2]"},
+        Function[f, SameQ @@ f /@ {1/2, 0.5}] /@ {
+            Function[r, QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[7 qecP/10]], "Decoder" -> {"MaximumLikelihood", r}]],
+            Function[r, QECCircuit[circuit, 1/10 -> 5 qecP/12]["DetectorModel"]["LogicalErrorRate", {"MaximumLikelihood", r}]],
+            Function[r, QECCircuit[circuit, 1/10 -> qecP^2]["DetectorModel"]["LogicalErrorRate", {"MaximumLikelihood", r}, All]]
+        }],
+    {True, True, True},
+    TestID -> "QEC-Decoder-decimal-reference-is-a-fraction"
+]
