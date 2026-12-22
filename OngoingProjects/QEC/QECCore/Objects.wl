@@ -16,6 +16,7 @@ PackageExport[QECRegisterQ]
 PackageExport[QECThresholdQ]
 PackageExport[QECPseudothresholdQ]
 PackageExport[QECTransversalGateQ]
+PackageExport[QECCircuitQ]
 
 PackageScope[$QECObjectHeads]
 PackageScope[qecObjectDataQ]
@@ -51,7 +52,8 @@ $qecObjects = {
     QECRegister -> {QECRegisterQ, {"Blocks", "Code"}},
     QECThreshold -> {QECThresholdQ, {"Method", "Value"}},
     QECPseudothreshold -> {QECPseudothresholdQ, {"Value", "Code", "Noise"}},
-    QECTransversalGate -> {QECTransversalGateQ, {"Code", "Gate"}}
+    QECTransversalGate -> {QECTransversalGateQ, {"Code", "Gate"}},
+    QECCircuit -> {QECCircuitQ, {"Kind", "Instructions", "Qubits"}}
 };
 
 $QECObjectHeads = Append[Keys[$qecObjects], QECPauli];

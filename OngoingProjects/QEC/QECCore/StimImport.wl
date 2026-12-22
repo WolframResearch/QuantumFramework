@@ -9,6 +9,7 @@ PackageScope[stimMechanisms]
 PackageScope[stimEffects]
 PackageScope[stimModel]
 PackageScope[demJointLaw]
+PackageScope[stimExactMarker]
 
 
 (* ============================================================================ *)
@@ -329,7 +330,7 @@ stimModel[parsed_Association, spec_Rule] := Replace[
     ]
 ]
 
-QECStimDetectorModel[source : (_String | File[_String]), spec : (marker_ ? NumericQ -> _)] /; 0 <= marker <= 1 := Replace[
+QECStimDetectorModel[source : (_String | File[_String]), spec : (marker_ ? (NumericQ[#] && Im[#] === 0 &) -> _)] /; 0 <= marker <= 1 := Replace[
     stimParse[source],
     parsed_Association :> Replace[
         stimModel[parsed, stimExactMarker[marker] -> Last[spec]],

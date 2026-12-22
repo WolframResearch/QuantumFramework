@@ -43,6 +43,7 @@ Module[{dir = DirectoryName[$InputFileName]},
         "Threshold.wl",
         "Stim.wl",
         "StimImport.wl",
+        "QECCircuit.wl",
         "Bosonic.wl",
         "Objects.wl",
         "Cache.wl"
