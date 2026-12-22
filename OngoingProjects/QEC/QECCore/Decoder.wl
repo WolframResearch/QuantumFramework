@@ -69,6 +69,11 @@ decoderData[QECDecoder[d_Association]] := d
    the failure is passed on. *)
 QECDecoder[_QECCode, f_ ? FailureQ, ___] := f
 
+(* A decoder whose rates were made impossible by substitution is refused with the
+   reason its model or its noise gives. *)
+QECDecoder[d_Association] /; AssociationQ[Lookup[d, "Model"]] && ! ratesValidQ[d["Model"]] := QECDetectorModel[d["Model"]]
+QECDecoder[d_Association] /; ! ratesValidQ[d] := ratesFailure[d]
+
 QECDecoder[_QECCode, opts : OptionsPattern[]] /; ! decoderMethodQ[OptionValue[QECDecoder, {opts}, "Method"]] :=
     qecMessageFailure[QECDecoder::method, OptionValue[QECDecoder, {opts}, "Method"]]
 
@@ -115,6 +120,23 @@ QECDecoder[code_QECCode, qc_Wolfram`QuantumFramework`QuantumChannel, opts : Opti
 
 (* From a detector model the decoder is fixed at that model's rates: scored on an
    experiment of the same shape at other rates it keeps its rule (see demDecoderFor). *)
+QECDecoder[QECDetectorModel[dem_Association ? demCodeFreeQ], opts : OptionsPattern[]] := With[
+    {method = OptionValue[QECDecoder, {opts}, "Method"], base = <|"Code" -> Missing["NotApplicable"], "Model" -> dem|>},
+    Switch[method,
+        (* the decoder dem["LogicalErrorRate"] scores *)
+        Automatic | "MaximumLikelihood",
+            If[ 2^demBits[dem] > $QECExactDetectorLimit,
+                qecMessageFailure[QECLogicalErrorRate::detbig, dem["Detectors"], dem["Observables"] + Lookup[dem, "Heralds", 0],
+                    2^demBits[dem], $QECExactDetectorLimit],
+                QECDecoder[Prepend[base, "Method" -> "MaximumLikelihood"]]
+            ],
+        "Matching",
+            Replace[demMatching[dem], _Association :> QECDecoder[Prepend[base, "Method" -> "Matching"]]],
+        _,
+            QECDecoder[Join[<|"Method" -> "DetectorModel"|>, base, <|"Reach" -> demReach[dem, OptionValue[QECDecoder, {opts}, "DecoderReach"]]|>]]
+    ]
+]
+
 QECDecoder[QECDetectorModel[dem_Association], opts : OptionsPattern[]] := Which[
     OptionValue[QECDecoder, {opts}, "Method"] === "MaximumLikelihood" && 2^demBits[dem] > $QECExactDetectorLimit,
         qecMessageFailure[QECLogicalErrorRate::detbig, dem["Detectors"], dem["Observables"] + Lookup[dem, "Heralds", 0],
@@ -294,7 +316,7 @@ $decoderProperties = {"Method", "Code", "Reach", "Noise", "DetectorModel", "Refe
 
 QECDecoder[_Association]["Properties"] := $decoderProperties
 QECDecoder[d_Association]["Method"] := d["Method"]
-QECDecoder[d_Association]["Code"] := QECCode[d["Code"]]
+QECDecoder[d_Association]["Code"] := Replace[d["Code"], c_Association :> QECCode[c]]
 QECDecoder[d_Association]["Reach"] := Lookup[d, "Reach", Missing["NotApplicable"]]
 QECDecoder[d_Association]["Noise"] := Replace[Lookup[d, "Noise", Missing["NotApplicable"]], n_Association :> QECNoiseModel[n]]
 QECDecoder[d_Association]["DetectorModel"] := Replace[Lookup[d, "Model", Missing["NotApplicable"]], m_Association :> QECDetectorModel[m]]
@@ -327,7 +349,7 @@ QECDecoder /: MakeBoxes[obj : QECDecoder[d_Association] /; KeyExistsQ[d, "Method
         None,
         {
             BoxForm`SummaryItem[{"Method: ", d["Method"]}],
-            BoxForm`SummaryItem[{"Code: ", {d["Code"]["Qubits"], codeLogicalQubits[d["Code"]]}}]
+            BoxForm`SummaryItem[{"Code: ", Replace[d["Code"], {c_Association :> {c["Qubits"], codeLogicalQubits[c]}, _ -> "-"}]}]
         },
         {
             BoxForm`SummaryItem[{"Reach: ", Lookup[d, "Reach", "-"]}],

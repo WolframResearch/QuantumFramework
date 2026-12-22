@@ -45,7 +45,7 @@ PackageScope[closedFormRoots]
 (* References: Got26 sec. 14.7.6 (threshold surfaces, eqs. 14.64-14.68).         *)
 (* ============================================================================ *)
 
-QECPseudothreshold::usage = "QECPseudothreshold[code, noise] gives the pseudothreshold of the code under a noise model with one symbolic rate p: the rate below which one level of encoding beats no encoding, found exactly as the first value of p at which the logical rate rises through the unencoded error probability (1 - p_I^k at code capacity, the parameter p itself at circuit level), on the values of p where the noise is a physical channel.\nThe result is an object carrying the value together with the code, noise, decoder, rounds, extraction, the logical-error polynomial and the caveats that apply; ps[\"Value\"] is the exact crossing and ps[\"Properties\"] lists the rest.\nThe options are those of QECLogicalErrorRate.";
+QECPseudothreshold::usage = "QECPseudothreshold[code, noise] gives the pseudothreshold of the code under a noise model with one symbolic rate p: the rate below which one level of encoding beats no encoding, found exactly as the first value of p at which the logical rate rises through the unencoded error probability (1 - p_I^k at code capacity, the parameter p itself at circuit level; with \"Basis\" -> \"Z\" or \"X\", the probability that the same readout of unencoded qubits is wrong), on the values of p where the noise is a physical channel.\nThe result is an object carrying the value together with the code, noise, decoder, rounds, extraction, the logical-error polynomial and the caveats that apply; ps[\"Value\"] is the exact crossing and ps[\"Properties\"] lists the rest.\nThe options are those of QECLogicalErrorRate.";
 
 QECPseudothreshold::params = "The noise must carry exactly one symbolic rate; the logical error rate depends on `1`.";
 QECPseudothreshold::rate = "The logical error rate could not be computed exactly for this code and noise.";
@@ -76,7 +76,8 @@ pseudothresholdFrom[a_Association, n_Association, report_Association, opts___] :
 ]
 
 pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, opts___] := With[
-    {ref = referenceRate[a, n], level = noiseLevel[n]},
+    {basis = OptionValue[QECLogicalErrorRate, {opts}, "Basis"], level = noiseLevel[n]},
+    {ref = referenceRate[a, n, basis]},
     {domain = physicalDomain[n, report["Acceptance"], p]},
     {lower = zeroNoisePoint[domain, ref, p]},
     {upper = risingEnd[ref, p, lower, componentUpperBound[domain, p, lower]]},
@@ -102,12 +103,15 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
         "Decoder" -> OptionValue[QECLogicalErrorRate, {opts}, "Decoder"],
         "Rounds" -> If[level === "CodeCapacity", None, Replace[OptionValue[QECLogicalErrorRate, {opts}, "Rounds"], Automatic :> defaultRounds[a]]],
         "Extraction" -> If[level === "CodeCapacity", None, OptionValue[QECLogicalErrorRate, {opts}, "Extraction"]],
+        "Basis" -> basis,
         "PostSelectedQ" -> ! TrueQ[report["Acceptance"] === 1]
     |>]
 ]
 
-(* What the encoded rate is compared against.  At code capacity the rate counts every
-   nontrivial logical class, so its unencoded counterpart is the probability that at
+(* What the encoded rate is compared against: the same failure without the code.  With
+   "Basis" -> "Z" the rate counts only a wrong Z readout, which on a bare qubit is an X
+   or a Y, so p_X + p_Y takes the place of 1 - p_I below; with "X" it is p_Y + p_Z.
+   With "Basis" -> All the rate at code capacity counts every nontrivial logical class, so its unencoded counterpart is the probability that at
    least one of k bare qubits suffers a non-identity Pauli, 1 - p_I^k; for k = 1 this
    is the total error probability of the single-qubit channel, which equals the
    parameter only for channels such as "Depolarizing"[p] or "BitFlip"[p].  With
@@ -117,11 +121,16 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
    A circuit is compared with the rate its locations share,
    2 p for "Circuit"[2 p], and is labelled as such; locations set to different rates
    share none, and the comparison falls back to the first free symbol. *)
-referenceRate[a_Association, n_Association] /; noiseLevel[n] === "CodeCapacity" :=
-    Together[1 - First[n["Probabilities"]] ^ codeLogicalQubits[a]]
-referenceRate[_Association, n_Association] /; noiseLevel[n] === "Circuit" :=
+referenceRate[a_Association, n_Association, basis_] /; noiseLevel[n] === "CodeCapacity" :=
+    Together[1 - harmlessProbability[n["Probabilities"], basis] ^ codeLogicalQubits[a]]
+referenceRate[_Association, n_Association, _] /; noiseLevel[n] === "Circuit" :=
     Replace[DeleteDuplicates[DeleteCases[Values[n["Rates"]], 0]], {{r_} :> r, _ :> First[n["Parameters"]]}]
-referenceRate[_Association, n_Association] := Together[1 - First[n["Probabilities"]]]
+referenceRate[_Association, n_Association, basis_] := Together[1 - harmlessProbability[n["Probabilities"], basis]]
+
+(* The probability that one qubit's error leaves the scored readout right. *)
+harmlessProbability[{pI_, _, _, _}, All] := pI
+harmlessProbability[{pI_, _, _, pZ_}, "Z"] := pI + pZ
+harmlessProbability[{pI_, pX_, _, _}, "X"] := pI + pX
 
 referenceKind["CodeCapacity"] := "UnencodedErrorProbability"
 referenceKind["Phenomenological"] := "DataErrorProbability"
@@ -290,7 +299,7 @@ pseudothresholdCaveats[d_Association] := {
     "It belongs to " <> caveatScope[d["Level"]] <> "; change any of them and the number changes.",
     levelCaveat[d["Level"], d["Rounds"]],
     postSelectionCaveat[d["PostSelectedQ"]],
-    referenceCaveat[d["ReferenceKind"], d["Reference"]],
+    referenceCaveat[d["ReferenceKind"], d["Reference"], Lookup[d, "Basis", All]],
     valueCaveat[d["Value"], d["LowNoiseRatio"]]
 }
 
@@ -304,12 +313,15 @@ levelCaveat[level_String, rounds_] := "At the " <> level <> " level the comparis
 postSelectionCaveat[True] := "The logical rate is conditional on the heralds accepting; the acceptance is in ps[\"Acceptance\"] and is part of the cost."
 postSelectionCaveat[_] := Nothing
 
-referenceCaveat["UnencodedErrorProbability", ref_] := "The encoded rate is compared with the probability that an unencoded qubit suffers any error, " <>
+referenceCaveat["UnencodedErrorProbability", ref_, basis_] := "The encoded rate is compared with the probability that an unencoded qubit " <> suffers[basis] <> ", " <>
     ToString[ref, InputForm] <> ", on the values of the parameter where the noise is a physical channel; ps[\"PhysicalErrorRate\"] is that probability at the crossing."
-referenceCaveat["DataErrorProbability", ref_] := "The encoded rate is compared with the probability that a data qubit suffers any error, " <>
+referenceCaveat["DataErrorProbability", ref_, basis_] := "The encoded rate is compared with the probability that a data qubit " <> suffers[basis] <> ", " <>
     ToString[ref, InputForm] <> ", by convention: with readout noise there is no single unencoded error probability to compare with."
-referenceCaveat[_, ref_] := "The encoded rate is compared with the noise parameter " <> ToString[ref, InputForm] <>
+referenceCaveat[_, ref_, _] := "The encoded rate is compared with the noise parameter " <> ToString[ref, InputForm] <>
     " itself, by convention: a circuit has no single unencoded error probability to compare with."
+
+suffers[All] := "suffers any error"
+suffers[basis_String] := "suffers an error that flips its " <> basis <> " readout"
 
 valueCaveat[Missing["EncodingDoesNotHelp"], Infinity] := "As p -> 0 the logical rate is of lower order in p than the reference, so the encoding does not help at low noise and there is no pseudothreshold; any crossing in ps[\"Crossings\"] is where it starts to help, not where it stops."
 valueCaveat[Missing["EncodingDoesNotHelp"], slope_] := "As p -> 0 the logical rate is " <> ToString[slope, InputForm] <>
@@ -324,14 +336,14 @@ valueCaveat[_, _] := Nothing
 
 $pseudothresholdProperties = {
     "Value", "Crossings", "CrossingDirections", "LowNoiseRatio", "Parameter", "Reference", "ReferenceKind", "PhysicalErrorRate", "Domain", "LogicalErrorRate", "Acceptance", "Code", "Noise", "Level", "Decoder",
-    "Rounds", "Extraction", "PostSelectedQ", "Caveats", "Plot", "Properties"
+    "Rounds", "Extraction", "Basis", "PostSelectedQ", "Caveats", "Plot", "Properties"
 };
 
 QECPseudothreshold[_Association]["Properties"] := $pseudothresholdProperties
 
 QECPseudothreshold[d_Association][prop : "Value" | "Crossings" | "CrossingDirections" | "LowNoiseRatio" | "Parameter" | "Reference" | "ReferenceKind" |
     "PhysicalErrorRate" | "Domain" | "LogicalErrorRate" | "Acceptance" |
-    "Level" | "Decoder" | "Rounds" | "Extraction" | "PostSelectedQ"] := d[prop]
+    "Level" | "Decoder" | "Rounds" | "Extraction" | "Basis" | "PostSelectedQ"] := d[prop]
 QECPseudothreshold[d_Association]["Code"] := QECCode[d["Code"]]
 QECPseudothreshold[d_Association]["Noise"] := QECNoiseModel[d["Noise"]]
 QECPseudothreshold[d_Association]["Caveats"] := pseudothresholdCaveats[d]

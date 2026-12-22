@@ -336,3 +336,27 @@ VerificationTest[
     1,
     TestID -> "QEC-Circuit-default-rounds-without-finite-distance"
 ]
+
+
+(* Rates made impossible by substitution are refused in the circuit, its detector model
+   and a decoder built from it, as they are in the noise model. *)
+VerificationTest[
+    FailureQ /@ {circMemory /. circP -> 2, circMemory["DetectorModel"] /. circP -> 2},
+    {True, True},
+    {QECNoiseModel::circuitprob, QECNoiseModel::circuitprob},
+    TestID -> "QEC-Circuit-impossible-rate-refused-after-substitution"
+]
+
+VerificationTest[
+    FailureQ[QECDecoder[circMemory["DetectorModel"], "Method" -> "MaximumLikelihood"] /. circP -> 2],
+    True,
+    {QECNoiseModel::circuitprob},
+    TestID -> "QEC-Circuit-impossible-rate-refused-in-a-decoder"
+]
+
+VerificationTest[
+    {QECCircuitQ[circMemory /. circP -> 1/50], FailureQ[circStim /. circP -> 2], FailureQ[QECLogicalErrorRate[circStim /. circP -> 2]]},
+    {True, True, True},
+    {QECStimDetectorModel::rate, QECStimDetectorModel::rate},
+    TestID -> "QEC-Circuit-stim-impossible-rate-refused-after-substitution"
+]

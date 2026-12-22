@@ -230,3 +230,19 @@ VerificationTest[
     {QECRegister::undefprop},
     TestID -> "QEC-Register-unknown-property-is-refused"
 ]
+
+
+(* -ZZ and ZZ fix different states, so a block keeps the sign of its code; two copies of
+   the code are then the two-block code, signs included. *)
+VerificationTest[
+    QECRegister[QECCode[{"-ZZ"}], 2]["Generators"],
+    {"-ZZII", "-IIZZ"},
+    TestID -> "QEC-Register-generators-keep-signs"
+]
+
+VerificationTest[
+    With[{code = QECCode[{"XZZXI", "-IXZZX", "XIXZZ", "-ZXIXZ"}]},
+        QECCode[QECRegister[code, 3]["Generators"]]["Signs"]],
+    Join @@ ConstantArray[{1, -1, 1, -1}, 3],
+    TestID -> "QEC-Register-signs-in-every-block"
+]

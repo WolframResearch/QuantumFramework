@@ -58,6 +58,8 @@ QECStimDetectorModel::marker = "The noise argument `1` of `2` on line `3` is not
 QECStimDetectorModel::syntax = "Line `1` cannot be read: `2`.";
 QECStimDetectorModel::record = "`1` on line `2` refers to a measurement before the first one.";
 QECStimDetectorModel::spec = "The second argument must be a rule marker -> rate, with marker a probability between 0 and 1; got `1`.";
+QECStimDetectorModel::rate = "The noise rate `1` is not a probability between 0 and 1.";
+QECStimDetectorModel::random = "`1` is random even without noise: it compares measurement records whose parity the circuit does not fix, so there is no value for a fault to flip.";
 QECStimDetectorModel::file = "There is no file `1`.";
 
 
@@ -154,7 +156,7 @@ stimParse[text_String] := Catch[
 ]
 
 stimParseLines[lines_List] := Module[
-    {instr = {}, noise = {}, dets = {}, coords = {}, obs = <||>, shift = {}, records = 0,
+    {instr = {}, noise = {}, dets = {}, detectorLines = {}, coords = {}, obs = <||>, shift = {}, records = 0,
      targets, need, coordinates, bare},
     (* the targets of a line as package qubits, refused if any is not a plain qubit *)
     targets[{n_, name_, _, ts_}] := With[{q = stimTarget /@ ts},
@@ -206,6 +208,7 @@ stimParseLines[lines_List] := Module[
             ],
             "DETECTOR", (
                 AppendTo[dets, stimRecords[l, records]];
+                AppendTo[detectorLines, n];
                 AppendTo[coords, With[{c = coordinates[l]}, c + PadRight[shift, Length[c]]]]
             ),
             "OBSERVABLE_INCLUDE", With[{k = Replace[l[[3]], {{a_} :> stimNumber[a], _ -> $Failed}]},
@@ -218,7 +221,7 @@ stimParseLines[lines_List] := Module[
         ]]],
         lines
     ];
-    <|
+    stimFixedParities[<|
         "Instructions" -> instr,
         "Noise" -> noise,
         "Detectors" -> dets,
@@ -226,7 +229,28 @@ stimParseLines[lines_List] := Module[
         "DetectorCoordinates" -> coords,
         "Qubits" -> Max[1, Cases[instr, _Integer, {2}], Flatten[noise[[All, 3]]]],
         "Records" -> records
-    |>
+    |>, detectorLines]
+]
+
+(* A detector or observable has to have one definite value when nothing goes wrong;
+   only then does "this fault flips it" describe the circuit.  A qubit that starts in,
+   is reset to, or has just been measured in a Z eigenstate is unchanged by a Z there.
+   Reading the parity as a Pauli carried backwards through the circuit, it has a
+   definite value exactly when it commutes with every one of those Zs, that is when
+   none of them flips it.  A Z that does flip it shows the parity is a coin toss. *)
+stimFixedParities[parsed_Association, detectorLines_List] := With[
+    {eff = stimEffects[parsed, <|"Faults" -> {#}|> & /@ Join[
+        {0, #, {0, 1}} & /@ Range[parsed["Qubits"]],
+        MapIndexed[If[MatchQ[#1, {"R" | "M", _}], {First[#2], #1[[2]], {0, 1}}, Nothing] &, parsed["Instructions"]]
+    ]]},
+    {random = Function[m, Flatten[Position[Total[m], _ ? Positive, {1}, Heads -> False]]] /@ eff},
+    Which[
+        random[[1]] =!= {},
+            Throw[qecMessageFailure[QECStimDetectorModel::random, "The detector on line " <> ToString[detectorLines[[random[[1, 1]]]]]], stimTag],
+        random[[2]] =!= {},
+            Throw[qecMessageFailure[QECStimDetectorModel::random, "Observable " <> ToString[random[[2, 1]] - 1]], stimTag],
+        True, parsed
+    ]
 ]
 
 (* A two-qubit instruction acts on pairs of different qubits. *)
@@ -252,7 +276,9 @@ $stimPauliLetters = <|{0, 0} -> "I", {1, 0} -> "X", {1, 1} -> "Y", {0, 1} -> "Z"
 
 (* Every mutually exclusive outcome of every location, with the marker replaced:
    <|"Faults", "Probability", "Location" -> {channel, location number}, "Pauli", "Line"|>.
-   A noise argument other than the marker is refused. *)
+   A noise argument other than the marker is refused, and so is a rate that is a
+   number but not a probability. *)
+stimMechanisms[_Association, _ -> rate_] /; ! probabilityQ[rate] := qecMessageFailure[QECStimDetectorModel::rate, rate]
 stimMechanisms[parsed_Association, marker_ -> rate_] := Catch[
     Catenate @ MapIndexed[stimLocation[#1, First[#2], marker, rate] &, parsed["Noise"]],
     stimTag
@@ -325,10 +351,24 @@ stimModel[parsed_Association, spec_Rule] := Replace[
                 "X" -> {parts[[1, keep]], parts[[2, keep]]},
                 "Z" -> {zparts[[1, keep]], zparts[[2, keep]]}
             |>,
-            "Source" -> "Stim"
+            "Source" -> "Stim",
+            "Rate" -> Last[spec],
+            "Experiment" -> stimExperiment[parsed]
         |>
     ]
 ]
+
+(* What a detector pattern of this circuit means: the operations, and the records each
+   detector and observable compares, in order.  A decoder built from one model reads
+   another only when these agree.  A record named twice in one parity cancels, and the
+   order records are named in does not matter. *)
+stimExperiment[parsed_Association] := <|
+    "Instructions" -> parsed["Instructions"],
+    "Detectors" -> parityRecords /@ parsed["Detectors"],
+    "Observables" -> parityRecords /@ parsed["Observables"]
+|>
+
+parityRecords[records_List] := Sort[Keys[Select[Counts[records], OddQ]]]
 
 QECStimDetectorModel[source : (_String | File[_String]), spec : (marker_ ? (NumericQ[#] && Im[#] === 0 &) -> _)] /; 0 <= marker <= 1 := Replace[
     stimParse[source],

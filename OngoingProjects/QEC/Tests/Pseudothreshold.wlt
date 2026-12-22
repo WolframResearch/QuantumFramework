@@ -289,3 +289,40 @@ VerificationTest[
     {QECPseudothreshold::nochannel},
     TestID -> "QEC-12-no-physical-range"
 ]
+
+
+(* ============================================================================
+   One readout against the same readout without the code
+   ============================================================================ *)
+
+(* Under depolarizing noise a bare Z readout is wrong with probability q = 2p/3, an X or
+   a Y.  Majority vote on the bit-flip code gives 3 q^2 - 2 q^3, which meets q at q = 1/2. *)
+VerificationTest[
+    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Depolarizing"[pstP]], "Basis" -> "Z"]},
+        {ps["Value"], ps["PhysicalErrorRate"], ps["Reference"], ps["Basis"],
+         Expand[ps["LogicalErrorRate"] - (3 q^2 - 2 q^3 /. q -> 2 pstP/3)]}],
+    {3/4, 1/2, 2 pstP/3, "Z", 0},
+    TestID -> "QEC-Pseudothreshold-Z-readout-reference"
+]
+
+(* The X readout of that code is worse than a bare one: any of three phase flips breaks it. *)
+VerificationTest[
+    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel[<|"X" -> 2 pstP, "Y" -> pstP, "Z" -> 3 pstP|>], "Basis" -> "X"]},
+        {ps["Value"], Expand[ps["Reference"]], ps["LowNoiseRatio"]}],
+    {Missing["EncodingDoesNotHelp"], 4 pstP, 3},
+    TestID -> "QEC-Pseudothreshold-X-readout-reference"
+]
+
+(* Two logical qubits: either of two bare Z readouts wrong, 1 - (1 - 2p/3)^2. *)
+VerificationTest[
+    Expand[QECPseudothreshold[QECCode[{"XXXX", "ZZZZ"}], QECNoiseModel["Depolarizing"[pstP]], "Basis" -> "Z"]["Reference"] - (1 - (1 - 2 pstP/3)^2)],
+    0,
+    TestID -> "QEC-Pseudothreshold-readout-reference-two-logical-qubits"
+]
+
+(* Scoring every logical class keeps the total error probability. *)
+VerificationTest[
+    With[{ps = QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[pstP]]]}, {ps["Reference"], ps["Basis"]}],
+    {pstP, All},
+    TestID -> "QEC-Pseudothreshold-all-classes-reference"
+]

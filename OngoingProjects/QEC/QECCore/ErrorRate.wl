@@ -404,6 +404,7 @@ rateValue[r_] := r
 (* A noise model that failed, as one made invalid by substitution, has said why;
    the failure is passed on. *)
 QECLogicalErrorRate[_QECCode, f_ ? FailureQ, ___] := f
+QECLogicalErrorRate[f_ ? FailureQ, ___] := f
 
 QECLogicalErrorRate[code_QECCode, noise_QECNoiseModel, All, opts : OptionsPattern[]] :=
     rateReport[logicalErrorRate[First[code], First[noise], None, rateArguments[opts]], None]

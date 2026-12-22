@@ -1,4 +1,14 @@
 
+Needs["Wolfram`QuantumFramework`"];
+Needs["Wolfram`QuantumFramework`PackageScope`"];
+
+$qecProject = FileNameJoin[{
+    ParentDirectory[DirectoryName[FindFile["Wolfram`QuantumFramework`"], 2]],
+    "OngoingProjects", "QEC"
+}];
+
+Get[FileNameJoin[{$qecProject, "QECCore", "QECCore.wl"}]];
+
 (* With one readout scored, maximum likelihood weighs the classes that agree on that
    readout together.  The Steane code is symmetric under exchange of X and Z, so
    under depolarizing noise both readouts fail equally often, and less often than

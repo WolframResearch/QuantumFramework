@@ -7,6 +7,10 @@ PackageExport[QECDetectorModel]
 PackageScope[detectorData]
 PackageScope[demExactReport]
 PackageScope[codeDetectorModel]
+PackageScope[demReach]
+PackageScope[ratesValidQ]
+PackageScope[ratesFailure]
+PackageScope[demCodeFreeQ]
 PackageScope[demRestrictBasis]
 PackageScope[circuitFaultMechanisms]
 PackageScope[idleMechanisms]
@@ -355,6 +359,23 @@ defaultRounds[a_Association] := Replace[codeDistance[a], {d_Integer ? Positive :
 
 Options[QECDetectorModel] = {"Extraction" -> "BareAncilla", "Basis" -> All};
 
+(* A model is checked again whenever it is evaluated, so one whose rates were made
+   impossible by substitution, as dem /. p -> 2, is refused with the reason its noise
+   gives.  The noise record is what is checked, not the rows: outcomes that do nothing
+   are not among the rows, yet they count towards what a location can add up to. *)
+QECDetectorModel[a_Association] /; ! ratesValidQ[a] := ratesFailure[a]
+
+(* The rates of any record that carries a noise model ("Noise") or the one rate of a
+   circuit read from Stim ("Rate"): whether they are possible, and the refusal when
+   they are not. *)
+ratesValidQ[a_Association] :=
+    (! AssociationQ[Lookup[a, "Noise"]] || noiseValidQ[a["Noise"]]) && probabilityQ[Lookup[a, "Rate", 0]]
+
+ratesFailure[a_Association] := If[probabilityQ[Lookup[a, "Rate", 0]],
+    QECNoiseModel[a["Noise"]],
+    qecMessageFailure[QECStimDetectorModel::rate, a["Rate"]]
+]
+
 (* A noise model that failed, as one made invalid by substitution, has said why;
    the failure is passed on. *)
 QECDetectorModel[_QECCode, f_ ? FailureQ, ___] := f
@@ -476,8 +497,9 @@ QECDetectorModel[a_Association]["Extraction"] := Lookup[a, "Extraction", "BareAn
 QECDetectorModel[a_Association]["Basis"] := Lookup[a, "Basis", All]
 
 QECDetectorModel[a_Association]["Faults"] := Length[a["Probabilities"]]
-QECDetectorModel[a_Association]["Code"] := QECCode[a["Code"]]
-QECDetectorModel[a_Association]["Noise"] := QECNoiseModel[a["Noise"]]
+(* a model read from a circuit has no code and no noise model of its own *)
+QECDetectorModel[a_Association]["Code"] := Replace[Lookup[a, "Code", Missing["NotApplicable"]], c_Association :> QECCode[c]]
+QECDetectorModel[a_Association]["Noise"] := Replace[Lookup[a, "Noise", Missing["NotApplicable"]], n_Association :> QECNoiseModel[n]]
 QECDetectorModel[a_Association]["LocationCounts"] := Counts[First /@ a["Locations"]]
 QECDetectorModel[a_Association]["DetectorRates"] := detectorFiringRates[a]
 QECDetectorModel[a_Association]["ObservableRates"] := observableFlipRates[a]
@@ -487,8 +509,9 @@ QECDetectorModel[a_Association]["HeraldRates"] := heraldFiringRates[a]
    same number QECLogicalErrorRate[code, noise] gives at this level, and here the
    natural home of the post-selected report: the acceptance is a property of the
    heralds, which are a property of the model.  Exact; a sample count estimates it. *)
-demReach[a_Association] /; ! KeyExistsQ[a, "Code"] := 1
-demReach[a_Association] := decoderReachFor[a["Code"], Automatic]
+demReach[a_Association] := demReach[a, Automatic]
+demReach[a_Association, Automatic] /; ! KeyExistsQ[a, "Code"] := 1
+demReach[a_Association, spec_] := decoderReachFor[Lookup[a, "Code", <||>], spec]
 
 (* A model read from a circuit (QECStimDetectorModel) has no code, so there is no
    guaranteed weight to stop a minimum-weight table at.  Its own decoder is maximum
@@ -572,10 +595,10 @@ QECDetectorModel /: MakeBoxes[obj : QECDetectorModel[a_Association] /; KeyExists
         {
             BoxForm`SummaryItem[{"Faults: ", Length[a["Probabilities"]]}],
             BoxForm`SummaryItem[{"Detectors: ", a["Detectors"]}],
-            BoxForm`SummaryItem[{"Rounds: ", a["Rounds"]}]
+            BoxForm`SummaryItem[{"Rounds: ", Lookup[a, "Rounds", "-"]}]
         },
         {
-            BoxForm`SummaryItem[{"Level: ", noiseLevel[a["Noise"]]}],
+            BoxForm`SummaryItem[{"Level: ", noiseLevel[Lookup[a, "Noise", <|"Level" -> "Circuit"|>]]}],
             BoxForm`SummaryItem[{"Observables: ", a["Observables"]}],
             BoxForm`SummaryItem[{"Locations: ", Counts[First /@ a["Locations"]]}]
         },

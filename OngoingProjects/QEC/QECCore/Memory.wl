@@ -384,7 +384,7 @@ demTableFor[a_Association, QECDecoder[d_Association]] /; d["Method"] === "Detect
 ]
 (* a model read from a circuit has no code, so its minimum-weight table covers single faults *)
 demTableFor[a_Association, spec_] := Replace[demDecoderFor[a, spec],
-    Automatic :> demDecoderTable[a, If[KeyExistsQ[a, "Code"], decoderReachFor[a["Code"], Automatic], 1]]]
+    Automatic :> demDecoderTable[a, demReach[a]]]
 
 demPatternQ[k_Integer, bits_Integer] := 0 <= k < 2^bits
 demPatternQ[v_List, bits_Integer] := Length[v] === bits && VectorQ[v, MatchQ[0 | 1]]
@@ -443,10 +443,17 @@ demDecoderFor[dem_Association, "Matching"] := Replace[demMatching[dem], m_Associ
 (* A decoder object built from a detector model is a fixed rule, not a recipe: it
    decodes with the model it was built from, at that model's rates, and scores any
    experiment of the same shape -- same code, rounds, extraction, basis and
-   detectors -- whatever its rates.  An experiment of another shape is refused, and
+   detectors -- whatever its rates.  For a circuit read from Stim the experiment is its
+   operations and the records its detectors and observables compare, in order: two
+   circuits with the same number of detectors can still mean different things by the
+   first one.  A model that says neither what code nor what circuit it came from is
+   matched by its responses.  An experiment of another shape is refused, and
    a decoder built for code-capacity noise has no detector patterns to read. *)
 demSameShapeQ[m1_Association, m2_Association] := AllTrue[
-    {"Code", "Rounds", "Extraction", "Basis", "Checks", "Detectors", "Observables", "Heralds"},
+    Join[
+        {"Code", "Rounds", "Extraction", "Basis", "Checks", "Detectors", "Observables", "Heralds", "Experiment"},
+        If[KeyExistsQ[m1, "Code"] || KeyExistsQ[m1, "Experiment"], {}, {"DetectorMatrix", "ObservableMatrix"}]
+    ],
     Lookup[m1, #, None] === Lookup[m2, #, None] &
 ]
 

@@ -14,6 +14,8 @@ PackageScope[noiseErrorProbability]
 PackageScope[noiseProfileProbability]
 PackageScope[noiseSampleRows]
 PackageScope[noiseLevel]
+PackageScope[probabilityQ]
+PackageScope[noiseValidQ]
 PackageScope[noiseMeasurementError]
 PackageScope[noiseCircuitRates]
 PackageScope[$QECNoiseLevels]
@@ -156,6 +158,14 @@ fromRates[rates_List ? validRatesQ, name_, params_, measurementError_ : 0] := QE
 |>]
 
 fromRates[rates_List, __] := qecFailure["InvalidArguments", QECNoiseModel::rates, rates]
+
+(* Whether every rate a noise record carries is one a physical channel can have.  The
+   objects that hold a noise record ask it, so that a rate made impossible by
+   substitution is refused in them as it is in the noise model itself. *)
+noiseValidQ[a_Association] :=
+    (! KeyExistsQ[a, "Probabilities"] || validRatesQ[a["Probabilities"]]) &&
+    probabilityQ[Lookup[a, "MeasurementError", 0]] &&
+    AllTrue[Values[Lookup[a, "Rates", <||>]], probabilityQ]
 
 (* A model is checked again whenever it is evaluated, so one whose rates were made
    invalid by substitution, as "BitFlip"[p] /. p -> 2, is refused before it is used. *)

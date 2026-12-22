@@ -172,10 +172,11 @@ QECRegister[a_Association]["LogicalQubits"] := a["Blocks"] codeLogicalQubits[a["
 QECRegister[a_Association]["LabelMatrix"] := registerLabelMatrix[a["Code"], a["Blocks"]]
 QECRegister[a_Association]["LogicalVectors"] := registerLogicalVectors[a["Code"], a["Blocks"]]
 
-(* Every block's generators, as register-wide Pauli strings. *)
+(* Every block's generators, as register-wide Pauli strings, each with the sign it has
+   in the code: -ZZ and ZZ fix different states. *)
 QECRegister[a_Association]["Generators"] := With[
     {n = a["Code"]["Qubits"], blocks = a["Blocks"]},
-    Catenate @ Table[pauliString[Append[blockRow[#, n, b, blocks], 0]] & /@ a["Code"]["CheckMatrix"], {b, blocks}]
+    Catenate @ Table[pauliString[Append[blockRow[symplecticPart[#], n, b, blocks], phasePart[#]]] & /@ codeVectors[a["Code"]], {b, blocks}]
 ]
 
 QECRegister[a_Association]["BlockRange", b_Integer] /; 1 <= b <= a["Blocks"] :=

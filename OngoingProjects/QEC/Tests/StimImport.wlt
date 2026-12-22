@@ -456,3 +456,100 @@ VerificationTest[
     True,
     TestID -> "QEC-StimImport-rate-sampled-numeric"
 ]
+
+
+(* ============================================================================
+   Rates that are probabilities, and detectors with a definite value
+   ============================================================================ *)
+
+simReadout = "R 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]";
+
+(* A replacement rate outside [0, 1] is refused when the circuit is read. *)
+VerificationTest[
+    FailureQ /@ {QECStimDetectorModel[simReadout, 1/10 -> 2], QECCircuit[simReadout, 1/10 -> -1/5]},
+    {True, True},
+    {QECStimDetectorModel::rate, QECStimDetectorModel::rate},
+    TestID -> "QEC-StimImport-rate-is-a-probability"
+]
+
+(* The ends of the range are physical. *)
+VerificationTest[
+    QECStimDetectorModel[simReadout, 1/10 -> #]["DetectorRates"] & /@ {0, 1, 3/4},
+    {{0}, {1}, {3/4}},
+    TestID -> "QEC-StimImport-rate-range-ends"
+]
+
+(* A depolarizing rate of 6/5 leaves each outcome's 2/5 a legal number, and the two that
+   flip the readout add to 4/5; the location is impossible all the same. *)
+VerificationTest[
+    FailureQ[QECStimDetectorModel[StringReplace[simReadout, "X_ERROR" -> "DEPOLARIZE1"], 1/10 -> simP] /. simP -> 6/5],
+    True,
+    {QECStimDetectorModel::rate},
+    TestID -> "QEC-StimImport-whole-location-is-checked"
+]
+
+(* |+> measured in Z is a coin toss: no detector can be read off it.  Stim refuses to
+   write a detector error model for the same circuits. *)
+VerificationTest[
+    FailureQ /@ {
+        QECStimDetectorModel[StringReplace[simReadout, "R 0" -> "R 0\nH 0"], 1/10 -> simP],
+        QECStimDetectorModel["H 0\nM 0\nDETECTOR\nOBSERVABLE_INCLUDE(1) rec[-1]", 1/10 -> simP]
+    },
+    {True, True},
+    {QECStimDetectorModel::random, QECStimDetectorModel::random},
+    TestID -> "QEC-StimImport-random-detector-refused"
+]
+
+(* Random outcomes compared with each other are definite: the two halves of a Bell pair
+   agree, and so do two readings of the same coin toss. *)
+VerificationTest[
+    QECStimDetectorModel[#, 1/10 -> simP]["DetectorRates"] & /@ {
+        "R 0 1\nH 0\nCX 0 1\nX_ERROR(0.1) 1\nM 0 1\nDETECTOR rec[-1] rec[-2]",
+        "R 0\nH 0\nM 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1] rec[-2]"
+    },
+    {{simP}, {simP}},
+    TestID -> "QEC-StimImport-random-records-definite-parity"
+]
+
+
+(* ============================================================================
+   A decoder belongs to the experiment it was built for
+   ============================================================================ *)
+
+simTwo[a_, b_] := QECStimDetectorModel[
+    "R 0 1\nX_ERROR(0.1) 0 1\nM 0 1\nDETECTOR rec[" <> a <> "]\nDETECTOR rec[" <> b <> "]\nOBSERVABLE_INCLUDE(0) rec[-2]", 1/10 -> 1/10];
+simDecoder = QECDecoder[simTwo["-2", "-1"], "Method" -> "MaximumLikelihood"];
+
+(* The same two detectors in the other order read as other bits.  Applied blindly the
+   decoder would answer from the wrong qubit. *)
+VerificationTest[
+    {simTwo["-2", "-1"]["LogicalErrorRate", simDecoder], FailureQ[simTwo["-1", "-2"]["LogicalErrorRate", simDecoder]]},
+    {0, True},
+    {QECDetectorModel::othermodel},
+    TestID -> "QEC-StimImport-decoder-refuses-reordered-detectors"
+]
+
+(* A decoder keeps its rule on the same circuit at another rate, exact in that rate. *)
+VerificationTest[
+    With[{at = QECStimDetectorModel[simReadout, 1/10 -> 1/100]},
+        QECStimDetectorModel[simReadout, 1/10 -> simP]["LogicalErrorRate", QECDecoder[at]]],
+    0,
+    TestID -> "QEC-StimImport-decoder-kept-at-another-rate"
+]
+
+(* With no method named the decoder is the one the model's own rate scores; every
+   method can be built from a circuit that came without a code. *)
+VerificationTest[
+    With[{m = simTwo["-2", "-1"]},
+        Table[With[{d = QECDecoder[m, "Method" -> method]}, {d["Method"], d["Code"], d[{1, 0}], m["LogicalErrorRate", d]}],
+            {method, {Automatic, "MaximumLikelihood", "Matching", "MinimumWeight"}}]
+    ],
+    {
+        {"MaximumLikelihood", Missing["NotApplicable"], {1}, 0},
+        {"MaximumLikelihood", Missing["NotApplicable"], {1}, 0},
+        {"Matching", Missing["NotApplicable"], {1}, 0},
+        (* single faults only: both qubits flipping, 1/100, is left undecoded *)
+        {"DetectorModel", Missing["NotApplicable"], {1}, 1/100}
+    },
+    TestID -> "QEC-StimImport-decoder-methods"
+]

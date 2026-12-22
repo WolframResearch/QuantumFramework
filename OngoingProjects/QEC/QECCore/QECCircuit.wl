@@ -69,6 +69,10 @@ Options[QECCircuit] = {"Extraction" -> "BareAncilla", "Basis" -> All};
 
 (* ---- the memory experiment ---- *)
 
+(* A circuit is checked again whenever it is evaluated, so one whose rates were made
+   impossible by substitution, as circ /. p -> 2, is refused. *)
+QECCircuit[a_Association] /; ! ratesValidQ[a] := ratesFailure[a]
+
 (* The noise as the object the detector-model routes read: a description such as
    "Circuit"[p] or "Depolarizing"[p] goes through QECNoiseModel. *)
 circuitNoise[n_QECNoiseModel] := n
