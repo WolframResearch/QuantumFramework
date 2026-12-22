@@ -190,6 +190,15 @@ VerificationTest[
     TestID -> "QEC-GadgetCircuit-bare-spec-with-extra-argument"
 ]
 
+VerificationTest[
+    {MatchQ[gcPairs["ExtendedRectangle"][[1]]["MalignantPairs", 3], _QECCircuit["MalignantPairs", 3]],
+     MatchQ[gcPairs["CatState"][[1]]["Heralds", 1], _QECCircuit["Heralds", 1]]},
+    {True, True},
+    {QECCircuit::propargs, QECCircuit::propargs},
+    TestID -> "QEC-GadgetCircuit-gadget-property-extra-arguments"
+]
+
+
 (* ============================================================================
    The old names
    ============================================================================ *)

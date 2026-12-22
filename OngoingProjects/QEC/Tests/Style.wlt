@@ -13,7 +13,8 @@
    - The framework's PauliStabilizer names for the textbook codes are accepted.
    - A detector model's Stim source is the property "Stim".
    - Every object has a predicate (QECCodeQ, ...), "ValidQ" and "AllProperties"; an
-     unknown property gives ::undefprop and stays unevaluated; a refusal is a Failure;
+     unknown property gives ::undefprop and a known one called with arguments it does
+     not take gives ::propargs, and both stay unevaluated; a refusal is a Failure;
      memoisation follows $QuantumFrameworkPropCache.
    ============================================================================ *)
 
@@ -165,6 +166,34 @@ VerificationTest[
     True,
     {QECNoiseModel::undefprop},
     TestID -> "QEC-Style-unknown-property-left-unevaluated"
+]
+
+VerificationTest[
+    MatchQ[QECNoiseModel["Depolarizing"[p]]["Name", 1], _QECNoiseModel["Name", 1]],
+    True,
+    {QECNoiseModel::propargs},
+    TestID -> "QEC-Style-known-property-with-extra-arguments-left-unevaluated"
+]
+
+VerificationTest[
+    MatchQ[QECNoiseModel["Depolarizing"[p]]["Nonsense", 1], _QECNoiseModel["Nonsense", 1]],
+    True,
+    {QECNoiseModel::undefprop},
+    TestID -> "QEC-Style-unknown-property-with-arguments-is-undefprop"
+]
+
+VerificationTest[
+    MatchQ[QECPauli["XZ"]["Weight", 1], _QECPauli["Weight", 1]],
+    True,
+    {QECPauli::propargs},
+    TestID -> "QEC-Style-pauli-known-property-with-extra-arguments"
+]
+
+VerificationTest[
+    MatchQ[QECNoiseModel["Depolarizing"[p]]["Properties", 1], _QECNoiseModel["Properties", 1]],
+    True,
+    {QECNoiseModel::propargs},
+    TestID -> "QEC-Style-properties-with-extra-arguments"
 ]
 
 VerificationTest[
