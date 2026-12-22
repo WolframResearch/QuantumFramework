@@ -326,3 +326,34 @@ VerificationTest[
     {pstP, All},
     TestID -> "QEC-Pseudothreshold-all-classes-reference"
 ]
+
+(* EQUAL AT LOWEST ORDER.  The two-qubit code of the one check ZX under X errors of rate p
+   and Y errors of rate 2 p - 8 p^3, with only the X readout scored: the code fails with
+   probability 2 p (1 - p) and a bare qubit with 2 p - 8 p^3.  Both start as 2 p, and their
+   difference 2 p^2 (4 p - 1) is negative up to p = 1/4, so the code helps up to there. *)
+pstEqual = QECPseudothreshold[QECCode[{"ZX"}], QECNoiseModel[<|"X" -> pstP, "Y" -> 2 pstP - 8 pstP^3|>], "Basis" -> "X"];
+
+VerificationTest[
+    {pstEqual["Value"], pstEqual["LowNoiseRatio"], pstEqual["PhysicalErrorRate"],
+     Expand[{pstEqual["LogicalErrorRate"], pstEqual["Reference"]}]},
+    {1/4, 1, 3/8, {2 pstP - 2 pstP^2, 2 pstP - 8 pstP^3}},
+    TestID -> "QEC-Pseudothreshold-equal-slopes-decided-by-the-next-order"
+]
+
+(* The same equal start with the next order the other way.  Against a bare 2 p the code,
+   at 2 p (1 - p), helps at every p; against 2 p - 8 p^2 it is worse at every p. *)
+VerificationTest[
+    With[{ps = QECPseudothreshold[QECCode[{"ZX"}], QECNoiseModel[<|"X" -> pstP, "Y" -> #|>], "Basis" -> "X"]},
+        {ps["Value"], ps["LowNoiseRatio"], ps["Crossings"]}] & /@ {2 pstP, 2 pstP - 8 pstP^2},
+    {{Missing["NoCrossing"], 1, {}}, {Missing["EncodingDoesNotHelp"], 1, {}}},
+    TestID -> "QEC-Pseudothreshold-equal-slopes-without-a-crossing"
+]
+
+(* The plot covers the rates at which the noise is a physical channel, whether or not
+   there is a crossing to mark, and evaluates without a message. *)
+VerificationTest[
+    With[{plot = #["Plot"]}, {Head[plot], FreeQ[plot, _QECPseudothreshold], Length[Cases[plot, _Line, Infinity]] >= 2}] & /@ {steanePs, pstEqual,
+        QECPseudothreshold[rep3, QECNoiseModel["PhaseFlip"[qecP]]], QECPseudothreshold[rep3, QECNoiseModel["BitFlip"[10^5 qecP]]]},
+    ConstantArray[{Legended, True, True}, 4],
+    TestID -> "QEC-Pseudothreshold-plot-draws-both-curves"
+]

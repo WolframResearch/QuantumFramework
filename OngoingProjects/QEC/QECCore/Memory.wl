@@ -74,6 +74,7 @@ QECLogicalErrorRate::detbig = "The detector model has `1` detectors and `2` obse
 QECLogicalErrorRate::subsets = "Stopping the decoder table at weight `1`: weight `2` would need `3` fault subsets, past $QECDecoderSubsetLimit (`4`).";
 QECLogicalErrorRate::symbolicshots = "A sampled rate needs numeric noise rates.";
 QECLogicalErrorRate::decoder = "`1` is not a decoder; the choices are `2`.";
+QECLogicalErrorRate::refrate = "A decoder cannot be chosen at the reference `1`; give a physical error rate above 0 and at most 1, or rules that make every rate of the noise a probability.";
 QECLogicalErrorRate::decoderref = "A reference rate `1` fixes the decoder of noise written in a symbolic rate; this noise has numeric rates, so its decoder is already fixed at them.";
 QECLogicalErrorRate::allrejected = "Every one of the `1` shots was rejected by a herald, so there is no accepted sample to take a rate from. Raise the shot count or lower the noise.";
 QECLogicalErrorRate::noacceptance = "The heralds reject with certainty, so the accepted probability is zero and there is no conditional rate to report. \"Rate\" comes back Indeterminate; \"Acceptance\" and \"Failure\" are still exact.";
@@ -474,6 +475,8 @@ maximumLikelihoodSpecQ[_] := False
 
 demDecoderFor[dem_Association, "MaximumLikelihood"] := demMaximumLikelihoodTable[dem, Automatic]
 demDecoderFor[dem_Association, {"MaximumLikelihood", ref_}] := demMaximumLikelihoodTable[dem, ref]
+(* a model read from a circuit has maximum likelihood as its own decoder *)
+demDecoderFor[dem_Association ? demCodeFreeQ, Automatic] := demMaximumLikelihoodTable[dem, Automatic]
 demDecoderFor[_, Automatic | "MinimumWeight"] := Automatic
 (* a detector-model decoder carries its own reach, and the rate honours it *)
 demDecoderFor[dem_Association, dec : QECDecoder[d_Association]] /; d["Method"] === "DetectorModel" := demTableFor[dem, dec]

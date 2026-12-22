@@ -84,7 +84,7 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
     {roots = crossings[rate, ref, p, domain, lower, upper]},
     {directions = crossingDirections[rate - ref, p, roots, lower, upper],
      slope = lowNoiseRatio[rate, ref, p, lower]},
-    {value = pseudothresholdValue[slope, roots, directions]},
+    {value = pseudothresholdValue[slope, roots, directions, lowNoiseAdvantageQ[slope, rate - ref, p, roots, lower, upper]]},
     QECPseudothreshold[<|
         "Value" -> value,
         "Crossings" -> roots,
@@ -280,16 +280,25 @@ lowNoiseRatio[rate_, ref_, p_, lower_] := Which[
 ]
 
 (* A pseudothreshold is where encoding STOPS helping, so it only exists if encoding
-   helps at low noise: rate / reference -> slope < 1 as p -> 0.  A code whose rate
-   starts above the reference -- the bare-ancilla hook error does this -- may still
-   cross it further up, but that crossing is where encoding starts to help, the
-   opposite statement, and it is reported under "Crossings", not as the value. *)
-pseudothresholdValue[slope_Missing, _, _] := slope
-pseudothresholdValue[slope_, roots_, directions_] := Which[
-    ! TrueQ[slope < 1], Missing["EncodingDoesNotHelp"],
+   helps at low noise.  A code whose rate starts above the reference -- the
+   bare-ancilla hook error does this -- may still cross it further up, but that
+   crossing is where encoding starts to help, the opposite statement, and it is
+   reported under "Crossings", not as the value. *)
+pseudothresholdValue[slope_, roots_, directions_] := pseudothresholdValue[slope, roots, directions, TrueQ[slope < 1]]
+pseudothresholdValue[slope_Missing, _, _, _] := slope
+pseudothresholdValue[_, roots_, directions_, helpsQ_] := Which[
+    ! helpsQ, Missing["EncodingDoesNotHelp"],
     MissingQ[roots], roots,
     True, Replace[FirstPosition[directions, "LossOfAdvantage"], {{i_} :> roots[[i]], _ -> Missing["NoCrossing"]}]
 ]
+
+(* Encoding helps at low noise when rate / reference starts below 1.  A ratio that starts
+   at 1 decides nothing: the two agree at lowest order, and the sign of their difference
+   between zero noise and the first place they meet says which is smaller. *)
+lowNoiseAdvantageQ[slope_, _, _, _, _, _] /; ! TrueQ[slope == 1] := TrueQ[slope < 1]
+lowNoiseAdvantageQ[_, _, _, _Missing, _, _] := False
+lowNoiseAdvantageQ[_, diff_, p_, roots_List, lower_, upper_] :=
+    TrueQ[(diff /. p -> between[lower, First[Append[roots, If[upper === Infinity, lower + 1, upper]]]]) < 0]
 
 
 (* ---- what the number does and does not mean ---- *)
@@ -324,6 +333,7 @@ suffers[All] := "suffers any error"
 suffers[basis_String] := "suffers an error that flips its " <> basis <> " readout"
 
 valueCaveat[Missing["EncodingDoesNotHelp"], Infinity] := "As p -> 0 the logical rate is of lower order in p than the reference, so the encoding does not help at low noise and there is no pseudothreshold; any crossing in ps[\"Crossings\"] is where it starts to help, not where it stops."
+valueCaveat[Missing["EncodingDoesNotHelp"], slope_ ? (TrueQ[# == 1] &)] := "As p -> 0 the logical rate equals the reference to leading order and is not found to be smaller beyond it, so the encoding is not shown to help at low noise and there is no pseudothreshold."
 valueCaveat[Missing["EncodingDoesNotHelp"], slope_] := "As p -> 0 the logical rate is " <> ToString[slope, InputForm] <>
     " times the reference to leading order, so the encoding does not help at low noise and there is no pseudothreshold; any crossing in ps[\"Crossings\"] is where it starts to help, not where it stops."
 valueCaveat[Missing["NoCrossing"], _] := "The encoded rate stays below the reference wherever the noise is a physical channel."
@@ -351,12 +361,15 @@ QECPseudothreshold[d_Association]["Caveats"] := pseudothresholdCaveats[d]
 (* The logical rate and its reference on log axes, over the physical domain, with the
    crossing marked: below it the encoded rate is the lower curve, above it the higher. *)
 QECPseudothreshold[d_Association]["Plot", opts___] := With[
-    {p = d["Parameter"], v = d["Value"], upper = domainUpperBound[d["Domain"], d["Parameter"]]},
-    LogLogPlot[{d["LogicalErrorRate"], d["Reference"]}, Evaluate[Prepend[plotRange[v, upper], p]], opts,
-        PlotLegends -> {"logical", referenceLegend[d["ReferenceKind"]]},
-        AxesLabel -> {p, "error rate"},
-        Epilog -> crossingMark[v, d["PhysicalErrorRate"]],
-        ImageSize -> 360
+    {p = d["Parameter"], v = d["Value"], range = plotRange[d["Value"], d["Domain"], d["Parameter"]]},
+    If[ MissingQ[range],
+        range,
+        LogLogPlot[{d["LogicalErrorRate"], d["Reference"]}, Evaluate[Prepend[range, p]], opts,
+            PlotLegends -> {"logical", referenceLegend[d["ReferenceKind"]]},
+            AxesLabel -> {p, "error rate"},
+            Epilog -> crossingMark[v, d["PhysicalErrorRate"]],
+            ImageSize -> 360
+        ]
     ]
 ]
 
@@ -364,10 +377,22 @@ referenceLegend["UnencodedErrorProbability"] := "unencoded"
 referenceLegend["DataErrorProbability"] := "data qubit"
 referenceLegend[_] := "parameter"
 
-(* two decades either side of the crossing, or a fixed window when there is none,
-   never past the end of the physical domain *)
-plotRange[_Missing, upper_] := {10^-4, Min[1/2, N[upper]]}
-plotRange[v_, upper_] := {N[v] / 100, Min[1, N[upper], 10 N[v]]}
+(* From two decades below the crossing to one above it, or the four decades below the end of
+   the physical domain when there is no crossing.  Distances are measured from the low end
+   of the domain, and the range never passes its high end; a domain without end is shown
+   up to one unit above its low end. *)
+plotRange[_, False, _] := Missing["NoPhysicalRange"]
+plotRange[v_, domain_, p_] := With[{lower = MinValue[{p, domain}, p]},
+    If[ NumericQ[lower],
+        plotWindow[v, lower, componentUpperBound[domain, p, lower]],
+        Missing["UnresolvedDomain", domain]
+    ]
+]
+
+plotWindow[_Missing, lower_, upper_] := With[{width = If[upper === Infinity, 1, upper - lower]},
+    N[{lower + width/10^4, lower + width}]
+]
+plotWindow[v_, lower_, upper_] := N[{lower + (v - lower)/100, Min[upper, lower + 10 (v - lower)]}]
 
 crossingMark[_Missing, _] := {}
 crossingMark[v_, ref_] := {PointSize[Medium], Point[Log[{N[v], N[ref]}]]}

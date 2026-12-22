@@ -9,6 +9,7 @@ PackageScope[noiseProbabilities]
 PackageScope[noiseSymbolicQ]
 PackageScope[noiseVariables]
 PackageScope[noiseProbeRules]
+PackageScope[rateProbeRules]
 PackageScope[freeSymbols]
 PackageScope[noiseErrorProbability]
 PackageScope[noiseProfileProbability]
@@ -16,6 +17,7 @@ PackageScope[noiseSampleRows]
 PackageScope[noiseLevel]
 PackageScope[probabilityQ]
 PackageScope[noiseValidQ]
+PackageScope[noiseNumbers]
 PackageScope[noiseMeasurementError]
 PackageScope[noiseCircuitRates]
 PackageScope[$QECNoiseLevels]
@@ -132,8 +134,9 @@ $QECCircuitLocations = {"OneQubit", "TwoQubit", "Measurement", "Reset", "Idle"};
 Options[QECNoiseModel] = {"MeasurementError" -> 0};
 
 (* A number given as a probability lies in [0, 1].  A symbolic one cannot be checked
-   here and is taken on trust, which is the whole point of allowing it. *)
-probabilityQ[x_] := ! NumericQ[x] || TrueQ[Im[x] == 0 && 0 <= Re[x] <= 1]
+   here and is taken on trust, which is the whole point of allowing it.  Infinity and
+   Indeterminate are not numbers to NumericQ and are not probabilities either. *)
+probabilityQ[x_] := FreeQ[x, _DirectedInfinity | Indeterminate] && (! NumericQ[x] || TrueQ[Im[x] == 0 && 0 <= Re[x] <= 1])
 
 (* Each numeric weight is a probability and the four sum to one.  A symbolic total
    is refused only when it is provably not one, as 1 + p is; a total that merely
@@ -364,9 +367,13 @@ noisePhysicalRates[a_Association] := {1 - First[a["Probabilities"]], noiseMeasur
    falls back to t = r, as does a rate whose solutions are a family indexed by an
    integer. *)
 noiseProbeRules[a_Association, _ : None] /; noiseVariables[a] === {} := {}
-noiseProbeRules[a_Association, r_ : $QECDecoderProbeRate] := Module[{t, vars = noiseVariables[a]},
+noiseProbeRules[a_Association, r_ : $QECDecoderProbeRate] := rateProbeRules[noisePhysicalRates[a], noiseVariables[a], r]
+
+(* The same for any list of physical rates in the given symbols. *)
+rateProbeRules[_List, {}, _] := {}
+rateProbeRules[rates_List, vars_List, r_] := Module[{t},
     Thread[vars -> Replace[
-        closedFormRoots[Or @@ Thread[(Select[noisePhysicalRates[a], ! FreeQ[#, Alternatives @@ vars] &] /. Thread[vars -> t]) == r] && t > 0, t, Infinity],
+        closedFormRoots[Or @@ Thread[(Select[rates, ! FreeQ[#, Alternatives @@ vars] &] /. Thread[vars -> t]) == r] && t > 0, t, Infinity],
         {{} | _Missing -> r, roots_List :> First[roots]}
     ]]
 ]

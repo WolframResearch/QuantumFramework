@@ -984,3 +984,22 @@ VerificationTest[
     {QECNoiseModel::readout},
     TestID -> "QEC-10-complex-readout-refused"
 ]
+
+(* Infinity and Indeterminate are not probabilities: each constructor refuses them, and
+   so does a model they are substituted into. *)
+VerificationTest[
+    FailureQ[QECNoiseModel["BitFlip"[#]]] & /@ {Infinity, Indeterminate},
+    {True, True},
+    {QECNoiseModel::rates, QECNoiseModel::rates},
+    TestID -> "QEC-Noise-infinite-rate-refused"
+]
+
+VerificationTest[
+    FailureQ /@ {
+        QECNoiseModel["Circuit"[<|"TwoQubit" -> Infinity|>]],
+        QECNoiseModel["BitFlip"[1/10], "MeasurementError" -> ComplexInfinity],
+        QECNoiseModel["Circuit"[qecP]] /. qecP -> Indeterminate},
+    {True, True, True},
+    {QECNoiseModel::circuitprob, QECNoiseModel::readout, QECNoiseModel::circuitprob},
+    TestID -> "QEC-Noise-infinite-rate-refused-at-every-level"
+]

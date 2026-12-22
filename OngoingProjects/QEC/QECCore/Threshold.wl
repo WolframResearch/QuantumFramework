@@ -288,9 +288,16 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
         Missing["NoPhysicalRange"] :> Message[QECThreshold::nochannel, p],
         Missing["UnsupportedDomain", lo_] :> Message[QECThreshold::zeronoise, lo, p],
         Missing["UnresolvedDomain", d_] :> Message[QECThreshold::domain, d, p]}];
-    rates = Together[QECLogicalErrorRate[#, QECNoiseModel[n], All, "Decoder" -> decoder,
-        "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"]]["Rate"]] & /@ m["Codes"];
-    thresholdObject[m, n, p, <|
+    (* the first member whose rate is refused refuses the threshold *)
+    rates = Catch[
+        Replace[
+            QECLogicalErrorRate[#, QECNoiseModel[n], All, "Decoder" -> decoder,
+                "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"]],
+            {f_ ? FailureQ :> Throw[f, exactThreshold], report_ :> Together[report["Rate"]]}
+        ] & /@ m["Codes"],
+        exactThreshold
+    ];
+    If[ FailureQ[rates], rates, thresholdObject[m, n, p, <|
         "Method" -> "Exact",
         "Rates" -> AssociationThread[m["Sizes"], rates],
         "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], MapThread[exactCrossing[#1[[1]], #1[[2]], n, p, lower, #2] &, {Partition[rates, 2, 1], Partition[m["Sizes"], 2, 1]}]],
@@ -302,7 +309,7 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
         "Range" -> None,
         "Rounds" -> None,
         "Extraction" -> None
-    |>]
+    |>]]
 ]
 
 (* HOW THE DECODER WAS FIXED.  The exact route builds a decoder that depends on the

@@ -20,6 +20,8 @@ PackageScope[decoderReachFor]
 PackageScope[exactLogicalErrorRate]
 PackageScope[codeCapacityTransformQ]
 PackageScope[demProbeRules]
+PackageScope[referenceRateQ]
+PackageScope[referenceRateFailure]
 PackageScope[codeCapacityModel]
 PackageScope[sampledLogicalErrorRate]
 PackageScope[$QECDecoderProbeRate]
@@ -79,11 +81,25 @@ $QECExactEnumerationLimit = 4^10;
 $QECDecoderProbeRate = 1/1000;
 
 (* The probe point of a detector model, at physical rate r: its noise model's, when
-   it carries one. *)
-demProbeRules[a_Association, r_ : $QECDecoderProbeRate] := Replace[Lookup[a, "Noise"], {
-    n_Association :> noiseProbeRules[n, r],
-    _ :> Thread[freeSymbols[a["Probabilities"]] -> r]
-}]
+   it carries one, or where the one rate of a circuit read from Stim equals r.  A model
+   with neither has only its symbols to set. *)
+demProbeRules[a_Association, r_ : $QECDecoderProbeRate] := Which[
+    AssociationQ[Lookup[a, "Noise"]], noiseProbeRules[a["Noise"], r],
+    KeyExistsQ[a, "Rate"], rateProbeRules[{a["Rate"]}, freeSymbols[a["Rate"]], r],
+    True, Thread[freeSymbols[a["Probabilities"]] -> r]
+]
+
+(* Whether a likelihood decoder can be chosen at a reference point: a physical rate
+   above 0 and at most 1, or rules that turn every one of the given rates into a
+   probability.  At a reference without noise every error has probability zero and
+   there is nothing to weigh. *)
+referenceRateQ[_, Automatic] := True
+referenceRateQ[_, r_ ? NumericQ] := probabilityQ[r] && r != 0
+referenceRateQ[rates_List, rules : ((_Rule | _RuleDelayed) | {(_Rule | _RuleDelayed) ...})] :=
+    AllTrue[rates /. rules, NumericQ[#] && probabilityQ[#] &]
+referenceRateQ[_, _] := False
+
+referenceRateFailure[ref_] := qecMessageFailure[QECLogicalErrorRate::refrate, ref]
 
 
 (* ---- the label ---- *)
@@ -223,7 +239,7 @@ probeValues[probs_, _, _] := N[probs]
 
 capacityProbeRules[noise_, Automatic] := noiseProbeRules[noise]
 capacityProbeRules[noise_, r_ ? NumericQ] := noiseProbeRules[noise, r]
-capacityProbeRules[_, rules_List] := rules
+capacityProbeRules[_, rules : (_List | _Rule | _RuleDelayed)] := rules
 
 (* Keys of `concrete` are {syndrome, class} pairs; group them by syndrome and keep
    the class of the heaviest.  The value is the class alone, not the pair. *)
@@ -271,6 +287,9 @@ capacityDecoderSpecQ[spec_] := MatchQ[spec,
 decoderFor[_Association, _Association, spec_, _] /; ! capacityDecoderSpecQ[spec] :=
     qecMessageFailure[QECLogicalErrorRate::decoder, spec,
         "Automatic, \"MinimumWeight\", \"Matching\", \"MaximumLikelihood\", {\"MaximumLikelihood\", p0} or a QECDecoder"]
+
+decoderFor[_Association, noise_Association ? noiseSymbolicQ, {"MaximumLikelihood", ref_}, _, _] /; ! referenceRateQ[noiseNumbers[noise], ref] :=
+    referenceRateFailure[ref]
 
 (* With one readout scored, a likelihood decoder maximises that readout's marginal;
    every other decoder is the same whatever is scored. *)

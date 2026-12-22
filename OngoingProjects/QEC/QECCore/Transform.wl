@@ -476,6 +476,7 @@ demMixErrorBound[plan_List] := $MachineEpsilon/2 Total[Replace[plan, {
    heralds, so its size is checked here, before anything is built or stored.  Every
    route that wants the likelihood decoder -- exact, sampled, a sweep, the
    code-capacity transform -- comes through this function. *)
+demMaximumLikelihoodData[a_Association, ref_] /; ! referenceRateQ[a["Probabilities"], ref] := referenceRateFailure[ref]
 demMaximumLikelihoodData[a_Association, _] /; 2^demBits[a] > $QECExactDetectorLimit :=
     qecMessageFailure[QECLogicalErrorRate::detbig, a["Detectors"], a["Observables"] + Lookup[a, "Heralds", 0],
         2^demBits[a], $QECExactDetectorLimit]

@@ -553,3 +553,74 @@ VerificationTest[
     },
     TestID -> "QEC-StimImport-decoder-methods"
 ]
+
+(* The decoder of a circuit is chosen at a physical error rate, not at a value of the
+   symbol: written in p, 3 p or p^2, the same circuit gets the same decoder.  Two rounds
+   of the distance-3 memory have a detector history whose best guess is different at the
+   rates 1/1000 and 3/1000, so a decoder chosen at the wrong one gives another rate. *)
+simMemory2 = File[FileNameJoin[{DirectoryName[FindFile["Wolfram`QuantumFramework`"], 3],
+    "OngoingProjects", "QEC", "StimCrossCheck", "import", "memory-d3-r2.stim"}]];
+simChosenAt[rate_, reference_, value_] :=
+    QECStimDetectorModel[simMemory2, 3/1000 -> rate]["LogicalErrorRate", {"MaximumLikelihood", reference}] /. simP -> value;
+
+VerificationTest[
+    {simChosenAt[3 simP, 1/1000, 1/1000] === simChosenAt[simP, 1/1000, 3/1000],
+     simChosenAt[simP, 1/1000, 3/1000] === simChosenAt[simP, 3/1000, 3/1000]},
+    {True, False},
+    TestID -> "QEC-StimImport-decoder-reference-is-a-physical-rate"
+]
+
+(* The same for the default reference and for matching, whose weights are read there:
+   the physical rate is 1/400 in all three spellings. *)
+simScores[rate_, value_] := With[{m = QECStimDetectorModel[simMemory2, 3/1000 -> rate]},
+    (m["LogicalErrorRate", #] /. simP -> value) & /@ {Automatic, "Matching"}];
+
+VerificationTest[
+    {simScores[3 simP, 1/1200] === simScores[simP, 1/400], simScores[simP^2, 1/20] === simScores[simP, 1/400]},
+    {True, True},
+    TestID -> "QEC-StimImport-default-decoder-independent-of-how-the-rate-is-written"
+]
+
+(* Naming the default decoder, Automatic, gives the default decoder.  Here the observable
+   is the parity of two independently flipped bits, both of which are read, so the best
+   decoder never fails; a table of single faults leaves the double flip out. *)
+simParity[rate_] := QECCircuit["R 0 1\nX_ERROR(0.1) 0 1\nM 0 1\nDETECTOR rec[-2]\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-2] rec[-1]", 1/10 -> rate];
+
+VerificationTest[
+    With[{c = simParity[simP]}, {
+        QECLogicalErrorRate[c], QECLogicalErrorRate[c, Automatic], QECLogicalErrorRate[c, "MinimumWeight"],
+        c["LogicalErrorRate", Automatic, All] === c["LogicalErrorRate", All],
+        c["LogicalErrorRate", QECDecoder[c["DetectorModel"]]]}],
+    {0, 0, simP^2, True, 0},
+    TestID -> "QEC-StimImport-Automatic-is-the-default-decoder"
+]
+
+(* A reference rate no channel can have is refused, as a number or through rules; so is
+   one that leaves no error to weigh, or that leaves a rate unset. *)
+VerificationTest[
+    FailureQ[simParity[simP]["LogicalErrorRate", {"MaximumLikelihood", #}]] & /@ {2, -1/10},
+    {True, True},
+    {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
+    TestID -> "QEC-StimImport-impossible-reference-rate-refused"
+]
+
+VerificationTest[
+    FailureQ[simParity[simP]["LogicalErrorRate", {"MaximumLikelihood", #}]] & /@ {{simP -> 2}, {}},
+    {True, True},
+    {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
+    TestID -> "QEC-StimImport-impossible-reference-rules-refused"
+]
+
+VerificationTest[
+    simParity[simP]["LogicalErrorRate", {"MaximumLikelihood", #}] & /@ {4/5, 1/1000, {simP -> 1/50}},
+    {0, 0, 0},
+    TestID -> "QEC-StimImport-possible-reference-rates-kept"
+]
+
+(* Infinity is not a rate, given at once or by substitution. *)
+VerificationTest[
+    {FailureQ[simParity[Infinity]], FailureQ[simParity[simP] /. simP -> Indeterminate]},
+    {True, True},
+    {QECStimDetectorModel::rate, QECStimDetectorModel::rate},
+    TestID -> "QEC-StimImport-infinite-rate-refused"
+]

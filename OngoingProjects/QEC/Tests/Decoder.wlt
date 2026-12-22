@@ -428,3 +428,20 @@ VerificationTest[
     {QECDecoder::othergens},
     TestID -> "QEC-11-equal-code-decoding-function-refused"
 ]
+
+(* A decoder is chosen at a rate a channel can have.  Any other reference is refused, for
+   data noise and for circuit noise, and by the threshold built on the same rates. *)
+VerificationTest[
+    FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecP]], "Decoder" -> {"MaximumLikelihood", #}]] & /@ {2, {qecP -> 3}},
+    {True, True},
+    {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
+    TestID -> "QEC-Decoder-impossible-reference-refused"
+]
+
+VerificationTest[
+    {FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]], "Rounds" -> 1, "Decoder" -> {"MaximumLikelihood", 0}]],
+     FailureQ[QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]], "Decoder" -> {"MaximumLikelihood", 2}]]},
+    {True, True},
+    {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
+    TestID -> "QEC-Decoder-impossible-reference-refused-by-circuit-and-threshold"
+]
