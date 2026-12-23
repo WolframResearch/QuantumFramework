@@ -294,6 +294,8 @@ operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperation
         codeLogicalQubits[a] === 0, qecMessageFailure[QECLogicalErrorRate::nological],
         noiseLevel[noise] =!= "CodeCapacity",
             Message[QECCode::nolevel, noiseLevel[noise]]; Missing["NotAvailable", noiseLevel[noise]],
+        ! reachValidQ[OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]],
+            reachFailure[OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]],
         ! exactEnumerableQ[a],
             qecMessageFailure[QECLogicalErrorRate::toobig, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
         True,

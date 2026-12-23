@@ -60,10 +60,28 @@ QECPseudothreshold[_QECCode, f_ ? FailureQ, ___] := f
 QECPseudothreshold[code_QECCode, qc_Wolfram`QuantumFramework`QuantumChannel, opts : OptionsPattern[]] :=
     Replace[QECNoiseModel[qc], {noise_QECNoiseModel :> QECPseudothreshold[code, noise, opts], f_ ? FailureQ :> f, _ -> $Failed}]
 
+QECPseudothreshold[_QECCode, _QECNoiseModel, opts : OptionsPattern[]] /; ! reachValidQ[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]] :=
+    reachFailure[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]]
+
 QECPseudothreshold[code : QECCode[a_Association], noise : QECNoiseModel[n_Association], opts : OptionsPattern[]] := Replace[
     QECLogicalErrorRate[code, noise, All, opts],
     {report_Association :> pseudothresholdFrom[a, n, report, opts], _ :> qecMessageFailure[QECPseudothreshold::rate]}
 ]
+
+(* A noise model that is a channel at no positive value of its symbol has no rate to
+   compare and no reference point for a decoder. *)
+QECPseudothreshold[code : QECCode[a_Association], QECNoiseModel[n_Association], opts : OptionsPattern[]] /; noChannelQ[n] := With[
+    {p = First[noiseVariables[n]], none = Missing["NoPhysicalRange"]},
+    Message[QECPseudothreshold::nochannel, p];
+    QECPseudothreshold[<|
+        AssociationThread[{"Value", "Crossings", "CrossingDirections", "LowNoiseRatio", "PhysicalErrorRate", "LogicalErrorRate", "Acceptance"}, none],
+        "Parameter" -> p, "Reference" -> referenceRate[a, n, OptionValue["Basis"]], "ReferenceKind" -> referenceKind[noiseLevel[n]],
+        "Domain" -> False, "Code" -> a, "Noise" -> n, "Level" -> noiseLevel[n], "Decoder" -> OptionValue["Decoder"],
+        "Rounds" -> None, "Extraction" -> None, "Basis" -> OptionValue["Basis"], "PostSelectedQ" -> False
+    |>]
+]
+
+noChannelQ[n_Association] := With[{symbols = noiseVariables[n]}, Length[symbols] === 1 && physicalDomain[n, 1, First[symbols]] === False]
 
 (* The rate must depend on exactly one symbolic rate, the p it is compared against. *)
 pseudothresholdFrom[a_Association, n_Association, report_Association, opts___] := With[
@@ -124,7 +142,7 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
 referenceRate[a_Association, n_Association, basis_] /; noiseLevel[n] === "CodeCapacity" :=
     Together[1 - harmlessProbability[n["Probabilities"], basis] ^ codeLogicalQubits[a]]
 referenceRate[_Association, n_Association, _] /; noiseLevel[n] === "Circuit" :=
-    Replace[DeleteDuplicates[DeleteCases[Values[n["Rates"]], 0]], {{r_} :> r, _ :> First[n["Parameters"]]}]
+    Replace[DeleteDuplicates[DeleteCases[Values[n["Rates"]], _ ? zeroRateQ]], {{r_} :> r, _ :> First[n["Parameters"]]}]
 referenceRate[_Association, n_Association, basis_] := Together[1 - harmlessProbability[n["Probabilities"], basis]]
 
 (* The probability that one qubit's error leaves the scored readout right. *)
@@ -224,7 +242,7 @@ risingEnd[ref_, p_, lo_, upper_] := With[
    Sin[p]^2 Exp[-p] == 1/2, is unresolved without asking. *)
 closedFormRoots[cond_, p_, hi_] /; hi === Infinity && ! endlessRangeSolvableQ[cond, p] := Missing["Unresolved"]
 closedFormRoots[cond_, p_, _] := With[{roots = reducedRoots[Reduce[cond, p, Reals], p]},
-    If[ MissingQ[roots], roots, SortBy[DeleteDuplicates[roots, PossibleZeroQ[#1 - #2] &], N]]
+    If[ MissingQ[roots], roots, Block[{$MaxExtraPrecision = 10^4}, NumericalSort[DeleteDuplicates[roots, PossibleZeroQ[#1 - #2] &]]]]
 ]
 
 endlessRangeSolvableQ[cond_, p_] :=
@@ -260,7 +278,7 @@ crossingDirections[diff_, p_, roots_List, lower_, upper_] := With[
     MapThread[directionOf, {Most[signs], Rest[signs]}]
 ]
 
-between[x_, y_] := Rationalize[N[(x + y) / 2, 40], 10^-30]
+between[x_, y_] := midpoint[x, y]
 
 directionOf[-1, 1] := "LossOfAdvantage"
 directionOf[1, -1] := "GainOfAdvantage"

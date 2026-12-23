@@ -138,7 +138,7 @@ acceptEitherSpelling[gadgetDepth, gadgetGateCounts, gadgetMeasurements, gadgetHe
     gadgetLocations, gadgetCircuitGates, gadgetCircuitOperator, gadgetDiagram]
 
 
-gadgetDepth[instr_List, nq_Integer] := Length[circuitSchedule[instr, nq]]
+gadgetDepth[instr_List, nq_Integer, after_Association : <||>] := Length[circuitSchedule[instr, nq, after]]
 
 (* keyed by the public names, the ones the instruction lists themselves use *)
 gadgetGateCounts[instr_List] := KeyMap[publicOp, Counts[First /@ instr]]

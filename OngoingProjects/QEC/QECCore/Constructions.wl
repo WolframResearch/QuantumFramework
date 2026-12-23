@@ -107,6 +107,12 @@ QECRemoveQubit::usage = "QECRemoveQubit[code] removes one qubit, turning an [[n,
 
 QECRemoveQubit::nopivot = "No qubit admits the removal surgery: some qubit must carry both an X-type and a Z-type generator tail.";
 
+QECRemoveQubit::nocheck = "The code has `1` checks and removing a qubit uses up two, so none would be left: the result is the whole space of the other qubits, not a stabilizer code.";
+
+(* Two generators are used up, so a code with no more than two has no check left. *)
+QECRemoveQubit[QECCode[a_Association], ___] /; codeStabilizerCount[a] <= 2 :=
+    qecMessageFailure[QECRemoveQubit::nocheck, codeStabilizerCount[a]]
+
 (* Recombine the generators so that exactly one ends in X and one ends in Z at the
    removed qubit and all the others end in I; drop those two (they become the new
    logical pair) and truncate the rest.  Row operations are Pauli products, so the

@@ -88,7 +88,7 @@ fndFailure[law_List, syndromes_Integer, at_] := Expand[1 - Total[
 
 (* The package's model of data errors, with its rates replaced by the given ones. *)
 fndModel[code_, rates_List] := QECDetectorModel[Append[
-    fndSym["codeCapacityModel"][First[code], First[QECNoiseModel["Depolarizing"[p]]]],
+    KeyDrop[fndSym["codeCapacityModel"][First[code], First[QECNoiseModel["Depolarizing"[p]]]], "Noise"],
     "Probabilities" -> Flatten[rates]
 ]]
 fndPackageLaw[QECDetectorModel[a_Association]] := Expand[fndSym["demJointLaw"][a, {}]]

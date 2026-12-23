@@ -160,11 +160,22 @@ instructionMechanisms[{"R", q_, ___}, i_Integer, rates_Association] :=
 
 instructionMechanisms[_, _Integer, _Association] := {}
 
-(* Phenomenological: the data is hit between rounds and the readout can lie, but
-   the extraction itself is treated as a black box.  The data faults sit at the
-   instruction index just before each round begins. *)
-phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_Integer] := With[
-    {len = Length[instr] / rounds, probs = noise["Probabilities"]},
+(* Phenomenological: the data is hit between rounds and a check result can be wrong,
+   but the extraction itself is treated as a black box.  The data faults sit at the
+   instruction index just before each round begins.
+
+   The rate q is that of one wrong check result, one independent flip per check and
+   round.  A check read through a cat state is the parity of several measurements, and
+   flipping one of them flips it; the measurements that verify the cat are part of the
+   black box and are never wrong at this level.  The blocks give the number of
+   measurements behind each check of a round. *)
+phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_Integer] :=
+    phenomenologicalMechanisms[instr, a, noise, rounds, ConstantArray[1, Count[instr, {"M", ___}] / rounds]]
+
+phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_Integer, blocks_List] := With[
+    {len = Length[instr] / rounds, probs = noise["Probabilities"],
+     (* the first measurement of every check, in every round *)
+     reads = First /@ TakeList[Flatten[Position[instr, {"M", ___}, {1}, Heads -> False]], Join @@ ConstantArray[blocks, rounds]]},
     Join[
         Flatten[Table[
             <|
@@ -180,7 +191,7 @@ phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_
                 "Probability" -> noiseMeasurementError[noise],
                 "Location" -> {"Measurement", i}
             |>,
-            {i, Select[Range[Length[instr]], MemberQ[$circuitMeasureOps, instr[[#, 1]]] &]}
+            {i, reads}
         ]
     ]
 ]
@@ -192,7 +203,7 @@ phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_
    none has run yet.  See the note there for why "the end of the layer" is the wrong
    anchor: the instruction list is not ordered by layer.
 
-   Emitted only when the idle rate is not literally zero.  With Idle -> 0 (the
+   Emitted only when the idle rate is not zero.  With Idle -> 0 (the
    default) this returns {} rather than a list of zero-probability rows, so the
    mechanism list, the detector model and every number downstream are bit-for-bit
    what they were before this existed.  A symbolic rate is never zero structurally,
@@ -201,7 +212,7 @@ phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_
    Ancilla idles are emitted too and mostly disappear in codeDetectorModel's filter,
    since a reset wipes them; the ones that survive fall between an ancilla's R and
    its M, act as readout errors, and belong in the model. *)
-idleMechanisms[_List, _Integer, rates_Association] /; rates["Idle"] === 0 := {}
+idleMechanisms[_List, _Integer, rates_Association] /; zeroRateQ[rates["Idle"]] := {}
 
 idleMechanisms[instr_List, nq_Integer, rates_Association] := Catenate[
     Function[slot,
@@ -229,7 +240,7 @@ circuitFaultMechanisms[a_Association, noise_Association, rounds_Integer, ex_Asso
     ]
 
 circuitFaultMechanisms[a_Association, noise_Association, rounds_Integer, ex_Association] :=
-    phenomenologicalMechanisms[ex["Instructions"], a, noise, rounds]
+    phenomenologicalMechanisms[ex["Instructions"], a, noise, rounds, ex["BlockSizes"]]
 
 
 (* ---- what a fault does ---- *)
@@ -295,7 +306,7 @@ faultEffectsBatch[a_Association, instr_List, nq_Integer, m_Integer, rounds_Integ
    kept and is the interesting one -- it is an undetectable logical fault, and its
    lowest weight is the circuit-level distance.
 
-   And faults the channel cannot actually produce, i.e. probability literally zero:
+   And faults the channel cannot actually produce, i.e. probability zero, exact or decimal:
    bit-flip noise never makes a Y or a Z.  These matter more than they look, because
    the minimum-weight decoder does not read probabilities -- a zero-probability row
    left in the table can claim a detector pattern that a real fault should have had,
@@ -335,7 +346,7 @@ codeDetectorModel[a_Association, noise_Association, rounds_Integer, mode_String]
 
 (* A row that only trips a herald is NOT effectless: it discards the shot, which is
    an outcome the rate has to account for.  So the filter looks at all three. *)
-effectfulQ[p_, effect_List] := p =!= 0 && ! AllTrue[Flatten[effect], # === 0 &]
+effectfulQ[p_, effect_List] := ! zeroRateQ[p] && ! AllTrue[Flatten[effect], # === 0 &]
 
 
 (* ---- construction ---- *)
@@ -457,20 +468,23 @@ $detectorProperties = {
 };
 
 (* How often each detector fires, exactly.  A detector fires when an odd number of
-   the mechanisms touching it fire, and odd-parity probabilities multiply through
-   the (1 - 2p) form, one factor per independent location:
+   the mechanisms touching it fire.  In closed form, one factor per independent location:
 
        P(odd) = (1 - prod_locations (1 - 2 sum_(i in location, i touches d) p_i)) / 2
 
    the inner sum being over the mutually exclusive outcomes of that one location.
    Exact, symbolic if the rates are, and the natural quantity to check an external
-   simulator against: it is basis-free and every detector is a separate test. *)
+   simulator against: it is basis-free and every detector is a separate test.
+
+   For numbers the even and odd probabilities are carried from location to location
+   instead, by sums of products of probabilities.  Nothing is subtracted from one at the
+   end, so a very small rate keeps all its digits. *)
 oddParityRate[a_Association, column_List] := With[
-    {p = a["Probabilities"]},
-    (1 - Product[
-        1 - 2 Total[p[[Select[rows, column[[#]] === 1 &]]]],
-        {rows, demGroups[a]}
-    ]) / 2
+    {rates = Function[rows, Total[a["Probabilities"][[Select[rows, column[[#]] === 1 &]]]]] /@ demGroups[a]},
+    If[ VectorQ[rates, NumericQ],
+        Last @ Fold[Function[{parity, s}, {First[parity] (1 - s) + Last[parity] s, First[parity] s + Last[parity] (1 - s)}], {1, 0}, rates],
+        (1 - Times @@ (1 - 2 rates)) / 2
+    ]
 ]
 
 (* One parity rate per column; a model with no rows has every rate zero. *)
@@ -562,6 +576,19 @@ demDecoderReport[a_Association, dec_] := With[{table = demTableFor[a, dec]},
 demReportPart[r_Association, key_String] := r[key]
 demReportPart[r_, _] := r
 
+(* A model with no observable has no logical readout to get wrong; its acceptance is still
+   the probability that every herald is quiet. *)
+demAcceptance[a_Association] /; Lookup[a, "Heralds", 0] === 0 := 1
+demAcceptance[a_Association] := With[{none = ConstantArray[{}, Length[a["Probabilities"]]]},
+    demReportPart[
+        demExactFailure[Join[a, <|"DetectorMatrix" -> none, "Detectors" -> 0, "ObservableMatrix" -> none, "Observables" -> 0|>], 1, <|0 -> 0|>],
+        "Acceptance"]
+]
+QECDetectorModel::nological = "The detector model has no logical observable, so it has no logical error rate. \"Acceptance\" is still defined.";
+
+QECDetectorModel[a_Association]["LogicalErrorRate" | "Failure", ___] /; a["Observables"] === 0 :=
+    qecMessageFailure[QECDetectorModel::nological]
+
 QECDetectorModel[a_Association]["LogicalErrorRate"] := demReportPart[demExactReport[a], "Rate"]
 QECDetectorModel[a_Association]["LogicalErrorRate", All] := demExactReport[a]
 QECDetectorModel[a_Association]["LogicalErrorRate", count_Integer ? Positive] :=
@@ -573,7 +600,7 @@ QECDetectorModel[a_Association]["LogicalErrorRate", count_Integer ? Positive, Al
 QECDetectorModel[a_Association]["LogicalErrorRate", dec : Except[_Integer | All]] :=
     demReportPart[demDecoderReport[a, dec], "Rate"]
 QECDetectorModel[a_Association]["LogicalErrorRate", dec : Except[_Integer | All], All] := demDecoderReport[a, dec]
-QECDetectorModel[a_Association]["Acceptance"] := demReportPart[demExactReport[a], "Acceptance"]
+QECDetectorModel[a_Association]["Acceptance"] := demAcceptance[a]
 QECDetectorModel[a_Association]["Failure"] := demReportPart[demExactReport[a], "Failure"]
 
 (* Faults that no detector can see.  Their existence is not a bug: they are the

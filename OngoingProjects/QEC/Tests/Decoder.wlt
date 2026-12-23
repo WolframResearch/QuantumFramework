@@ -144,7 +144,7 @@ VerificationTest[
 VerificationTest[
     Module[{d = QECDecoder[fiveTransversal], raw, unfiltered},
         raw = qecDemTable[First[fiveTransversal], d["Reach"]];
-        unfiltered = qecDemTable[Append[First[fiveTransversal], "Heralds" -> 0], d["Reach"]];
+        unfiltered = qecDemTable[Append[First[fiveTransversal], "HeraldMatrix" -> 0 fiveTransversal["HeraldMatrix"]], d["Reach"]];
         {fiveTransversal["Heralds"] > 0,
          KeyMap[FromDigits[#, 2] &, FromDigits[#, 2] & /@ d["Table"]] === raw,
          raw =!= unfiltered}

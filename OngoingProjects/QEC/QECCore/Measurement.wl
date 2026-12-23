@@ -250,7 +250,7 @@ pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catRe
        standard FT simulation (Def 10.6) already puts an EC between every adjacent
        pair of gadgets. *)
     {ecGadget = If[ec === "Steane", buildErrorCorrection[code, check], None]},
-    QECPauliMeasurement[<|
+    Replace[catRefusal[Length[support], pairs, catReps], None :> QECPauliMeasurement[<|
         "Code" -> First[code],
         "Pauli" -> Take[v, 2 n],
         "Support" -> support,
@@ -266,7 +266,7 @@ pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catRe
             v, n, cat, check, pairs, catReps, reps,
             If[ecGadget === None, None, First[ecGadget]["Instructions"]]
         ]
-    |>]
+    |>]]
 ]
 
 
@@ -303,8 +303,7 @@ QECPauliMeasurement[a_Association]["Diagram"] := gadgetDiagram[a["Instructions"]
 QECPauliMeasurement[a_Association]["GateCounts"] := gadgetGateCounts[a["Instructions"]]
 
 QECPauliMeasurement[a_Association]["Cat"] :=
-    buildCatState[a["CatQubits"], a["CheckQubit"],
-        "Pairs" -> a["Pairs"], "Repetitions" -> a["CatRepetitions"]]
+    catGadget[a["CatQubits"], a["CheckQubit"], a["Pairs"], a["CatRepetitions"]]
 
 (* Transversality is a structural claim and is checked structurally: no cat qubit
    shares a two-qubit gate with more than one data qubit. *)

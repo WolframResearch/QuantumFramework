@@ -303,10 +303,14 @@ demTableVector[a_Association, table_] := With[{keys = Range[0, 2^a["Detectors"] 
 
    The transform reaches a small failure by subtracting numbers of order one, which in
    machine arithmetic leaves an error of about 10^-16 however small the answer is.
-   Decimal rates are therefore read as the fractions they stand for, and only the
-   result is made decimal. *)
-demTransformFailure[a_Association, table_] /; ! FreeQ[a["Probabilities"], _Real ? MachineNumberQ] :=
-    N[demTransformFailure[MapAt[# /. x_Real ? MachineNumberQ :> Rationalize[x, 0] &, a, "Probabilities"], table]]
+   Decimal rates, of any precision, are therefore read as the fractions they stand for
+   (exactModel), and only the result is made decimal, in the precision of the rates. *)
+demTransformFailure[a_Association, table_] /; ! FreeQ[modelRates[a], _Real] :=
+    N[demTransformFailure[exactModel[a], table], decimalPrecision[modelRates[a]]]
+
+(* The rates of a model with the Pauli probabilities its rows came from: the probability of
+   no error has no row of its own, and may be the one that was given as a decimal. *)
+modelRates[a_Association] := {a["Probabilities"], Lookup[Replace[Lookup[a, "Noise"], Except[_Association] -> <||>], "Probabilities", {}]}
 
 demTransformFailure[a_Association, table_] := With[
     {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0], vec = demTableVector[a, table]},
@@ -438,7 +442,29 @@ demMixDistribution[plan_List, n_Integer, {wt_, red_, post_}] := Module[
     Flatten[t]
 ]
 
-demMixArithmetic["Real"] = {N, Identity, N};
+(* read to twenty digits first: a term too small for a machine number may stand beside a
+   large one *)
+demMixArithmetic["Real"] = {N[N[#, 20]] &, Identity, N};
+
+(* The same sums of non-negative terms in long decimal arithmetic, for rates that are exact
+   but irrational. *)
+$demMixDigits = {100, $exactDigits};
+$demMixDigitsBits = 20;
+demMixArithmetic[{"Digits", d_Integer}] := {exactDigits[#, d] &, Identity, N[#, d] &};
+
+(* 1 for every class whose probability in arithmetic of d digits agrees with the largest at
+   its syndrome to all but the last tenth of the digits. *)
+demMixLargest[f_List, d_Integer] := With[{top = Max /@ Transpose[f]},
+    Boole[MapThread[#1 >= (1 - 10^(-9 d / 10)) #2 &, {#, top}]] & /@ f
+]
+
+(* The candidates that survive arithmetic of more and more digits, stopping when one is left
+   at every syndrome.  open says which syndromes the columns are. *)
+demMixSeparate[plan_List, n_Integer, shape_, open_List, candidates_List] := Fold[
+    Function[{cand, d}, If[Max[Total[cand]] < 2, cand,
+        cand demMixLargest[cand shape[demMixDistribution[plan, n, demMixArithmetic[{"Digits", d}]]][[All, open]], d]]],
+    candidates, $demMixDigits
+]
 demMixArithmetic[{"Mod", q_Integer}] = {
     Mod[Numerator[#] PowerMod[Denominator[#], -1, q], q] &,
     Mod[#, q] &,
@@ -486,6 +512,15 @@ demMixExactDifferences[plan_List, n_Integer, shape_, candidates_List] := With[
 ]
 
 
+(* 1 for every syndrome, a column of candidates, at which all the candidate classes have the
+   same probability as functions of the irrational numbers in the rates.  The plan has a
+   generic rational number for each of those (genericNumbers), and is compared exactly. *)
+demMixIdentical[plan_List, n_Integer, shape_, open_List, candidates_List] := If[
+    ! VectorQ[Flatten[demMixWeights[plan]], MatchQ[#, _Integer | _Rational] &],
+    0 First[candidates],
+    1 - Unitize[Total[Abs[demMixExactDifferences[plan, n, shape[#][[All, open]] &, candidates]]]]
+]
+
 (* A bound on the relative error of every entry of the machine-real distribution.  All
    the arithmetic adds non-negative terms, so a sum of m of them carries at most m
    roundings of its own size: each block product adds 2^k + 1, each location in a
@@ -508,8 +543,11 @@ demMixCandidates[f_List, tol_] := With[{top = Max /@ Transpose[f]},
    the most probable one.  When more than one is left, the exact differences of their
    probabilities decide, and the first class wins an exact tie.  Syndromes whose remaining
    classes are not all equal are the near-ties that are counted.  Irrational rates have no
-   residues, so there the classes left count as tied: the first is taken, and the syndrome
-   is counted unless all of them are 0 in machine arithmetic.  Decimal rates and
+   residues: there the distribution is computed again with more digits, on up to
+   2^$demMixDigitsBits patterns, and of the classes that still agree to nearly all of them the
+   first is taken.  They are an exact tie when they agree whatever the values of the
+   irrational numbers; the other syndromes are counted, and a message says that there are
+   some.  Decimal rates and
    references are read as fractions before any arithmetic (see exactRates).  Symbolic
    rates are read where the largest physical error rate is
    $QECDecoderProbeRate, or the number given instead, or at the point the rules
@@ -518,20 +556,16 @@ demMixCandidates[f_List, tol_] := With[{top = Max /@ Transpose[f]},
    heralds, so its size is checked here, before anything is built or stored.  Every
    route that wants the likelihood decoder -- exact, sampled, a sweep, the
    code-capacity transform -- comes through this function. *)
-demMaximumLikelihoodData[a_Association, ref_] /; ! demReferenceRateQ[a, ref] := referenceRateFailure[ref]
+demMaximumLikelihoodData[a_Association, ref_] /; ! referenceResolvedQ[a, ref] := decoderReference[a, ref]
 demMaximumLikelihoodData[a_Association, _] /; 2^demBits[a] > $QECExactDetectorLimit :=
     qecMessageFailure[QECLogicalErrorRate::detbig, a["Detectors"], a["Observables"] + Lookup[a, "Heralds", 0],
         2^demBits[a], $QECExactDetectorLimit]
 
 demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihoodData[a, ref]] = Module[
-    {exact, reference = exactRates[ref], rules, plan, n = demBits[a], shape, f, candidates, open, exactQ, values, best,
+    {exact, reference = exactRates[ref], rules, plan, n = demBits[a], shape, f, candidates, open, exactQ, values, best, nearTies,
         no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
-    exact = Join[a, exactRates[KeyTake[a, {"Probabilities", "Noise", "Rate"}]]];
-    rules = Switch[reference,
-        Automatic, demProbeRules[exact],
-        _?NumericQ, demProbeRules[exact, reference],
-        _, reference
-    ];
+    exact = exactModel[a];
+    rules = decoderReference[exact, reference];
     plan = demMixPlan[exact, rules];
     (* the accepted entries, one row per class: x = (syndrome, observables, heralds)
        with no herald fired *)
@@ -543,13 +577,22 @@ demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihood
     If[ open === {}, Return[<|"Table" -> syndromeVector[best - 1], "NearTies" -> 0|>, Module]];
     candidates = candidates[[All, open]];
     exactQ = VectorQ[Flatten[demMixWeights[plan]], MatchQ[#, _Integer | _Rational] &];
-    values = Transpose[If[ exactQ,
-        demMixExactDifferences[plan, n, shape[#][[All, open]] &, candidates],
-        f[[All, open]]
-    ]];
+    If[ ! exactQ,
+        (* irrational rates: only the classes the longer arithmetic cannot separate stay, and
+           those are tied exactly, or not known to be *)
+        If[n <= $demMixDigitsBits, candidates = demMixSeparate[plan, n, shape, open, candidates]];
+        best[[open]] = First /@ (Flatten[Position[#, 1]] & /@ Transpose[candidates]);
+        nearTies = If[Max[Total[candidates]] < 2, 0,
+            Count[UnitStep[Total[candidates] - 2] Unitize[Max /@ Transpose[f[[All, open]]]] (1 -
+                demMixIdentical[demMixPlan[Append[exact, "Probabilities" -> genericNumbers[exact["Probabilities"] /. rules]], {}],
+                    n, shape, open, candidates]), 1]];
+        If[nearTies > 0, Message[QECLogicalErrorRate::neartie, 2^a["Detectors"]]];
+        Return[<|"Table" -> syndromeVector[best - 1], "NearTies" -> nearTies|>, Module]
+    ];
+    values = Transpose[demMixExactDifferences[plan, n, shape[#][[All, open]] &, candidates]];
     values = MapThread[Pick[#1, #2, 1] &, {values, Transpose[candidates]}];
-    best[[open]] = MapThread[Pick[Range[2^no], #2, 1][[If[exactQ, First[Ordering[-#1, 1]], 1]]] &, {values, Transpose[candidates]}];
-    <|"Table" -> syndromeVector[best - 1], "NearTies" -> Count[values, If[exactQ, Except[{x_ ..}], Except[{(0 | 0.) ..}]]]|>
+    best[[open]] = MapThread[Pick[Range[2^no], #2, 1][[First[Ordering[-#1, 1]]]] &, {values, Transpose[candidates]}];
+    <|"Table" -> syndromeVector[best - 1], "NearTies" -> Count[values, Except[{x_ ..}]]|>
 ]
 
 demMaximumLikelihoodTable[a_Association] := demMaximumLikelihoodTable[a, Automatic]

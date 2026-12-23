@@ -334,7 +334,7 @@ stimModel[parsed_Association, spec_Rule] := Replace[
          parts = stimEffects[parsed, MapAt[{#[[1]], #[[2]], #[[3]] {1, 0}} &, #, {"Faults", All}] & /@ mechanisms],
          zparts = stimEffects[parsed, MapAt[{#[[1]], #[[2]], #[[3]] {0, 1}} &, #, {"Faults", All}] & /@ mechanisms]},
         {keep = Pick[Range[Length[mechanisms]], MapThread[
-            #1 =!= 0 && (MemberQ[#2, 1] || MemberQ[#3, 1]) &,
+            ! zeroRateQ[#1] && (MemberQ[#2, 1] || MemberQ[#3, 1]) &,
             {Lookup[mechanisms, "Probability", {}], eff[[1]], eff[[2]]}
         ]]},
         <|

@@ -198,8 +198,9 @@ VerificationTest[
 VerificationTest[FailureQ[Quiet[QECRemoveQubit[QECCode["BitFlipCode"]]]], True, TestID -> "QEC-Remove-reject-no-pivot"]
 
 VerificationTest[
-    Quiet[Check[QECRemoveQubit[QECCode["BitFlipCode"]], "fired", QECRemoveQubit::nopivot]],
-    "fired",
+    FailureQ[QECRemoveQubit[QECCode["Repetition"[5]]]],
+    True,
+    {QECRemoveQubit::nopivot},
     TestID -> "QEC-Remove-nopivot-message"
 ]
 

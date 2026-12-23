@@ -127,34 +127,31 @@ demGroups[a_Association] := qecMemoKey[demGroups[a]] = Values @ GroupBy[
    The table covers exactly the patterns some set of at most `reach` faults
    produces; any other pattern is undecodable and the rate counts it as a failure.
 
-   ROWS THAT A HERALD REJECTS ARE NOT IN THE HYPOTHESIS SPACE.  The decoder only
-   ever runs on a shot that was ACCEPTED, and a fault that trips a verification
-   check cannot have happened in an accepted shot.  Offering it as an explanation
-   lets it claim a detector pattern on behalf of a fault the experiment already
-   threw away, and the decoder returns the wrong logical class; that is what held
-   the verified-cat exponent at 1.73 instead of 1.965.  This is the decoder-side
-   twin of the filter QECPauliMeasurement applies when it reports its residual data
-   weight: both statements are conditional on acceptance. *)
-demDecoderTable[a_Association, reach_Integer] := With[
-    {rows = demDecoderRows[a]},
-    With[{stop = demAffordableWeight[a, reach]},
-        If[ stop < reach,
-            Message[QECLogicalErrorRate::subsets, stop, stop + 1, Binomial[Length[rows], stop + 1], $QECDecoderSubsetLimit]
-        ];
-        demTableUpTo[a, stop]
-    ]
+   ONLY FAULT SETS THAT ARE ACCEPTED ARE EXPLANATIONS.  The decoder only ever runs on a
+   shot in which no herald fired, so a set of faults explains a detector pattern only when
+   the heralds its faults trip cancel, bit by bit mod 2.  One fault that trips a
+   verification check is therefore no explanation, but two that trip the same checks are:
+   the run is accepted and the decoder has to answer it.  Faults of probability zero are
+   left out first. *)
+demDecoderTable[a_Association, _Integer] /; ! referenceResolvedQ[a] := decoderReference[a]
+demDecoderTable[a_Association, reach_Integer] := With[{stop = demAffordableWeight[a, reach]},
+    If[ stop < reach,
+        Message[QECLogicalErrorRate::subsets, stop, stop + 1, demSubsetCount[a, stop + 1], $QECDecoderSubsetLimit]
+    ];
+    demTableUpTo[a, stop]
 ]
 
 (* The largest weight up to reach whose fault sets fit under $QECDecoderSubsetLimit. *)
-demAffordableWeight[a_Association, reach_Integer] := With[{nf = Length[demDecoderRows[a]]},
-    LengthWhile[Range[reach], Binomial[nf, #] <= $QECDecoderSubsetLimit &]
-]
+demAffordableWeight[a_Association, reach_Integer] :=
+    LengthWhile[Range[reach], demSubsetCount[a, #] <= $QECDecoderSubsetLimit &]
 
-(* The rows a decoder may offer as explanations: all of them, or the ones no herald
-   rejects. *)
-demDecoderRows[a_Association] := With[{h = demRowKeys[a][[3]]},
-    If[Lookup[a, "Heralds", 0] === 0, Range[Length[h]], Pick[Range[Length[h]], h, 0]]
-]
+(* How many sets of w faults the table goes through.  Two faults trip heralds that cancel
+   only when they trip the same ones, so pairs are formed among those. *)
+demSubsetCount[a_Association, 2] := Total[Binomial[Values[Counts[demRowKeys[a][[3, demDecoderRows[a]]]]], 2]]
+demSubsetCount[a_Association, w_Integer] := Binomial[Length[demDecoderRows[a]], w]
+
+(* The rows a decoder may draw its fault sets from: every fault that can happen. *)
+demDecoderRows[a_Association] := Pick[Range[Length[a["Probabilities"]]], zeroRateQ /@ a["Probabilities"], False]
 
 (* The table over sets of at most w faults, cached under the weight it really
    reaches, so a table the subset limit cut short is never handed out later as the
@@ -168,7 +165,7 @@ demTableUpTo[a_Association, w_Integer, rules_List] := qecMemoKey[demTableUpTo[a,
     KeySort @ Join[
         Join @@ Prepend[
             Reverse[
-                demWeightTable[keys[[1, rows]], keys[[2, rows]], a["Locations"][[rows]], demDecoderWeights[a, rules][[rows]], #] & /@ Range[w]
+                demWeightTable[keys[[1, rows]], keys[[2, rows]], keys[[3, rows]], a["Locations"][[rows]], demDecoderWeights[a, rules][[rows]], #] & /@ Range[w]
             ],
             <||>
         ],
@@ -188,10 +185,10 @@ exactWeight[x : (_Integer | _Rational)] := x
 exactWeight[x_ ? NumericQ] := Rationalize[N[x, 40], 0]
 
 (* Pattern -> most probable flip over the sets of exactly w faults at distinct
-   locations. *)
-demWeightTable[d_List, o_List, locations_List, weights_List, w_Integer] := With[
+   locations whose heralds h cancel. *)
+demWeightTable[d_List, o_List, h_List, locations_List, weights_List, w_Integer] := With[
     (* one list of row indices per position in the set *)
-    {cols = Transpose[Select[Subsets[Range[Length[d]], {w}], DuplicateFreeQ[locations[[#]]] &]]},
+    {cols = Transpose[Select[Subsets[Range[Length[d]], {w}], BitXor @@ h[[#]] === 0 && DuplicateFreeQ[locations[[#]]] &]]},
     If[ cols === {},
         <||>,
         GroupBy[
@@ -210,11 +207,14 @@ demWeightTable[d_List, o_List, locations_List, weights_List, w_Integer] := With[
    index columns by arithmetic, one integer key per pair (pattern shifted above the
    flip), exact weights scaled to integers so the per-key sums stay integer.  A
    positive common scale keeps both the order of the masses and their ties. *)
-demWeightTable[d_List, o_List, locations_List, weights : {(_Integer | _Rational) ..}, 2] := Module[
-    {n = Length[d], ids, ii, jj, keep, shift, keys, scaled, pairMass, mass, groups},
+demWeightTable[d_List, o_List, h_List, locations_List, weights : {(_Integer | _Rational) ..}, 2] := Module[
+    {ids, ii, jj, keep, shift, keys, scaled, pairMass, mass, groups},
     ids = Lookup[PositionIndex[DeleteDuplicates[locations]][[All, 1]], locations];
-    ii = Flatten[ConstantArray[#, n - #] & /@ Range[n - 1]];
-    jj = Flatten[Range[# + 1, n] & /@ Range[n - 1]];
+    (* the pairs within each set of rows that trip the same heralds *)
+    {ii, jj} = Join @@@ Transpose[Function[rows, With[{n = Length[rows]}, {
+        rows[[Flatten[ConstantArray[#, n - #] & /@ Range[n - 1]]]],
+        rows[[Flatten[Range[# + 1, n] & /@ Range[n - 1]]]]
+    }]] /@ Values[PositionIndex[h]]];
     keep = Unitize[ids[[ii]] - ids[[jj]]];
     {ii, jj} = {Pick[ii, keep, 1], Pick[jj, keep, 1]};
     If[ ii === {}, Return[<||>, Module]];
@@ -249,7 +249,12 @@ mostProbableFlip[sets_List] := With[{mass = GroupBy[sets, First -> Last, Total]}
    an association carrying its own acceptance rather than as a bare number that could
    be mistaken for an unconditional probability. *)
 demSampledFailure[a_Association, count_Integer, reach_Integer, dec_ : Automatic] := With[
-    {keys = Prepend[#, 0] & /@ demRowKeys[a], table = If[dec === Automatic, demDecoderTable[a, reach], dec]},
+    {table = If[dec === Automatic, demDecoderTable[a, reach], dec]},
+    If[FailureQ[table], table, demSampledWith[a, count, table]]
+]
+
+demSampledWith[a_Association, count_Integer, table_] := With[
+    {keys = Prepend[#, 0] & /@ demRowKeys[a]},
     (* {detectors, observables, heralds} of every shot: one draw per location, each
        draw's effect read off its row (row 0 is "nothing happened"), XORed over the
        locations *)
@@ -302,10 +307,10 @@ demExactFailure[a_Association, reach_Integer, dec_ : Automatic] := With[
     {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
     If[ 2^(nd + no + nh) > $QECExactDetectorLimit,
         qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, 2^(nd + no + nh), $QECExactDetectorLimit],
-        Replace[
-            demTransformFailure[a, If[dec === Automatic, demDecoderTable[a, reach], dec]],
+        Replace[If[dec === Automatic, demDecoderTable[a, reach], dec], table : Except[_ ? FailureQ] :> Replace[
+            demTransformFailure[a, table],
             {_ ? FailureQ :> demExactFailureFold[a, reach, dec], r_List :> conditionalReport[r, nh]}
-        ]
+        ]]
     ]
 ]
 
@@ -427,6 +432,7 @@ demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
    rate; building it again at every point is what the sweep would otherwise spend
    nearly all its time on.  The report has the shape of QECLogicalErrorRate[..., All]
    whether or not anything was post-selected. *)
+demSampledReport[_Association, _Integer, _, reachSpec_] /; ! reachValidQ[reachSpec] := reachFailure[reachSpec]
 demSampledReport[dem_Association, count_Integer, spec_, reachSpec_] := Replace[
     demDecoderFor[dem, spec],
     dec : Except[_ ? FailureQ] :> shotsReport[
@@ -482,7 +488,8 @@ demDecoderFor[_, Automatic | "MinimumWeight"] := Automatic
 demDecoderFor[dem_Association, dec : QECDecoder[d_Association]] /; d["Method"] === "DetectorModel" := demTableFor[dem, dec]
 demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" && ! TrueQ[QECCode[d["Code"]] == QECCode[dem["Code"]]] :=
     qecMessageFailure[QECDecoder::othercode]
-demDecoderFor[_, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" := Automatic
+(* a lookup decoder is rebuilt on the faults of this model, with its own reach *)
+demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" := demDecoderTable[dem, d["Reach"]]
 demDecoderFor[_, spec_] := (
     qecMessageFailure[QECLogicalErrorRate::decoder, spec,
         "Automatic, \"MinimumWeight\", \"Matching\", \"MaximumLikelihood\", {\"MaximumLikelihood\", p0}"]

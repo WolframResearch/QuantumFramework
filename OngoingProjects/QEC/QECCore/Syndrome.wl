@@ -113,13 +113,12 @@ codeCorrectionCycle[a_Association, err_] := With[{v = pauliVector[err]},
 
 (* The same cycle run on an actual encoded state through the engine: the error and
    the correction are applied as gates and the stabilizers are compared with their
-   signs.  This checks restoration of that one fiducial state, so a residual that
-   fixes it (a logical Z on the |0_L> completion) counts as success here and as a
+   signs.  This checks restoration of that one state, logical zero, so a residual that
+   fixes it (a logical Z) counts as success here and as a
    logical error in the symplectic cycle above.  The two are meant to disagree
    there; the difference is the point of running both. *)
-codePhysicalCorrectionCycle[a_Association, err_] := Replace[codeCompletedGenerators[a], gens_List :>
-    With[
-        {reference = Wolfram`QuantumFramework`PauliStabilizer[pauliString /@ gens]},
+codePhysicalCorrectionCycle[a_Association, err_] := With[
+        {reference = Wolfram`QuantumFramework`PauliStabilizer[pauliString /@ codeCompletedGenerators[a]]},
         {damaged = applyPauliVector[reference, pauliVector[err]]},
         {syn = (1 - (damaged["Expectation", #] & /@ (pauliString /@ codeVectors[a]))) / 2},
         Join[
@@ -130,7 +129,6 @@ codePhysicalCorrectionCycle[a_Association, err_] := Replace[codeCompletedGenerat
                     "Success" -> applyPauliVector[damaged, corr]["Stabilizers"] === reference["Stabilizers"]|>
             }]
         ]
-    ]
 ]
 
 

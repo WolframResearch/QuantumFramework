@@ -71,7 +71,7 @@ qbs[qs_List] := StringRiffle[qb /@ qs, " "]
 num[x_] := StringReplace[ToString[N[x], InputForm, NumberMarks -> False], "*^" -> "e"]
 
 (* A noise channel on its targets, or nothing when its rate is zero. *)
-noiseLine[_String, 0, _] := Nothing
+noiseLine[_String, _ ? zeroRateQ, _] := Nothing
 noiseLine[channel_String, rate_, targets_String] := channel <> "(" <> num[rate] <> ") " <> targets
 
 
@@ -114,7 +114,7 @@ stepLines[{gate : "CNOT" | "CZ", c_, t_, ___}, rates_Association] :=
 stepLines[{gate_, q_, ___}, rates_Association] :=
     {stimGateName[gate] <> " " <> qb[q], noiseLine["DEPOLARIZE1", rates["OneQubit"], qb[q]]}
 
-measureLine[0, q_] := "M " <> qb[q]
+measureLine[_ ? zeroRateQ, q_] := "M " <> qb[q]
 measureLine[rate_, q_] := "M(" <> num[rate] <> ") " <> qb[q]
 
 (* Idling.  One DEPOLARIZE1 per idle slot, at the slot's anchor -- the same anchor
@@ -169,7 +169,7 @@ codeStimCircuit[a_Association, noise_Association, rounds_Integer, basis_String] 
        ancilla of round 1 is still being measured, so r rounds are not r copies of
        one round's schedule.  The per-round blocks below index into it by offset. *)
     {idleAt = If[
-        rates["Idle"] === 0,
+        zeroRateQ[rates["Idle"]],
         <||>,
         GroupBy[circuitIdleSlots[codeCircuitInstructions[a, rounds], n + m], First -> Last]
      ],
@@ -224,6 +224,9 @@ stimDataNoise[_, _, _] := {}
 
 Options[QECStim] = {"Observable" -> "Z"};
 
+QECStim::nological = "The code has no logical qubit, so a memory experiment has no logical operator to read out.";
+QECStim::symbolic = "Stim reads numbers, and the noise depends on `1`; give those a value first.";
+
 (* A noise model that failed has said why; the failure is passed on. *)
 QECStim[_QECCode, f_ ? FailureQ, ___] := f
 
@@ -242,6 +245,10 @@ QECStim[code_QECCode, noise_QECNoiseModel, rounds_, opts : OptionsPattern[]] := 
             qecMessageFailure[QECSyndromeCircuit::rounds, rounds],
         noiseLevel[First[noise]] === "CodeCapacity",
             qecMessageFailure[QECStim::level],
+        codeLogicalQubits[First[code]] === 0,
+            qecMessageFailure[QECStim::nological],
+        noiseSymbolicQ[First[noise]],
+            qecMessageFailure[QECStim::symbolic, noiseVariables[First[noise]]],
         Count[codeCircuitInstructions[First[code], 1], {"MH", ___}] > 0,
             qecMessageFailure[QECStim::herald,
                 Count[codeCircuitInstructions[First[code], 1], {"MH", ___}]],

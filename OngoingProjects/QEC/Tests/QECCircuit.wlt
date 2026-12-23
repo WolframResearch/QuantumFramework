@@ -98,7 +98,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    circMemory["Stim"] === QECStim[circSteane, QECNoiseModel["Circuit"[circP]], 2],
+    With[{noise = QECNoiseModel["Circuit"[1/100]]}, QECCircuit[circSteane, noise, 2]["Stim"] === QECStim[circSteane, noise, 2]],
     True,
     TestID -> "QEC-Circuit-memory-stim-text"
 ]

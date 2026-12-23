@@ -372,7 +372,7 @@ framePropagate[instr_List, nq_Integer, faults_List] := Replace[framePropagateBat
    Layers are lists of instruction indices in emission order, and the layers
    themselves are in time order. *)
 
-circuitSchedule[instr_List, nq_Integer] := Values[KeySort[PositionIndex[circuitInstructionLayers[instr, nq]]]]
+circuitSchedule[instr_List, nq_Integer, after_Association : <||>] := Values[KeySort[PositionIndex[circuitInstructionLayers[instr, nq, after]]]]
 
 (* The qubits no instruction of a layer touches. *)
 circuitIdleQubits[instr_List, nq_Integer, layer_List] :=
@@ -381,7 +381,17 @@ circuitIdleQubits[instr_List, nq_Integer, layer_List] :=
 (* Which layer each instruction landed in, as a flat list indexed by instruction. *)
 (* The state is {the first free layer of every qubit, the layer of the last
    instruction}: an instruction goes into the first layer where all its qubits are
-   free, and frees them from the next. *)
+   free, and frees them from the next.  "after" gives, for an instruction that acts on
+   measured outcomes, the earlier instructions that produce them: it cannot come before
+   the layer following the last of those. *)
+circuitInstructionLayers[instr_List, nq_Integer, after_Association] /; Length[after] > 0 := Last @ Fold[
+    Function[{state, i}, With[{qs = Rest[instr[[i]]]},
+        {layer = Max[state[[1, qs]], 1 + state[[2, Lookup[after, i, {}]]]]},
+        {ReplacePart[state[[1]], Thread[qs -> layer + 1]], Append[state[[2]], layer]}]],
+    {ConstantArray[1, nq], {}},
+    Range[Length[instr]]
+]
+circuitInstructionLayers[instr_List, nq_Integer, _Association] := circuitInstructionLayers[instr, nq]
 circuitInstructionLayers[instr_List, nq_Integer] := Rest[Last /@ FoldList[
     With[{layer = Max[First[#1][[Rest[#2]]]]}, {ReplacePart[First[#1], Thread[Rest[#2] -> layer + 1]], layer}] &,
     {ConstantArray[1, nq], 0},

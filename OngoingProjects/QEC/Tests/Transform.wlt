@@ -297,14 +297,14 @@ VerificationTest[
 ]
 
 (* Irrational rates: six mechanisms of one rate, with exact ties at two syndromes.  The
-   classes are those at the rational 7/22, the ties go to the first class, and they are
-   counted because machine numbers do not show that they are exact. *)
+   classes are those at the rational 7/22 and the ties go to the first class.  They hold at
+   every value of the rate, so they are exact and are not counted. *)
 VerificationTest[
     With[{det = {{1, 1}, {1, 0}, {0, 0}, {0, 0}, {0, 0}, {1, 0}}, obs = {{0}, {0}, {1}, {1}, {0}, {1}}},
         Append[
             Values[MapAt[First, qecMLData[qecBareModel[det, obs, ConstantArray[#, 6]], Automatic], "Table"]] & /@ {1/Pi, 7/22},
             qecExactML[det, obs, ConstantArray[7/22, 6]]]],
-    {{{0, 0, 0, 0}, 2}, {{0, 0, 0, 0}, 0}, {0, 0, 0, 0}},
+    {{{0, 0, 0, 0}, 0}, {{0, 0, 0, 0}, 0}, {0, 0, 0, 0}},
     TestID -> "QEC-Transform-ML-irrational-rates"
 ]
 
@@ -448,12 +448,24 @@ VerificationTest[
     TestID -> "QEC-Transform-rare-circuit-failure-at-decimal-rate"
 ]
 
-(* A circuit that declares no detector and no observable has nothing to get wrong. *)
+(* A circuit with an observable and no detector: nothing warns the decoder, so the flip
+   goes through at its own rate. *)
 VerificationTest[
-    With[{dem = QECStimDetectorModel["R 0\nX_ERROR(0.01) 0\nM 0", 1/100 -> 1/100]},
+    With[{dem = QECStimDetectorModel["R 0\nX_ERROR(0.01) 0\nM 0\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/100 -> 1/100]},
         Function[method, QECClearCache[]; dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]] /@
             {Automatic, "MaximumLikelihood", "Matching", "MinimumWeight"}
     ],
-    {0, 0, 0, 0},
-    TestID -> "QEC-Transform-nothing-observed-nothing-wrong"
+    {1/100, 1/100, 1/100, 1/100},
+    TestID -> "QEC-Transform-nothing-detected-everything-passes"
+]
+
+(* A circuit that declares no observable has no logical error rate, whatever the decoder. *)
+VerificationTest[
+    With[{dem = QECStimDetectorModel["R 0\nX_ERROR(0.01) 0\nM 0", 1/100 -> 1/100]},
+        Function[method, QECClearCache[]; First[dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]]] /@
+            {Automatic, "MaximumLikelihood", "Matching", "MinimumWeight"}
+    ],
+    {"nological", "nological", "nological", "nological"},
+    {QECDetectorModel::nological, QECDetectorModel::nological, QECDetectorModel::nological, General::stop},
+    TestID -> "QEC-Transform-nothing-observed-no-logical-rate"
 ]

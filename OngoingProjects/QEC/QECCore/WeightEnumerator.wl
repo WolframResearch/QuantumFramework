@@ -104,8 +104,10 @@ enumeratorPolynomial[coeffs_List, x_] := coeffs . x^Range[0, Length[coeffs] - 1]
 
 (* ---- the probability that n copies of a state land in the code space ---- *)
 
+(* The Pauli matrices are written in the computational basis, so the state is read there,
+   whatever basis it carries. *)
 blochVector[s_Wolfram`QuantumFramework`QuantumState] /; s["Qudits"] === 1 && s["Dimensions"] === {2} :=
-    Simplify[Tr[Normal[s["DensityMatrix"]] . PauliMatrix[#]] & /@ {1, 2, 3}]
+    Simplify[Tr[Normal[s["Computational"]["DensityMatrix"]] . PauliMatrix[#]] & /@ {1, 2, 3}]
 blochVector[r : {_, _, _}] := r
 blochVector[_] := $Failed
 

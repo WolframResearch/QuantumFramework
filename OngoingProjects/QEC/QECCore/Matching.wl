@@ -279,7 +279,8 @@ numericProbabilities[noise_Association] := N[noise["Probabilities"]]
 
 (* The test comes first and is not memoised with the graph, so a refused code says
    why every time it is asked, not only the first. *)
-codeMatching[a_Association /; codeGraphlikeQ[a], noise_Association] := codeMatchingGraph[a, noise]
+codeMatching[a_Association /; codeGraphlikeQ[a], noise_Association] :=
+    If[referenceResolvedQ[noise], codeMatchingGraph[a, noise], decoderReference[noise]]
 codeMatching[a_Association, _Association] := notGraphlikeFailure[a]
 
 codeMatchingGraph[a_Association, noise_Association] := qecMemoKey[codeMatchingGraph[a, noise]] = With[
@@ -349,7 +350,8 @@ splitByBasis[mech_List, zCheckQ_List, k_Integer] := With[
 
 demMatching[a_Association /; ! KeyExistsQ[a, "Code"]] /; ! KeyExistsQ[a, "PauliParts"] := qecMessageFailure[QECDecoder::matchcircuit]
 demMatching[a_Association /; ! KeyExistsQ[a, "Code"]] := demMatchingGraph[a]
-demMatching[a_Association /; codeGraphlikeQ[a["Code"]]] := demMatchingGraph[a]
+demMatching[a_Association /; codeGraphlikeQ[a["Code"]]] :=
+    If[referenceResolvedQ[a], demMatchingGraph[a], decoderReference[a]]
 demMatching[a_Association] := notGraphlikeFailure[a["Code"]]
 
 demMatchingGraph[a_Association] := qecMemoKey[demMatchingGraph[a]] = With[

@@ -61,44 +61,11 @@ codeLogicalPauliQ[a_Association, p_] := With[{v = pauliVector[p]},
 
 (* ---- completion to a full stabilizer state ---- *)
 
-QECCode::incomplete = "Could not complete the generator set to a full stabilizer state.";
-
-(* Extend the m code generators to n commuting independent ones, pinning one
-   fiducial encoded state.  Candidates come from the commutant of the code.  The
-   echelon basis of the generators so far is carried along: a candidate's residual
-   against it is zero on every existing pivot, so appending the residual keeps the
-   basis in echelon form without reducing the whole matrix again. *)
-codeCompletedGenerators[a_Association] := qecMemoKey[codeCompletedGenerators[a]] = With[
-    {n = a["Qubits"], mat = a["CheckMatrix"]},
-    Replace[
-        Last @ Fold[
-            Function[{state, c},
-                With[{basis = First[state], extras = Last[state]},
-                    If[ Length[mat] + Length[extras] < n,
-                        With[{r = gf2Reduce[basis, c]},
-                            If[ MemberQ[r, 1] &&
-                                AllTrue[extras, symplecticProduct[Append[#, 0], Append[c, 0]] === 0 &],
-                                {
-                                    {Append[First[basis], r], Append[Last[basis], First[FirstPosition[r, 1]]]},
-                                    Append[extras, c]
-                                },
-                                state
-                            ]
-                        ],
-                        state
-                    ]
-                ]
-            ],
-            {gf2Basis[mat], {}},
-            (* the commutant of the code: RotateLeft swaps the X and Z halves of every row *)
-            gf2NullSpace[RotateLeft[mat, {0, n}]]
-        ],
-        {
-            extras_ /; Length[mat] + Length[extras] === n :> Join[codeVectors[a], Append[#, 0] & /@ extras],
-            _ :> qecMessageFailure[QECCode::incomplete]
-        }
-    ]
-]
+(* The m code generators fix a 2^k-dimensional space; adding the k logical Z operators at
+   eigenvalue +1 pins the logical zero |0...0_L> of the code's own logical basis.  They
+   commute with the generators and with each other and are independent of both, by the
+   standard form that gives them. *)
+codeCompletedGenerators[a_Association] := Join[codeVectors[a], codeLogicalVectors[a]["Z"]]
 
 
 (* ---- standard form (thesis sec. 4.1) ---- *)

@@ -57,7 +57,13 @@ Options[QECCliffordHierarchyLevel] = {"MaxLevel" -> 4};
 
 (* ---- the input, as an exact unitary matrix on n qubits ---- *)
 
-gateMatrix[op_Wolfram`QuantumFramework`QuantumOperator] := Normal[op["MatrixRepresentation"]]
+(* The levels are defined by the Paulis of n qubits, so an operator has to act on qubits:
+   a four-level system is not two of them.  A bare 2^n x 2^n matrix is read on n qubits. *)
+gateMatrix[op_Wolfram`QuantumFramework`QuantumOperator] := If[
+    MatchQ[Join[op["InputDimensions"], op["OutputDimensions"]], {2 ..}],
+    Normal[op["MatrixRepresentation"]],
+    $Failed
+]
 gateMatrix[name_String] := Quiet @ Check[gateMatrix[Wolfram`QuantumFramework`QuantumOperator[name]], $Failed]
 gateMatrix[name_[args___]] /; StringQ[name] :=
     Quiet @ Check[gateMatrix[Wolfram`QuantumFramework`QuantumOperator[name[args]]], $Failed]

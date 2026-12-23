@@ -5,6 +5,9 @@ Package["Wolfram`QuantumFramework`QEC`"]
 PackageExport[QECThreshold]
 
 PackageScope[concatenationResources]
+PackageScope[exactCrossingFrom]
+PackageScope[midpoint]
+PackageScope[sampledCrossing]
 
 
 (* ============================================================================ *)
@@ -25,13 +28,17 @@ PackageScope[concatenationResources]
 (*    exactly 1/2, for every pair.                                              *)
 (*  - Sampled.  Otherwise each curve is sampled on a grid of p, with the        *)
 (*    matching decoder when every member is graph-like.  Each adjacent pair     *)
-(*    gives a crossing, read off where the larger code stops being better: the  *)
-(*    two grid points that bracket the sign change of the difference are        *)
-(*    joined by a line in log p, and the root carries the binomial error of the *)
-(*    four rates it came from, propagated by AroundReplace.  With the default   *)
-(*    range the grid is first laid coarsely over a range typical of the noise   *)
-(*    level, then again, finely and with all the shots, around the bracket the  *)
-(*    largest pair found.                                                       *)
+(*    gives a crossing where the larger code stops being better, provided the   *)
+(*    samples support both sides of it: the two grid points around the change   *)
+(*    are joined by a line in log p, and the root carries the binomial error of *)
+(*    the four rates it came from, propagated by AroundReplace.  With the       *)
+(*    default range the grid is first laid coarsely over a range typical of the *)
+(*    noise level, then again, finely and with all the shots, around the change *)
+(*    the largest pair showed.                                                  *)
+(*                                                                              *)
+(* On both routes the larger code has to be the better one at low noise.  On     *)
+(* the exact route that is read immediately above zero noise; samples can only   *)
+(* show it down to the lowest rate they reach.                                   *)
 (*                                                                              *)
 (* WHICH CROSSING IS "THE" THRESHOLD.  Pairwise crossings drift with size --     *)
 (* the finite-size effect -- and approach the threshold as the sizes grow.  The *)
@@ -136,6 +143,8 @@ concatenationLocations["Universal"] := Append[$concatenationLocations, "T"]
 QECThreshold::gateset = "\"GateSet\" must be \"Clifford\" or \"Universal\"; got `1`.";
 QECThreshold::nocorrect = "The code `1` corrects no errors (t = 0): one fault already makes an extended rectangle bad, so concatenating it has no threshold.";
 
+QECThreshold::distance = "The code `1` corrects `2` errors, but two faults can defeat this protocol's ancilla preparation, which is compared with at most one other copy, so an extended rectangle can fail at order p^2. Counting sets of `3` faults does not bound its failure, and no concatenation threshold follows.";
+
 QECThreshold[code_QECCode, opts : OptionsPattern[]] := If[
     OptionValue["Method"] === "Concatenation",
     concatenationThresholdObject[code, opts],
@@ -159,6 +168,8 @@ concatenationThresholdObject[code_QECCode, opts : OptionsPattern[QECThreshold]] 
                 (* a gate set is a promise about which gates the protocol performs: a
                    location without a gadget leaves the protocol without that gate *)
                 Length[rects] < Length[built], incompleteGateSet[gates, built],
+                First[rects]["Correctable"] > 1,
+                    qecMessageFailure[QECThreshold::distance, code["Parameters"], First[rects]["Correctable"], First[rects]["Correctable"] + 1],
                 True, Replace[faultToleranceFailure[mode, rects], None :> concatenationObject[code, mode, counting, gates, rects]]
             ]
         ]
@@ -212,6 +223,7 @@ concatenationObject[code_QECCode, mode_, requested_String, gates_String, rects_A
         "GateSet" -> gates,
         "Worst" -> worst,
         "ExtendedRectangles" -> (Function[r, <|
+            "LogicalGate" -> r["LogicalGate"],
             "Locations" -> r["Locations"], "PostSelections" -> r["Verifications"],
             "PreparationLocations" -> r["PreparationLocations"],
             "MalignantPairs" -> If[countedBy[r["Location"]] === "Malignant", r["MalignantPairs"], Missing["NotCounted"]],
@@ -242,6 +254,9 @@ QECThreshold[_, f_ ? FailureQ, ___] := f
 
 QECThreshold[members_, qc_Wolfram`QuantumFramework`QuantumChannel, opts : OptionsPattern[]] :=
     Replace[QECNoiseModel[qc], {noise_QECNoiseModel :> QECThreshold[members, noise, opts], f_ ? FailureQ :> f, _ -> $Failed}]
+
+QECThreshold[_, _QECNoiseModel, opts : OptionsPattern[]] /; ! reachValidQ[OptionValue[QECThreshold, {opts}, "DecoderReach"]] :=
+    reachFailure[OptionValue[QECThreshold, {opts}, "DecoderReach"]]
 
 QECThreshold[members_, QECNoiseModel[n_Association], opts : OptionsPattern[]] := Replace[
     thresholdMembers[members],
@@ -324,40 +339,69 @@ decoderCalibration[_, policy_String] := policy
 decoderReferenceRules[n_Association, {"MaximumLikelihood", ref_}] := capacityProbeRules[n, ref]
 decoderReferenceRules[n_Association, _] := noiseProbeRules[n]
 
-(* The root where the larger code stops being better: the difference goes from
-   negative just below it to positive just above.  A tangency, or a root where the
-   order goes the other way, is not a threshold.  Roots are sought on the piece of
-   the physical domain that starts at its low end, which for "BitFlip"[p/Pi] reaches
-   p = Pi, each root once; its sign is read halfway to the neighbouring roots or to
-   the ends of that piece.  The piece also ends where the noise stops growing, as for
-   "BitFlip"[Sin[p]^2] past p = Pi/2.  With no root, the side the codes are on is read
-   at the decoder's probe point. *)
+(* The rate up to which the larger code of a pair is better.  Take the larger code's rate
+   minus the smaller one's.  It has to be negative immediately above zero noise; the
+   crossing is then its first change from negative to positive, and a point where it only
+   touches zero is not one.  A crossing without the advantage at low noise is not a
+   threshold: there the larger code is already the worse one.
+
+   Roots are sought on the piece of the physical domain that starts at its low end, which
+   for "BitFlip"[p/Pi] reaches p = Pi, each root once.  Between neighbouring roots the
+   difference keeps its sign, so one point in each gap gives it, and the first gap gives
+   the sign of the first nonzero term at low noise.  The piece also ends where the noise
+   stops growing, as for "BitFlip"[Sin[p]^2] past p = Pi/2. *)
 exactCrossing[_, _, _, _, lower_Missing, _] := lower
 
 exactCrossing[small_, large_, n_Association, p_, lower_, sizes_] := With[
     {diff = Together[large - small], domain = physicalDomain[n, 1, p]},
-    {upper = risingEnd[Total[Rest[n["Probabilities"]]], p, lower, componentUpperBound[domain, p, lower]]},
+    {upper = If[TrueQ[Simplify[diff] == 0], Missing["IdenticalCurves"], risingEnd[Total[Rest[n["Probabilities"]]], p, lower, componentUpperBound[domain, p, lower]]]},
     {roots = If[MissingQ[upper], upper, closedFormRoots[diff == 0 && domain && lower < p && If[upper === Infinity, True, p < upper], p, upper]]},
     Which[
         MatchQ[upper, Missing["NonMonotoneNoise", _]],
         Message[QECThreshold::nonmonotone, p, Last[upper]]; upper,
+        upper === Missing["IdenticalCurves"],
+        upper,
         MissingQ[roots],
         Message[QECThreshold::roots, sizes, p, lower, upper]; Missing["UnresolvedCrossings"],
         True,
-        exactCrossingFrom[diff, n, p, lower, upper, roots]
+        exactCrossingFrom[diff, p, lower, upper, roots]
     ]
 ]
 
-exactCrossingFrom[diff_, n_Association, p_, lower_, upper_, sorted_List] := With[
+exactCrossingFrom[diff_, p_, lower_, upper_, sorted_List] := With[
     {marks = Join[{lower}, sorted, {If[upper === Infinity, 2 Max[N[Append[sorted, 1]]] + 1, upper]}]},
-    SelectFirst[
-        Transpose[{sorted, Most[Most[marks]], Rest[Rest[marks]]}],
-        Function[t, (diff /. p -> midpoint[t[[2]], t[[1]]]) < 0 && (diff /. p -> midpoint[t[[1]], t[[3]]]) > 0],
-        {If[ TrueQ[(diff /. noiseProbeRules[n]) < 0], Missing["AboveRange"], Missing["BelowRange"]]}
-    ][[1]]
+    {signs = differenceSign[diff, p, midpoint[##]] & @@@ Partition[marks, 2, 1]},
+    {rise = FirstPosition[signs, 1, {None}, {1}, Heads -> False][[1]]},
+    Which[
+        MemberQ[If[rise === None, signs, Take[signs, rise]], None], Missing["UnresolvedSigns"],
+        First[signs] === 1, Missing["NoLowNoiseAdvantage"],
+        rise === None, Missing["NoCrossing"],
+        True, sorted[[rise - 1]]
+    ]
 ]
 
-midpoint[x_, y_] := Rationalize[N[(x + y) / 2, 40], 10^-30]
+(* 1 or -1, or None when the value is not larger than the rounding of its own terms, which
+   can happen only when the noise was given with decimal coefficients. *)
+differenceSign[diff_, p_, v_] := With[
+    {num = Numerator[diff], den = Denominator[diff] /. p -> v},
+    {terms = ((If[Head[#] === Plus, List @@ #, {#}] &[Expand[num]]) /. p -> v) / den},
+    {value = Total[terms]},
+    Which[
+        Precision[num] === Infinity && Precision[den] === Infinity, Block[{$MaxExtraPrecision = 10^4}, Replace[Sign[value], Except[1 | -1] -> None]],
+        Abs[value] > 10^-12 Total[Abs[terms]], Sign[value],
+        True, None
+    ]
+]
+
+(* The middle of two rational numbers, or a rational point within a thousandth of the gap
+   from the middle of any other two. *)
+midpoint[x : (_Integer | _Rational), y : (_Integer | _Rational)] := (x + y) / 2
+midpoint[x_, y_] := With[{m = (x + y) / 2, tolerance = Abs[N[y - x, 20]] / 1000},
+    If[ tolerance == 0,
+        Rationalize[N[m, 40], 0],
+        Rationalize[N[m, 20 + Max[0, Ceiling[Log10[Abs[N[m, 20]] / tolerance]]]], tolerance]
+    ]
+]
 
 
 (* ---- the sampled route ---- *)
@@ -376,34 +420,40 @@ sampledThreshold[m_Association, n_Association, p_, level_String, shots_Integer, 
         True,
             Replace[sampledRange[m, n, p, level, range, points, shots, decoder, opts], {
                 f_ ? FailureQ :> f,
-                r_ :> sampledOver[m, n, p, level, r, points, shots, decoder, opts]}]
+                {r_, coarse_} :> sampledOver[m, n, p, level, r, coarse, points, shots, decoder, opts]}]
     ]
 ]
 
 (* The first point of a sweep at which the model is not a physical channel, or None. *)
 unphysicalGridPoint[n_Association, p_, grid_List] := SelectFirst[grid, ! TrueQ[physicalDomain[n, 1, p] /. p -> #] &, None]
 
-(* With the default range, a coarse pass with a fifth of the shots finds the
-   bracket of the largest pair, and the fine pass is laid over it. *)
+(* The range of the fine pass, and the coarse pass as {grid, curves} or None.  With the
+   default range, a coarse pass with a fifth of the shots finds where the largest pair
+   changes order, and the fine pass is laid over it.  The coarse curves are kept: they
+   reach further down, where the larger code's advantage has to show. *)
 sampledRange[m_, n_, p_, level_, Automatic, points_, shots_, decoder_, opts___] := With[
     {grid = thresholdGrid[thresholdDefaultRange[level], points]},
     Replace[sampleCurves[m, n, p, grid, Max[1000, Quotient[shots, 5]], decoder, opts], {
         f_ ? FailureQ :> f,
-        coarse_ :> Replace[crossingBracket[coarse[[-2]], coarse[[-1]]], {
-            None -> thresholdDefaultRange[level],
-            bracket_ :> {grid[[Max[1, bracket - 1]]], grid[[Min[Length[grid], bracket + 2]]]}}]}]
+        coarse_ :> {
+            With[{k = changePoint[curveDifference[coarse[[-2]], coarse[[-1]]]]},
+                If[0 < k < Length[grid], {grid[[Max[1, k - 1]]], grid[[Min[Length[grid], k + 2]]]}, thresholdDefaultRange[level]]],
+            {grid, coarse}}}]
 ]
-sampledRange[_, _, _, _, range_, ___] := range
+sampledRange[_, _, _, _, range_, ___] := {range, None}
 
 (* The fine pass over the range, and the object. *)
-sampledOver[m_, n_, p_, level_, range_, points_, shots_, decoder_, opts___] := With[
-    {grid = thresholdGrid[range, points]},
+sampledOver[m_, n_, p_, level_, range_, coarse_, points_, shots_, decoder_, opts___] := With[
+    {grid = thresholdGrid[range, points], pairs = Partition[m["Sizes"], 2, 1]},
     Replace[sampleCurves[m, n, p, grid, shots, decoder, opts], {
         f_ ? FailureQ :> f,
         rates_ :> thresholdObject[m, n, p, <|
             "Method" -> "Sampled",
             "Rates" -> AssociationThread[m["Sizes"], Function[curve, Transpose[{grid, curve}]] /@ rates],
-            "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], sampledCrossing[grid, ##] & @@@ Partition[rates, 2, 1]],
+            "CoarseRates" -> If[coarse === None, None,
+                AssociationThread[m["Sizes"], Function[curve, Transpose[{First[coarse], curve}]] /@ Last[coarse]]],
+            Sequence @@ With[{found = MapThread[sampledCrossing, {pairSamples[grid, rates], If[coarse === None, ConstantArray[{}, Length[pairs]], pairSamples @@ coarse]}]},
+                {"Crossings" -> AssociationThread[pairs, found[[All, 1]]], "Evidence" -> AssociationThread[pairs, found[[All, 2]]]}],
             "Decoder" -> Replace[decoder, Automatic -> "Default"],
             "DecoderCalibration" -> decoderCalibration[decoder, "Pointwise"],
             "DecoderReference" -> None,
@@ -460,31 +510,67 @@ pointSampler[a_Association, n_Association, p_, rounds_, shots_Integer, decoder_,
     ]
 ]
 
-(* The index k where the larger code is still better at grid point k and no longer
-   at k + 1, or None.  The LAST such change is taken: at low p both rates are a few
-   events out of the shots and their difference flips sign on noise alone, while
-   above the threshold the larger code is worse at every point. *)
-crossingBracket[small_List, large_List] := With[{diff = #["Value"] & /@ (large - small)},
-    Replace[
-        Last[Position[Partition[diff, 2, 1], {a_, b_} /; a < 0 && b >= 0, {1}, Heads -> False], None],
-        {k_Integer} :> k
-    ]
+(* A pair's curves as {p, rate of the smaller code, rate of the larger}, one per point. *)
+pairSamples[grid_List, curves_List] := Transpose[{grid, ##}] & @@@ Partition[curves, 2, 1]
+
+(* The points of both sweeps in order of p; a value of p that both sampled, up to the rounding
+   of the two grids, is one point, its rates averaged with the weights of their errors. *)
+mergedSamples[points_List] := Prepend[weightedMean /@ Transpose[#[[All, 2 ;; 3]]], #[[1, 1]]] & /@
+    Split[SortBy[points, First], Abs[#2[[1]] - #1[[1]]] <= 10^-9 Abs[#1[[1]]] &]
+weightedMean[{x_}] := x
+weightedMean[xs_List] := With[{w = 1 / #["Uncertainty"]^2 & /@ xs},
+    Around[w . (#["Value"] & /@ xs) / Total[w], 1 / Sqrt[Total[w]]]]
+
+(* The larger code's rate minus the smaller one's, in standard errors, point by point. *)
+curveDifference[small_List, large_List] := MapThread[
+    (#2["Value"] - #1["Value"]) / Sqrt[#1["Uncertainty"]^2 + #2["Uncertainty"]^2] &, {small, large}]
+
+(* The number k of points before the larger code stops being better: the split of the sweep
+   that best separates negative differences, before it, from positive ones, after it.  All
+   the points vote, so one that has the wrong sign by chance does not move it.  The
+   difference is negative at point k and not at point k + 1. *)
+changePoint[z_List] := First[Ordering[Table[Total[Take[z, k]] - Total[Drop[z, k]], {k, 0, Length[z]}], 1]] - 1
+
+(* How many standard errors support a sign, from several independent points. *)
+supportOfSign[{}] := 0
+supportOfSign[z_List] := Total[z] / Sqrt[Length[z]]
+
+(* The strongest support for a positive sign that any run of neighbouring points gives. *)
+strongestRun[z_List] := Max[0, Table[supportOfSign[Take[z, {i, j}]], {i, Length[z]}, {j, i, Length[z]}]]
+
+(* The support asked of each side of a crossing, in standard errors. *)
+$thresholdSupport = 3;
+
+(* {crossing, evidence} of one pair, from the points of both sweeps in order of p.  A
+   crossing needs the larger code to be better before the change point and worse after it,
+   each by the support above, with no point and no run of neighbouring points as strongly against.  When the whole
+   sweep is on one side, only that is reported: samples say nothing about the rates they
+   did not reach.  Anything else is unresolved. *)
+sampledCrossing[fine_List, coarse_List] := With[
+    {all = mergedSamples[Join[coarse, fine]]},
+    {z = curveDifference[all[[All, 2]], all[[All, 3]]]},
+    {k = changePoint[z]},
+    {before = - supportOfSign[Take[z, k]], after = supportOfSign[Drop[z, k]],
+     against = Max[strongestRun[Take[z, k]], strongestRun[- Drop[z, k]]]},
+    {
+        Which[
+            against >= $thresholdSupport, Missing["Unresolved"],
+            k === Length[z] && before >= $thresholdSupport, Missing["AboveRange"],
+            k === 0 && after >= $thresholdSupport, Missing["BelowRange"],
+            before >= $thresholdSupport && after >= $thresholdSupport, interpolatedCrossing[all[[k]], all[[k + 1]]],
+            True, Missing["Unresolved"]
+        ],
+        <|"Advantage" -> before, "Reversal" -> after, "Against" -> against|>
+    }
 ]
 
-(* Linear interpolation of the difference in log p between the two bracketing
-   points, with the four rates' errors propagated to the root. *)
-sampledCrossing[grid_List, small_List, large_List] := With[{k = crossingBracket[small, large]},
-    If[ k === None,
-        (* No change of sign from below: where the range ends decides which side the
-           threshold is on, since a run that ends with the larger code ahead never
-           saw it fall behind. *)
-        If[Last[large - small]["Value"] < 0, Missing["AboveRange"], Missing["BelowRange"]],
-        With[{x = AroundReplace[
-                Log[grid[[k]]] + (Log[grid[[k + 1]]] - Log[grid[[k]]]) dLo / (dLo - dHi),
-                {dLo -> large[[k]] - small[[k]], dHi -> large[[k + 1]] - small[[k + 1]]}]},
-            Around[Exp[x["Value"]], Exp[x["Value"]] x["Uncertainty"]]
-        ]
-    ]
+(* Linear interpolation of the difference in log p between the two points around the change,
+   with the four rates' errors propagated to the root. *)
+interpolatedCrossing[lo_List, hi_List] := With[
+    {x = AroundReplace[
+        Log[lo[[1]]] + (Log[hi[[1]]] - Log[lo[[1]]]) dLo / (dLo - dHi),
+        {dLo -> lo[[3]] - lo[[2]], dHi -> hi[[3]] - hi[[2]]}]},
+    Around[Exp[x["Value"]], Exp[x["Value"]] x["Uncertainty"]]
 ]
 
 
@@ -521,7 +607,8 @@ thresholdCaveats[d_Association] := {
     levelThresholdCaveat[d["Level"]],
     decoderThresholdCaveat[d["Decoder"]],
     methodThresholdCaveat[d["Method"]],
-    valueThresholdCaveat[d["Value"]]
+    valueThresholdCaveat[d["Value"]],
+    pairsThresholdCaveat[d["Crossings"]]
 }
 
 levelThresholdCaveat["CodeCapacity"] := "At code capacity the checks are measured perfectly, so this is the threshold of the code family and the decoder, not a fault-tolerance threshold; a circuit-level threshold is typically an order of magnitude lower."
@@ -531,17 +618,29 @@ decoderThresholdCaveat["MaximumLikelihood"] := "It is the threshold of the maxim
 decoderThresholdCaveat[decoder_] := "It belongs to this decoder (" <> ToString[decoder] <> "); a better decoder has a higher threshold, maximum likelihood the highest."
 
 methodThresholdCaveat["Sampled"] := "The crossings drift with size and approach the threshold from finite sizes; the value is the crossing of the two largest members, and its error bar is statistical only, not this finite-size bias."
-methodThresholdCaveat[_] := "The crossings are exact roots of exact rates; with sizes this small they can still differ from the large-size threshold."
+methodThresholdCaveat[_] := "Any crossings are exact roots of exact rates; with sizes this small they can still differ from the large-size threshold."
 
-valueThresholdCaveat[Missing["AboveRange"]] := "The largest code was better everywhere sampled: the threshold lies above the range."
-valueThresholdCaveat[Missing["BelowRange"]] := "The largest code was never better where sampled: the threshold lies below the range, or the family has none."
+valueThresholdCaveat[Missing["AboveRange"]] := "Over the rates sampled the larger code of the largest pair is the better one, and it was not seen to become worse. A crossing, if there is one, lies above the range."
+valueThresholdCaveat[Missing["BelowRange"]] := "Over the rates sampled the larger code of the largest pair is the worse one, and it was not seen to be better. Either the crossing lies below the range or the family has none; samples cannot tell which."
+valueThresholdCaveat[Missing["Unresolved"]] := "The samples do not establish both that the larger code of the largest pair is better at low noise and that it becomes worse: see th[\"Evidence\"], in standard errors. Use more shots or another range."
+valueThresholdCaveat[Missing["NoLowNoiseAdvantage"]] := "The larger code of the largest pair fails more often immediately above zero noise, so these sizes show no threshold, whatever crossings the curves have at higher noise."
+valueThresholdCaveat[Missing["NoCrossing"]] := "The larger code of the largest pair is never worse in the physical range, so its curves have no crossing."
+valueThresholdCaveat[Missing["IdenticalCurves"]] := "The two largest members have the same logical rate at every noise rate, so there is no crossing."
+valueThresholdCaveat[Missing["UnresolvedSigns"]] := "The sign of the difference between the two largest members could not be read from decimal coefficients; write the noise with exact numbers."
 valueThresholdCaveat[_] := Nothing
+
+(* Said when some pairs of sizes cross and others do not. *)
+pairsThresholdCaveat[crossings_Association] := With[{absent = Keys[Select[crossings, MissingQ]]},
+    If[ 0 < Length[absent] < Length[crossings],
+        "No crossing was found for the sizes " <> StringRiffle[ToString /@ absent, ", "] <> ", while the other pairs cross: see th[\"Crossings\"].",
+        Nothing]
+]
 
 
 (* ---- properties ---- *)
 
 $thresholdProperties = {
-    "Value", "Crossings", "Rates", "Sizes", "Family", "Codes", "Noise", "Parameter", "Level", "Method",
+    "Value", "Crossings", "Evidence", "Rates", "CoarseRates", "Sizes", "Family", "Codes", "Noise", "Parameter", "Level", "Method",
     "Decoder", "DecoderCalibration", "DecoderReference", "Shots", "Range", "Rounds", "Extraction", "Worst", "ExtendedRectangles", "Counting", "GateSet", "Resources",
     "FaultTolerance", "OpenAssumptions",
     "Caveats", "Plot", "Properties"
@@ -549,7 +648,7 @@ $thresholdProperties = {
 
 QECThreshold[_Association]["Properties"] := $thresholdProperties
 
-QECThreshold[d_Association][prop : "Value" | "Crossings" | "Rates" | "Sizes" | "Family" | "Parameter" | "Level" |
+QECThreshold[d_Association][prop : "Value" | "Crossings" | "Evidence" | "Rates" | "CoarseRates" | "Sizes" | "Family" | "Parameter" | "Level" |
     "Method" | "Decoder" | "DecoderCalibration" | "DecoderReference" | "Shots" | "Range" | "Rounds" | "Extraction" | "Worst" | "ExtendedRectangles" | "Counting" | "GateSet" |
     "FaultTolerance" | "OpenAssumptions"] :=
     Lookup[d, prop, Missing["NotApplicable"]]

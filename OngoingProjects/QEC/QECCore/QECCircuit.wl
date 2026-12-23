@@ -281,11 +281,14 @@ QECCircuit[a_Association][prop_String, ___] /; MemberQ[$gadgetOnlyProperties, pr
 QECCircuit[a_Association]["Kind"] := a["Kind"]
 QECCircuit[a_Association]["Instructions"] := instructionRules[a["Instructions"]]
 QECCircuit[a_Association]["Qubits"] := a["Qubits"]
-QECCircuit[a_Association]["Depth"] := gadgetDepth[a["Instructions"], a["Qubits"]]
+QECCircuit[a_Association]["Depth"] := gadgetDepth[a["Instructions"], a["Qubits"], Lookup[a, "After", <||>]]
 QECCircuit[a_Association]["InstructionCount"] := Length[a["Instructions"]]
 QECCircuit[a_Association]["GateCounts"] := gadgetGateCounts[a["Instructions"]]
 QECCircuit[a_Association]["Measurements"] := gadgetMeasurements[a["Instructions"]]
 QECCircuit[a_Association]["Heralds"] := gadgetHeralds[a["Instructions"]]
+(* The pi/8 rectangle has gates that act on one measurement outcome only. *)
+QECCircuit[a_Association]["QuantumCircuitOperator" | "Diagram", ___] /; a["Kind"] === "ExtendedRectangle" && MatchQ[a["Location"], "T"] :=
+    qecMessageFailure[QECExtendedRectangle::conditional]
 QECCircuit[a_Association]["QuantumCircuitOperator"] := gadgetCircuitOperator[a["Instructions"]]
 QECCircuit[a_Association]["Diagram", opts___] := gadgetDiagram[a["Instructions"], opts]
 

@@ -285,7 +285,7 @@ QECCode[a_Association]["Decoder"] := codeDecoder[a]
    Weighing cosets means enumerating them, so this refuses rather than grinding on a
    code that cannot be enumerated; code["Decoder", w] is the cheap table for those. *)
 QECCode[a_Association]["Decoder", QECNoiseModel[noise_Association]] /; exactEnumerableQ[a] :=
-    pauliString /@ codeCosetRepresentatives[a, noise]
+    If[referenceResolvedQ[noise], pauliString /@ codeCosetRepresentatives[a, noise], decoderReference[noise]]
 
 QECCode[a_Association]["Decoder", _QECNoiseModel] :=
     qecMessageFailure[QECLogicalErrorRate::mlneedsall, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit]
@@ -306,12 +306,10 @@ QECCode[a_Association]["EncodingCircuitValidQ"] := codeEncodingValidQ[a]
 
 (* The engine holds states, and m < n generators do not fix one: they fix a
    2^(n-m)-dimensional space.  So the code is handed over completed to n generators
-   (codeCompletedGenerators), which pins one fiducial codeword, as the tech note
-   describes.  Handing over the bare generators used to be accepted by the engine and
-   built a tableau whose measurements were wrong; since November 2026 the engine
-   refuses strings of rank below n, which is what exposed this. *)
+   (codeCompletedGenerators): with every logical Z at +1, they pin logical zero.  The engine
+   refuses the bare generators, whose rank is below n. *)
 QECCode[a_Association]["PauliStabilizer"] :=
-    Replace[codeCompletedGenerators[a], gens_List :> Wolfram`QuantumFramework`PauliStabilizer[pauliString /@ gens]]
+    Wolfram`QuantumFramework`PauliStabilizer[pauliString /@ codeCompletedGenerators[a]]
 QECCode[a_Association]["State"] := QECCode[a]["PauliStabilizer"]["State"]
 
 QECCode[a_Association]["Syndrome", err_] := codeSyndrome[a, err]

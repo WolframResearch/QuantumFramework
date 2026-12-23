@@ -437,13 +437,13 @@ VerificationTest[
 ]
 
 (* QEC-02.  A gate set is the set of gates the protocol performs.  Shor's code has no
-   transversal H or S here, so its Clifford and universal protocols are incomplete; the
-   threshold used to drop the missing exRecs and report a value for what was left. *)
+   transversal H or S here, and without a transversal S the injection of a T gate has no
+   correction, so its Clifford and universal protocols are both incomplete. *)
 VerificationTest[
     With[{th = QECThreshold[shor, "GateSet" -> "Universal", "Counting" -> "BadSets"]},
         {FailureQ[th], th["Missing"], th["Built"], th["GateSet"]}
     ],
-    {True, {"H", "S"}, {"Preparation", "Measurement", "Wait", "CNOT", "T"}, "Universal"},
+    {True, {"H", "S", "T"}, {"Preparation", "Measurement", "Wait", "CNOT"}, "Universal"},
     {QECThreshold::incomplete},
     TestID -> "QEC-ExRec-incomplete-universal-gate-set-refused"
 ]
@@ -558,7 +558,7 @@ VerificationTest[
         {r["LocationCounts"]["PiOver8Gate"], r["Verifications"], r["MagicPreparationLocations"], r["RectangleLocations"],
          MissingQ[r["MalignantPairs"]], N[r["ThresholdBound"]] < 3 10^-6}
     ],
-    {15, 4, 357, 750, True, True},
+    {15, 4, 357, 852, True, True},
     TestID -> "QEC-ExRec-pi-over-8-exRec"
 ]
 

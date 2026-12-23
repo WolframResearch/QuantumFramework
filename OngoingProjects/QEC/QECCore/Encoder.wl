@@ -115,13 +115,16 @@ codeEncodingGates[a_Association] := qecMemoKey[codeEncodingGates[a]] = With[
 
 (* The single-qubit Paulis that turn the state an encoder leaves, right up to signs,
    into |0_L> of the code: every generator and every logical Z at +1. *)
-signFixup[a_Association, encoder_List] := With[{n = a["Qubits"]},
-    Replace[codeCompletedGenerators[a], completed_List :> With[
-        {prepared = applyGates[Wolfram`QuantumFramework`PauliStabilizer[n], encoder]},
-        {wrong = Boole[prepared["Expectation", #] === -1] & /@ (pauliString /@ completed)},
-        encodingFixup[completed, wrong, n]
-    ]]
+signFixup[a_Association, encoder_List] := With[{n = a["Qubits"], completed = codeCompletedGenerators[a]},
+    {prepared = applyGates[Wolfram`QuantumFramework`PauliStabilizer[n], encoder]},
+    {signs = prepared["Expectation", #] & /@ (pauliString /@ completed)},
+    If[ AllTrue[signs, MatchQ[1 | -1]],
+        encodingFixup[completed, Boole[# === -1] & /@ signs, n],
+        qecMessageFailure[QECCode::encoder]
+    ]
 ]
+
+QECCode::encoder = "The encoding circuit does not leave an eigenstate of every generator and every logical Z of the code.";
 
 (* The Pauli that flips exactly the wrong signs: its symplectic products with the
    completed generators (their halves swapped) are the pattern of wrong signs.  Nothing
@@ -138,5 +141,5 @@ encodingFixup[completed_, wrong_, n_] := Replace[gf2Solve[RotateLeft[symplecticP
 
 codeEncodingValidQ[a_Association] := With[
     {prepared = applyGates[Wolfram`QuantumFramework`PauliStabilizer[a["Qubits"]], codeEncodingGates[a]]},
-    AllTrue[pauliString /@ codeVectors[a], prepared["Expectation", #] === 1 &]
+    AllTrue[pauliString /@ codeCompletedGenerators[a], prepared["Expectation", #] === 1 &]
 ]

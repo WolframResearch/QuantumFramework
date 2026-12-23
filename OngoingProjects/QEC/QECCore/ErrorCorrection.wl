@@ -10,9 +10,6 @@ PackageScope[codeLogicalWires]
 PackageScope[codeEncodedZeroInstructions]
 PackageScope[codeEncodedPlusInstructions]
 PackageScope[unsignedCode]
-PackageScope[steaneBitFlipInstructions]
-PackageScope[steanePhaseInstructions]
-PackageScope[steaneInstructions]
 PackageScope[steaneRegions]
 PackageScope[steaneResidualWeights]
 PackageScope[correctionData]
@@ -32,6 +29,7 @@ PackageScope[gadgetLocationFaults]
 PackageScope[acceptedQ]
 PackageScope[steaneResidual]
 PackageScope[cssCorrection]
+PackageScope[cssChecks]
 PackageScope[cssCorrectionTable]
 PackageScope[correctionResidualWeights]
 PackageScope[$ancillaModes]
@@ -153,9 +151,6 @@ unsignedCode[a_Association] := Append[a, "Phases" -> 0 a["Phases"]]
 
 (* ---- the two halves ---- *)
 
-(* Figure 12.8a.  Data is the control, so bit flips copy into the ancilla; the
-   ancilla is read in the Z basis and the classical syndrome of the result is the
-   X-error syndrome of the data. *)
 (* One gate on every qubit of a block, and the transversal CNOT between two blocks;
    a block is the n qubits after its offset, the data being the block at offset 0. *)
 blockGate[op_String, offset_Integer, n_Integer] := Thread[{op, offset + Range[n]}]
@@ -164,37 +159,6 @@ blockCNOT[control_Integer, target_Integer, n_Integer] := Thread[{"CNOT", control
 (* Two halves of the gadget, in the order asked for. *)
 orderedHalves["BitFlipFirst", bit_, phase_] := Join[bit, phase]
 orderedHalves[_, bit_, phase_] := Join[phase, bit]
-
-steaneBitFlipInstructions[a_Association, offset_Integer] := With[{n = a["Qubits"]},
-    Join[
-        blockGate["R", offset, n],
-        codeEncodedPlusInstructions[unsignedCode[a], offset],
-        blockCNOT[0, offset, n],
-        blockGate["M", offset, n]
-    ]
-]
-
-(* Figure 12.8b.  Ancilla is the control, so phase errors flow the other way; the
-   transversal Hadamard exchanges X and Z so the same Z-basis readout sees them. *)
-steanePhaseInstructions[a_Association, offset_Integer] := With[{n = a["Qubits"]},
-    Join[
-        blockGate["R", offset, n],
-        codeEncodedZeroInstructions[unsignedCode[a], offset],
-        blockCNOT[offset, 0, n],
-        blockGate["H", offset, n],
-        blockGate["M", offset, n]
-    ]
-]
-
-(* Figure 12.9, without the final Pauli correction -- which is not applied here at
-   all, for the reason Circuit.wl already relies on: the correction is carried in
-   the Pauli frame (sec. 12.5.2) rather than executed as gates that could fail.
-
-   Either order is fault tolerant (Theorem 12.5 does not care), but the order is
-   not cosmetic: the errors left at the end tend to be of the type corrected
-   FIRST, since more locations follow it. *)
-steaneInstructions[a_Association, offset_Integer, order_String] :=
-    orderedHalves[order, steaneBitFlipInstructions[a, offset], steanePhaseInstructions[a, offset]]
 
 
 (* ---- the two regions, and the proof obligation ---- *)
@@ -384,28 +348,45 @@ verifiedPreparation[a_Association, keep_Integer, check_Integer] := Join[
     engineGateInstructions[signFixup[a, instructionEngineGates[cssZeroInstructions[a, 0]]], keep]
 ]
 
-(* The whole gadget as pieces, in order: the region each instruction belongs to
-   and the herald checks are read off this, never matched out of the list. *)
-steanePieces[a_Association, offset_Integer, order_String, "Encoder"] := With[{n = a["Qubits"]},
-    orderedHalves[order,
-        {
+(* The two halves of the gadget, each as pieces.
+
+   The bit-flip half (figure 12.8a) has the data as control, so bit flips copy into the
+   ancilla; the ancilla is read in the Z basis and the classical syndrome of the result is
+   the X-error syndrome of the data.  The phase half (figure 12.8b) has the ancilla as
+   control, so phase errors flow the other way, and the transversal Hadamard lets the same
+   Z-basis readout see them. *)
+steaneHalves[a_Association, offset_Integer, "Encoder"] := With[{n = a["Qubits"]},
+    <|
+        "BitFlip" -> {
             {"Preparation", Join[blockGate["R", offset, n], codeEncodedPlusInstructions[unsignedCode[a], offset]], None},
             {"Interaction", Join[blockCNOT[0, offset, n], blockGate["M", offset, n]], None}
         },
-        {
+        "Phase" -> {
             {"Preparation", Join[blockGate["R", offset, n], codeEncodedZeroInstructions[unsignedCode[a], offset]], None},
             {"Interaction", Join[blockCNOT[offset, 0, n], blockGate["H", offset, n], blockGate["M", offset, n]], None}
         }
-    ]
+    |>
 ]
 
-steanePieces[a_Association, offset_Integer, order_String, "Verified"] := With[{n = a["Qubits"], po = offset + 2 a["Qubits"]},
-    orderedHalves[order,
-        Append[verifiedPlusPieces[a, offset, offset + n],
+steaneHalves[a_Association, offset_Integer, "Verified"] := With[{n = a["Qubits"], po = offset + 2 a["Qubits"]},
+    <|
+        "BitFlip" -> Append[verifiedPlusPieces[a, offset, offset + n],
             {"Interaction", Join[blockCNOT[0, offset, n], blockGate["M", offset, n]], None}],
-        Append[verifiedZeroPieces[a, po, po + n],
+        "Phase" -> Append[verifiedZeroPieces[a, po, po + n],
             {"Interaction", Join[blockCNOT[po, 0, n], blockGate["H", po, n], blockGate["M", po, n]], None}]
-    ]
+    |>
+]
+
+(* The whole gadget as pieces, in order (figure 12.9): the region each instruction belongs
+   to and the herald checks are read off this, never matched out of the list.  The final
+   Pauli correction is carried in the Pauli frame (sec. 12.5.2) rather than executed as
+   gates that could fail.
+
+   Either order is fault tolerant (Theorem 12.5 does not care), but the order is not
+   cosmetic: the errors left at the end tend to be of the type corrected FIRST, since more
+   locations follow it. *)
+steanePieces[a_Association, offset_Integer, order_String, mode_String] := With[{halves = steaneHalves[a, offset, mode]},
+    orderedHalves[order, halves["BitFlip"], halves["Phase"]]
 ]
 
 (* Region -> instruction indices, and the herald checks as {herald positions,
@@ -600,9 +581,13 @@ QECErrorCorrection[a_Association]["QuantumCircuitOperator"] :=
 QECErrorCorrection[a_Association]["Diagram"] := gadgetDiagram[a["Instructions"]]
 
 QECErrorCorrection[a_Association]["BitFlipInstructions"] :=
-    instructionRules[steaneBitFlipInstructions[a["Code"], a["Offset"]]]
+    instructionRules[steaneHalfInstructions[a, "BitFlip"]]
 QECErrorCorrection[a_Association]["PhaseInstructions"] :=
-    instructionRules[steanePhaseInstructions[a["Code"], a["Offset"]]]
+    instructionRules[steaneHalfInstructions[a, "Phase"]]
+
+(* one half of this gadget, with the ancilla preparation it was built with *)
+steaneHalfInstructions[a_Association, half_String] :=
+    Catenate[steaneHalves[a["Code"], a["Offset"], Lookup[a, "Ancilla", "Encoder"]][half][[All, 2]]]
 
 (* The data-ancilla interaction is one CNOT per position and nothing else.  The
    ancilla PREPARATION is not transversal and is not claimed to be; it touches no

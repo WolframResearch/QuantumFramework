@@ -37,7 +37,7 @@ QECClearCache::usage = "QECClearCache[] clears the memoised results of the QEC c
 
 (* Every function that caches its result on the code's data association. *)
 $QECMemoisedFunctions := {
-    codeBasis, codeSpanData, codeCompletedGenerators, codeStandardForm,
+    codeBasis, codeSpanData, codeStandardForm,
     codeLogicalVectors, codeMinimumLogical, codeSwapped, codeSyndromeTable,
     codeDecoderToWeight, codeDecoder, codeEncodingGates, codeCircuitInstructions,
     codeLabelMatrix, codeDetectorModel, demRowKeys, demGroups, demTableUpTo,
@@ -45,7 +45,7 @@ $QECMemoisedFunctions := {
     cosetProbabilities, codeMinimumWeightDecoder, codeLogicalWires, codeCapacityModel,
     transversalAction, transversalPairCode, transversalPairLogicals,
     transversalCliffordWords, transversalGateNames, transversalPatterns,
-    ftGateWord, codeExtraction, magicWire, registerLabelMatrix, registerLogicalVectors,
+    ftGateWord, codeExtraction, magicWire, magicGate, registerLabelMatrix, registerLogicalVectors,
     codeEncoderMatrix, codeSyndromeProjectors, codeLogicalClassPaulis, demExactReport,
     codeStabilizerGroup, hierarchyPaulis, codeMatchingGraph, demMatchingGraph, codeNonGraphlikeLetter,
     exRecMalignantCounts, exRecMalignantSingles, blockTables, cssCorrectionTable, correctionResidualWeights, hadamardIsLogicalQ,

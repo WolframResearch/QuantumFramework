@@ -213,7 +213,7 @@ VerificationTest[
    among the error correction gadget's, so a decoder needs to be told where. *)
 VerificationTest[
     {qecReadout[steaneData], ft["Readouts"], ft["Measurements"]},
-    {{2, 4, 6}, <|1 -> {86, 88, 90}, 2 -> {93, 95, 97}|>, 98},
+    {{2, 4, 6}, {1 -> {86, 88, 90}, 2 -> {93, 95, 97}}, 98},
     TestID -> "QEC-FT-the-logical-bit-is-a-parity-of-named-outcomes"
 ]
 
@@ -221,7 +221,7 @@ VerificationTest[
    correction gadget's: they point at data qubits of block 1 and block 2. *)
 VerificationTest[
     With[{ms = Cases[ft["Instructions"], ("Measurement" -> q_) :> q]},
-        {ms[[ft["Readouts"][1]]], ms[[ft["Readouts"][2]]]}
+        ms[[#]] & /@ Values[ft["Readouts"]]
     ],
     {{2, 4, 6}, {9, 11, 13}},
     TestID -> "QEC-FT-the-readout-positions-point-at-the-data-block"

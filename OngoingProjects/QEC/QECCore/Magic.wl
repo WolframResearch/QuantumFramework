@@ -2,6 +2,7 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
+PackageScope[magicGate]
 PackageScope[magicStateInstructions]
 PackageScope[magicTestInstructions]
 PackageScope[magicTestHeraldChecks]
@@ -98,6 +99,38 @@ magicTestHeraldChecks[a_Association] := With[
         Table[{{j}, {{1}}}, {j, k}],
         {{Range[k + 1, k + n], {ConstantArray[1, n]}}}
     ]
+]
+
+
+(* ---- which gate the construction performs ---- *)
+
+(* "T" or "Tdg", or Missing when the construction does not work on this code.
+
+   The correction after the injection is a transversal S, so transversal S has to be a
+   logical gate, S or S^dagger; the magic state is then T|+_L> or T^dagger|+_L>, for the
+   gate of the same sense.  The injection also needs the transversal CNOT to be the logical
+   one, and the test has to accept the state every time. *)
+magicGate[a_Association] := qecMemoKey[magicGate[a]] = With[
+    {gate = If[ transversalValidQ[a, "CNOT", 2] && transversalValidQ[a, "S", 1],
+        Lookup[<|"S" -> "T", "Sdg" -> "Tdg"|>, transversalName[transversalLogicalAction[a, "S", 1], 1], None],
+        None]},
+    If[gate =!= None && magicStateAcceptedQ[a, gate], gate, Missing["NoGadget", "T"]]
+]
+
+(* Whether the operator the test measures, U = T X T^dagger on every qubit of the block,
+   leaves the magic state alone.  U = exp(-i Pi/4) S X on a qubit, so on the block
+
+       U |0_L> = exp(-i n Pi/4) i^|x| |1_L>,    U |1_L> = exp(-i n Pi/4) |0_L>,
+
+   with x the support of logical X, provided X on every qubit is a logical X; the powers of
+   i are the same on every term of a codeword because transversal S is logical.  The state
+   |0_L> + exp(i s Pi/4) |1_L>, s = 1 for T and -1 for T^dagger, is then fixed exactly when
+   both phases below are multiples of 2 Pi.  They are counted in units of Pi/4. *)
+magicStateAcceptedQ[a_Association, gate_String] := With[
+    {n = a["Qubits"], s = If[gate === "T", 1, -1], xbar = First[codeLogicalVectors[a]["X"]][[1 ;; a["Qubits"]]],
+     basis = gf2Basis[Select[a["CheckMatrix"], Total[#[[a["Qubits"] + 1 ;; 2 a["Qubits"]]]] === 0 &][[All, 1 ;; a["Qubits"]]]]},
+    Total[gf2Reduce[basis, BitXor[xbar, 1]]] === 0 &&
+        Divisible[2 Total[xbar] - n - s, 8] && Divisible[s - n, 8]
 ]
 
 

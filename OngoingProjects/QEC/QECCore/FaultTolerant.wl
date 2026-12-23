@@ -295,7 +295,8 @@ ftCollect[n_Integer, support_List, ems_List] := With[
         "Instructions" -> Catenate[instrs],
         "Gadgets" -> (<|"Gadget" -> #["Gadget"], "Location" -> #["Location"], "Blocks" -> #["Blocks"],
             "Instructions" -> Length[#["Instructions"]]|> & /@ ems),
-        "Readouts" -> Association @ MapThread[
+        (* one entry per measurement, in order: a block can be prepared and measured again *)
+        "Readouts" -> MapThread[
             If[#1["Gadget"] === "Measurement", First[#1["Blocks"]] -> #2 - n + support, Nothing] &,
             {ems, recordsAfter}
         ],
@@ -339,6 +340,7 @@ faultTolerantCircuit[circuit_List, code_QECCode, opts : OptionsPattern[QECFaultT
         codeLogicalQubits[a] =!= 1, qecMessageFailure[QECFaultTolerantCircuit::logical, codeLogicalQubits[a]],
         blocks === 0, qecMessageFailure[QECFaultTolerantCircuit::location, instructionRules[circuit]],
         ! MemberQ[$ancillaModes, mode], qecMessageFailure[QECErrorCorrection::ancilla, mode, $ancillaModes],
+        ! MemberQ[{"BitFlipFirst", "PhaseFirst"}, order], qecMessageFailure[QECErrorCorrection::order, order],
         True,
             Replace[ftAssemble[a, circuit, blocks, order, mode],
                 assembled_Association :> QECFaultTolerantCircuit[<|

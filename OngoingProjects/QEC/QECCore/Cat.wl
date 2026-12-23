@@ -4,6 +4,8 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[QECCatState]
 
+PackageScope[catGadget]
+PackageScope[catRefusal]
 PackageScope[catPrepInstructions]
 PackageScope[catCheckInstructions]
 PackageScope[catInstructions]
@@ -91,7 +93,7 @@ PackageScope[buildCatState]
 QECCatState::usage = "QECCatState[m] gives the m-qubit cat state gadget: a preparation circuit followed by the parity checks that verify it.\nQECCatState[qubits, check] places it on given qubits, with check the qubit reused for every parity check.\nThe option \"Pairs\" sets which pairs are checked and \"Repetitions\" how many times.\ncat[prop] gives a property; cat[\"Properties\"] lists them.";
 
 QECCatState::size = "A cat state needs at least two qubits; got `1`.";
-QECCatState::pairs = "\"Pairs\" must be a list of pairs of positions in 1..`1`; got `2`.";
+QECCatState::pairs = "\"Pairs\" must be a list of pairs of different positions in 1..`1`; got `2`.";
 QECCatState::reps = "\"Repetitions\" must be a positive integer; got `1`.";
 
 
@@ -176,24 +178,32 @@ buildCatState[m_Integer, opts : OptionsPattern[QECCatState]] :=
 buildCatState[qubits_List, check_Integer, opts : OptionsPattern[QECCatState]] := With[
     {m = Length[qubits], reps = OptionValue["Repetitions"]},
     {pairs = Replace[OptionValue["Pairs"], Automatic :> catCheckPairs[m]]},
-    Which[
-        m < 2,
-            qecMessageFailure[QECCatState::size, m],
-        ! (IntegerQ[reps] && reps > 0),
-            qecMessageFailure[QECCatState::reps, reps],
-        ! MatchQ[pairs, {{_Integer, _Integer} ...}] ||
-            ! AllTrue[Catenate[pairs], 1 <= # <= m &],
-            qecMessageFailure[QECCatState::pairs, m, pairs],
-        True,
-            QECCatState[<|
-                "CatQubits" -> qubits,
-                "CheckQubit" -> check,
-                "Pairs" -> pairs,
-                "Repetitions" -> reps,
-                "Qubits" -> Max[Append[qubits, check]],
-                "Instructions" -> catInstructions[qubits, check, pairs, reps]
-            |>]
-    ]
+    If[m < 2, qecMessageFailure[QECCatState::size, m], catGadget[qubits, check, pairs, reps]]
+]
+
+(* The gadget on given qubits, or the refusal.  One qubit is allowed here: a Pauli
+   measurement of weight one reads its data qubit through a single |+>, which has no
+   pairs to check. *)
+catGadget[qubits_List, check_Integer, pairs_, reps_] := Replace[catRefusal[Length[qubits], pairs, reps],
+    None :> QECCatState[<|
+        "CatQubits" -> qubits,
+        "CheckQubit" -> check,
+        "Pairs" -> pairs,
+        "Repetitions" -> reps,
+        "Qubits" -> Max[Append[qubits, check]],
+        "Instructions" -> catInstructions[qubits, check, pairs, reps]
+    |>]
+]
+
+(* Why m cat qubits cannot be verified this way, or None: used wherever a cat state is
+   built, on its own or inside a Pauli measurement. *)
+catRefusal[m_Integer, pairs_, reps_] := Which[
+    ! (IntegerQ[reps] && reps > 0),
+        qecMessageFailure[QECCatState::reps, reps],
+    ! MatchQ[pairs, {{_Integer, _Integer} ...}] ||
+        ! AllTrue[pairs, 1 <= #[[1]] <= m && 1 <= #[[2]] <= m && #[[1]] =!= #[[2]] &],
+        qecMessageFailure[QECCatState::pairs, m, pairs],
+    True, None
 ]
 
 QECCatState[m_Integer, opts : OptionsPattern[]] :=

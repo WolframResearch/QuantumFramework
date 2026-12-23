@@ -74,6 +74,12 @@ QECDecoder[_QECCode, f_ ? FailureQ, ___] := f
 QECDecoder[d_Association] /; AssociationQ[Lookup[d, "Model"]] && ! ratesValidQ[d["Model"]] := QECDetectorModel[d["Model"]]
 QECDecoder[d_Association] /; ! ratesValidQ[d] := ratesFailure[d]
 
+(* so is a reach that is not a number of errors *)
+QECDecoder[_QECCode | _QECDetectorModel, opts : OptionsPattern[]] /; ! reachValidQ[OptionValue[QECDecoder, {opts}, "DecoderReach"]] :=
+    reachFailure[OptionValue[QECDecoder, {opts}, "DecoderReach"]]
+QECDecoder[_QECCode, _QECNoiseModel, opts : OptionsPattern[]] /; ! reachValidQ[OptionValue[QECDecoder, {opts}, "DecoderReach"]] :=
+    reachFailure[OptionValue[QECDecoder, {opts}, "DecoderReach"]]
+
 QECDecoder[_QECCode, opts : OptionsPattern[]] /; ! decoderMethodQ[OptionValue[QECDecoder, {opts}, "Method"]] :=
     qecMessageFailure[QECDecoder::method, OptionValue[QECDecoder, {opts}, "Method"]]
 
@@ -111,6 +117,8 @@ QECDecoder[QECCode[a_Association], QECNoiseModel[noise_Association], opts : Opti
         ],
     ! exactEnumerableQ[a],
         qecMessageFailure[QECLogicalErrorRate::mlneedsall, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
+    ! referenceResolvedQ[noise],
+        decoderReference[noise],
     True,
         QECDecoder[<|"Method" -> "MaximumLikelihood", "Code" -> a, "Noise" -> noise|>]
 ]
@@ -195,10 +203,10 @@ decodeWith["MaximumLikelihood", d_, syn_] := Replace[
     v : {__Integer} :> pauliString[v]
 ]
 
-decodeWith["DetectorModel", d_, syn_] := Replace[
-    Lookup[demDecoderTable[d["Model"], d["Reach"]], FromDigits[syn, 2], Missing["UndecodableSyndrome", syn]],
+decodeWith["DetectorModel", d_, syn_] := Replace[demDecoderTable[d["Model"], d["Reach"]], table_Association :> Replace[
+    Lookup[table, FromDigits[syn, 2], Missing["UndecodableSyndrome", syn]],
     obs_Integer :> IntegerDigits[obs, 2, d["Model"]["Observables"]]
-]
+]]
 
 (* Matching answers in the decoder's own terms: a correction Pauli at code capacity,
    the observables to flip for a detector model. *)
@@ -250,7 +258,8 @@ methodTable["MaximumLikelihood", d_] := With[{m = codeStabilizerCount[d["Code"]]
 ]
 
 methodTable["DetectorModel", d_] := With[{nd = d["Model"]["Detectors"], no = d["Model"]["Observables"]},
-    KeyMap[IntegerDigits[#, 2, nd] &, IntegerDigits[#, 2, no] & /@ demDecoderTable[d["Model"], d["Reach"]]]
+    Replace[demDecoderTable[d["Model"], d["Reach"]], table_Association :>
+        KeyMap[IntegerDigits[#, 2, nd] &, IntegerDigits[#, 2, no] & /@ table]]
 ]
 
 (* One refused answer refuses the whole table: a decoder that gives an invalid

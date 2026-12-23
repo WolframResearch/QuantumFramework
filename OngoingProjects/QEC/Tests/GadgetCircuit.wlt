@@ -54,7 +54,7 @@ gcSameQ[new_, old_] := new === old
 
 (* The old type's properties, without the ones that take arguments, whose values differ *)
 gcDifferences[{new_, old_}] := Select[
-    Complement[old["Properties"], {"Properties", "BadProbabilityBound", "MalignantProbabilityBound", "GadgetInstructions"}],
+    Complement[old["Properties"], {"Properties", "BadProbabilityBound", "MalignantProbabilityBound", "GadgetInstructions", "InjectionOutcome"}],
     ! gcSameQ[new[#], old[#]] &
 ]
 

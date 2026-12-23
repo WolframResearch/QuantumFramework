@@ -5,6 +5,9 @@ Package["Wolfram`QuantumFramework`QEC`"]
 PackageExport[QECLogicalErrorRate]
 PackageExport[$QECExactEnumerationLimit]
 
+PackageScope[exactDigits]
+PackageScope[genericNumbers]
+PackageScope[$exactDigits]
 PackageScope[codeLabelMatrix]
 PackageScope[$codeExtractions]        (* Measurement.wl *)
 PackageScope[codeErrorLabels]
@@ -20,10 +23,14 @@ PackageScope[decoderReachFor]
 PackageScope[exactLogicalErrorRate]
 PackageScope[codeCapacityTransformQ]
 PackageScope[demProbeRules]
-PackageScope[referenceRateQ]
 PackageScope[referenceRateFailure]
-PackageScope[demReferenceRateQ]
 PackageScope[exactRates]
+PackageScope[exactModel]
+PackageScope[decimalPrecision]
+PackageScope[decoderReference]
+PackageScope[referenceResolvedQ]
+PackageScope[reachValidQ]
+PackageScope[reachFailure]
 PackageScope[codeCapacityModel]
 PackageScope[sampledLogicalErrorRate]
 PackageScope[$QECDecoderProbeRate]
@@ -64,6 +71,7 @@ QECLogicalErrorRate::usage = "QECLogicalErrorRate[code, noise] gives the probabi
 
 QECLogicalErrorRate::toobig = "Exact enumeration needs 4^`1` = `2` errors, above the limit $QECExactEnumerationLimit = `3`. Give a sample count as a third argument to estimate it instead, or raise the limit.";
 
+QECLogicalErrorRate::neartie = "With the irrational rates of this model, the most probable classes at some of the `1` syndromes are too close for the arithmetic used to tell which is the larger; the lowest class was taken there. Give a rational reference rate.";
 QECLogicalErrorRate::nological = "The code has no logical qubits, so there is no logical error to make.";
 
 QECLogicalErrorRate::mwdecoder = "4^`1` errors is above $QECExactEnumerationLimit, so the estimate describes the minimum-weight lookup decoder rather than maximum likelihood. Pass \"Decoder\" -> \"MinimumWeight\" to choose it deliberately, or raise the limit for maximum likelihood.";
@@ -88,9 +96,60 @@ $QECDecoderProbeRate = 1/1000;
 exactRates[expr_] := expr /. x_Real :> exactRate[x]
 exactRate[x_ ? MachineNumberQ] := With[
     {d = Round[SetPrecision[x, Infinity], 10^(Last[MantissaExponent[x]] - 12)]},
-    If[N[d] - x == 0, d, Rationalize[x, 0]]
+    If[N[d] - x == 0, d, nearestFraction[x]]
 ]
-exactRate[x_] := Rationalize[x, 0]
+exactRate[x_] := nearestFraction[x]
+
+(* The simplest fraction that rounds to x.  A number that differs from 1 keeps the
+   difference: 1 - x is the probability that nothing happens. *)
+nearestFraction[x_] := With[{r = Rationalize[x, 0]}, If[r === 1 && x - 1 != 0, SetPrecision[x, Infinity], r]]
+
+(* The probabilities of a noise record as fractions that still add up to one.  Each is read
+   on its own except the largest, which is one minus the others, so that a tiny one
+   beside a rate close to 1 is neither lost nor made up. *)
+exactNoise[noise_Association] /; FreeQ[noise, _Real] := noise
+exactNoise[noise_Association] := With[{exact = exactRates[noise]},
+    If[ KeyExistsQ[noise, "Probabilities"],
+        Append[exact, "Probabilities" -> With[{ps = exact["Probabilities"]},
+            {k = If[VectorQ[ps, NumericQ], First[Ordering[N[ps], -1]], 1]},
+            ReplacePart[ps, k -> 1 - Total[Delete[ps, k]]]]],
+        exact
+    ]
+]
+
+(* A detector model with its decimal rates read as fractions.  The rows of a model built
+   from a noise description are read from that description again, since a rate divided over
+   the outcomes of a location was already rounded once; the rows of any other model are read one by one,
+   and a location whose outcomes then exceed one by that rounding is scaled back. *)
+exactModel[a_Association] /; FreeQ[KeyTake[a, {"Probabilities", "Noise", "Rate"}], _Real] := a
+exactModel[a_Association] := Join[a, exactRates[KeyTake[a, {"Rate"}]],
+    If[AssociationQ[Lookup[a, "Noise"]], <|"Noise" -> exactNoise[a["Noise"]]|>, <||>],
+    <|"Probabilities" -> With[{again = modelProbabilities[a]},
+        If[ VectorQ[again, NumericQ] && Length[again] === Length[a["Probabilities"]] && VectorQ[a["Probabilities"], NumericQ] &&
+                AllTrue[N[again] - N[a["Probabilities"]], Abs[#] < 10^-12 &],
+            again,
+            normalisedLocations[a, exactRates[a["Probabilities"]]]
+        ]]|>
+]
+
+modelProbabilities[a_Association] /; AssociationQ[Lookup[a, "Noise"]] && KeyExistsQ[a, "Code"] := Replace[
+    demRestrictBasis[codeDetectorModel[a["Code"], exactNoise[a["Noise"]], a["Rounds"], a["Extraction"]], Lookup[a, "Basis", All]], {
+        m_Association :> If[m["Locations"] === a["Locations"], m["Probabilities"], {}],
+        _ -> {}
+    }
+]
+(* the code-capacity model: X, Y and Z of every qubit *)
+modelProbabilities[a_Association] /; AssociationQ[Lookup[a, "Noise"]] && KeyExistsQ[a["Noise"], "Probabilities"] :=
+    Catenate[ConstantArray[exactNoise[a["Noise"]]["Probabilities"][[2 ;; 4]], Length[a["Probabilities"]] / 3]]
+modelProbabilities[_Association] := {}
+
+normalisedLocations[a_Association, ps_List] := If[ VectorQ[ps, NumericQ],
+    Fold[With[{total = Total[#1[[#2]]]}, If[total > 1, ReplacePart[#1, Thread[#2 -> #1[[#2]] / total]], #1]] &, ps, demGroups[a]],
+    ps
+]
+
+(* The precision a result computed from these decimals is given in. *)
+decimalPrecision[expr_] := Precision[DeleteCases[Cases[expr, _Real, {0, Infinity}], x_ /; x == 0] /. {} -> 0.]
 
 (* The probe point of a detector model, at physical rate r: its noise model's, when
    it carries one, or where the one rate of a circuit read from Stim equals r.  A model
@@ -101,29 +160,47 @@ demProbeRules[a_Association, r_ : $QECDecoderProbeRate] := Which[
     True, Thread[freeSymbols[a["Probabilities"]] -> r]
 ]
 
-(* Whether a likelihood decoder can be chosen at a reference point: a physical rate
-   above 0 and at most 1, or rules that turn every one of the given rates into a
-   probability.  At a reference without noise every error has probability zero and
-   there is nothing to weigh. *)
-referenceRateQ[_, Automatic] := True
-referenceRateQ[_, r_ ? NumericQ] := probabilityQ[r] && r != 0
-referenceRateQ[rates_List, rules : ((_Rule | _RuleDelayed) | {(_Rule | _RuleDelayed) ...})] :=
-    AllTrue[rates /. rules, NumericQ[#] && probabilityQ[#] &]
-referenceRateQ[_, _] := False
+(* THE REFERENCE POINT of a decoder: Automatic, a physical rate above 0 and at most 1, or
+   rules for the symbols.  At a rate of zero every error has probability zero and there
+   is nothing to weigh. *)
+referenceSpecQ[Automatic] := True
+referenceSpecQ[r_ ? NumericQ] := probabilityQ[r] && r != 0
+referenceSpecQ[(_Rule | _RuleDelayed) | {(_Rule | _RuleDelayed) ...}] := True
+referenceSpecQ[_] := False
 
-(* The same for a detector model.  Its mechanisms are exclusive outcomes of locations, so
-   each location's total has to be a probability too; and so do the physical rates the
-   model was built from, since mechanisms with no effect are left out of it. *)
-demReferenceRateQ[a_Association, ref_] := With[{rates = a["Probabilities"]},
-    referenceRateQ[Join[rates, Total[rates[[#]]] & /@ demGroups[a]], ref] &&
-        AllTrue[
-            Join[If[AssociationQ[Lookup[a, "Noise"]], noiseNumbers[a["Noise"]], {}], Lookup[a, {"Rate"}, 0]] /.
-                Replace[ref, Except[_List | _Rule | _RuleDelayed] -> {}],
-            probabilityQ
-        ]
+(* The rules a reference point stands for, for a noise record or a detector model. *)
+referenceRules[_, rules : (_List | _Rule | _RuleDelayed)] := rules
+referenceRules[a_Association, ref_] := If[KeyExistsQ[a, "DetectorMatrix"], demProbeRules, noiseProbeRules][a, Replace[ref, Automatic :> $QECDecoderProbeRate]]
+
+(* Whether every number of a record is a probability a physical channel can have: the Pauli
+   probabilities, which add up to one, the readout error and the rate of each location.  In
+   a detector model the mechanisms are exclusive outcomes of locations, so each location's
+   total has to be a probability too; and so do the physical rates the model was built
+   from, since mechanisms with no effect are left out of it. *)
+resolvedRatesQ[a_Association] /; KeyExistsQ[a, "DetectorMatrix"] := With[{rates = a["Probabilities"]},
+    VectorQ[rates, NumericQ] && AllTrue[Join[rates, Total[rates[[#]]] & /@ demGroups[a]], probabilityQ] &&
+        (! AssociationQ[Lookup[a, "Noise"]] || resolvedRatesQ[a["Noise"]]) &&
+        NumericQ[Lookup[a, "Rate", 0]] && probabilityQ[Lookup[a, "Rate", 0]]
 ]
+resolvedRatesQ[noise_Association] := ! noiseSymbolicQ[noise] && noiseValidQ[noise]
 
-referenceRateFailure[ref_] := qecMessageFailure[QECLogicalErrorRate::refrate, ref]
+(* THE ONE CHECK, made wherever a decoder is chosen from rates: the point has to turn every
+   rate into a probability.  A record whose rates are numbers was checked when it was made. *)
+referenceResolvedQ[a_Association, ref_ : Automatic] := referenceSpecQ[ref] &&
+    (recordNumericQ[a] || resolvedRatesQ[KeyTake[a, $ratedKeys] /. referenceRules[a, ref]])
+
+$ratedKeys = {"DetectorMatrix", "Probabilities", "Locations", "Noise", "Rate", "Rates", "Level", "MeasurementError", "Name"};
+
+(* a detector model counts as numeric only when the noise it was built from is too, since a
+   rate whose faults have no effect is in none of its rows *)
+recordNumericQ[a_Association] := If[KeyExistsQ[a, "DetectorMatrix"],
+    VectorQ[a["Probabilities"], NumericQ] && NumericQ[Lookup[a, "Rate", 0]] && (! AssociationQ[Lookup[a, "Noise"]] || ! noiseSymbolicQ[a["Noise"]]),
+    ! noiseSymbolicQ[a]]
+
+(* The rules of a reference point that passed the check, or the refusal. *)
+decoderReference[a_Association, ref_ : Automatic] := If[referenceResolvedQ[a, ref], referenceRules[a, ref], referenceRateFailure[ref]]
+
+referenceRateFailure[ref_] := qecMessageFailure[QECLogicalErrorRate::refrate, Replace[ref, Automatic :> $QECDecoderProbeRate]]
 
 
 (* ---- the label ---- *)
@@ -247,9 +324,9 @@ codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_, basis_Strin
 
 codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_, basis_String] :=
     qecMemoKey[codeMaximumLikelihoodDecoder[a, noise, ref, basis]] = With[
-        {mask = readoutMask[basis, codeLogicalQubits[a]], concrete = decoderProbabilities[a, noise, ref]},
-        {marginal = Merge[KeyValueMap[{#1[[1]], BitAnd[#1[[2]], mask]} -> #2 &, concrete], Total]},
-        GroupBy[Keys[marginal], First, Last[mostProbable[#, marginal]] &]
+        {mask = readoutMask[basis, codeLogicalQubits[a]]},
+        {marginal = Function[probs, Merge[KeyValueMap[{#1[[1]], BitAnd[#1[[2]], mask]} -> #2 &, probs], Total]] /@ decoderProbabilities[a, noise, ref]},
+        reportNearTies[GroupBy[Keys[First[marginal]], First, Last[mostProbable[#, First[marginal], Last[marginal]]] &], 2^codeStabilizerCount[a]]
     ]
 
 codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_] /; ! exactEnumerableQ[a] && codeCapacityTransformQ[a] :=
@@ -259,30 +336,66 @@ codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_] /; ! exactE
     ]
 
 (* The coset probabilities a likelihood decoder compares, as exact numbers: a symbolic
-   model at its reference point, decimal rates and references read as fractions first. *)
+   model at its reference point, decimal rates and references read as fractions first; and
+   the same with the irrational numbers made generic. *)
 decoderProbabilities[a_Association, noise_Association, ref_] := With[
-    {exact = exactRates[noise]},
-    cosetProbabilities[a, exact] /. If[noiseSymbolicQ[noise], capacityProbeRules[exact, exactRates[ref]], {}]
+    {exact = exactNoise[noise]},
+    {rules = If[noiseSymbolicQ[noise], Flatten[{capacityProbeRules[exact, exactRates[ref]]}], {}]},
+    {probs = cosetProbabilities[a, exact] /. rules},
+    (* the same with generic numbers for the irrational ones, needed only when there are some *)
+    {probs, If[AllTrue[probs, MatchQ[#, _Integer | _Rational] &], probs,
+        cosetProbabilities[a, Append[exact, "Probabilities" -> genericNumbers[exact["Probabilities"] /. rules]]]]}
 ]
 
-(* The first of the most probable keys.  Machine numbers settle every comparison further
-   apart than their rounding; the keys left are compared exactly. *)
-mostProbable[keys_List, probs_] := With[{v = N[Lookup[probs, keys]]},
-    Fold[If[exactPositiveQ[probs[#2] - probs[#1]], #2, #1] &, Pick[keys, UnitStep[v - (1 - 10^-9) Max[v]], 1]]
+(* The most probable key, the lowest class on an exact tie: every method that decodes by
+   maximum likelihood breaks a tie this way.  Machine numbers settle every comparison
+   further apart than their rounding; the keys left are compared exactly. *)
+mostProbable[unordered_List, probs_, generic_] := With[{keys = Sort[unordered]}, {v = N[N[Lookup[probs, keys], 20]]},
+    Fold[If[exactGreaterQ[probs[#2], probs[#1], With[{a = #1, b = #2}, Function[MatchQ[generic[a], _Integer | _Rational] && generic[a] === generic[b]]]], #2, #1] &, Pick[keys, UnitStep[v - (1 - 10^-9) Max[v]], 1]]
 ]
 
-exactPositiveQ[d : (_Integer | _Rational)] := d > 0
-exactPositiveQ[d_] := ! PossibleZeroQ[d] && TrueQ[d > 0]
+(* Whether y is the larger of two exact probabilities.  Rational numbers are compared as
+   they are; irrational ones to $exactDigits digits.  Two that agree to nine tenths of those
+   are equal when they are the same function of the irrational numbers in them, which
+   sameQ tells; otherwise the comparison is not settled, and is reported with Sow.  The
+   transform follows the same rule. *)
+exactGreaterQ[y : (_Integer | _Rational), x : (_Integer | _Rational), _] := y > x
+exactGreaterQ[y_, x_, sameQ_] := With[{v = exactDigits[{y, x}, $exactDigits]},
+    Which[
+        Abs[v[[1]] - v[[2]]] > 10^(-9 $exactDigits / 10) Max[v], v[[1]] > v[[2]],
+        TrueQ[sameQ[]], False,
+        True, Sow[1, "NearTie"]; False
+    ]
+]
 
-capacityProbeRules[noise_, Automatic] := noiseProbeRules[noise]
-capacityProbeRules[noise_, r_ ? NumericQ] := noiseProbeRules[noise, r]
-capacityProbeRules[_, rules : (_List | _Rule | _RuleDelayed)] := rules
+(* An expression with every irrational number in it replaced by a rational one near it, the
+   same number always by the same one.  Two probabilities that stay equal are equal for a
+   reason that does not depend on the value of the irrational number. *)
+genericNumbers[x_ ? AtomQ] /; ! NumericQ[x] || MatchQ[x, _Integer | _Rational] := x
+genericNumbers[Power[b_, n_Integer]] := genericNumbers[b]^n
+genericNumbers[Power[b_ ? NumericQ, r_Rational]] := genericNumber[Power[b, 1 / Denominator[r]]]^Numerator[r]
+genericNumbers[x : (_Plus | _Times | _List | _Association | _Rule)] := genericNumbers /@ x
+genericNumbers[x_] /; NumericQ[x] := genericNumber[x]
+genericNumbers[x_] := genericNumbers /@ x
+genericNumber[x_] := genericNumber[x] = Rationalize[N[x, 30], Abs[N[x, 30]] 10^-6] (1 + 1 / Prime[10^4 + Mod[Hash[x], 10^4]])
+
+(* An expression whose near ties are reported once. *)
+SetAttributes[reportNearTies, HoldFirst];
+reportNearTies[expr_, total_] := With[{r = Reap[expr, "NearTie"]},
+    If[Last[r] =!= {}, Message[QECLogicalErrorRate::neartie, total]];
+    First[r]
+]
+
+$exactDigits = 1000;
+exactDigits[x_, digits_Integer] := Block[{$MaxExtraPrecision = 10 digits}, N[x, digits]]
+
+capacityProbeRules[noise_, ref_] := referenceRules[noise, ref]
 
 (* Keys of `concrete` are {syndrome, class} pairs; group them by syndrome and keep
    the class of the heaviest.  The value is the class alone, not the pair. *)
 codeMaximumLikelihoodDecoder[a_Association, noise_Association, ref_] := qecMemoKey[codeMaximumLikelihoodDecoder[a, noise, ref]] = With[
-    {concrete = decoderProbabilities[a, noise, ref]},
-    GroupBy[Keys[concrete], First, Last[mostProbable[#, concrete]] &]
+    {probs = decoderProbabilities[a, noise, ref]},
+    reportNearTies[GroupBy[Keys[First[probs]], First, Last[mostProbable[#, First[probs], Last[probs]]] &], 2^codeStabilizerCount[a]]
 ]
 
 (* The same syndrome -> class map, read off the minimum-weight lookup table instead.
@@ -312,6 +425,15 @@ decoderReachFor[a_Association, Automatic] := (Message[QECLogicalErrorRate::reach
 
 decoderReachFor[_Association, w_Integer ? Positive] := w
 
+decoderReachFor[_Association, w_] := reachFailure[w]
+
+(* What "DecoderReach" may be.  Every function that takes the option checks it, whether or
+   not the decoder it goes on to use reads a reach. *)
+reachValidQ[w_] := MatchQ[w, Automatic | _Integer ? Positive]
+
+QECLogicalErrorRate::reach = "\"DecoderReach\" -> `1` is not a number of errors a decoder can reach; give a positive integer or Automatic.";
+reachFailure[w_] := qecMessageFailure[QECLogicalErrorRate::reach, w]
+
 (* Which decoder a call describes.  Automatic prefers maximum likelihood and falls back
    to minimum weight when the enumeration it needs is out of reach -- saying so, because
    the two answer different questions and a silent switch would make the number mean
@@ -325,8 +447,14 @@ decoderFor[_Association, _Association, spec_, _] /; ! capacityDecoderSpecQ[spec]
     qecMessageFailure[QECLogicalErrorRate::decoder, spec,
         "Automatic, \"MinimumWeight\", \"Matching\", \"MaximumLikelihood\", {\"MaximumLikelihood\", p0} or a QECDecoder"]
 
-decoderFor[_Association, noise_Association ? noiseSymbolicQ, {"MaximumLikelihood", ref_}, _, _] /; ! referenceRateQ[noiseNumbers[noise], ref] :=
-    referenceRateFailure[ref]
+(* A likelihood decoder of symbolic noise is chosen at a reference point, which is checked
+   for every caller, whether it scores one readout or all of them. *)
+decoderFor[a_Association, noise_Association ? noiseSymbolicQ, spec : Automatic | "MaximumLikelihood" | {"MaximumLikelihood", _}, _, ___] /;
+        (spec =!= Automatic || exactEnumerableQ[a] || codeCapacityTransformQ[a]) && ! referenceResolvedQ[noise, likelihoodReference[spec]] :=
+    referenceRateFailure[likelihoodReference[spec]]
+
+likelihoodReference[{_, ref_}] := ref
+likelihoodReference[_] := Automatic
 
 (* With one readout scored, a likelihood decoder maximises that readout's marginal;
    every other decoder is the same whatever is scored. *)
@@ -351,7 +479,7 @@ likelihoodDecoder[_, noise_ /; ! noiseSymbolicQ[noise], {"MaximumLikelihood", re
 likelihoodDecoder[a_, noise_, {"MaximumLikelihood", ref_}, _, True] := codeMaximumLikelihoodDecoder[a, noise, ref]
 likelihoodDecoder[a_, noise_, _, _, True] := codeMaximumLikelihoodDecoder[a, noise]
 
-likelihoodDecoder[a_, _, "MaximumLikelihood", _, False] :=
+likelihoodDecoder[a_, _, "MaximumLikelihood" | {"MaximumLikelihood", _}, _, False] :=
     qecMessageFailure[QECLogicalErrorRate::mlneedsall, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit]
 
 likelihoodDecoder[a_, _, _, reach_, False] :=
@@ -489,6 +617,8 @@ logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, ro
         noiseLevel[noise] =!= "CodeCapacity" := Which[
     codeLogicalQubits[a] === 0,
         qecMessageFailure[QECLogicalErrorRate::nological],
+    ! reachValidQ[reachSpec],
+        reachFailure[reachSpec],
     ! MemberQ[$codeExtractions, mode],
         qecMessageFailure[QECDetectorModel::extraction, mode, $codeExtractions],
     ! MemberQ[{All, "X", "Z"}, basis],
@@ -507,6 +637,8 @@ logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, ro
 logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, _, _, basis_] := Which[
     codeLogicalQubits[a] === 0,
         qecMessageFailure[QECLogicalErrorRate::nological],
+    ! reachValidQ[reachSpec],
+        reachFailure[reachSpec],
     ! MemberQ[{All, "X", "Z"}, basis],
         qecMessageFailure[QECDetectorModel::basis, basis],
     (* the exact route sums over every coset, so it needs the enumeration whatever
@@ -525,7 +657,7 @@ logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, _,
 (* maximum likelihood, asked for or the default, needs no table of lightest
    errors, so no reach and no message about one *)
 capacityReach[a_Association, spec_, reachSpec_] := If[
-    matchingSpecQ[spec] || (MatchQ[spec, Automatic | "MaximumLikelihood" | {"MaximumLikelihood", _}] && ! exactEnumerableQ[a] && codeCapacityTransformQ[a]),
+    matchingSpecQ[spec] || maximumLikelihoodSpecQ[spec] || (spec === Automatic && ! exactEnumerableQ[a] && codeCapacityTransformQ[a]),
     1,
     decoderReachFor[a, reachSpec]
 ]
