@@ -6,6 +6,8 @@ PackageExport[QECDetectorModel]
 
 PackageScope[detectorData]
 PackageScope[demExactReport]
+PackageScope[demTableReport]
+PackageScope[nearTieCount]
 PackageScope[codeDetectorModel]
 PackageScope[demReach]
 PackageScope[ratesValidQ]
@@ -15,7 +17,7 @@ PackageScope[demRestrictBasis]
 PackageScope[circuitFaultMechanisms]
 PackageScope[idleMechanisms]
 PackageScope[circuitMechanisms]
-PackageScope[faultEffect]
+PackageScope[faultEffectsBatch]
 PackageScope[recordDetectors]
 PackageScope[codeExtraction]   (* Measurement.wl *)
 PackageScope[$codeExtractions] (* Measurement.wl *)
@@ -116,7 +118,6 @@ QECDetectorModel::level = "A detector model needs a phenomenological or circuit-
 QECDetectorModel::rounds = "The number of rounds must be a positive integer; got `1`.";
 QECDetectorModel::basis = "\"Basis\" -> `1` is not a memory basis; the choices are All, \"X\" and \"Z\".";
 QECDetectorModel::basiscss = "A memory in one basis keeps the checks of one Pauli type, which needs a CSS code; this one is not.";
-QECDetectorModel::stimbasis = "The Stim writer emits the circuit with both bases; this model keeps only the \"`1`\" basis.";
 QECDetectorModel::table = "A decoder table maps detector patterns (0/1 lists of length `1`, or their integers) to observable flips (0/1 lists of length `2`, or their integers).";
 QECDetectorModel::othermodel = "The decoder was built for a different detector model.";
 QECDetectorModel::extraction = "\"Extraction\" -> `1` is not a known syndrome extraction; the choices are `2`. \"BareAncilla\" is the non-fault-tolerant circuit of Got26 sec. 12.1.1; \"Transversal\" measures each check through a verified cat state instead.";
@@ -247,34 +248,15 @@ recordDetectors[record_List, finalSyndrome_List, m_Integer, rounds_Integer] := W
     Join[First[blocks], Flatten[BitXor[Rest[blocks], Most[blocks]]], BitXor[finalSyndrome, Last[blocks]]]
 ]
 
-(* The residual data Pauli, read through the code's label matrix: the first m bits
-   are the syndrome a perfect final round would see, the rest are the logical class,
-   i.e. which logical operators the survivor anticommutes with. *)
-faultEffect[a_Association, instr_List, nq_Integer, m_Integer, rounds_Integer, faults_List] :=
-    faultEffect[a, instr, nq, m, rounds, faults, ConstantArray[1, m]]
+(* What each set of faults does, {detectors, logical flips, heralds} for each set.  All
+   the sets go through the circuit in one pass, as the bits of wide integers.
 
-(* The block sizes say how many record bits each generator contributes, so that an
-   extraction whose readout is several bits per check reduces to a syndrome before
-   the detectors are taken.  One bit per block is the identity, which is the
-   bare-ancilla case. *)
-faultEffect[a_Association, instr_List, nq_Integer, m_Integer, rounds_Integer, faults_List, blocks_List] := With[
-    {run = framePropagate[instr, nq, faults]},
-    {labels = First[codeErrorLabels[a, {Flatten[run["Frame"][[All, ;; a["Qubits"]]]]}]]},
-    {
-        recordDetectors[recordSyndromes[run["Record"], blocks, rounds], labels[[;; m]], m, rounds],
-        labels[[m + 1 ;;]],
-        (* heralds need no differencing: a verification check reads 0 when nothing goes
-           wrong, so the raw outcome already is the "something is wrong" bit *)
-        run["Heralds"]
-    }
-]
-
-
-(* Every mechanism's effect at once: framePropagateBatch carries them all through
-   the circuit as the bits of wide integers, and the per-mechanism arithmetic after it
-   is the same as faultEffect's.  Same answer, one pass over the circuit instead of
-   one per mechanism -- the difference between two minutes and a few seconds for the
-   d = 7 surface code over seven rounds. *)
+   The Pauli a set leaves on the data is read through the code's label matrix: the first
+   m bits are the syndrome a perfect final round would see, the rest are the logical
+   class, i.e. which logical operators the survivor anticommutes with.  The block sizes
+   say how many measurements each generator has in a round, whose parity is its syndrome
+   bit.  Heralds need no differencing: a verification check reads 0 when nothing goes
+   wrong, so the raw outcome already is the "something is wrong" bit. *)
 faultEffectsBatch[_Association, _List, _Integer, _Integer, _Integer, {}, _List] := {}
 
 faultEffectsBatch[a_Association, instr_List, nq_Integer, m_Integer, rounds_Integer, faultSets_List, blocks_List] := Replace[
@@ -378,7 +360,7 @@ ratesValidQ[a_Association] :=
 
 ratesFailure[a_Association] := If[probabilityQ[Lookup[a, "Rate", 0]],
     QECNoiseModel[a["Noise"]],
-    qecMessageFailure[QECStimDetectorModel::rate, a["Rate"]]
+    qecMessageFailure[QECCircuit::rate, a["Rate"]]
 ]
 
 (* A noise model that failed, as one made invalid by substitution, has said why;
@@ -521,7 +503,7 @@ demReach[a_Association] := demReach[a, Automatic]
 demReach[a_Association, Automatic] /; ! KeyExistsQ[a, "Code"] := 1
 demReach[a_Association, spec_] := decoderReachFor[Lookup[a, "Code", <||>], spec]
 
-(* A model read from a circuit (QECStimDetectorModel) has no code, so there is no
+(* A model read from a circuit written in Stim's format has no code, so there is no
    guaranteed weight to stop a minimum-weight table at.  Its own decoder is maximum
    likelihood instead, chosen where the largest physical error rate is
    $QECDecoderProbeRate when the rates are symbolic and at the rates themselves when
@@ -551,19 +533,23 @@ demSampledReport[a_Association, _Integer] /; noiseSymbolicQ[a["Noise"]] :=
 
 demSampledReport[a_Association, count_Integer] := rateReport[demSampledFailure[a, count, demReach[a]], count]
 
-(* For the maximum-likelihood decoder the report also counts the syndromes whose two
-   best classes differ by less than machine arithmetic can resolve ("NearTies"). *)
+(* The exact report of a decoder on a model, from its table.  For the maximum-likelihood
+   decoder it also counts the syndromes whose two best classes differ by less than machine
+   arithmetic can resolve ("NearTies"). *)
+demTableReport[a_Association, reach_, table_, dec_] := Replace[
+    rateReport[demExactFailure[a, reach, table], None],
+    r_Association :> Join[r, nearTieCount[a, dec]]
+]
+nearTieCount[a_Association, "MaximumLikelihood"] := nearTieCount[a, {"MaximumLikelihood", Automatic}]
+nearTieCount[a_Association, {"MaximumLikelihood", ref_}] := KeyTake[demMaximumLikelihoodData[a, ref], "NearTies"]
+nearTieCount[_, QECDecoder[d_Association]] /; d["Method"] === "MaximumLikelihood" := nearTieCount[d["Model"], "MaximumLikelihood"]
+nearTieCount[_, _] := <||>
+
 demDecoderReport[a_Association ? demCodeFreeQ, Automatic] := demExactReport[a]
 demDecoderReport[a_Association, dec_] := With[{table = demTableFor[a, dec]},
     If[ FailureQ[table],
         table,
-        With[{r = rateReport[demExactFailure[a, demReach[a], table], None]}, If[! AssociationQ[r], r, Join[r,
-            Replace[dec, {
-                "MaximumLikelihood" :> <|"NearTies" -> demMaximumLikelihoodData[a, Automatic]["NearTies"]|>,
-                {"MaximumLikelihood", ref_} :> <|"NearTies" -> demMaximumLikelihoodData[a, ref]["NearTies"]|>,
-                _ -> <||>
-            }]
-        ]]]
+        demTableReport[a, demReach[a], table, dec]
     ]
 ]
 

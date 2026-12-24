@@ -125,16 +125,16 @@ VerificationTest[
 ]
 
 VerificationTest[
-    StringQ[QECStim[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/100]], 1]],
+    StringQ[QECCircuit[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/100]], 1]["Stim"]],
     True,
     TestID -> "QEC-Surface-Stim-writer"
 ]
 
 VerificationTest[
     With[{bf = QECCode["BitFlipCode"], noise = QECNoiseModel["Circuit"[1/100]]},
-        QECDetectorModel[bf, noise, 2]["Stim"] === QECStim[bf, noise, 2]
+        Hash[StringDelete[QECDetectorModel[bf, noise, 2]["Stim"], StartOfLine ~~ "#" ~~ Shortest[___] ~~ "\n"], "SHA256", "HexString"]
     ],
-    True,
+    "fb5979a39e55eea0956782fcbd021181bf3dad9a572a40ca550f4fcf66e3b844",
     TestID -> "QEC-Surface-detector-model-gives-its-Stim-source"
 ]
 
@@ -174,8 +174,10 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QECCode["BitFlipCode"]["Stim", QECNoiseModel["Circuit"[1/100]], 2] ===
-        QECStim[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/100]], 2],
-    True,
+    (* the text without its comment lines, against a stored one *)
+    Hash[StringRiffle[Select[StringSplit[#, "\n"], ! StringStartsQ[#, "#"] &], "\n"], "SHA256", "HexString"] & /@ {
+        QECCode["BitFlipCode"]["Stim", QECNoiseModel["Circuit"[1/100]], 2],
+        QECCircuit[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/100]], 2]["Stim"]},
+    ConstantArray["cb7726060c8d39753804490e95e325ed27c22cafb9019fd96e9989d791f2fa3d", 2],
     TestID -> "QEC-Surface-Stim-as-a-code-property"
 ]

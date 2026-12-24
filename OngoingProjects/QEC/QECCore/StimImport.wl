@@ -2,8 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECStimDetectorModel]
-
 PackageScope[stimParse]
 PackageScope[stimMechanisms]
 PackageScope[stimEffects]
@@ -50,17 +48,15 @@ PackageScope[stimExactMarker]
 (* package from 1, so Stim qubit q is qubit q + 1 here.                          *)
 (* ============================================================================ *)
 
-QECStimDetectorModel::usage = "QECStimDetectorModel[stim, marker -> p] reads a circuit in Stim's text format and gives the detector error model of that circuit, with every noise argument equal to marker replaced by p.\nQECStimDetectorModel[File[path], marker -> p] reads the circuit from a file.\nThe detectors and observables are the circuit's own DETECTOR and OBSERVABLE_INCLUDE parities, in the order the circuit declares them.\nThe model has no code, so its own decoder, the one dem[\"LogicalErrorRate\"] scores, is maximum likelihood chosen at $QECDecoderProbeRate. For matching, each outcome is split into its X part and its Z part, whose responses the model keeps.";
-
-QECStimDetectorModel::unsupported = "`1` on line `2` is not supported. This reader takes QUBIT_COORDS, SHIFT_COORDS, TICK, R, H, CX, M, MR, REPEAT, DETECTOR, OBSERVABLE_INCLUDE, DEPOLARIZE1, DEPOLARIZE2 and X_ERROR.";
-QECStimDetectorModel::form = "`1` on line `2` is written in a form this reader does not take: `3`.";
-QECStimDetectorModel::marker = "The noise argument `1` of `2` on line `3` is not the marker rate `4`. Every noise argument has to equal the marker.";
-QECStimDetectorModel::syntax = "Line `1` cannot be read: `2`.";
-QECStimDetectorModel::record = "`1` on line `2` refers to a measurement before the first one.";
-QECStimDetectorModel::spec = "The second argument must be a rule marker -> rate, with marker a probability between 0 and 1; got `1`.";
-QECStimDetectorModel::rate = "The noise rate `1` is not a probability between 0 and 1.";
-QECStimDetectorModel::random = "`1` is random even without noise: it compares measurement records whose parity the circuit does not fix, so there is no value for a fault to flip.";
-QECStimDetectorModel::file = "There is no file `1`.";
+QECCircuit::unsupported = "`1` on line `2` is not supported. This reader takes QUBIT_COORDS, SHIFT_COORDS, TICK, R, H, CX, M, MR, REPEAT, DETECTOR, OBSERVABLE_INCLUDE, DEPOLARIZE1, DEPOLARIZE2 and X_ERROR.";
+QECCircuit::form = "`1` on line `2` is written in a form this reader does not take: `3`.";
+QECCircuit::othermarker = "The noise argument `1` of `2` on line `3` is not the marker rate `4`. Every noise argument has to equal the marker.";
+QECCircuit::syntax = "Line `1` cannot be read: `2`.";
+QECCircuit::record = "`1` on line `2` refers to a measurement before the first one.";
+QECCircuit::spec = "The second argument must be a rule marker -> rate, with marker a probability between 0 and 1; got `1`.";
+QECCircuit::rate = "The noise rate `1` is not a probability between 0 and 1.";
+QECCircuit::random = "`1` is random even without noise: it compares measurement records whose parity the circuit does not fix, so there is no value for a fault to flip.";
+QECCircuit::file = "There is no file `1`.";
 
 
 (* ---- the text, line by line ---- *)
@@ -75,15 +71,15 @@ stimLine[{n_Integer, raw_String}] := With[{s = StringTrim[StringReplace[raw, "#"
         StringMatchQ[s, RegularExpression["(?i)REPEAT\\s+\\d+\\s*\\{"]],
             {n, "REPEAT", FromDigits[First[StringCases[s, RegularExpression["\\d+"]]]]},
         StringMatchQ[s, RegularExpression["(?i)REPEAT(\\W.*)?"]],
-            Throw[qecMessageFailure[QECStimDetectorModel::syntax, n, "a REPEAT needs a count and an opening brace"], stimTag],
+            Throw[qecMessageFailure[QECCircuit::syntax, n, "a REPEAT needs a count and an opening brace"], stimTag],
         StringEndsQ[s, "{"],
-            Throw[qecMessageFailure[QECStimDetectorModel::syntax, n, "a block opened by something other than REPEAT count"], stimTag],
+            Throw[qecMessageFailure[QECCircuit::syntax, n, "a block opened by something other than REPEAT count"], stimTag],
         StringMatchQ[s, RegularExpression["[A-Za-z_][A-Za-z0-9_]*(\\([^)]*\\))?(\\s+.*)?"]],
             First @ StringCases[s,
                 RegularExpression["^([A-Za-z_][A-Za-z0-9_]*)(\\(([^)]*)\\))?\\s*(.*)$"] :>
                     {n, ToUpperCase["$1"], If["$2" === "", {}, StringTrim /@ StringSplit["$3", ",", All]], StringSplit["$4"]}
             ],
-        True, Throw[qecMessageFailure[QECStimDetectorModel::syntax, n, s], stimTag]
+        True, Throw[qecMessageFailure[QECCircuit::syntax, n, s], stimTag]
     ]
 ]
 
@@ -92,11 +88,11 @@ stimTree[lines_List] := Module[{stack = {{}}, opens = {}},
     Scan[
         Function[l, Switch[l[[2]],
             "REPEAT", If[ l[[3]] < 1,
-                Throw[qecMessageFailure[QECStimDetectorModel::form, "REPEAT", l[[1]], "a repeat count below 1"], stimTag],
+                Throw[qecMessageFailure[QECCircuit::form, "REPEAT", l[[1]], "a repeat count below 1"], stimTag],
                 AppendTo[stack, {}]; AppendTo[opens, l]
             ],
             "}", If[ opens === {},
-                Throw[qecMessageFailure[QECStimDetectorModel::syntax, l[[1]], "a closing brace with no REPEAT"], stimTag],
+                Throw[qecMessageFailure[QECCircuit::syntax, l[[1]], "a closing brace with no REPEAT"], stimTag],
                 With[{body = Last[stack], open = Last[opens]},
                     stack = Most[stack]; opens = Most[opens];
                     stack[[-1]] = Append[stack[[-1]], {open[[1]], "BLOCK", open[[3]], body}]
@@ -107,7 +103,7 @@ stimTree[lines_List] := Module[{stack = {{}}, opens = {}},
         lines
     ];
     If[ opens =!= {},
-        Throw[qecMessageFailure[QECStimDetectorModel::syntax, opens[[-1, 1]], "a REPEAT block that is never closed"], stimTag]
+        Throw[qecMessageFailure[QECCircuit::syntax, opens[[-1, 1]], "a REPEAT block that is never closed"], stimTag]
     ];
     First[stack]
 ]
@@ -147,7 +143,7 @@ stimRecord[s_String] := Replace[
      "Detectors" -> record numbers of each detector, "Observables" -> likewise,
      "DetectorCoordinates", "Qubits", "Records"|>
    or a Failure that names the line at fault. *)
-stimParse[File[path_]] /; ! FileExistsQ[path] := qecMessageFailure[QECStimDetectorModel::file, path]
+stimParse[File[path_]] /; ! FileExistsQ[path] := qecMessageFailure[QECCircuit::file, path]
 stimParse[File[path_]] := stimParse[ReadString[path]]
 
 stimParse[text_String] := Catch[
@@ -161,7 +157,7 @@ stimParseLines[lines_List] := Module[
     (* the targets of a line as package qubits, refused if any is not a plain qubit *)
     targets[{n_, name_, _, ts_}] := With[{q = stimTarget /@ ts},
         If[ MemberQ[q, $Failed],
-            Throw[qecMessageFailure[QECStimDetectorModel::form, name, n, "target " <> First[Pick[ts, q, $Failed]]], stimTag],
+            Throw[qecMessageFailure[QECCircuit::form, name, n, "target " <> First[Pick[ts, q, $Failed]]], stimTag],
             q
         ]
     ];
@@ -169,16 +165,16 @@ stimParseLines[lines_List] := Module[
     (* coordinates are numbers *)
     coordinates[{n_, name_, args_, _}] := With[{c = stimNumber /@ args},
         If[ MemberQ[c, $Failed],
-            Throw[qecMessageFailure[QECStimDetectorModel::form, name, n, "an argument that is not a number: " <> First[Pick[args, c, $Failed]]], stimTag],
+            Throw[qecMessageFailure[QECCircuit::form, name, n, "an argument that is not a number: " <> First[Pick[args, c, $Failed]]], stimTag],
             c
         ]
     ];
     (* TICK and SHIFT_COORDS take no targets *)
     bare[{n_, name_, _, ts_}] := If[ ts =!= {},
-        Throw[qecMessageFailure[QECStimDetectorModel::form, name, n, "targets"], stimTag]
+        Throw[qecMessageFailure[QECCircuit::form, name, n, "targets"], stimTag]
     ];
     need[{n_, name_, args_, _}] := If[ args =!= {},
-        Throw[qecMessageFailure[QECStimDetectorModel::form, name, n, "an argument (" <> StringRiffle[args, ", "] <> ")"], stimTag]
+        Throw[qecMessageFailure[QECCircuit::form, name, n, "an argument (" <> StringRiffle[args, ", "] <> ")"], stimTag]
     ];
     Scan[
         Function[l, With[{n = l[[1]], name = l[[2]]}, Switch[name,
@@ -191,7 +187,7 @@ stimParseLines[lines_List] := Module[
             "H", (need[l]; instr = Join[instr, {"H", #} & /@ targets[l]]),
             "CX", (need[l]; With[{q = targets[l]},
                 If[ OddQ[Length[q]],
-                    Throw[qecMessageFailure[QECStimDetectorModel::form, name, n, "an odd number of targets"], stimTag]
+                    Throw[qecMessageFailure[QECCircuit::form, name, n, "an odd number of targets"], stimTag]
                 ];
                 stimDistinctPairs[q, name, n];
                 instr = Join[instr, {"CNOT", #[[1]], #[[2]]} & /@ Partition[q, 2]]
@@ -201,7 +197,7 @@ stimParseLines[lines_List] := Module[
             "DEPOLARIZE1" | "X_ERROR", noise = Join[noise, {Length[instr], name, {#}, n, l[[3]]} & /@ targets[l]],
             "DEPOLARIZE2", With[{q = targets[l]},
                 If[ OddQ[Length[q]],
-                    Throw[qecMessageFailure[QECStimDetectorModel::form, name, n, "an odd number of targets"], stimTag]
+                    Throw[qecMessageFailure[QECCircuit::form, name, n, "an odd number of targets"], stimTag]
                 ];
                 stimDistinctPairs[q, name, n];
                 noise = Join[noise, {Length[instr], name, #, n, l[[3]]} & /@ Partition[q, 2]]
@@ -213,11 +209,11 @@ stimParseLines[lines_List] := Module[
             ),
             "OBSERVABLE_INCLUDE", With[{k = Replace[l[[3]], {{a_} :> stimNumber[a], _ -> $Failed}]},
                 If[ ! (IntegerQ[k] && k >= 0),
-                    Throw[qecMessageFailure[QECStimDetectorModel::form, name, n, "an observable index that is not one non-negative integer"], stimTag]
+                    Throw[qecMessageFailure[QECCircuit::form, name, n, "an observable index that is not one non-negative integer"], stimTag]
                 ];
                 obs[k] = Join[Lookup[obs, k, {}], stimRecords[l, records]]
             ],
-            _, Throw[qecMessageFailure[QECStimDetectorModel::unsupported, name, n], stimTag]
+            _, Throw[qecMessageFailure[QECCircuit::unsupported, name, n], stimTag]
         ]]],
         lines
     ];
@@ -246,25 +242,25 @@ stimFixedParities[parsed_Association, detectorLines_List] := With[
     {random = Function[m, Flatten[Position[Total[m], _ ? Positive, {1}, Heads -> False]]] /@ eff},
     Which[
         random[[1]] =!= {},
-            Throw[qecMessageFailure[QECStimDetectorModel::random, "The detector on line " <> ToString[detectorLines[[random[[1, 1]]]]]], stimTag],
+            Throw[qecMessageFailure[QECCircuit::random, "The detector on line " <> ToString[detectorLines[[random[[1, 1]]]]]], stimTag],
         random[[2]] =!= {},
-            Throw[qecMessageFailure[QECStimDetectorModel::random, "Observable " <> ToString[random[[2, 1]] - 1]], stimTag],
+            Throw[qecMessageFailure[QECCircuit::random, "Observable " <> ToString[random[[2, 1]] - 1]], stimTag],
         True, parsed
     ]
 ]
 
 (* A two-qubit instruction acts on pairs of different qubits. *)
 stimDistinctPairs[q_List, name_String, n_Integer] := If[ MemberQ[Partition[q, 2], {a_, a_}],
-    Throw[qecMessageFailure[QECStimDetectorModel::form, name, n, "a pair with the same qubit twice"], stimTag]
+    Throw[qecMessageFailure[QECCircuit::form, name, n, "a pair with the same qubit twice"], stimTag]
 ]
 
 (* The record numbers (1 = first measurement) a DETECTOR or OBSERVABLE_INCLUDE names. *)
 stimRecords[{n_, name_, _, ts_}, records_Integer] := With[{k = stimRecord /@ ts},
     Which[
         MemberQ[k, $Failed],
-            Throw[qecMessageFailure[QECStimDetectorModel::form, name, n, "target " <> First[Pick[ts, k, $Failed]]], stimTag],
+            Throw[qecMessageFailure[QECCircuit::form, name, n, "target " <> First[Pick[ts, k, $Failed]]], stimTag],
         k =!= {} && Max[k] > records,
-            Throw[qecMessageFailure[QECStimDetectorModel::record, name, n], stimTag],
+            Throw[qecMessageFailure[QECCircuit::record, name, n], stimTag],
         True, records + 1 - k
     ]
 ]
@@ -276,7 +272,7 @@ stimRecords[{n_, name_, _, ts_}, records_Integer] := With[{k = stimRecord /@ ts}
    <|"Faults", "Probability", "Location" -> {channel, location number}, "Pauli", "Line"|>.
    A noise argument other than the marker is refused, and so is a rate that is a
    number but not a probability. *)
-stimMechanisms[_Association, _ -> rate_] /; ! probabilityQ[rate] := qecMessageFailure[QECStimDetectorModel::rate, rate]
+stimMechanisms[_Association, _ -> rate_] /; ! probabilityQ[rate] := qecMessageFailure[QECCircuit::rate, rate]
 stimMechanisms[parsed_Association, marker_ -> rate_] := Catch[
     Catenate @ MapIndexed[stimLocation[#1, First[#2], marker, rate] &, parsed["Noise"]],
     stimTag
@@ -284,7 +280,7 @@ stimMechanisms[parsed_Association, marker_ -> rate_] := Catch[
 
 stimLocation[{anchor_, channel_, qs_, n_, args_}, k_Integer, marker_, rate_] := (
     If[ Length[args] =!= 1 || stimNumber[First[args]] =!= marker,
-        Throw[qecMessageFailure[QECStimDetectorModel::marker, StringRiffle[args, ", "], channel, n, marker], stimTag]
+        Throw[qecMessageFailure[QECCircuit::othermarker, StringRiffle[args, ", "], channel, n, marker], stimTag]
     ];
     Function[{pauli, pr},
         <|
@@ -368,16 +364,6 @@ stimExperiment[parsed_Association] := <|
 
 parityRecords[records_List] := Sort[Keys[Select[Counts[records], OddQ]]]
 
-QECStimDetectorModel[source : (_String | File[_String]), spec : (marker_ ? (NumericQ[#] && Im[#] === 0 &) -> _)] /; 0 <= marker <= 1 := Replace[
-    stimParse[source],
-    parsed_Association :> Replace[
-        stimModel[parsed, stimExactMarker[marker] -> Last[spec]],
-        m_Association :> QECDetectorModel[m]
-    ]
-]
-
-QECStimDetectorModel[_String | File[_String], spec_] := qecMessageFailure[QECStimDetectorModel::spec, spec]
-
 (* The marker as the exact number it stands for: a machine number such as 0.003 is
    read as the decimal it prints as, which is what the file holds. *)
 stimExactMarker[x : (_Integer | _Rational)] := x
@@ -389,7 +375,7 @@ stimExactMarker[x_] := x
 
 (* The probability of every pattern of detectors and observables, detectors first
    and most significant, observables last, the same order as the exact routines'
-   state index.  rules give the rates: exact numbers give exact rationals, a symbol
+   state index, whatever the verification checks read.  rules give the rates: exact numbers give exact rationals, a symbol
    left free gives polynomials.  One location at a time, its outcomes exclusive:
 
        P'[x] = P[x] (1 - sum_r p_r) + sum_r p_r P[x xor s_r]
@@ -398,7 +384,8 @@ stimExactMarker[x_] := x
    denominator, so the whole fold is integer arithmetic and one division at the end. *)
 demJointLaw[a_Association, rules_] := With[
     {n = a["Detectors"] + a["Observables"],
-     sigs = BitShiftLeft[bitRowsToIntegers[a["DetectorMatrix"]], a["Observables"]] + bitRowsToIntegers[a["ObservableMatrix"]],
+     (* the verification bits are the last ones: dropped here, they are summed over *)
+     sigs = BitShiftRight[demSignatures[a], Lookup[a, "Heralds", 0]],
      pr = a["Probabilities"] /. rules},
     {locs = Function[r, Normal[GroupBy[Transpose[{sigs[[r]], pr[[r]]}], First -> Last, Total]]] /@ demGroups[a]},
     If[ VectorQ[pr, MatchQ[#, _Integer | _Rational] &],

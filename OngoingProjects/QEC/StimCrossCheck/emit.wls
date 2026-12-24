@@ -33,7 +33,7 @@ cases = {
 
 Do[
     Module[{name = c[[1]], code = c[[2]], noise = c[[3]], r = c[[4]], basis = If[Length[c] > 4, c[[5]], "Z"], dem},
-        Export[FileNameJoin[{out, name <> ".stim"}], QECStim[code, noise, r, "Observable" -> basis], "Text"];
+        Export[FileNameJoin[{out, name <> ".stim"}], QECCircuit[code, noise, r]["Stim", "Observable" -> basis], "Text"];
         dem = QECDetectorModel[code, noise, r];
         Export[FileNameJoin[{out, name <> ".json"}], <|
             "name" -> name, "rounds" -> r, "basis" -> basis,

@@ -33,7 +33,9 @@ qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 qecExact  = Symbol[qecScope <> "demExactFailure"];
 qecSamp   = Symbol[qecScope <> "demSampledFailure"];
 qecKeys   = Symbol[qecScope <> "demRowKeys"];
-qecEffect = Symbol[qecScope <> "faultEffect"];
+(* what one set of faults does *)
+qecEffect[a_, instr_, nq_, m_, rounds_, faults_, blocks_ : Automatic] := First @
+    Symbol[qecScope <> "faultEffectsBatch"][a, instr, nq, m, rounds, {faults}, Replace[blocks, Automatic :> ConstantArray[1, m]]];
 qecCodeData = Symbol[qecScope <> "codeData"];
 qecCircInstr = Symbol[qecScope <> "codeCircuitInstructions"];
 
@@ -89,7 +91,7 @@ VerificationTest[
     TestID -> "QEC-Herald-extraction-circuit-has-none"
 ]
 
-(* faultEffect grew a third component, and it is empty for a circuit with no heralds. *)
+(* The third component of a fault's effect is empty for a circuit with no heralds. *)
 VerificationTest[
     With[{a = qecCodeData[QECCode["BitFlipCode"]]},
         With[{eff = qecEffect[a, qecCircInstr[a, 1], 5, 2, 1, {{0, 1, {1, 0}}}]},
@@ -214,4 +216,16 @@ VerificationTest[
     {True, 0},
     {QECLogicalErrorRate::detbig},
     TestID -> "QEC-14-sampled-likelihood-refused-before-table"
+]
+
+
+(* The joint law of detectors and observables sums over what the verification checks read:
+   one fault that fires the detector and the check, one that flips the observable alone. *)
+VerificationTest[
+    Expand[Symbol["Wolfram`QuantumFramework`QEC`PackageScope`demJointLaw"][<|
+        "DetectorMatrix" -> {{1}, {0}}, "ObservableMatrix" -> {{0}, {1}}, "HeraldMatrix" -> {{1}, {0}},
+        "Detectors" -> 1, "Observables" -> 1, "Heralds" -> 1,
+        "Locations" -> {1, 2}, "Probabilities" -> {\[FormalP], \[FormalQ]}|>, {}]],
+    Expand[{(1 - \[FormalP]) (1 - \[FormalQ]), (1 - \[FormalP]) \[FormalQ], \[FormalP] (1 - \[FormalQ]), \[FormalP] \[FormalQ]}],
+    TestID -> "QEC-Herald-joint-law-sums-over-the-checks"
 ]

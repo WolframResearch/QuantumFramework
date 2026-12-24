@@ -4,10 +4,8 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageScope[stimEncodingGates]
 
-PackageExport[QECStim]
-
 PackageScope[stimGateName]
-PackageScope[codeStimCircuit]
+PackageScope[memoryStimText]
 
 
 (* ============================================================================ *)
@@ -40,13 +38,6 @@ PackageScope[codeStimCircuit]
 (* declares one observable and "Observable" chooses which.  The detector part is   *)
 (* basis-independent and is where the two models are compared.                    *)
 (* ============================================================================ *)
-
-QECStim::usage = "QECStim[code, noise] gives, as a string, the Stim source of a memory experiment: the encoder, rounds of noisy syndrome extraction, a noiseless final round, and a logical observable.\nQECStim[code, noise, r] uses r noisy rounds.\nQECStim[code] emits the noiseless circuit.\nThe option \"Observable\" -> \"Z\" or \"X\" chooses which logical operator is kept.";
-
-QECStim::observable = "\"Observable\" must be \"X\" or \"Z\"; got `1`.";
-QECStim::herald = "This circuit contains `1` herald measurement(s) (\"MH\"). Stim has no post-selection primitive, and emitting them as ordinary measurements would shift every rec[-k] index the detectors are built from. Export a circuit without heralds, or declare them as detectors and post-select outside Stim.";
-QECStim::level = "Stim has no notion of a code-capacity noise model, whose checks are perfect by assumption. Use a phenomenological or circuit-level model.";
-
 
 (* ---- gate names ---- *)
 
@@ -179,7 +170,7 @@ codeStimCircuit[a_Association, noise_Association, rounds_Integer, basis_String] 
         Join[
             {"# " <> ToString[n] <> " data qubits, " <> ToString[m] <> " check ancillas, " <>
                 ToString[rounds] <> " noisy rounds, " <> basis <> "-basis memory",
-             "# emitted by QECStim"},
+             "# emitted by QECCircuit"},
             {"# --- encode ---"},
             encoderLines[stimEncodingGates[a, basis]],
             Catenate @ Map[
@@ -220,67 +211,47 @@ stimDataNoise["Phenomenological", noise_Association, n_Integer] :=
 stimDataNoise[_, _, _] := {}
 
 
-(* ---- construction ---- *)
+(* ---- the text of a memory circuit ---- *)
 
-Options[QECStim] = {"Observable" -> "Z"};
+Options[memoryStimText] = {"Observable" -> "Z"};
 
-QECStim::nological = "The code has no logical qubit, so a memory experiment has no logical operator to read out.";
-QECStim::symbolic = "Stim reads numbers, and the noise depends on `1`; give those a value first.";
+QECCircuit::observable = "\"Observable\" must be \"X\" or \"Z\"; got `1`.";
+QECCircuit::nological = "The code has no logical qubit, so a memory experiment has no logical operator to read out.";
+QECCircuit::symbolic = "Stim reads numbers, and the noise depends on `1`; give those a value first.";
+QECCircuit::stim = "The Stim writer emits the bare-ancilla memory in both bases; this circuit uses `1`.";
 
-(* A noise model that failed has said why; the failure is passed on. *)
-QECStim[_QECCode, f_ ? FailureQ, ___] := f
-
-QECStim[code_QECCode, opts : OptionsPattern[]] :=
-    QECStim[code, QECNoiseModel["Circuit"[<||>]], 1, opts]
-
-QECStim[code_QECCode, noise_QECNoiseModel, opts : OptionsPattern[]] :=
-    QECStim[code, noise, defaultRounds[First[code]], opts]
-
-QECStim[code_QECCode, noise_QECNoiseModel, rounds_, opts : OptionsPattern[]] := With[
-    {basis = OptionValue[QECStim, {opts}, "Observable"]},
+(* QECCircuit[code, noise, r]["Stim"]: the circuit of its record, or the reason it has no
+   Stim text.  Stim cannot discard a run, so an extraction with verification checks is
+   refused. *)
+memoryStimText[a_Association, opts : OptionsPattern[]] := With[
+    {basis = OptionValue["Observable"]},
     Which[
         ! MemberQ[{"X", "Z"}, basis],
-            qecMessageFailure[QECStim::observable, basis],
-        ! (IntegerQ[rounds] && rounds > 0),
-            qecMessageFailure[QECSyndromeCircuit::rounds, rounds],
-        noiseLevel[First[noise]] === "CodeCapacity",
-            qecMessageFailure[QECStim::level],
-        codeLogicalQubits[First[code]] === 0,
-            qecMessageFailure[QECStim::nological],
-        noiseSymbolicQ[First[noise]],
-            qecMessageFailure[QECStim::symbolic, noiseVariables[First[noise]]],
-        Count[codeCircuitInstructions[First[code], 1], {"MH", ___}] > 0,
-            qecMessageFailure[QECStim::herald,
-                Count[codeCircuitInstructions[First[code], 1], {"MH", ___}]],
+            qecMessageFailure[QECCircuit::observable, basis],
+        a["Extraction"] =!= "BareAncilla",
+            qecMessageFailure[QECCircuit::stim, "\"Extraction\" -> \"" <> a["Extraction"] <> "\""],
+        a["Basis"] =!= All,
+            qecMessageFailure[QECCircuit::stim, "\"Basis\" -> \"" <> a["Basis"] <> "\""],
+        codeLogicalQubits[a["Code"]] === 0,
+            qecMessageFailure[QECCircuit::nological],
+        noiseSymbolicQ[a["Noise"]],
+            qecMessageFailure[QECCircuit::symbolic, noiseVariables[a["Noise"]]],
         True,
-            codeStimCircuit[First[code], First[noise], rounds, basis]
+            codeStimCircuit[a["Code"], a["Noise"], a["Rounds"], basis]
     ]
 ]
 
-(* The no-argument forms are spelled out: with rest___ alone, code["Stim"] would tie
-   with the catch-all code[prop_String] and lose to it. *)
-QECCode[a_Association]["Stim"] := QECStim[QECCode[a]]
-QECCode[a_Association]["Stim", rest__] := QECStim[QECCode[a], rest]
+(* The code's memory circuit, noiseless with one round, or with the given noise and
+   rounds. *)
+QECCode[a_Association]["Stim"] := QECCode[a]["SyndromeCircuit"]["Stim"]
+QECCode[a_Association]["Stim", opts : OptionsPattern[]] := QECCode[a]["SyndromeCircuit"]["Stim", opts]
+QECCode[a_Association]["Stim", noise : Except[_ ? OptionQ], rounds : Repeated[Except[_ ? OptionQ], {0, 1}], opts : OptionsPattern[]] :=
+    Replace[QECCircuit[QECCode[a], noise, rounds, "Extraction" -> "BareAncilla", "Basis" -> All], circ_QECCircuit :> circ["Stim", opts]]
 
-
-(* The detector model's own circuit, in Stim's language: the same code, noise and
-   rounds, so a Stim run of this string samples the model this object describes.
-   The writer emits the bare-ancilla extraction only; a model built from another
-   extraction says so rather than handing back a different circuit. *)
-QECDetectorModel::stimextraction = "The Stim writer emits the bare-ancilla extraction; this model was built with \"`1`\".";
-
-(* "Stim", as a circuit's "Qiskit" and "QASM" are properties in the framework. *)
-QECDetectorModel[a_Association]["Stim"] := detectorStimString[a]
-QECDetectorModel[a_Association]["Stim", opts__] := detectorStimString[a, opts]
-
-detectorStimString[a_Association, opts___] := With[
-    {mode = Lookup[a, "Extraction", "BareAncilla"]},
-    Which[
-        Lookup[a, "Basis", All] =!= All,
-            Message[QECDetectorModel::stimbasis, a["Basis"]]; Missing["NotAvailable", a["Basis"]],
-        mode === "BareAncilla",
-        QECStim[QECCode[a["Code"]], QECNoiseModel[a["Noise"]], a["Rounds"], opts],
-        True,
-        Message[QECDetectorModel::stimextraction, mode]; Missing["NotAvailable", mode]
-    ]
+(* A detector model is that of the memory with its code, noise and rounds, whose text it
+   gives.  A model read from a circuit does not keep the text. *)
+QECDetectorModel[a_Association]["Stim", opts___] := If[demCodeFreeQ[a],
+    Missing["NotApplicable"],
+    QECCircuit[QECCode[a["Code"]], QECNoiseModel[a["Noise"]], a["Rounds"],
+        "Extraction" -> Lookup[a, "Extraction", "BareAncilla"], "Basis" -> Lookup[a, "Basis", All]]["Stim", opts]
 ]

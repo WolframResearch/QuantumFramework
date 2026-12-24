@@ -35,7 +35,9 @@ qecMechanisms = Symbol[qecScope <> "circuitFaultMechanisms"];
 qecCodeData   = Symbol[qecScope <> "codeData"];
 qecCircInstr  = Symbol[qecScope <> "codeCircuitInstructions"];
 qecFrame      = Symbol[qecScope <> "framePropagate"];
-qecFaultEffect = Symbol[qecScope <> "faultEffect"];
+(* what one set of faults does *)
+qecFaultEffect[a_, instr_, nq_, m_, rounds_, faults_, blocks_ : Automatic] := First @
+    Symbol[qecScope <> "faultEffectsBatch"][a, instr, nq, m, rounds, {faults}, Replace[blocks, Automatic :> ConstantArray[1, m]]];
 qecStabCount  = Symbol[qecScope <> "codeStabilizerCount"];
 qecInstrLayers = Symbol[qecScope <> "circuitInstructionLayers"];
 qecSlots      = Symbol[qecScope <> "circuitIdleSlots"];
@@ -380,7 +382,7 @@ VerificationTest[
             {slots = Length[qecSlots[qecInstr[c, 2], qecNq[c]]],
              dem = Length[Select[qecMechanisms[qecCodeData[c], First[noise], 2],
                  First[#["Location"]] === "Idle" &]],
-             stim = StringCount[QECStim[c, noise, 2], "DEPOLARIZE1(0.002)"]},
+             stim = StringCount[QECCircuit[c, noise, 2]["Stim"], "DEPOLARIZE1(0.002)"]},
             {dem === 3 slots, stim === slots}
         ]
     ],
@@ -394,7 +396,7 @@ VerificationTest[
    mean idle noise leaked into a circuit that did not ask for it. *)
 VerificationTest[
     StringCount[
-        QECStim[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 2],
+        QECCircuit[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 2]["Stim"],
         "DEPOLARIZE1"],
     0,
     TestID -> "QEC-Idle-stim-clean-when-rate-is-zero"
@@ -404,9 +406,8 @@ VerificationTest[
    residual it is supposed to reveal would be corrupted by the act of revealing it. *)
 VerificationTest[
     With[
-        {src = QECStim[QECCode["BitFlipCode"],
-            QECNoiseModel["Circuit"[<|"OneQubit" -> 1/1000, "TwoQubit" -> 1/1000,
-                "Measurement" -> 1/1000, "Reset" -> 1/1000, "Idle" -> 1/500|>]], 2]},
+        {src = QECCircuit[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[<|"OneQubit" -> 1/1000, "TwoQubit" -> 1/1000,
+                "Measurement" -> 1/1000, "Reset" -> 1/1000, "Idle" -> 1/500|>]], 2]["Stim"]},
         StringFreeQ[Last[StringSplit[src, "# --- final noiseless round ---"]], "DEPOLARIZE"]
     ],
     True,

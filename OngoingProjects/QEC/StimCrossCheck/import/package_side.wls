@@ -15,7 +15,7 @@ str[x_] := ToString[x, InputForm];
 q61 = 2^61 - 1;
 
 circuitFile[r_] := FileNameJoin[{here, "memory-d3-r" <> ToString[r] <> ".stim"}];
-models = Association @ Table[r -> First[QECStimDetectorModel[File[circuitFile[r]], 3/1000 -> p]], {r, 3}];
+models = Association @ Table[r -> First[QECCircuit[File[circuitFile[r]], 3/1000 -> p]["DetectorModel"]], {r, 3}];
 
 
 (* ---- 1. one fault at a time: every outcome of every location, none dropped ---- *)

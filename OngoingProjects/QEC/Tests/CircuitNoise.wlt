@@ -299,7 +299,7 @@ VerificationTest[
    The Stim export
    ============================================================================ *)
 
-qecStim = QECStim[qecBF, QECNoiseModel["Circuit"[1/200]], 2];
+qecStim = QECCircuit[qecBF, QECNoiseModel["Circuit"[1/200]], 2]["Stim"];
 
 VerificationTest[
     StringQ[qecStim],
@@ -345,29 +345,29 @@ VerificationTest[
 
 VerificationTest[
     StringContainsQ[
-        QECStim[qecBF, QECNoiseModel["Depolarizing"[1/100], "MeasurementError" -> 1/50], 1],
+        QECCircuit[qecBF, QECNoiseModel["Depolarizing"[1/100], "MeasurementError" -> 1/50], 1]["Stim"],
         "PAULI_CHANNEL_1"],
     True,
     TestID -> "QEC-CircuitNoise-stim-phenomenological-channel"
 ]
 
 VerificationTest[
-    FailureQ[QECStim[qecBF, QECNoiseModel["Depolarizing"[1/100]], 1]],
+    FailureQ[QECCircuit[qecBF, QECNoiseModel["Depolarizing"[1/100]], 1]],
     True,
-    {QECStim::level},
+    {QECCircuit::level},
     TestID -> "QEC-CircuitNoise-stim-refuses-code-capacity"
 ]
 
 VerificationTest[
-    FailureQ[QECStim[qecBF, QECNoiseModel["Circuit"[1/200]], 1, "Observable" -> "Q"]],
+    FailureQ[QECCircuit[qecBF, QECNoiseModel["Circuit"[1/200]], 1]["Stim", "Observable" -> "Q"]],
     True,
-    {QECStim::observable},
+    {QECCircuit::observable},
     TestID -> "QEC-CircuitNoise-stim-bad-observable"
 ]
 
 (* The Y-generator path reaches Stim as its sqrt(X). *)
 VerificationTest[
-    StringContainsQ[QECStim[QECCode[{"YYI", "IYY"}], QECNoiseModel["Circuit"[1/500]], 1], "SQRT_X"],
+    StringContainsQ[QECCircuit[QECCode[{"YYI", "IYY"}], QECNoiseModel["Circuit"[1/500]], 1]["Stim"], "SQRT_X"],
     True,
     TestID -> "QEC-CircuitNoise-stim-sqrt-x"
 ]

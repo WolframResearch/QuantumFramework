@@ -139,7 +139,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QECSyndromeCircuit[bitFlip]["SyndromeMeasurement"] === bitFlip["SyndromeMeasurement"],
+    bitFlip["SyndromeCircuit"]["SyndromeMeasurement"] === bitFlip["SyndromeMeasurement"],
     True,
     TestID -> "QEC-Operational-syndrome-circuit-states-the-instrument-it-implements"
 ]

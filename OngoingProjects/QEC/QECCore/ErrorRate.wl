@@ -570,10 +570,24 @@ Options[QECLogicalErrorRate] = {"Decoder" -> Automatic, "DecoderReach" -> Automa
 rateArguments[opts___] := Sequence @@ (OptionValue[QECLogicalErrorRate, {opts}, #] & /@
     {"Decoder", "DecoderReach", "Rounds", "Extraction", "Basis"})
 
+(* The report of a rate, exact (None) or from a number of shots.  A conditional rate is
+   already a report, and a refusal is passed on. *)
 rateReport[r_Association, _] := r
 rateReport[r : (_ ? FailureQ | _Missing), _] := r
 rateReport[r_, None] := <|"Rate" -> r, "Acceptance" -> 1, "Failure" -> r|>
 rateReport[r_, count_Integer] := <|"Rate" -> r, "Acceptance" -> 1., "Accepted" -> count, "Shots" -> count|>
+
+(* The syndromes at which a likelihood decoder of perfect checks chose between classes that
+   machine arithmetic cannot separate, as in the report of a detector model.  Automatic is
+   maximum likelihood wherever an exact rate is.  A decoder that is given was chosen with its
+   own noise and between whole classes, whatever readout is scored.  A sum over all errors
+   that was allowed allows its patterns too, which are fewer. *)
+capacityNearTies[a_Association, _, QECDecoder[d_Association], _] := If[d["Method"] === "MaximumLikelihood",
+    capacityNearTies[a, d["Noise"], "MaximumLikelihood", All], <||>]
+capacityNearTies[a_Association, noise_Association, spec_, basis_] := Block[
+    {$QECExactDetectorLimit = Max[$QECExactDetectorLimit, If[exactEnumerableQ[a], 4^a["Qubits"], 0]]},
+    nearTieCount[readoutModel[codeCapacityModel[a, noise], basis, codeLogicalQubits[a]], Replace[spec, Automatic -> "MaximumLikelihood"]]
+]
 
 rateValue[r_Association] := r["Rate"]
 rateValue[r_] := r
@@ -584,7 +598,9 @@ QECLogicalErrorRate[_QECCode, f_ ? FailureQ, ___] := f
 QECLogicalErrorRate[f_ ? FailureQ, ___] := f
 
 QECLogicalErrorRate[code_QECCode, noise_QECNoiseModel, All, opts : OptionsPattern[]] :=
-    rateReport[logicalErrorRate[First[code], First[noise], None, rateArguments[opts]], None]
+    With[{options = {rateArguments[opts]}}, Replace[
+        rateReport[logicalErrorRate[First[code], First[noise], None, Sequence @@ options], None],
+        r_Association /; noiseLevel[First[noise]] === "CodeCapacity" :> Join[r, capacityNearTies[First[code], First[noise], First[options], Last[options]]]]]
 
 QECLogicalErrorRate[code_QECCode, noise_QECNoiseModel, count_Integer ? Positive, All, opts : OptionsPattern[]] :=
     rateReport[logicalErrorRate[First[code], First[noise], count, rateArguments[opts]], count]

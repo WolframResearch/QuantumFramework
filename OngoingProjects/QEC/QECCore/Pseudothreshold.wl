@@ -220,7 +220,7 @@ risingEnd[ref_, p_, lo_, upper_] := With[
         Replace[
             SelectFirst[
                 Transpose[{stationary, Append[Rest[stationary], If[bound === Infinity, 2 Max[N[stationary]] + 1, bound]]}],
-                TrueQ[(slope /. p -> between[#[[1]], #[[2]]]) < 0] &,
+                TrueQ[(slope /. p -> midpoint[#[[1]], #[[2]]]) < 0] &,
                 {upper}
             ][[1]],
             peak : Except[upper] :> If[
@@ -274,11 +274,9 @@ crossingDirections[_, _, {}, _, _] := {}
 crossingDirections[_, _, roots_Missing, _, _] := roots
 crossingDirections[diff_, p_, roots_List, lower_, upper_] := With[
     {marks = Join[{lower}, roots, {If[upper === Infinity, 2 Max[N[roots]] + 1, upper]}]},
-    {signs = Sign[diff /. p -> between[#1, #2]] & @@@ Partition[marks, 2, 1]},
+    {signs = Sign[diff /. p -> midpoint[#1, #2]] & @@@ Partition[marks, 2, 1]},
     MapThread[directionOf, {Most[signs], Rest[signs]}]
 ]
-
-between[x_, y_] := midpoint[x, y]
 
 directionOf[-1, 1] := "LossOfAdvantage"
 directionOf[1, -1] := "GainOfAdvantage"
@@ -316,7 +314,7 @@ pseudothresholdValue[_, roots_, directions_, helpsQ_] := Which[
 lowNoiseAdvantageQ[slope_, _, _, _, _, _] /; ! TrueQ[slope == 1] := TrueQ[slope < 1]
 lowNoiseAdvantageQ[_, _, _, _Missing, _, _] := False
 lowNoiseAdvantageQ[_, diff_, p_, roots_List, lower_, upper_] :=
-    TrueQ[(diff /. p -> between[lower, First[Append[roots, If[upper === Infinity, lower + 1, upper]]]]) < 0]
+    TrueQ[(diff /. p -> midpoint[lower, First[Append[roots, If[upper === Infinity, lower + 1, upper]]]]) < 0]
 
 
 (* ---- what the number does and does not mean ---- *)

@@ -2,11 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECSyndromeCircuit]
-
-PackageScope[circuitData]
-PackageScope[circuitInstructions]
-PackageScope[circuitQubitCount]
 PackageScope[codeCircuitInstructions]
 PackageScope[generatorInstructions]
 PackageScope[framePropagate]
@@ -133,11 +128,6 @@ PackageScope[rotation]
 (* "Reset" rate is.                                                                *)
 (* ============================================================================ *)
 
-QECSyndromeCircuit::usage = "QECSyndromeCircuit[code] gives the syndrome-extraction circuit of a stabilizer code: one ancilla per generator, measured once.\nQECSyndromeCircuit[code, r] repeats the extraction for r rounds, resetting the ancillas between them.\ncirc[prop] gives a property; circ[\"Properties\"] lists them.";
-
-QECSyndromeCircuit::rounds = "The number of rounds must be a positive integer; got `1`.";
-
-
 (* ---- instructions ---- *)
 
 (* An instruction is a plain list {op, qubits...}, deliberately not an expression
@@ -207,32 +197,6 @@ codeCircuitInstructions[a_Association, rounds_Integer] := qecMemoKey[codeCircuit
     ]},
     Catenate[ConstantArray[oneRound, rounds]]
 ]
-
-
-(* ---- construction ---- *)
-
-QECSyndromeCircuit[QECCode[a_Association]] := QECSyndromeCircuit[QECCode[a], 1]
-
-QECSyndromeCircuit[QECCode[a_Association], rounds_Integer ? Positive] := QECSyndromeCircuit[<|
-    "Instructions" -> codeCircuitInstructions[a, rounds],
-    "DataQubits" -> a["Qubits"],
-    "Ancillas" -> codeStabilizerCount[a],
-    "Rounds" -> rounds,
-    "Code" -> a
-|>]
-
-QECSyndromeCircuit[QECCode[_Association], rounds_] := qecMessageFailure[QECSyndromeCircuit::rounds, rounds]
-
-
-(* ---- accessors ---- *)
-
-circuitData[QECSyndromeCircuit[a_Association]] := a
-circuitInstructions[a_Association] := a["Instructions"]
-circuitQubitCount[a_Association] := a["DataQubits"] + a["Ancillas"]
-
-(* The record is filled in emission order: round 1 generator 1, round 1 generator 2,
-   ... so measurement index (r-1) m + j is generator j of round r. *)
-circuitMeasurementLabels[a_Association] := Tuples[{Range[a["Rounds"]], Range[a["Ancillas"]]}]
 
 
 (* ---- the frame propagator ---- *)
@@ -473,63 +437,3 @@ engineGateInstructions[gates_List, offset_Integer] := Replace[gates, {
     (op_String -> q_Integer) :> {op, q + offset},
     (op_String -> {a_Integer, b_Integer}) :> {op, a + offset, b + offset}
 }, {1}]
-
-
-(* ---- properties ---- *)
-
-$circuitProperties = {
-    "Instructions", "DataQubits", "Ancillas", "Qubits", "Rounds", "Code",
-    "MeasurementCount", "MeasurementLabels", "Depth", "InstructionCount",
-    "GateCounts", "QuantumCircuitOperator", "Diagram", "SyndromeMeasurement", "Properties"
-};
-
-QECSyndromeCircuit[_Association]["Properties"] := $circuitProperties
-
-QECSyndromeCircuit[a_Association]["Instructions"] := instructionRules[a["Instructions"]]
-QECSyndromeCircuit[a_Association]["DataQubits"] := a["DataQubits"]
-QECSyndromeCircuit[a_Association]["Ancillas"] := a["Ancillas"]
-QECSyndromeCircuit[a_Association]["Qubits"] := circuitQubitCount[a]
-QECSyndromeCircuit[a_Association]["Rounds"] := a["Rounds"]
-QECSyndromeCircuit[a_Association]["Code"] := QECCode[a["Code"]]
-QECSyndromeCircuit[a_Association]["MeasurementCount"] := a["Rounds"] a["Ancillas"]
-QECSyndromeCircuit[a_Association]["MeasurementLabels"] := circuitMeasurementLabels[a]
-(* Depth is the number of TIME STEPS, from the ASAP schedule -- not the number of
-   instructions, which is what this returned before and is a different quantity
-   entirely (it was the gate count under the wrong name).  The schedule is what
-   idle noise is charged against, so the two must agree on what a step is. *)
-QECSyndromeCircuit[a_Association]["Depth"] :=
-    gadgetDepth[a["Instructions"], circuitQubitCount[a]]
-QECSyndromeCircuit[a_Association]["InstructionCount"] := Length[a["Instructions"]]
-QECSyndromeCircuit[a_Association]["QuantumCircuitOperator"] :=
-    gadgetCircuitOperator[a["Instructions"]]
-QECSyndromeCircuit[a_Association]["Diagram"] := gadgetDiagram[a["Instructions"]]
-QECSyndromeCircuit[a_Association]["GateCounts"] := gadgetGateCounts[a["Instructions"]]
-(* What the circuit implements, stated as the instrument it implements: one projector
-   per syndrome on the data qubits.  The circuit is one way to realize it; the code
-   owns the object (Operational.wl), so this only delegates. *)
-QECSyndromeCircuit[a_Association]["SyndromeMeasurement"] := QECCode[a["Code"]]["SyndromeMeasurement"]
-
-
-
-(* ---- formatting ---- *)
-
-QECSyndromeCircuit /: MakeBoxes[obj : QECSyndromeCircuit[a_Association] /; KeyExistsQ[a, "Instructions"], form : (StandardForm | TraditionalForm)] :=
-    BoxForm`ArrangeSummaryBox[
-        QECSyndromeCircuit,
-        obj,
-        BarChart[Values[gadgetGateCounts[a["Instructions"]]],
-            ChartLabels -> Keys[gadgetGateCounts[a["Instructions"]]],
-            ImageSize -> {Automatic, 34}, Axes -> False, ChartStyle -> RGBColor[0.15, 0.5, 0.65]],
-        {
-            BoxForm`SummaryItem[{"Data qubits: ", a["DataQubits"]}],
-            BoxForm`SummaryItem[{"Ancillas: ", a["Ancillas"]}],
-            BoxForm`SummaryItem[{"Rounds: ", a["Rounds"]}]
-        },
-        {
-            BoxForm`SummaryItem[{"Instructions: ", Length[a["Instructions"]]}],
-            BoxForm`SummaryItem[{"Measurements: ", a["Rounds"] a["Ancillas"]}],
-            BoxForm`SummaryItem[{"Gate counts: ", gadgetGateCounts[a["Instructions"]]}]
-        },
-        form,
-        "Interpretable" -> False
-    ]

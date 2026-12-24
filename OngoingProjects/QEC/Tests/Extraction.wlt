@@ -38,7 +38,9 @@ qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 
 qecExtraction = Symbol[qecScope <> "codeExtraction"];
 qecSyndromes  = Symbol[qecScope <> "recordSyndromes"];
-qecFaultEffect = Symbol[qecScope <> "faultEffect"];
+(* what one set of faults does *)
+qecFaultEffect[a_, instr_, nq_, m_, rounds_, faults_, blocks_ : Automatic] := First @
+    Symbol[qecScope <> "faultEffectsBatch"][a, instr, nq, m, rounds, {faults}, Replace[blocks, Automatic :> ConstantArray[1, m]]];
 qecCodeData   = Symbol[qecScope <> "codeData"];
 qecPaulis     = Symbol[qecScope <> "$oneQubitPaulis"];
 qecModes      = Symbol[qecScope <> "$codeExtractions"];
@@ -96,9 +98,9 @@ VerificationTest[
    the new vocabulary: one ancilla per check, one record bit per check. *)
 VerificationTest[
     With[{ex = qecExtraction[qecCodeData[bitFlip], 1, "BareAncilla"]},
-        {ex["Qubits"], ex["BlockSizes"], ex["Instructions"] === First[bitFlip["SyndromeCircuit"]]["Instructions"]}
+        {ex["Qubits"], ex["BlockSizes"], ex["Instructions"]}
     ],
-    {5, {1, 1}, True},
+    {5, {1, 1}, {{"R", 4}, {"CNOT", 1, 4}, {"CNOT", 2, 4}, {"M", 4}, {"R", 5}, {"CNOT", 2, 5}, {"CNOT", 3, 5}, {"M", 5}}},
     TestID -> "QEC-Extraction-bare-ancilla-is-the-old-circuit"
 ]
 

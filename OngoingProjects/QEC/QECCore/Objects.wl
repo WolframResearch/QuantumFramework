@@ -3,7 +3,6 @@
 Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[QECCodeQ]
-PackageExport[QECSyndromeCircuitQ]
 PackageExport[QECDecoderQ]
 PackageExport[QECDetectorModelQ]
 PackageExport[QECNoiseModelQ]
@@ -37,7 +36,6 @@ PackageScope[qecObjectDataQ]
 (* head -> {predicate, the keys a valid object carries} *)
 $qecObjects = {
     QECCode -> {QECCodeQ, {"CheckMatrix", "Phases", "Qubits"}},
-    QECSyndromeCircuit -> {QECSyndromeCircuitQ, {"Code", "Instructions"}},
     QECDecoder -> {QECDecoderQ, {"Code", "Method"}},
     QECDetectorModel -> {QECDetectorModelQ, {"DetectorMatrix", "ObservableMatrix", "Probabilities"}},
     QECNoiseModel -> {QECNoiseModelQ, {"Level", "Name", "Parameters"}},

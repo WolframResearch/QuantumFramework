@@ -54,8 +54,8 @@ VerificationTest[
 ]
 
 VerificationTest[
-    Keys[QECLogicalErrorRate[steane, dep, All]],
-    {"Rate", "Acceptance", "Failure"},
+    Keys[QECLogicalErrorRate[steane, dep, All, "Decoder" -> #]] & /@ {"MinimumWeight", "MaximumLikelihood"},
+    {{"Rate", "Acceptance", "Failure"}, {"Rate", "Acceptance", "Failure", "NearTies"}},
     TestID -> "QEC-Decoder-report-has-the-same-keys-without-heralds"
 ]
 

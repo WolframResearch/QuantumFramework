@@ -3,7 +3,7 @@
 (* ============================================================================
    Tests/StimImport.wlt
 
-   QECStimDetectorModel: a circuit in Stim's text format read into a detector
+   QECCircuit[stim, marker -> p]: a circuit in Stim's text format read into a detector
    model, with the circuit's own detectors and observable.
 
    The circuit below is Stim's generated distance-3 rotated surface-code Z memory
@@ -84,7 +84,10 @@ DETECTOR(4, 4, 1) rec[-1] rec[-2] rec[-4] rec[-5] rec[-11]
 DETECTOR(6, 2, 1) rec[-4] rec[-7] rec[-14]
 OBSERVABLE_INCLUDE(0) rec[-7] rec[-8] rec[-9]";
 
-stimModel1 = First[QECStimDetectorModel[stimMemory1, 3/1000 -> stimP]];
+(* the detector model of a circuit, or the refusal of the circuit *)
+stimDetectorModel[source_, rule_] := Replace[QECCircuit[source, rule], circ_QECCircuit :> circ["DetectorModel"]]
+
+stimModel1 = First[stimDetectorModel[stimMemory1, 3/1000 -> stimP]];
 
 stimResponses[text_String, loc_Integer] := With[
     {parsed = stimScope["stimParse"][text]},
@@ -117,22 +120,22 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {QECStimDetectorModel[stimMemory1, 3/1000 -> stimP]["Faults"], stimModel1["Detectors"], stimModel1["Observables"]},
+    {stimDetectorModel[stimMemory1, 3/1000 -> stimP]["Faults"], stimModel1["Detectors"], stimModel1["Observables"]},
     {300, 8, 1},
     TestID -> "QEC-StimImport-model-shape"
 ]
 
 (* A machine-number marker is read as the decimal it prints as. *)
 VerificationTest[
-    QECStimDetectorModel[stimMemory1, 0.003 -> stimP] === QECStimDetectorModel[stimMemory1, 3/1000 -> stimP],
+    stimDetectorModel[stimMemory1, 0.003 -> stimP] === stimDetectorModel[stimMemory1, 3/1000 -> stimP],
     True,
     TestID -> "QEC-StimImport-machine-marker"
 ]
 
 (* A REPEAT block is the same circuit as its body written out. *)
 VerificationTest[
-    QECStimDetectorModel["R 0\nREPEAT 2 {\n  X_ERROR(0.1) 0\n  M 0\n  DETECTOR rec[-1]\n}\nDEPOLARIZE1(0.1) 0\nM 0\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/10 -> stimP] ===
-    QECStimDetectorModel["R 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]\nDEPOLARIZE1(0.1) 0\nM 0\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/10 -> stimP],
+    stimDetectorModel["R 0\nREPEAT 2 {\n  X_ERROR(0.1) 0\n  M 0\n  DETECTOR rec[-1]\n}\nDEPOLARIZE1(0.1) 0\nM 0\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/10 -> stimP] ===
+    stimDetectorModel["R 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]\nDEPOLARIZE1(0.1) 0\nM 0\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/10 -> stimP],
     True,
     TestID -> "QEC-StimImport-repeat-unrolled"
 ]
@@ -224,118 +227,118 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    With[{f = QECStimDetectorModel["R 0\nCZ 0 1\nM 0", 1/10 -> stimP]}, {Head[f], f["MessageParameters"]}],
+    With[{f = stimDetectorModel["R 0\nCZ 0 1\nM 0", 1/10 -> stimP]}, {Head[f], f["MessageParameters"]}],
     {Failure, {"CZ", 2}},
-    {QECStimDetectorModel::unsupported},
+    {QECCircuit::unsupported},
     TestID -> "QEC-StimImport-unsupported-instruction"
 ]
 
 VerificationTest[
-    With[{f = QECStimDetectorModel["R 0\nX_ERROR(0.002) 0\nM 0", 1/1000 -> stimP]}, {Head[f], f["MessageParameters"]}],
+    With[{f = stimDetectorModel["R 0\nX_ERROR(0.002) 0\nM 0", 1/1000 -> stimP]}, {Head[f], f["MessageParameters"]}],
     {Failure, {"0.002", "X_ERROR", 2, 1/1000}},
-    {QECStimDetectorModel::marker},
+    {QECCircuit::othermarker},
     TestID -> "QEC-StimImport-noise-not-marker"
 ]
 
 VerificationTest[
-    Head[QECStimDetectorModel["R 0\nM !0", 1/10 -> stimP]],
+    Head[stimDetectorModel["R 0\nM !0", 1/10 -> stimP]],
     Failure,
-    {QECStimDetectorModel::form},
+    {QECCircuit::form},
     TestID -> "QEC-StimImport-inverted-target"
 ]
 
 VerificationTest[
-    Head[QECStimDetectorModel["R 0\nM(0.01) 0", 1/10 -> stimP]],
+    Head[stimDetectorModel["R 0\nM(0.01) 0", 1/10 -> stimP]],
     Failure,
-    {QECStimDetectorModel::form},
+    {QECCircuit::form},
     TestID -> "QEC-StimImport-measurement-with-rate"
 ]
 
 VerificationTest[
-    Head[QECStimDetectorModel["R 0\nM 0\nDETECTOR rec[-2]", 1/10 -> stimP]],
+    Head[stimDetectorModel["R 0\nM 0\nDETECTOR rec[-2]", 1/10 -> stimP]],
     Failure,
-    {QECStimDetectorModel::record},
+    {QECCircuit::record},
     TestID -> "QEC-StimImport-record-before-first"
 ]
 
 VerificationTest[
-    With[{f = QECStimDetectorModel["R 0\n123 abc\nM 0", 1/10 -> stimP]}, {Head[f], f["MessageParameters"]}],
+    With[{f = stimDetectorModel["R 0\n123 abc\nM 0", 1/10 -> stimP]}, {Head[f], f["MessageParameters"]}],
     {Failure, {2, "123 abc"}},
-    {QECStimDetectorModel::syntax},
+    {QECCircuit::syntax},
     TestID -> "QEC-StimImport-unreadable-line"
 ]
 
 VerificationTest[
-    Head[QECStimDetectorModel["R 0\nREPEAT 0 {\n  M 0\n}", 1/10 -> stimP]],
+    Head[stimDetectorModel["R 0\nREPEAT 0 {\n  M 0\n}", 1/10 -> stimP]],
     Failure,
-    {QECStimDetectorModel::form},
+    {QECCircuit::form},
     TestID -> "QEC-StimImport-repeat-zero"
 ]
 
 
 VerificationTest[
-    With[{f = QECStimDetectorModel["R 0\nREPEAT 2\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]", 1/10 -> stimP]}, {Head[f], First[f["MessageParameters"]]}],
+    With[{f = stimDetectorModel["R 0\nREPEAT 2\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]", 1/10 -> stimP]}, {Head[f], First[f["MessageParameters"]]}],
     {Failure, 2},
-    {QECStimDetectorModel::syntax},
+    {QECCircuit::syntax},
     TestID -> "QEC-StimImport-repeat-without-brace"
 ]
 
 (* Instruction names are read in either case, REPEAT included. *)
 VerificationTest[
-    QECStimDetectorModel["r 0\nrepeat 2 {\n  x_error(0.1) 0\n  m 0\n  detector rec[-1]\n}", 1/10 -> stimP] ===
-    QECStimDetectorModel["R 0\nREPEAT 2 {\n  X_ERROR(0.1) 0\n  M 0\n  DETECTOR rec[-1]\n}", 1/10 -> stimP],
+    stimDetectorModel["r 0\nrepeat 2 {\n  x_error(0.1) 0\n  m 0\n  detector rec[-1]\n}", 1/10 -> stimP] ===
+    stimDetectorModel["R 0\nREPEAT 2 {\n  X_ERROR(0.1) 0\n  M 0\n  DETECTOR rec[-1]\n}", 1/10 -> stimP],
     True,
     TestID -> "QEC-StimImport-lowercase"
 ]
 
 VerificationTest[
-    With[{f = QECStimDetectorModel["R 0 1\nCX 0 0\nM 0", 1/10 -> stimP]}, {Head[f], f["MessageParameters"]}],
+    With[{f = stimDetectorModel["R 0 1\nCX 0 0\nM 0", 1/10 -> stimP]}, {Head[f], f["MessageParameters"]}],
     {Failure, {"CX", 2, "a pair with the same qubit twice"}},
-    {QECStimDetectorModel::form},
+    {QECCircuit::form},
     TestID -> "QEC-StimImport-pair-same-qubit"
 ]
 
 VerificationTest[
-    With[{f = QECStimDetectorModel["R 0\nM 0\nDETECTOR rec[-0]", 1/10 -> stimP]}, {Head[f], f["MessageParameters"]}],
+    With[{f = stimDetectorModel["R 0\nM 0\nDETECTOR rec[-0]", 1/10 -> stimP]}, {Head[f], f["MessageParameters"]}],
     {Failure, {"DETECTOR", 3, "target rec[-0]"}},
-    {QECStimDetectorModel::form},
+    {QECCircuit::form},
     TestID -> "QEC-StimImport-record-offset-zero"
 ]
 
 (* One test per input: a fourth identical message in one test would be cut off by General::stop. *)
-VerificationTest[Head[QECStimDetectorModel["H() 0", 1/10 -> stimP]], Failure, {QECStimDetectorModel::form},
+VerificationTest[Head[stimDetectorModel["H() 0", 1/10 -> stimP]], Failure, {QECCircuit::form},
     TestID -> "QEC-StimImport-empty-parentheses"]
 
-VerificationTest[Head[QECStimDetectorModel["TICK 5", 1/10 -> stimP]], Failure, {QECStimDetectorModel::form},
+VerificationTest[Head[stimDetectorModel["TICK 5", 1/10 -> stimP]], Failure, {QECCircuit::form},
     TestID -> "QEC-StimImport-tick-with-target"]
 
-VerificationTest[Head[QECStimDetectorModel["SHIFT_COORDS(1) 0", 1/10 -> stimP]], Failure, {QECStimDetectorModel::form},
+VerificationTest[Head[stimDetectorModel["SHIFT_COORDS(1) 0", 1/10 -> stimP]], Failure, {QECCircuit::form},
     TestID -> "QEC-StimImport-shift-with-target"]
 
-VerificationTest[Head[QECStimDetectorModel["QUBIT_COORDS(1, 2) !0", 1/10 -> stimP]], Failure, {QECStimDetectorModel::form},
+VerificationTest[Head[stimDetectorModel["QUBIT_COORDS(1, 2) !0", 1/10 -> stimP]], Failure, {QECCircuit::form},
     TestID -> "QEC-StimImport-coords-bad-target"]
 
-VerificationTest[Head[QECStimDetectorModel["M 0\nDETECTOR(1e) rec[-1]", 1/10 -> stimP]], Failure, {QECStimDetectorModel::form},
+VerificationTest[Head[stimDetectorModel["M 0\nDETECTOR(1e) rec[-1]", 1/10 -> stimP]], Failure, {QECCircuit::form},
     TestID -> "QEC-StimImport-coordinate-not-a-number"]
 
 VerificationTest[
-    With[{f = QECStimDetectorModel["REPEATX 2 {\nM 0\n}", 1/10 -> stimP]}, {Head[f], First[f["MessageParameters"]]}],
+    With[{f = stimDetectorModel["REPEATX 2 {\nM 0\n}", 1/10 -> stimP]}, {Head[f], First[f["MessageParameters"]]}],
     {Failure, 1},
-    {QECStimDetectorModel::syntax},
+    {QECCircuit::syntax},
     TestID -> "QEC-StimImport-block-not-repeat"
 ]
 
 VerificationTest[
-    Head[QECStimDetectorModel["R 0\nX_ERROR(1.5) 0\nM 0", 3/2 -> stimP]],
+    Head[stimDetectorModel["R 0\nX_ERROR(1.5) 0\nM 0", 3/2 -> stimP]],
     Failure,
-    {QECStimDetectorModel::spec},
+    {QECCircuit::spec},
     TestID -> "QEC-StimImport-marker-not-probability"
 ]
 
 VerificationTest[
-    Head[QECStimDetectorModel[File[FileNameJoin[{$TemporaryDirectory, "no-such-circuit-qec.stim"}]], 1/10 -> stimP]],
+    Head[stimDetectorModel[File[FileNameJoin[{$TemporaryDirectory, "no-such-circuit-qec.stim"}]], 1/10 -> stimP]],
     Failure,
-    {QECStimDetectorModel::file},
+    {QECCircuit::file},
     TestID -> "QEC-StimImport-missing-file"
 ]
 
@@ -345,7 +348,7 @@ VerificationTest[
 
 (* No noise at all: a model with no rows, and a law that is certain. *)
 VerificationTest[
-    With[{m = First[QECStimDetectorModel["R 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/10 -> stimP]]},
+    With[{m = First[stimDetectorModel["R 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/10 -> stimP]]},
         {Length[m["Probabilities"]], stimScope["demJointLaw"][m, {}]}
     ],
     {0, {1, 0, 0, 0}},
@@ -354,7 +357,7 @@ VerificationTest[
 
 (* No observable: the detector law alone. *)
 VerificationTest[
-    With[{m = First[QECStimDetectorModel["R 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]", 1/10 -> stimP]]},
+    With[{m = First[stimDetectorModel["R 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]", 1/10 -> stimP]]},
         {m["Observables"], stimScope["demJointLaw"][m, {}]}
     ],
     {0, {1 - stimP, stimP}},
@@ -363,7 +366,7 @@ VerificationTest[
 
 (* Noise on a qubit no instruction touches does nothing. *)
 VerificationTest[
-    With[{m = First[QECStimDetectorModel["R 0\nX_ERROR(0.1) 5\nM 0\nDETECTOR rec[-1]", 1/10 -> stimP]]},
+    With[{m = First[stimDetectorModel["R 0\nX_ERROR(0.1) 5\nM 0\nDETECTOR rec[-1]", 1/10 -> stimP]]},
         {Length[m["Probabilities"]], stimScope["demJointLaw"][m, {}]}
     ],
     {0, {1, 0}},
@@ -448,7 +451,7 @@ VerificationTest[
 (* Sampled with numeric rates, within five standard errors of the exact optimum. *)
 VerificationTest[
     BlockRandom[
-        With[{x = QECStimDetectorModel[stimMemory1, 3/1000 -> 3/1000]["LogicalErrorRate", 10^5], exact = 0.002464834274092},
+        With[{x = stimDetectorModel[stimMemory1, 3/1000 -> 3/1000]["LogicalErrorRate", 10^5], exact = 0.002464834274092},
             Abs[x - exact] < 5 Sqrt[exact (1 - exact) / 10^5]
         ],
         RandomSeeding -> 7
@@ -466,15 +469,15 @@ simReadout = "R 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) 
 
 (* A replacement rate outside [0, 1] is refused when the circuit is read. *)
 VerificationTest[
-    FailureQ /@ {QECStimDetectorModel[simReadout, 1/10 -> 2], QECCircuit[simReadout, 1/10 -> -1/5]},
+    FailureQ /@ {stimDetectorModel[simReadout, 1/10 -> 2], QECCircuit[simReadout, 1/10 -> -1/5]},
     {True, True},
-    {QECStimDetectorModel::rate, QECStimDetectorModel::rate},
+    {QECCircuit::rate, QECCircuit::rate},
     TestID -> "QEC-StimImport-rate-is-a-probability"
 ]
 
 (* The ends of the range are physical. *)
 VerificationTest[
-    QECStimDetectorModel[simReadout, 1/10 -> #]["DetectorRates"] & /@ {0, 1, 3/4},
+    stimDetectorModel[simReadout, 1/10 -> #]["DetectorRates"] & /@ {0, 1, 3/4},
     {{0}, {1}, {3/4}},
     TestID -> "QEC-StimImport-rate-range-ends"
 ]
@@ -482,9 +485,9 @@ VerificationTest[
 (* A depolarizing rate of 6/5 leaves each outcome's 2/5 a legal number, and the two that
    flip the readout add to 4/5; the location is impossible all the same. *)
 VerificationTest[
-    FailureQ[QECStimDetectorModel[StringReplace[simReadout, "X_ERROR" -> "DEPOLARIZE1"], 1/10 -> simP] /. simP -> 6/5],
+    FailureQ[stimDetectorModel[StringReplace[simReadout, "X_ERROR" -> "DEPOLARIZE1"], 1/10 -> simP] /. simP -> 6/5],
     True,
-    {QECStimDetectorModel::rate},
+    {QECCircuit::rate},
     TestID -> "QEC-StimImport-whole-location-is-checked"
 ]
 
@@ -492,18 +495,18 @@ VerificationTest[
    write a detector error model for the same circuits. *)
 VerificationTest[
     FailureQ /@ {
-        QECStimDetectorModel[StringReplace[simReadout, "R 0" -> "R 0\nH 0"], 1/10 -> simP],
-        QECStimDetectorModel["H 0\nM 0\nDETECTOR\nOBSERVABLE_INCLUDE(1) rec[-1]", 1/10 -> simP]
+        stimDetectorModel[StringReplace[simReadout, "R 0" -> "R 0\nH 0"], 1/10 -> simP],
+        stimDetectorModel["H 0\nM 0\nDETECTOR\nOBSERVABLE_INCLUDE(1) rec[-1]", 1/10 -> simP]
     },
     {True, True},
-    {QECStimDetectorModel::random, QECStimDetectorModel::random},
+    {QECCircuit::random, QECCircuit::random},
     TestID -> "QEC-StimImport-random-detector-refused"
 ]
 
 (* Random outcomes compared with each other are definite: the two halves of a Bell pair
    agree, and so do two readings of the same coin toss. *)
 VerificationTest[
-    QECStimDetectorModel[#, 1/10 -> simP]["DetectorRates"] & /@ {
+    stimDetectorModel[#, 1/10 -> simP]["DetectorRates"] & /@ {
         "R 0 1\nH 0\nCX 0 1\nX_ERROR(0.1) 1\nM 0 1\nDETECTOR rec[-1] rec[-2]",
         "R 0\nH 0\nM 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1] rec[-2]"
     },
@@ -516,7 +519,7 @@ VerificationTest[
    A decoder belongs to the experiment it was built for
    ============================================================================ *)
 
-simTwo[a_, b_] := QECStimDetectorModel[
+simTwo[a_, b_] := stimDetectorModel[
     "R 0 1\nX_ERROR(0.1) 0 1\nM 0 1\nDETECTOR rec[" <> a <> "]\nDETECTOR rec[" <> b <> "]\nOBSERVABLE_INCLUDE(0) rec[-2]", 1/10 -> 1/10];
 simDecoder = QECDecoder[simTwo["-2", "-1"], "Method" -> "MaximumLikelihood"];
 
@@ -531,8 +534,8 @@ VerificationTest[
 
 (* A decoder keeps its rule on the same circuit at another rate, exact in that rate. *)
 VerificationTest[
-    With[{at = QECStimDetectorModel[simReadout, 1/10 -> 1/100]},
-        QECStimDetectorModel[simReadout, 1/10 -> simP]["LogicalErrorRate", QECDecoder[at]]],
+    With[{at = stimDetectorModel[simReadout, 1/10 -> 1/100]},
+        stimDetectorModel[simReadout, 1/10 -> simP]["LogicalErrorRate", QECDecoder[at]]],
     0,
     TestID -> "QEC-StimImport-decoder-kept-at-another-rate"
 ]
@@ -561,7 +564,7 @@ VerificationTest[
 simMemory2 = File[FileNameJoin[{DirectoryName[FindFile["Wolfram`QuantumFramework`"], 3],
     "OngoingProjects", "QEC", "StimCrossCheck", "import", "memory-d3-r2.stim"}]];
 simChosenAt[rate_, reference_, value_] :=
-    QECStimDetectorModel[simMemory2, 3/1000 -> rate]["LogicalErrorRate", {"MaximumLikelihood", reference}] /. simP -> value;
+    stimDetectorModel[simMemory2, 3/1000 -> rate]["LogicalErrorRate", {"MaximumLikelihood", reference}] /. simP -> value;
 
 VerificationTest[
     {simChosenAt[3 simP, 1/1000, 1/1000] === simChosenAt[simP, 1/1000, 3/1000],
@@ -572,7 +575,7 @@ VerificationTest[
 
 (* The same for the default reference and for matching, whose weights are read there:
    the physical rate is 1/400 in all three spellings. *)
-simScores[rate_, value_] := With[{m = QECStimDetectorModel[simMemory2, 3/1000 -> rate]},
+simScores[rate_, value_] := With[{m = stimDetectorModel[simMemory2, 3/1000 -> rate]},
     (m["LogicalErrorRate", #] /. simP -> value) & /@ {Automatic, "Matching"}];
 
 VerificationTest[
@@ -621,7 +624,7 @@ VerificationTest[
 VerificationTest[
     {FailureQ[simParity[Infinity]], FailureQ[simParity[simP] /. simP -> Indeterminate]},
     {True, True},
-    {QECStimDetectorModel::rate, QECStimDetectorModel::rate},
+    {QECCircuit::rate, QECCircuit::rate},
     TestID -> "QEC-StimImport-infinite-rate-refused"
 ]
 

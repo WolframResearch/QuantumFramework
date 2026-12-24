@@ -259,7 +259,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    Cases[QECSyndromeCircuit[surface3]["Instructions"], ("CNOT" -> {q_, 15}) :> q],
+    Cases[surface3["SyndromeCircuit"]["Instructions"], ("CNOT" -> {q_, 15}) :> q],
     {2, 5, 3, 6},
     TestID -> "QEC-Topological-surface-circuit-follows-the-check-order"
 ]
@@ -297,7 +297,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    StringQ[QECStim[surface3, QECNoiseModel["Circuit"[1/500]], 3]],
+    StringQ[QECCircuit[surface3, QECNoiseModel["Circuit"[1/500]], 3]["Stim"]],
     True,
     TestID -> "QEC-Topological-surface-exports-to-Stim"
 ]

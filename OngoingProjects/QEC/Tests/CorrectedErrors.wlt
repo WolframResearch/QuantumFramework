@@ -1620,14 +1620,14 @@ VerificationTest[
 VerificationTest[
     ceTag /@ {ceBellModel["Stim"], QECCircuit[ceBell, "Circuit"[1/100], 1]["Stim"], ceBell["Stim"]},
     {"nological", "nological", "nological"},
-    {QECStim::nological, QECStim::nological, QECStim::nological, General::stop},
+    {QECCircuit::nological, QECCircuit::nological, QECCircuit::nological, General::stop},
     TestID -> "QEC-Corrected-27-no-Stim-memory-without-a-logical-qubit"
 ]
 
 VerificationTest[
     ceTag /@ {QECDetectorModel[ceRep[3], QECNoiseModel["Circuit"[p]], 1]["Stim"], QECCircuit[ceRep[3], "Circuit"[p], 1]["Stim"], ceRep[3]["Stim", QECNoiseModel["Circuit"[p]], 1]},
     {"symbolic", "symbolic", "symbolic"},
-    {QECStim::symbolic, QECStim::symbolic, QECStim::symbolic, General::stop},
+    {QECCircuit::symbolic, QECCircuit::symbolic, QECCircuit::symbolic, General::stop},
     TestID -> "QEC-Corrected-28-no-Stim-text-with-a-symbolic-rate"
 ]
 

@@ -212,9 +212,9 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QECDetectorModel[surface3, QECNoiseModel["Circuit"[qecP]], 1, "Basis" -> "Z"]["Stim"],
-    Missing["NotAvailable", "Z"],
-    {QECDetectorModel::stimbasis},
+    FailureQ[QECDetectorModel[surface3, QECNoiseModel["Circuit"[qecP]], 1, "Basis" -> "Z"]["Stim"]],
+    True,
+    {QECCircuit::stim},
     TestID -> "QEC-Transform-one-basis-no-stim"
 ]
 
@@ -422,7 +422,7 @@ VerificationTest[
 
 (* The observable is the detector, so reading the detector corrects every fault. *)
 VerificationTest[
-    QECStimDetectorModel["R 0\nX_ERROR(0.01) 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/100 -> #]["LogicalErrorRate"] & /@ {1/2, 0.5},
+    QECCircuit["R 0\nX_ERROR(0.01) 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/100 -> #]["DetectorModel"]["LogicalErrorRate"] & /@ {1/2, 0.5},
     {0, 0.},
     TestID -> "QEC-Transform-fault-of-probability-one-half-is-corrected"
 ]
@@ -451,7 +451,7 @@ VerificationTest[
 (* A circuit with an observable and no detector: nothing warns the decoder, so the flip
    goes through at its own rate. *)
 VerificationTest[
-    With[{dem = QECStimDetectorModel["R 0\nX_ERROR(0.01) 0\nM 0\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/100 -> 1/100]},
+    With[{dem = QECCircuit["R 0\nX_ERROR(0.01) 0\nM 0\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/100 -> 1/100]["DetectorModel"]},
         Function[method, QECClearCache[]; dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]] /@
             {Automatic, "MaximumLikelihood", "Matching", "MinimumWeight"}
     ],
@@ -461,11 +461,57 @@ VerificationTest[
 
 (* A circuit that declares no observable has no logical error rate, whatever the decoder. *)
 VerificationTest[
-    With[{dem = QECStimDetectorModel["R 0\nX_ERROR(0.01) 0\nM 0", 1/100 -> 1/100]},
+    With[{dem = QECCircuit["R 0\nX_ERROR(0.01) 0\nM 0", 1/100 -> 1/100]["DetectorModel"]},
         Function[method, QECClearCache[]; First[dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]]] /@
             {Automatic, "MaximumLikelihood", "Matching", "MinimumWeight"}
     ],
     {"nological", "nological", "nological", "nological"},
     {QECDetectorModel::nological, QECDetectorModel::nological, QECDetectorModel::nological, General::stop},
     TestID -> "QEC-Transform-nothing-observed-no-logical-rate"
+]
+
+
+(* A second qubit whose two classes differ by 2 10^-20 is a near tie at each of the four
+   patterns of the first; every exact report of the likelihood decoder says so. *)
+VerificationTest[
+    With[{c = QECCode[{"ZI"}], n = QECNoiseModel["BitFlip"[1/2 + 10^-20], "MeasurementError" -> 1/4]},
+        {m = QECDetectorModel[c, n, 1]}, {
+        QECLogicalErrorRate[c, n, All, "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"],
+        m["LogicalErrorRate", "MaximumLikelihood", All],
+        m["LogicalErrorRate", QECDecoder[m, "Method" -> "MaximumLikelihood"], All]
+    }],
+    ConstantArray[<|"Rate" -> 1/2 - 10^-20, "Acceptance" -> 1, "Failure" -> 1/2 - 10^-20, "NearTies" -> 4|>, 3],
+    TestID -> "QEC-Transform-near-ties-in-every-exact-report"
+]
+
+
+(* A flip rate this close to one half makes the two error patterns behind each syndrome of a
+   repetition code equal to machine arithmetic, and the odd length keeps them different: every
+   syndrome is a near tie, by enumeration and by the transform. *)
+VerificationTest[
+    With[{n = QECNoiseModel["BitFlip"[1/2 + 10^-20]]}, {
+        QECLogicalErrorRate[QECCode["Repetition"[#]], n, All, "Decoder" -> "MaximumLikelihood"]["NearTies"] & /@ {3, 5, 11},
+        QECLogicalErrorRate[QECCode["Repetition"[5]], n, All]["NearTies"],
+        KeyExistsQ[QECLogicalErrorRate[QECCode["Repetition"[5]], n, All, "Decoder" -> "MinimumWeight"], "NearTies"]
+    }],
+    {{4, 16, 1024}, 16, False},
+    TestID -> "QEC-Transform-near-ties-with-perfect-checks"
+]
+
+
+(* The near ties are those of the decoder that was used: of a given decoder, which chooses
+   between whole classes, also when one readout is scored; of the one reference point a
+   delayed option gives; and whatever the limit on detector patterns, which a sum over all
+   errors does not need. *)
+VerificationTest[
+    With[{c = QECCode[{"ZI"}], e = 10^-20}, {
+        With[{n = QECNoiseModel[<|"X" -> 3/10 + e, "Y" -> 1/5, "Z" -> 1/10 - e|>]},
+            KeyTake[QECLogicalErrorRate[c, n, All, "Decoder" -> QECDecoder[c, n], "Basis" -> "Z"], {"Rate", "NearTies"}] === <|"Rate" -> 1/2 + e, "NearTies" -> 0|>],
+        Module[{i = 0},
+            {QECLogicalErrorRate[c, QECNoiseModel["BitFlip"[qecP]], All, "Decoder" :> {"MaximumLikelihood", If[++i == 1, 1/10, 1/2 + e]}]["NearTies"], i}],
+        Block[{$QECExactDetectorLimit = 4},
+            QECLogicalErrorRate[c, QECNoiseModel["BitFlip"[1/2 + e]], All, "Decoder" -> "MaximumLikelihood", "Basis" -> #]["NearTies"] & /@ {"Z", All}]
+    }],
+    {True, {0, 1}, {2, 2}},
+    TestID -> "QEC-Transform-near-ties-of-the-decoder-that-was-used"
 ]

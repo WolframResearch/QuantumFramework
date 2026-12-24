@@ -39,7 +39,7 @@ five = QECCode["5QubitCode"];
 
 (* One of every circuit-bearing head. *)
 gadgets = {
-    QECSyndromeCircuit[steane],
+    steane["SyndromeCircuit"],
     QECCircuit["CatState"[4]],
     QECCircuit[five, "PauliMeasurement"["XZZXI"]],
     QECCircuit[steane, "SteaneCorrection"],
@@ -118,7 +118,7 @@ VerificationTest[
    the regression that keeps them that way after the six copies were removed. *)
 VerificationTest[
     Table[g["Depth"] === qecGadgetDepth[g["Instructions"], g["Qubits"]],
-        {g, {QECSyndromeCircuit[steane], QECCircuit[five, "PauliMeasurement"["XZZXI"]],
+        {g, {steane["SyndromeCircuit"], QECCircuit[five, "PauliMeasurement"["XZZXI"]],
              QECCircuit[steane, "SteaneCorrection"]}}],
     {True, True, True},
     TestID -> "QEC-Gadget-the-shared-depth-is-the-heads-depth"

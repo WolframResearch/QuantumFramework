@@ -305,8 +305,8 @@ acceptedReport[accepted_List, count_Integer] := <|
    model whose rates are too varied to group. *)
 demExactFailure[a_Association, reach_Integer, dec_ : Automatic] := With[
     {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
-    If[ 2^(nd + no + nh) > $QECExactDetectorLimit,
-        qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, 2^(nd + no + nh), $QECExactDetectorLimit],
+    If[ 2^demBits[a] > $QECExactDetectorLimit,
+        qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, 2^demBits[a], $QECExactDetectorLimit],
         Replace[If[dec === Automatic, demDecoderTable[a, reach], dec], table : Except[_ ? FailureQ] :> Replace[
             demTransformFailure[a, table],
             {_ ? FailureQ :> demExactFailureFold[a, reach, dec], r_List :> conditionalReport[r, nh]}
@@ -334,15 +334,14 @@ conditionalReport[{num_, den_}, _] := <|
 (* The fold: the distribution itself, one location at a time. *)
 demExactFailureFold[a_Association, reach_Integer, dec_ : Automatic] := With[
     {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
-    If[ 2^(nd + no + nh) > $QECExactDetectorLimit,
-        qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, 2^(nd + no + nh), $QECExactDetectorLimit],
-        foldFailure[a, reach, dec, no, nh, 2^(nd + no + nh)]
+    If[ 2^demBits[a] > $QECExactDetectorLimit,
+        qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, 2^demBits[a], $QECExactDetectorLimit],
+        foldFailure[a, reach, dec, no, nh, 2^demBits[a]]
     ]
 ]
 
 foldFailure[a_Association, reach_Integer, dec_, no_Integer, nh_Integer, dim_Integer] := With[
-    {keys = demRowKeys[a], idx = Range[0, dim - 1]},
-    {sigs = BitShiftLeft[keys[[1]], no + nh] + BitShiftLeft[keys[[2]], nh] + keys[[3]]},
+    {sigs = demSignatures[a], idx = Range[0, dim - 1]},
     (* the distribution over every state, one location at a time *)
     {dist = Fold[
         Function[{d, rows},
@@ -419,7 +418,7 @@ demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
     dem_Association :> Replace[
         demDecoderFor[dem, spec],
         dec : Except[_ ? FailureQ] :> Which[
-            count === None, demExactFailure[dem, reach, dec],
+            count === None, demTableReport[dem, reach, dec, spec],
             noiseSymbolicQ[noise], qecMessageFailure[QECLogicalErrorRate::symbolicshots],
             True, demSampledFailure[dem, count, reach, dec]
         ]
@@ -435,15 +434,12 @@ demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
 demSampledReport[_Association, _Integer, _, reachSpec_] /; ! reachValidQ[reachSpec] := reachFailure[reachSpec]
 demSampledReport[dem_Association, count_Integer, spec_, reachSpec_] := Replace[
     demDecoderFor[dem, spec],
-    dec : Except[_ ? FailureQ] :> shotsReport[
+    dec : Except[_ ? FailureQ] :> rateReport[
         demSampledFailure[dem, count,
             If[matchingSpecQ[spec] || maximumLikelihoodSpecQ[spec], 1, decoderReachFor[dem["Code"], reachSpec]], dec],
         count
     ]
 ]
-
-shotsReport[r_Association, _] := r
-shotsReport[r_, count_Integer] := <|"Rate" -> r, "Acceptance" -> 1., "Accepted" -> count, "Shots" -> count|>
 
 demDecoderFor[dem_Association, "Matching"] := Replace[demMatching[dem], m_Association :> matchingLookup[m]]
 

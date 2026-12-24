@@ -97,7 +97,7 @@ qecEngineAgrees[code_] := Module[{n = code["Qubits"], ref},
 
 VerificationTest[
     Head[QECCode["BitFlipCode"]["SyndromeCircuit"]],
-    QECSyndromeCircuit,
+    QECCircuit,
     TestID -> "QEC-Circuit-head"
 ]
 
@@ -137,7 +137,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QECCode["SteaneCode"]["SyndromeCircuit", 4]["MeasurementCount"],
+    QECCode["SteaneCode"]["SyndromeCircuit", 4]["Measurements"],
     24,
     TestID -> "QEC-Circuit-measurement-count"
 ]
@@ -161,16 +161,16 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECSyndromeCircuit[QECCode["BitFlipCode"], 0]],
+    FailureQ[QECCode["BitFlipCode"]["SyndromeCircuit", 0]],
     True,
-    {QECSyndromeCircuit::rounds},
+    {QECCircuit::rounds},
     TestID -> "QEC-Circuit-bad-rounds"
 ]
 
 VerificationTest[
     MatchQ[QECCode["BitFlipCode"]["SyndromeCircuit"]["Nonsense"], _[_]["Nonsense"]],
     True,
-    {QECSyndromeCircuit::undefprop},
+    {QECCircuit::undefprop},
     TestID -> "QEC-Circuit-bad-property"
 ]
 
@@ -325,7 +325,7 @@ VerificationTest[
    wrong name: the repetition circuit issues 8 instructions but only needs 6 steps,
    because the second ancilla resets while the first is still being read. *)
 VerificationTest[
-    With[{c = QECSyndromeCircuit[QECCode["Repetition"[3]]]},
+    With[{c = QECCode["Repetition"[3]]["SyndromeCircuit"]},
         {c["Depth"], c["InstructionCount"]}
     ],
     {6, 8},
@@ -337,7 +337,7 @@ VerificationTest[
 VerificationTest[
     With[{c = QECCode["Repetition"[3]]},
         {#["Depth"], #["InstructionCount"]} & /@
-            Table[QECSyndromeCircuit[c, r], {r, 3}]
+            Table[c["SyndromeCircuit", r], {r, 3}]
     ],
     {{6, 8}, {10, 16}, {14, 24}},
     TestID -> "QEC-Circuit-rounds-pipeline-in-depth"
@@ -346,7 +346,7 @@ VerificationTest[
 (* The gap is wide once the X checks bring their Hadamards: Steane runs 60
    instructions in 16 steps, because most of those Hadamards are parallel. *)
 VerificationTest[
-    With[{c = QECSyndromeCircuit[QECCode["SteaneCode"]]},
+    With[{c = QECCode["SteaneCode"]["SyndromeCircuit"]},
         {c["Depth"], c["InstructionCount"], Total[c["GateCounts"]]}
     ],
     {16, 60, 60},
@@ -356,7 +356,7 @@ VerificationTest[
 (* Depth has to agree with the schedule that idle noise is charged against, or the
    exported circuit and the model would be counting different time. *)
 VerificationTest[
-    With[{c = QECSyndromeCircuit[QECCode["SteaneCode"], 2]},
+    With[{c = QECCode["SteaneCode"]["SyndromeCircuit", 2]},
         c["Depth"] === Length[qecSchedule[c["Instructions"], c["Qubits"]]]
     ],
     True,
@@ -388,7 +388,7 @@ VerificationTest[
 
 (* Rates are written as decimals Stim reads, 1.e-8 rather than 1.*^-8. *)
 VerificationTest[
-    With[{s = QECStim[QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/10^8]], 1]},
+    With[{s = QECCircuit[QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/10^8]], 1]["Stim"]},
         {StringContainsQ[s, "*^"], StringContainsQ[s, "(1.e-8)"]}],
     {False, True},
     TestID -> "QEC-13-small-rate-written-as-a-decimal"
@@ -396,7 +396,7 @@ VerificationTest[
 
 (* A failed noise model is passed on by the Stim writer. *)
 VerificationTest[
-    FailureQ[QECStim[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]] /. qecP -> 2, 1]],
+    FailureQ[QECCircuit[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]] /. qecP -> 2, 1]],
     True,
     {QECNoiseModel::circuitprob},
     TestID -> "QEC-10-stim-passes-on-a-failed-model"

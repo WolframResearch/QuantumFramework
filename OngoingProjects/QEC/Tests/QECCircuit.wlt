@@ -29,6 +29,9 @@ circScope[name_String] := Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <>
 
 circStimFile = File[FileNameJoin[{$qecProject, "StimCrossCheck", "import", "memory-d3-r2.stim"}]];
 circSteane = QECCode["SteaneCode"];
+circHash[text_String] := Hash[text, "SHA256", "HexString"];
+(* a Stim text without its comment lines *)
+circLines[text_String] := StringDelete[text, StartOfLine ~~ "#" ~~ Shortest[___] ~~ "\n"];
 circMemory = QECCircuit[circSteane, "Circuit"[circP], 2];
 circStim = QECCircuit[circStimFile, 3/1000 -> circP];
 
@@ -62,8 +65,8 @@ VerificationTest[
 (* The bare-ancilla memory runs the syndrome-extraction circuit of the code, round
    after round. *)
 VerificationTest[
-    circMemory["Instructions"] === QECSyndromeCircuit[circSteane, 2]["Instructions"],
-    True,
+    {circHash[ToString[circMemory["Instructions"], InputForm]], circMemory["Instructions"] === circSteane["SyndromeCircuit", 2]["Instructions"]},
+    {"bcb1cbdaeb6960f730cf3151345c03a9efa4ef9cb60d8401e1a6b7c21f75eccd", True},
     TestID -> "QEC-Circuit-memory-is-the-syndrome-circuit"
 ]
 
@@ -98,8 +101,8 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{noise = QECNoiseModel["Circuit"[1/100]]}, QECCircuit[circSteane, noise, 2]["Stim"] === QECStim[circSteane, noise, 2]],
-    True,
+    circHash[circLines[QECCircuit[circSteane, "Circuit"[1/100], 2]["Stim"]]],
+    "99bdfa0775009d8dd222bf01fa98f7bc9a98a2d5e5604448824a860fdd0069a5",
     TestID -> "QEC-Circuit-memory-stim-text"
 ]
 
@@ -115,8 +118,8 @@ VerificationTest[
 ]
 
 VerificationTest[
-    circStim["DetectorModel"] === QECStimDetectorModel[circStimFile, 3/1000 -> circP],
-    True,
+    circHash[ToString[(circStim["DetectorModel"] /@ {"DetectorMatrix", "ObservableMatrix", "Probabilities", "Locations"}) /. circP -> 1/7, InputForm]],
+    "2b11d65c0c9d491b900acfdfd006923e8a12dd26c52c88a6b659eaa29e515fdc",
     TestID -> "QEC-Circuit-stim-model-is-the-detector-model"
 ]
 
@@ -211,14 +214,14 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[circStimFile, 1/1000 -> circP]],
     True,
-    {QECStimDetectorModel::marker},
+    {QECCircuit::othermarker},
     TestID -> "QEC-Circuit-refuses-wrong-marker"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit[circStimFile, 2 -> circP]],
     True,
-    {QECStimDetectorModel::spec},
+    {QECCircuit::spec},
     TestID -> "QEC-Circuit-refuses-marker-not-probability"
 ]
 
@@ -307,7 +310,7 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[circStimFile, I -> circP]],
     True,
-    {QECStimDetectorModel::spec},
+    {QECCircuit::spec},
     TestID -> "QEC-Circuit-refuses-complex-marker"
 ]
 
@@ -327,7 +330,7 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[circStimFile, Complex[0.003, 0.] -> circP]],
     True,
-    {QECStimDetectorModel::spec},
+    {QECCircuit::spec},
     TestID -> "QEC-Circuit-refuses-complex-marker-with-zero-imaginary-part"
 ]
 
@@ -357,6 +360,74 @@ VerificationTest[
 VerificationTest[
     {QECCircuitQ[circMemory /. circP -> 1/50], FailureQ[circStim /. circP -> 2], FailureQ[QECLogicalErrorRate[circStim /. circP -> 2]]},
     {True, True, True},
-    {QECStimDetectorModel::rate, QECStimDetectorModel::rate},
+    {QECCircuit::rate, QECCircuit::rate},
     TestID -> "QEC-Circuit-stim-impossible-rate-refused-after-substitution"
+]
+
+
+(* The syndrome extraction of a memory: qubits, and the generator each measurement belongs
+   to.  Read through cat states a generator of weight w has w measurements in a round. *)
+VerificationTest[
+    With[{c = QECCircuit[QECCode[{"XXI", "ZZI"}], "Circuit"[circP], 2, "Extraction" -> #]},
+        {c["DataQubits"], c["Ancillas"], c["DataQubits"] + c["Ancillas"] === c["Qubits"], c["MeasurementLabels"], c["Measurements"]}
+    ] & /@ {"BareAncilla", "Transversal"},
+    {
+        {3, 2, True, {{1, 1}, {1, 2}, {2, 1}, {2, 2}}, 4},
+        {3, 3, True, {{1, 1}, {1, 1}, {1, 2}, {1, 2}, {2, 1}, {2, 1}, {2, 2}, {2, 2}}, 8}
+    },
+    TestID -> "QEC-Circuit-memory-measurement-labels"
+]
+
+VerificationTest[
+    {circStim["DataQubits"], QECCircuit["CatState"[3]]["MeasurementLabels"]},
+    {Missing["NotApplicable"], Missing["NotApplicable"]},
+    TestID -> "QEC-Circuit-syndrome-properties-belong-to-memories"
+]
+
+(* A detector model read from a circuit has no text of its own. *)
+VerificationTest[
+    circStim["DetectorModel"]["Stim"],
+    Missing["NotApplicable"],
+    TestID -> "QEC-Circuit-stim-model-has-no-memory-text"
+]
+
+
+(* An option in the place of the number of rounds is refused, not read as an option. *)
+VerificationTest[
+    FailureQ[QECCode["SteaneCode"]["SyndromeCircuit", "Extraction" -> "Transversal"]],
+    True,
+    {QECCircuit::rounds},
+    TestID -> "QEC-QECCircuit-syndrome-circuit-needs-a-number-of-rounds"
+]
+
+(* Options may come one by one or in a list; the texts without their comment lines, against
+   stored ones. *)
+VerificationTest[
+    With[{c = QECCode["BitFlipCode"], n = QECNoiseModel["Circuit"[1/100]],
+        digest = Hash[StringDelete[#, StartOfLine ~~ "#" ~~ Shortest[___] ~~ "\n"], "SHA256", "HexString"] &},
+        Map[digest, {
+            {c["Stim", n, {"Observable" -> "X"}], c["Stim", n, "Observable" -> "X"]},
+            {c["Stim", n, 2, {"Observable" -> "X"}], c["Stim", n, 2, "Observable" -> "X"]},
+            {c["Stim", {"Observable" -> "X"}], c["Stim", "Observable" -> "X"]}
+        }, {2}]
+    ],
+    ConstantArray[#, 2] & /@ {
+        "c2c7387f20acfec0c1d2b922835eca7d2e0ae1787f254a0ba572a02ba437b5de",
+        "8c901ad792993bc20b0a6b5dea9e6d5e4ccef6933f77280ff81e1c538c3413c6",
+        "d72dfdf822e19fc1a0e64a43e8e2cf4bc11a9e13af0371f00b1e84f26e1e45a7"},
+    TestID -> "QEC-QECCircuit-Stim-options-in-a-list"
+]
+
+
+(* The syndrome circuit has one ancilla for each check whatever options circuits have been
+   given as their defaults. *)
+VerificationTest[
+    WithCleanup[
+        SetOptions[QECCircuit, "Extraction" -> "Transversal", "Basis" -> "Z"],
+        With[{s = QECCode["BitFlipCode"]["SyndromeCircuit", 1]},
+            {s["Qubits"], s["Ancillas"], s["InstructionCount"], StringQ[QECCode["BitFlipCode"]["Stim", QECNoiseModel["Circuit"[1/100]], 1]]}],
+        SetOptions[QECCircuit, "Extraction" -> "BareAncilla", "Basis" -> All]
+    ],
+    {5, 2, 8, True},
+    TestID -> "QEC-QECCircuit-syndrome-circuit-whatever-the-default-options"
 ]

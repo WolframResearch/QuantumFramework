@@ -52,7 +52,7 @@ PackageExport[QECCircuit]
 (* ============================================================================ *)
 
 
-QECCircuit::usage = "QECCircuit[code, noise, r] represents the memory experiment of a stabilizer code: r rounds of noisy syndrome extraction followed by one noiseless readout, under phenomenological or circuit-level noise given as \"Circuit\"[p] or as a QECNoiseModel; a QuantumChannel enters through QECNoiseModel[channel, \"MeasurementError\" -> q].\nQECCircuit[code, noise] uses as many rounds as the code's distance, or one round when the distance is not a finite positive integer.\nQECCircuit[stim, marker -> p] reads a circuit in Stim's text format, a string or File[path], with every noise rate equal to marker replaced by p; its detectors and observables are the circuit's own.\nQECCircuit[\"CatState\"[m]] gives a verified m-qubit cat state; QECCircuit[\"CatState\"[qubits, check]] places it on given qubits. The options \"Pairs\" and \"Repetitions\" set its checks.\nQECCircuit[code, \"PauliMeasurement\"[P]] gives the fault-tolerant measurement of the Pauli P through verified cat states; QECCircuit[code, \"PauliMeasurement\"[P, r]] uses r repetitions. The options are \"Pairs\", \"CatRepetitions\" and \"ErrorCorrection\".\nQECCircuit[code, \"SteaneCorrection\"] gives the Steane error-correction gadget of a CSS code; QECCircuit[code, \"SteaneCorrection\"[offset]] places its ancilla block after the given qubit. The options are \"Order\" and \"Ancilla\".\nQECCircuit[code, \"ExtendedRectangle\"[location]] gives the extended rectangle of a location: \"Preparation\", \"Measurement\", \"Wait\", a one-qubit Clifford such as \"H\", \"CNOT\", or \"T\", the pi/8 gate by magic-state injection. The options are \"Ancilla\" and \"Order\"; circ[\"BadProbabilityBound\", p] bounds the probability that more locations fault than the code corrects, and circ[\"FaultToleranceCheck\"] reports whether that bounds the failure.\nQECCircuit[code, \"FaultTolerant\"[gates]] gives the fault-tolerant simulation of a logical Clifford circuit written as for QuantumCircuitOperator, such as {\"Reset\" -> 1, \"H\" -> 1, \"Measurement\" -> 1}. The options are \"Order\" and \"Ancilla\".\ncirc[\"DetectorModel\"] gives the exact joint law of the detector and observable bits as a QECDetectorModel. circ[prop] gives a property; circ[\"Properties\"] lists them.";
+QECCircuit::usage = "QECCircuit[code, noise, r] represents the memory experiment of a stabilizer code: r rounds of noisy syndrome extraction followed by one noiseless readout, under phenomenological or circuit-level noise given as \"Circuit\"[p] or as a QECNoiseModel; a QuantumChannel enters through QECNoiseModel[channel, \"MeasurementError\" -> q].\nQECCircuit[code, noise] uses as many rounds as the code's distance, or one round when the distance is not a finite positive integer.\nQECCircuit[stim, marker -> p] reads a circuit in Stim's text format, a string or File[path], with every noise rate equal to marker replaced by p; its detectors and observables are the circuit's own, in the order it declares them. Its detector model has no code, so its own decoder is maximum likelihood, chosen at $QECDecoderProbeRate when p is symbolic.\nQECCircuit[\"CatState\"[m]] gives a verified m-qubit cat state; QECCircuit[\"CatState\"[qubits, check]] places it on given qubits. The options \"Pairs\" and \"Repetitions\" set its checks.\nQECCircuit[code, \"PauliMeasurement\"[P]] gives the fault-tolerant measurement of the Pauli P through verified cat states; QECCircuit[code, \"PauliMeasurement\"[P, r]] uses r repetitions. The options are \"Pairs\", \"CatRepetitions\" and \"ErrorCorrection\".\nQECCircuit[code, \"SteaneCorrection\"] gives the Steane error-correction gadget of a CSS code; QECCircuit[code, \"SteaneCorrection\"[offset]] places its ancilla block after the given qubit. The options are \"Order\" and \"Ancilla\".\nQECCircuit[code, \"ExtendedRectangle\"[location]] gives the extended rectangle of a location: \"Preparation\", \"Measurement\", \"Wait\", a one-qubit Clifford such as \"H\", \"CNOT\", or \"T\", the pi/8 gate by magic-state injection. The options are \"Ancilla\" and \"Order\"; circ[\"BadProbabilityBound\", p] bounds the probability that more locations fault than the code corrects, and circ[\"FaultToleranceCheck\"] reports whether that bounds the failure.\nQECCircuit[code, \"FaultTolerant\"[gates]] gives the fault-tolerant simulation of a logical Clifford circuit written as for QuantumCircuitOperator, such as {\"Reset\" -> 1, \"H\" -> 1, \"Measurement\" -> 1}. The options are \"Order\" and \"Ancilla\".\ncirc[\"Stim\"] gives the circuit in Stim's text format; for a memory the option \"Observable\" -> \"Z\" or \"X\" chooses the logical operator that is kept.\ncirc[\"DetectorModel\"] gives the exact joint law of the detector and observable bits as a QECDetectorModel. circ[prop] gives a property; circ[\"Properties\"] lists them.";
 
 QECCircuit::rounds = "The number of rounds must be a positive integer; got `1`.";
 QECCircuit::level = "A memory experiment needs phenomenological or circuit-level noise; this noise is code-capacity, which has no circuit. Use QECLogicalErrorRate[code, noise] for it, or give \"Circuit\"[p], or a channel with readout errors as QECNoiseModel[channel, \"MeasurementError\" -> q].";
@@ -62,7 +62,6 @@ QECCircuit::basiscss = "A memory in one basis keeps the checks of one Pauli type
 QECCircuit::optx = "Unknown option `1`; the options are \"Extraction\" and \"Basis\".";
 QECCircuit::marker = "A circuit in Stim's text format needs the rule marker -> p that names its noise rate.";
 QECCircuit::stimopt = "A circuit in Stim's text format takes nothing after its marker rule; got `1`.";
-QECCircuit::stim = "The Stim writer emits the bare-ancilla memory in both bases; this circuit uses `1`.";
 
 Options[QECCircuit] = {"Extraction" -> "BareAncilla", "Basis" -> All};
 
@@ -138,7 +137,7 @@ QECCircuit[source : (_String | File[_String]), spec : (marker_ ? (NumericQ[#] &&
     ]]
 ]
 
-QECCircuit[_String | File[_String], spec_] := qecMessageFailure[QECStimDetectorModel::spec, spec]
+QECCircuit[_String | File[_String], spec_] := qecMessageFailure[QECCircuit::spec, spec]
 
 QECCircuit[_String | File[_String]] := qecMessageFailure[QECCircuit::marker]
 
@@ -229,8 +228,7 @@ exRecMalignantCounts[QECCircuit[a_Association]] /; a["Kind"] === "ExtendedRectan
 
 (* ---- the detector model ---- *)
 
-(* Each kind through the route that already builds its law, so the model is the very
-   one QECDetectorModel and QECStimDetectorModel give. *)
+(* A memory through the detector model of its code, a Stim circuit through its own parities. *)
 circuitDetectorModel[a_Association] /; a["Kind"] === "Memory" := QECDetectorModel[
     QECCode[a["Code"]], QECNoiseModel[a["Noise"]], a["Rounds"],
     "Extraction" -> a["Extraction"], "Basis" -> a["Basis"]
@@ -248,6 +246,7 @@ $qecCircuitProperties = {
     "Kind", "Instructions", "Qubits", "Depth", "InstructionCount", "GateCounts",
     "Measurements", "Heralds", "QuantumCircuitOperator", "Diagram",
     "Code", "Noise", "Rounds", "Extraction", "Basis",
+    "DataQubits", "Ancillas", "MeasurementLabels", "SyndromeMeasurement",
     "Detectors", "Observables", "DetectorModel", "LogicalErrorRate", "Stim", "Properties"
 };
 
@@ -297,6 +296,21 @@ QECCircuit[a_Association]["Rounds"] := Lookup[a, "Rounds", Missing["NotApplicabl
 QECCircuit[a_Association]["Extraction"] := Lookup[a, "Extraction", Missing["NotApplicable"]]
 QECCircuit[a_Association]["Basis"] := Lookup[a, "Basis", Missing["NotApplicable"]]
 
+(* The syndrome extraction of a memory: the data qubits come first, the ancillas after
+   them, and every measurement belongs to a generator of a round. *)
+QECCircuit[a_Association][prop : "DataQubits" | "Ancillas" | "MeasurementLabels" | "SyndromeMeasurement"] :=
+    If[a["Kind"] === "Memory", memoryExtraction[a, prop], Missing["NotApplicable"]]
+
+memoryExtraction[a_Association, "DataQubits"] := a["Code"]["Qubits"]
+memoryExtraction[a_Association, "Ancillas"] := a["Qubits"] - a["Code"]["Qubits"]
+(* {round, generator} of each measurement, in the order they are made *)
+memoryExtraction[a_Association, "MeasurementLabels"] := With[
+    {blocks = codeExtraction[a["Code"], a["Rounds"], a["Extraction"]]["BlockSizes"]},
+    Flatten[Table[ConstantArray[{r, j}, blocks[[j]]], {r, a["Rounds"]}, {j, Length[blocks]}], 2]
+]
+(* What the circuit implements: one projector on the data per syndrome. *)
+memoryExtraction[a_Association, "SyndromeMeasurement"] := QECCode[a["Code"]]["SyndromeMeasurement"]
+
 QECCircuit[a_Association]["DetectorModel"] := circuitDetectorModel[a]
 QECCircuit[a_Association]["Detectors"] := Switch[a["Kind"],
     "Stim", Length[a["Parsed"]["Detectors"]],
@@ -315,14 +329,7 @@ QECCircuit[a_Association]["LogicalErrorRate", args___] := circuitDetectorModel[a
    writer emits it. *)
 QECCircuit[a_Association]["Stim", opts___] := Switch[a["Kind"],
     "Stim", a["Source"],
-    _, Which[
-        a["Extraction"] =!= "BareAncilla",
-            qecMessageFailure[QECCircuit::stim, "\"Extraction\" -> \"" <> a["Extraction"] <> "\""],
-        a["Basis"] =!= All,
-            qecMessageFailure[QECCircuit::stim, "\"Basis\" -> \"" <> a["Basis"] <> "\""],
-        True,
-            QECStim[QECCode[a["Code"]], QECNoiseModel[a["Noise"]], a["Rounds"], opts]
-    ]
+    _, memoryStimText[a, opts]
 ]
 
 

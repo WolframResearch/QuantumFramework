@@ -1,6 +1,6 @@
 # Stim's own surface-code memory, read into the package
 
-`check.py` compares `QECStimDetectorModel` with Stim on Stim's generated distance-3 rotated surface-code Z memory over one, two and three rounds, every noise channel at the same rate p. Run it from the repository root with a Python that has Stim:
+`check.py` compares `QECCircuit[File[...]]["DetectorModel"]` with Stim on Stim's generated distance-3 rotated surface-code Z memory over one, two and three rounds, every noise channel at the same rate p. Run it from the repository root with a Python that has Stim:
 
 ```
 python3 OngoingProjects/QEC/StimCrossCheck/import/check.py

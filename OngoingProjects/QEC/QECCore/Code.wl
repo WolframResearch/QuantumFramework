@@ -46,6 +46,7 @@ PackageScope[applyGates]
 
 PackageScope[codeDetectorModel]       (* DetectorModel.wl *)
 PackageScope[defaultRounds]
+PackageScope[nearTieCount]
 
 PackageScope[demRate]                 (* Memory.wl *)
 PackageScope[demGroups]
@@ -53,7 +54,6 @@ PackageScope[demRowKeys]
 
 PackageScope[codeStimCircuit]         (* Stim.wl *)
 PackageScope[recordDetectors]
-PackageScope[faultEffect]
 
 PackageScope[noiseLevel]              (* Noise.wl *)
 PackageScope[noiseMeasurementError]
@@ -62,8 +62,6 @@ PackageScope[$QECCircuitLocations]
 
 PackageScope[codeCircuitInstructions] (* Circuit.wl *)
 PackageScope[generatorInstructions]
-PackageScope[circuitInstructions]
-PackageScope[circuitQubitCount]
 PackageScope[framePropagate]
 PackageScope[$circuitOneQubitOps]
 PackageScope[frameZero]
@@ -292,8 +290,12 @@ QECCode[a_Association]["PerfectQ"] := codePerfectQ[a]
 QECCode[a_Association]["CSSQ"] := codeCSSQ[a]
 
 QECCode[a_Association]["CheckOrder"] := codeCheckOrder[a]
-QECCode[a_Association]["SyndromeCircuit"] := QECSyndromeCircuit[QECCode[a]]
-QECCode[a_Association]["SyndromeCircuit", rounds_] := QECSyndromeCircuit[QECCode[a], rounds]
+(* the memory circuit of the code with no noise, one ancilla for each check and one round
+   unless told otherwise *)
+QECCode[a_Association]["SyndromeCircuit"] := QECCode[a]["SyndromeCircuit", 1]
+QECCode[a_Association]["SyndromeCircuit", rounds_Integer ? Positive] :=
+    QECCircuit[QECCode[a], "Circuit"[0], rounds, "Extraction" -> "BareAncilla", "Basis" -> All]
+QECCode[_Association]["SyndromeCircuit", rounds_] := qecMessageFailure[QECCircuit::rounds, rounds]
 
 QECCode[a_Association]["EncodingGates"] := codeEncodingGates[a]
 QECCode[a_Association]["EncodingCircuit"] := Wolfram`QuantumFramework`QuantumCircuitOperator[codeEncodingGates[a]]

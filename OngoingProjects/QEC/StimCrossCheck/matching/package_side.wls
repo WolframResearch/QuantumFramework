@@ -9,7 +9,7 @@ say[x___] := WriteString[$Output, x, "\n"];
 here = FileNameJoin[{Directory[], "OngoingProjects", "QEC", "StimCrossCheck"}];
 Scan[
     Function[r, Module[{dem, a, m, nd, edges, dec, parts, ok},
-        dem = QECStimDetectorModel[File[FileNameJoin[{here, "import", "memory-d3-r" <> ToString[r] <> ".stim"}]], 3/1000 -> 3/1000];
+        dem = QECCircuit[File[FileNameJoin[{here, "import", "memory-d3-r" <> ToString[r] <> ".stim"}]], 3/1000 -> 3/1000]["DetectorModel"];
         a = First[dem];
         parts = a["PauliParts"];
         ok = Mod[parts["X"][[1]] + parts["Z"][[1]], 2] === a["DetectorMatrix"] && Mod[parts["X"][[2]] + parts["Z"][[2]], 2] === a["ObservableMatrix"];
