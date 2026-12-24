@@ -216,7 +216,7 @@ VerificationTest[
    there to catch.  Condition on the checks ACCEPTING, which is the only case the
    experiment keeps, and no single fault is ambiguous at all.
 
-   This is the same conditional statement QECPauliMeasurement makes about its
+   This is the same conditional statement the Pauli measurement makes about its
    residual data weight, and it has to be made on both sides or not at all. *)
 VerificationTest[
     Module[{dem, d, o, h, keep, g},

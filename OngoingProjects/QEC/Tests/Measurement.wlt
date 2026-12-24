@@ -253,35 +253,35 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[five, "PauliMeasurement"["XYZW"]]],
     True,
-    {QECPauliMeasurement::pauli},
+    {QECCircuit::pauli},
     TestID -> "QEC-Measure-refuses-what-is-not-a-Pauli"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit[five, "PauliMeasurement"["XZZX"]]],
     True,
-    {QECPauliMeasurement::pauli},
+    {QECCircuit::pauli},
     TestID -> "QEC-Measure-refuses-a-Pauli-of-the-wrong-size"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit[five, "PauliMeasurement"["-XZZXI"]]],
     True,
-    {QECPauliMeasurement::pauli},
+    {QECCircuit::pauli},
     TestID -> "QEC-Measure-refuses-a-Pauli-carrying-a-phase"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit[five, "PauliMeasurement"["IIIII"]]],
     True,
-    {QECPauliMeasurement::identity},
+    {QECCircuit::identity},
     TestID -> "QEC-Measure-the-identity-has-no-eigenvalue"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit[five, "PauliMeasurement"["ZZZZZ", 0]]],
     True,
-    {QECPauliMeasurement::reps},
+    {QECCircuit::repetitions},
     TestID -> "QEC-Measure-repetitions-must-be-positive"
 ]
 
@@ -290,7 +290,7 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[five, "PauliMeasurement"["ZZZZZ"], "ErrorCorrection" -> "Steane"]],
     True,
-    {QECPauliMeasurement::eccss},
+    {QECCircuit::correctioncss},
     TestID -> "QEC-Measure-Steane-error-correction-needs-a-CSS-code"
 ]
 
@@ -299,7 +299,7 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[five, "PauliMeasurement"["ZZZZZ"], "ErrorCorrection" -> "Shor"]],
     True,
-    {QECPauliMeasurement::ec},
+    {QECCircuit::correction},
     TestID -> "QEC-Measure-an-unbuilt-error-correction-gadget-is-refused"
 ]
 

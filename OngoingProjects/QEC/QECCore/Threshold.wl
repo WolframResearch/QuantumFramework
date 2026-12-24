@@ -158,11 +158,11 @@ concatenationThresholdObject[code_QECCode, opts : OptionsPattern[QECThreshold]] 
         ! MemberQ[{"Clifford", "Universal"}, gates], qecMessageFailure[QECThreshold::gateset, gates],
         ! MemberQ[{"Malignant", "BadSets"}, counting], qecMessageFailure[QECThreshold::counting, counting],
         True, With[
-            {built = AssociationMap[Quiet[buildExtendedRectangle[code, #, "Ancilla" -> mode]] &, concatenationLocations[gates]]},
+            {built = AssociationMap[Quiet[QECCircuit[code, "ExtendedRectangle"[#], "Ancilla" -> mode]] &, concatenationLocations[gates]]},
             {rects = DeleteCases[built, _ ? FailureQ]},
             Which[
                 (* no location could be built: build the first again, unquieted, to say why *)
-                rects === <||>, buildExtendedRectangle[code, First[concatenationLocations[gates]], "Ancilla" -> mode],
+                rects === <||>, QECCircuit[code, "ExtendedRectangle"[First[concatenationLocations[gates]]], "Ancilla" -> mode],
                 (* t = 0: eps(p) = p has no root in (0, 1) for any exRec *)
                 First[rects]["Correctable"] === 0, qecMessageFailure[QECThreshold::nocorrect, code["Parameters"]],
                 (* a gate set is a promise about which gates the protocol performs: a

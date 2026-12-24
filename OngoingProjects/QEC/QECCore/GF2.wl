@@ -8,7 +8,6 @@ PackageScope[gf2NullSpace]
 PackageScope[gf2Solve]
 PackageScope[gf2Reduce]
 PackageScope[gf2MemberQ]
-PackageScope[gf2IndependentQ]
 PackageScope[gf2Zero]
 PackageScope[bitParity]
 PackageScope[bitRowsToIntegers]
@@ -57,8 +56,6 @@ gf2Reduce[{rows_, pivots_}, v_List] := Fold[
 
 gf2MemberQ[basis_, v_List] := FreeQ[gf2Reduce[basis, v], 1]
 
-(* True if v is outside the span, i.e. it would extend the basis. *)
-gf2IndependentQ[basis_, v_List] := ! gf2MemberQ[basis, v]
 
 
 (* ---- kernel and solving ---- *)

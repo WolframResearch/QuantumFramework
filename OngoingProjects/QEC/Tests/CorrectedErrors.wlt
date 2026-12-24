@@ -163,7 +163,7 @@ VerificationTest[
 (* Each EC gadget verifies two ancillas on seven outcomes each.  The test of the magic state
    reads four cat checks one by one and then the parity of the seven cat qubits. *)
 VerificationTest[
-    With[{d = First[ceScope["buildExtendedRectangle"][ceSteane, "T"]]},
+    With[{d = ceScope["buildExtendedRectangle"][ceSteane, "T"]},
         {d["HeraldChecks"][[All, 1]], Count[d["Instructions"], {"MH", _}], d["HeraldChecks"][[9, 2]]}],
     {TakeList[Range[53], {7, 7, 7, 7, 1, 1, 1, 1, 7, 7, 7}], 53, {{1, 1, 1, 1, 1, 1, 1}}},
     TestID -> "QEC-Corrected-04-T-rectangle-checks-cover-every-herald-once-in-order"
@@ -189,8 +189,8 @@ VerificationTest[
         QECCircuit[ceSteane, "PauliMeasurement"["XXXXIII"], "CatRepetitions" -> 0],
         QECCircuit["CatState"[4], "Repetitions" -> 0]
     },
-    {"pairs", "pairs", "reps", "reps"},
-    {QECCatState::pairs, QECCatState::pairs, QECCatState::reps, QECCatState::reps},
+    {"catpairs", "catpairs", "catreps", "catreps"},
+    {QECCircuit::catpairs, QECCircuit::catpairs, QECCircuit::catreps, QECCircuit::catreps},
     TestID -> "QEC-Corrected-05-measurement-and-cat-state-refuse-the-same-input"
 ]
 
@@ -283,7 +283,7 @@ VerificationTest[
         QECCircuit[ceSteane, "ExtendedRectangle"["Wait"], "Order" -> "Sideways"]
     },
     {"order", "order", "order"},
-    {QECErrorCorrection::order, QECErrorCorrection::order, QECErrorCorrection::order, General::stop},
+    {QECCircuit::order, QECCircuit::order, QECCircuit::order, General::stop},
     TestID -> "QEC-Corrected-08-unknown-correction-order-refused"
 ]
 
@@ -476,8 +476,8 @@ VerificationTest[
 
 VerificationTest[
     ceTag[QECCircuit[#, "ExtendedRectangle"["T"]]] & /@ {QECCode["ShorCode"], QECCode["Surface"[3]], ceGHZ},
-    {"location", "location", "location"},
-    {QECExtendedRectangle::location, QECExtendedRectangle::location, QECExtendedRectangle::location, General::stop},
+    {"rectanglelocation", "rectanglelocation", "rectanglelocation"},
+    {QECCircuit::rectanglelocation, QECCircuit::rectanglelocation, QECCircuit::rectanglelocation, General::stop},
     TestID -> "QEC-Corrected-13-codes-without-a-certain-test-refused"
 ]
 
@@ -558,7 +558,7 @@ VerificationTest[
     ceTag /@ {QECCircuit[ceSteane, "ExtendedRectangle"["T"]]["QuantumCircuitOperator"], QECCircuit[ceSteane, "ExtendedRectangle"["T"]]["Diagram"],
         QECCircuit[ceSteane, "ExtendedRectangle"["H"]]["InjectionCorrection"]},
     {"conditional", "conditional", Missing["NotApplicable"]},
-    {QECExtendedRectangle::conditional, QECExtendedRectangle::conditional},
+    {QECCircuit::conditional, QECCircuit::conditional},
     TestID -> "QEC-Corrected-13-conditional-gates-are-not-drawn-as-certain-ones"
 ]
 
@@ -600,7 +600,7 @@ VerificationTest[
     ceTag /@ {QECCircuit[ceCode17, "ExtendedRectangle"["Preparation"]]["ThresholdBound"], QECCircuit[ceCode17, "ExtendedRectangle"["T"]]["ThresholdBound"],
         QECThreshold[ceCode17], QECThreshold[ceCode17, "Counting" -> "BadSets"]},
     {"distance", "distance", "distance", "distance"},
-    {QECExtendedRectangle::distance, QECExtendedRectangle::distance, QECThreshold::distance, QECThreshold::distance},
+    {QECCircuit::distance, QECCircuit::distance, QECThreshold::distance, QECThreshold::distance},
     TestID -> "QEC-Corrected-14-no-threshold-from-counting-three-faults"
 ]
 
@@ -627,7 +627,7 @@ VerificationTest[
    Two X faults at chosen locations of the preparation are enough to leave, after the
    correction that follows, an error outside the stabilizer with no syndrome. *)
 VerificationTest[
-    With[{instr = ceScope["verifiedPreparation"][First[ceCode17], 0, 17]},
+    With[{instr = ceScope["encodedZeroPreparation"][First[ceCode17], "Verified", 0, 17]},
         {run = ceScope["framePropagateBatch"][instr, 34, {{{61, 5, {1, 0}}, {101, 22, {1, 0}}}}]},
         {x = run["Frame"][[1, 1, ;; 17]], heralds = run["Heralds"][[1]]},
         (* the lightest X error with the same syndrome under the Z checks *)

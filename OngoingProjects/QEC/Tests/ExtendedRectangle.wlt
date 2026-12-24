@@ -142,14 +142,14 @@ VerificationTest[
 VerificationTest[
     qecBareH["MalignantThresholdBound"]["MessageParameters"],
     {"H", "Encoder", 42, 114, "Preparation"},
-    {QECExtendedRectangle::malignantsingle},
+    {QECCircuit::malignantsingle},
     TestID -> "QEC-ExRec-bare-encoder-malignant-bound-refused"
 ]
 
 VerificationTest[
     {FailureQ[qecBareH["ThresholdBound"]], FailureQ[qecBareH["MalignantProbabilityBound", qecP]]},
     {True, True},
-    {QECExtendedRectangle::malignantsingle, QECExtendedRectangle::malignantsingle},
+    {QECCircuit::malignantsingle, QECCircuit::malignantsingle},
     TestID -> "QEC-ExRec-bare-encoder-bad-set-and-probability-bounds-refused"
 ]
 
@@ -425,14 +425,14 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[QECCode["5QubitCode"], "ExtendedRectangle"["H"]]],
     True,
-    {QECExtendedRectangle::css},
+    {QECCircuit::rectanglecss},
     TestID -> "QEC-ExRec-refuses-a-non-CSS-code"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit[steane, "ExtendedRectangle"["Toffoli"]]],
     True,
-    {QECExtendedRectangle::location},
+    {QECCircuit::rectanglelocation},
     TestID -> "QEC-ExRec-refuses-a-location-without-a-gadget"
 ]
 
@@ -605,6 +605,6 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[QECCode[MapAt["-" <> # &, steane["Generators"], 1]], "ExtendedRectangle"["T"]]],
     True,
-    {QECExtendedRectangle::location},
+    {QECCircuit::rectanglelocation},
     TestID -> "QEC-ExRec-no-T-rectangle-when-the-CNOT-is-not-logical"
 ]

@@ -38,7 +38,6 @@ qecFrame      = Symbol[qecScope <> "framePropagate"];
 qecFaultEffect = Symbol[qecScope <> "faultEffect"];
 qecStabCount  = Symbol[qecScope <> "codeStabilizerCount"];
 qecInstrLayers = Symbol[qecScope <> "circuitInstructionLayers"];
-qecAnchor     = Symbol[qecScope <> "circuitIdleAnchor"];
 qecSlots      = Symbol[qecScope <> "circuitIdleSlots"];
 
 (* the circuit under test, and its register size *)
@@ -241,40 +240,30 @@ VerificationTest[
     With[
         {c = QECCode["BitFlipCode"]},
         With[
-            {instr = qecInstr[c]},
-            With[
-                {layerOf = qecInstrLayers[instr, qecNq[c]]},
-                qecAnchor[instr, layerOf, 1, #] & /@ {1, 3, 4, 5, 6}
-            ]
+            {slots = qecSlots[qecInstr[c], qecNq[c]]},
+            Cases[slots, {anchor_, layer_, 1} :> layer -> anchor]
         ]
     ],
-    {0, 2, 2, 2, 2},
+    {1 -> 0, 3 -> 2, 4 -> 2, 5 -> 2, 6 -> 2},
     TestID -> "QEC-Idle-anchor-is-per-qubit"
 ]
 
-(* Every anchor is either 0 or an instruction that really touches that qubit, in a
-   really earlier layer. *)
+(* The waits against their definition, on several circuits: a qubit waits in every layer
+   where no instruction touches it, and the anchor is the last instruction that touches it
+   in an earlier layer, or 0. *)
 VerificationTest[
-    With[
-        {c = QECCode["5QubitCode"]},
-        With[
-            {instr = qecInstr[c], nq = qecNq[c]},
-            With[
-                {layers = qecLayers[c], layerOf = qecInstrLayers[instr, qecNq[c]]},
-                AllTrue[
-                    Catenate @ Table[
-                        {L, q, qecAnchor[instr, layerOf, q, L]},
-                        {L, Length[layers]}, {q, qecIdleQubits[instr, nq, layers[[L]]]}
-                    ],
-                    Function[t,
-                        t[[3]] === 0 ||
-                            (MemberQ[Rest[instr[[t[[3]]]]], t[[2]]] && layerOf[[t[[3]]]] < t[[1]])
-                    ]
-                ]
-            ]
-        ]
+    Table[
+        With[{instr = c["Instructions"], nq = c["Qubits"]},
+            {layerOf = qecInstrLayers[instr, nq], tuples = Symbol[qecScope <> "instructionTuples"][instr]},
+            qecSlots[instr, nq] === Catenate @ Table[
+                If[ MemberQ[Pick[tuples, layerOf, layer][[All, 2 ;;]], q, {2}],
+                    Nothing,
+                    {Max[0, Select[Range[Length[tuples]], layerOf[[#]] < layer && MemberQ[Rest[tuples[[#]]], q] &]], layer, q}],
+                {layer, Max[layerOf]}, {q, nq}]],
+        {c, {QECCode["5QubitCode"]["SyndromeCircuit"], QECCode["SteaneCode"]["SyndromeCircuit"],
+            QECCircuit["CatState"[6]], QECCircuit[QECCode["SteaneCode"], "SteaneCorrection", "Ancilla" -> "Verified"]}}
     ],
-    True,
+    {True, True, True, True},
     TestID -> "QEC-Idle-anchor-is-well-formed"
 ]
 

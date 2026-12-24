@@ -278,7 +278,7 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "T" -> 1}]]],
     True,
-    {QECFaultTolerantCircuit::gate},
+    {QECCircuit::ftgate},
     TestID -> "QEC-FT-refuses-a-gate-with-no-gadget"
 ]
 
@@ -286,7 +286,7 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[five, "FaultTolerant"[{"Reset" -> 1}]]],
     True,
-    {QECFaultTolerantCircuit::css},
+    {QECCircuit::ftcss},
     TestID -> "QEC-FT-needs-a-CSS-code"
 ]
 
@@ -295,7 +295,7 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[four, "FaultTolerant"[{"Reset" -> 1}]]],
     True,
-    {QECFaultTolerantCircuit::logical},
+    {QECCircuit::ftlogical},
     TestID -> "QEC-FT-needs-one-logical-qubit-per-block"
 ]
 
@@ -303,7 +303,7 @@ VerificationTest[
     FailureQ /@ {QECCircuit[steane, "FaultTolerant"[{"H" -> 1}]],
      QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "Measurement" -> 1, "H" -> 1}]]},
     {True, True},
-    {QECFaultTolerantCircuit::unprepared, QECFaultTolerantCircuit::measured},
+    {QECCircuit::unprepared, QECCircuit::measured},
     TestID -> "QEC-FT-a-block-has-to-be-live-to-be-used"
 ]
 
@@ -322,7 +322,7 @@ VerificationTest[
 VerificationTest[
     QECCircuit[steane, "FaultTolerant"[{{"R", 1}, {"M", 1}}]][[1]],
     "InvalidArguments",
-    {QECFaultTolerantCircuit::oldform},
+    {QECCircuit::oldform},
     TestID -> "QEC-FT-old-tuple-form-refused"
 ]
 

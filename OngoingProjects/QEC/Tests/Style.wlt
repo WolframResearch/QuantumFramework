@@ -70,7 +70,7 @@ VerificationTest[
 VerificationTest[
     QECCircuit[steane, "FaultTolerant"[{"R" -> 1, "H" -> 1}]][[1]],
     "InvalidArguments",
-    {QECFaultTolerantCircuit::oldform},
+    {QECCircuit::oldform},
     TestID -> "QEC-Style-short-names-refused"
 ]
 

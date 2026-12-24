@@ -2,8 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECExtendedRectangle]
-
 PackageScope[buildExtendedRectangle]
 
 PackageScope[exRecLiveWaits]
@@ -11,7 +9,6 @@ PackageScope[exRecLayout]
 PackageScope[exRecLocations]
 PackageScope[concatenationThreshold]
 PackageScope[preparationAttemptLocations]
-PackageScope[preparationGadget]
 
 
 (* ============================================================================ *)
@@ -61,15 +58,13 @@ PackageScope[preparationGadget]
 (* 14.28-14.41), sec. 14.7.4 (eqs. 14.62-14.63, Def 14.10); fig. 13.3, 14.8a.    *)
 (* ============================================================================ *)
 
-QECExtendedRectangle::usage = "QECExtendedRectangle[code, location] gives the extended rectangle of a fault-tolerant protocol for a CSS code: the gadget for the location together with the error-correction gadgets around it.\nThe location is \"Preparation\", \"Measurement\", \"Wait\", a one-qubit Clifford such as \"H\", \"CNOT\", or \"T\", the pi/8 gate by magic-state injection; rect[\"LogicalGate\"] says whether the code performs it as T or as its inverse.\nThe options \"Ancilla\" (\"Verified\" or \"Encoder\") and \"Order\" are those of QECErrorCorrection.\nrect[\"BadProbabilityBound\", p] is the bound of Got26 eq. 14.29 with the post-selection correction of eq. 14.33 on the probability that t + 1 or more locations fault; it bounds the failure probability only when no t faults can make the exRec fail. For a symbolic p it is a formula that holds while p times \"PreparationLocations\", and times \"MagicPreparationLocations\", is below 1; for a number beyond that it is 1.\nrect[\"FaultToleranceCheck\"] reports that prerequisite; \"ThresholdBound\", \"MalignantProbabilityBound\" and \"MalignantThresholdBound\" give a failure instead of a number when a single fault is malignant.";
+QECCircuit::rectanglecss = "Extended rectangles are built here from Steane error correction, which needs a CSS code with one logical qubit.";
+QECCircuit::malignantsingle = "The `1` extended rectangle with \"Ancilla\" -> \"`2`\" has `3` malignant single location(s), the first at location `4` (`5`): one fault can make it fail, so its failure probability is of order p and no bound starting at order p^2 bounds it, and no threshold follows from it.";
+QECCircuit::rectanglelocation = "`1` is not a location with a gadget for this code; use \"Preparation\", \"Measurement\", \"Wait\", a transversal one-qubit Clifford, \"CNOT\", or \"T\" for a code whose transversal S and CNOT are logical and whose magic state passes its verification with certainty.";
+QECCircuit::conditional = "The phase correction of a pi/8 rectangle acts only on one outcome of the injection, which a list of gates does not say, so there is no single circuit operator or drawing for it. \"Instructions\" lists every location; \"InjectionCorrection\" says which of them are conditional and on what.";
+QECCircuit::distance = "The code corrects `1` errors, but two faults can defeat this protocol's ancilla preparation, which is compared with at most one other copy, so an extended rectangle can fail at order p^2. The bound on `2` or more faults is not a bound on logical failure, and no threshold follows from it. \"BadProbabilityBound\" gives that fault-count bound.";
 
-QECExtendedRectangle::css = "Extended rectangles are built here from Steane error correction, which needs a CSS code with one logical qubit.";
-QECExtendedRectangle::malignantsingle = "The `1` extended rectangle with \"Ancilla\" -> \"`2`\" has `3` malignant single location(s), the first at location `4` (`5`): one fault can make it fail, so its failure probability is of order p and no bound starting at order p^2 bounds it, and no threshold follows from it.";
-QECExtendedRectangle::location = "`1` is not a location with a gadget for this code; use \"Preparation\", \"Measurement\", \"Wait\", a transversal one-qubit Clifford, \"CNOT\", or \"T\" for a code whose transversal S and CNOT are logical and whose magic state passes its verification with certainty.";
-QECExtendedRectangle::conditional = "The phase correction of a pi/8 rectangle acts only on one outcome of the injection, which a list of gates does not say, so there is no single circuit operator or drawing for it. \"Instructions\" lists every location; \"InjectionCorrection\" says which of them are conditional and on what.";
-QECExtendedRectangle::distance = "The code corrects `1` errors, but two faults can defeat this protocol's ancilla preparation, which is compared with at most one other copy, so an extended rectangle can fail at order p^2. The bound on `2` or more faults is not a bound on logical failure, and no threshold follows from it. \"BadProbabilityBound\" gives that fault-count bound.";
-
-Options[QECExtendedRectangle] = {"Ancilla" -> "Verified", "Order" -> "BitFlipFirst"};
+Options[buildExtendedRectangle] = {"Ancilla" -> "Verified", "Order" -> "BitFlipFirst"};
 
 
 (* ---- waits that hold a state ---- *)
@@ -83,24 +78,14 @@ Options[QECExtendedRectangle] = {"Ancilla" -> "Verified", "Order" -> "BitFlipFir
    the first layer only because it schedules everything as early as it can.  This
    is "designed to minimize waiting times", the book's fig. 14.8a, done by the
    counting rather than by redrawing the circuit. *)
-exRecLiveWaits[instr_List, nq_Integer, after_Association : <||>] := With[
-    {touches = GroupBy[
-        Catenate @ MapThread[
-            Function[{g, layer, i}, {#, layer, i, First[g]} & /@ Rest[g]],
-            {instr, circuitInstructionLayers[instr, nq, after], Range[Length[instr]]}],
-        First -> Rest]},
-    Catenate @ KeyValueMap[qubitWaits, SortBy[#, First] & /@ touches]
-]
+exRecLiveWaits[instr_List, nq_Integer, after_Association : <||>] :=
+    Catenate[gapWaits @@@ Select[circuitGaps[instr, nq, after], heldGapQ[instr, #] &]]
+
+(* A gap in which the qubit holds a state: between two instructions, the first neither a
+   reset nor a measurement. *)
+heldGapQ[instr_List, {_, {_, i_}, {_, j_}}] := i > 0 && j > 0 && ! MemberQ[Prepend[$circuitMeasureOps, "R"], instr[[i, 1]]]
 
 acceptEitherSpelling[exRecLiveWaits];
-
-(* The waits of one qubit, from its touches {layer, instruction, op} in time order:
-   every layer strictly between two touches, unless the first one left nothing to hold. *)
-qubitWaits[q_, touches_List] := Catenate[gapWaits[q, ##] & @@@ Partition[touches, 2, 1]]
-
-gapWaits[q_, {layer_, anchor_, op_}, {next_, __}] := If[op === "R" || MemberQ[$circuitMeasureOps, op],
-    {},
-    Table[{anchor, L, q}, {L, layer + 1, next - 1}]]
 
 
 (* ---- the layout ---- *)
@@ -110,10 +95,10 @@ gapWaits[q_, {layer_, anchor_, op_}, {next_, __}] := If[op === "R" || MemberQ[$c
    the leading EC, the gadget and the trailing EC can be told apart without
    reading the instructions. *)
 exRecLayout[a_Association, location_, mode_String, order_String] := With[
-    {n = a["Qubits"], w = ancillaWidth[a, mode], ecInstructions = Catenate[steanePieces[a, a["Qubits"], order, mode][[All, 2]]]},
+    {n = a["Qubits"], w = ancillaWidth[a, mode]},
     {blocks = If[MemberQ[$circuitTwoQubitOps, location] || location === "T", 2, 1],
      (* an EC gadget on the block at base, in the workspace at ws *)
-     ec = Function[{base, ws}, ftRelocate[ecInstructions, n, n, base, ws]]},
+     ec = Function[{base, ws}, Catenate[steanePieces[a, ws, order, mode, base][[All, 2]]]]},
     (* the EC gadget of block b, leading (j = 1) or trailing (j = 2), in its own workspace *)
     {blockEC = Function[{b, j}, ec[(b - 1) n, blocks n + (2 (b - 1) + (j - 1)) w]]},
     Replace[exRecParts[location, a, mode, n, w, ec, blockEC], parts_List :> <|
@@ -165,7 +150,7 @@ exRecParts["T", a_, _, n_, w_, ec_, _] /; ! MissingQ[magicGate[a]] := With[
      "TrailingEC" -> ec[n, chk + 1]}
 ]
 exRecParts["Preparation", a_, mode_, n_, _, _, blockEC_] :=
-    {"Preparation" -> preparationGadget[mode, a], "TrailingEC" -> blockEC[1, 2]}
+    {"Preparation" -> encodedZeroPreparation[a, mode, 0, n], "TrailingEC" -> blockEC[1, 2]}
 exRecParts["Measurement", a_, _, _, _, _, blockEC_] :=
     {"LeadingEC" -> blockEC[1, 1], "Measurement" -> ftMeasurement[a, 1]}
 exRecParts["Wait", _, _, _, _, _, blockEC_] :=
@@ -178,21 +163,16 @@ exRecParts[gate_String, a_, _, _, _, _, blockEC_] := If[MemberQ[$circuitTwoQubit
         {"LeadingEC" -> blockEC[1, 1], "Gate" -> gadget, "TrailingEC" -> blockEC[1, 2]}]]
 exRecParts[___] := $Failed
 
-(* the |0_L> the preparation exRec starts from: verified, in the workspace right after
-   the block, or the bare encoder *)
-preparationGadget["Verified", a_] := verifiedPreparation[a, 0, a["Qubits"]]
-preparationGadget[_, a_] := Join[Thread[{"R", Range[a["Qubits"]]}], codeEncodedZeroInstructions[a, 0]]
-
 (* The herald checks of the whole exRec, as {positions among its heralds, rows}, part by
    part in emission order: a verified preparation's own, each EC gadget's, and the test of
    a magic state.  The leading and trailing ECs act on ecBlocks blocks; the magic block has
    one EC of its own. *)
 exRecHeraldChecks[a_Association, parts_Association, ecBlocks_Integer, mode_String, order_String] := With[
-    {n = a["Qubits"], pieces = steanePieces[a, a["Qubits"], order, mode]},
+    {pieces = steanePieces[a, a["Qubits"], order, mode]},
     (* each part as {its checks, counted from its own first herald; its herald count} *)
     {ec = {piecesHeraldChecks[pieces], Count[Catenate[pieces[[All, 2]]], {"MH", _}]}},
     First @ Fold[appendHeraldChecks, {{}, 0}, Catenate @ Replace[Keys[parts], {
-        "Preparation" :> If[mode === "Verified", {{{{Range[n], verificationChecks[a, "Z"]}}, n}}, {}],
+        "Preparation" :> {{preparationChecks[a, mode], Count[parts["Preparation"], {"MH", _}]}},
         "LeadingEC" | "TrailingEC" :> ConstantArray[ec, ecBlocks],
         "MagicEC" -> {ec},
         "MagicTest" :> {{magicTestHeraldChecks[a], Count[parts["MagicTest"], {"MH", _}]}},
@@ -249,20 +229,19 @@ preparationAttemptLocations[_Association, "Encoder"] := 0
 
 (* ---- construction ---- *)
 
-(* buildExtendedRectangle makes the exRec; QECCircuit[code, "ExtendedRectangle"[location]]
-   and the deprecated QECExtendedRectangle both call it. *)
-buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[QECExtendedRectangle]] /; ! FreeQ[location, _SuperDagger] :=
+(* The record of QECCircuit[code, "ExtendedRectangle"[location]], or the refusal. *)
+buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[buildExtendedRectangle]] /; ! FreeQ[location, _SuperDagger] :=
     buildExtendedRectangle[code, location /. SuperDagger[g_String] :> internalOp[SuperDagger[g]], opts]
 
-buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[QECExtendedRectangle]] := With[
+buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[buildExtendedRectangle]] := With[
     {a = First[code], mode = OptionValue["Ancilla"], order = OptionValue["Order"]},
     Which[
-        ! codeCSSQ[a] || codeLogicalQubits[a] =!= 1, qecMessageFailure[QECExtendedRectangle::css],
-        ! MemberQ[$ancillaModes, mode], qecMessageFailure[QECErrorCorrection::ancilla, mode, $ancillaModes],
-        ! MemberQ[{"BitFlipFirst", "PhaseFirst"}, order], qecMessageFailure[QECErrorCorrection::order, order],
-        True, Replace[Quiet[exRecLayout[a, location, mode, order]], {
-            _?FailureQ :> qecMessageFailure[QECExtendedRectangle::location, location],
-            layout_ :> QECExtendedRectangle[Join[layout, <|
+        ! codeCSSQ[a] || codeLogicalQubits[a] =!= 1, qecMessageFailure[QECCircuit::rectanglecss],
+        ! MemberQ[$ancillaModes, mode], qecMessageFailure[QECCircuit::ancilla, mode, $ancillaModes],
+        ! MemberQ[{"BitFlipFirst", "PhaseFirst"}, order], qecMessageFailure[QECCircuit::order, order],
+        True, Replace[exRecLayout[a, location, mode, order], {
+            _?FailureQ :> qecMessageFailure[QECCircuit::rectanglelocation, location],
+            layout_ :> Join[layout, <|
                 "Code" -> a,
                 "Location" -> location,
                 "LogicalGate" -> exRecLogicalGate[a, location],
@@ -272,7 +251,7 @@ buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[QECExtende
                 "PreparationLocations" -> preparationAttemptLocations[a, mode],
                 "MagicPreparationLocations" -> magicAttemptLocations[layout],
                 "Correctable" -> Quotient[codeDistance[a] - 1, 2]
-            |>]]}]
+            |>]}]
     ]
 ]
 
@@ -280,9 +259,6 @@ buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[QECExtende
 exRecLogicalGate[a_Association, "T"] := magicGate[a]
 exRecLogicalGate[_, location : "Preparation" | "Measurement" | "Wait"] := Missing["NotApplicable"]
 exRecLogicalGate[_, gate_] := gate
-
-QECExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[]] :=
-    (deprecated[QECExtendedRectangle, "QECCircuit[code, \"ExtendedRectangle\"[location]]"]; buildExtendedRectangle[code, location, opts])
 
 
 (* ---- the fault-tolerance prerequisite ---- *)
@@ -322,7 +298,7 @@ exRecWitness[d_Association, i_Integer] := <|"Index" -> i, "Type" -> $exRecTypeNa
 (* The failure a bound gives instead of a number when one fault suffices. *)
 exRecFaultToleranceFailure[d_Association] := With[{ft = exRecFaultTolerance[d]},
     If[ ft["Status"] === "Violated",
-        qecMessageFailure[QECExtendedRectangle::malignantsingle, d["Location"], d["Ancilla"], ft["MalignantSingles"],
+        qecMessageFailure[QECCircuit::malignantsingle, d["Location"], d["Ancilla"], ft["MalignantSingles"],
             ft["Witness"]["Index"], ft["Witness"]["Type"]],
         None
     ]
@@ -333,7 +309,7 @@ exRecFaultToleranceFailure[d_Association] := With[{ft = exRecFaultTolerance[d]},
    and nothing here establishes that for t >= 2: the ancilla is compared with one other
    copy, so the same error in both passes. *)
 exRecDistanceFailure[d_Association] := If[ d["Correctable"] > 1,
-    qecMessageFailure[QECExtendedRectangle::distance, d["Correctable"], d["Correctable"] + 1],
+    qecMessageFailure[QECCircuit::distance, d["Correctable"], d["Correctable"] + 1],
     None
 ]
 
@@ -400,28 +376,25 @@ malignantThreshold[d_Association] := If[ d["Correctable"] =!= 1,
 
 (* ---- properties ---- *)
 
-$exRecProperties = {
-    "Location", "LogicalGate", "InjectionCorrection", "InjectionOutcome", "Code", "Ancilla", "Order", "Instructions", "Qubits", "Blocks", "Parts",
-    "Locations", "LocationCounts", "Verifications", "PreparationLocations", "Correctable",
+gadgetPropertyNames["ExtendedRectangle"] = {
+    "Location", "LogicalGate", "InjectionCorrection", "InjectionOutcome", "Ancilla", "Order", "Blocks",
+    "Parts", "Locations", "LocationCounts", "Verifications", "PreparationLocations", "Correctable",
     "BadProbabilityBound", "ThresholdBound", "RectangleLocations", "MagicPreparationLocations",
-    "MalignantSingles", "MalignantPairs", "MalignantPairsByType", "MalignantProbabilityBound", "MalignantThresholdBound",
-    "FaultToleranceCheck", "Properties"
+    "MalignantSingles", "MalignantPairs", "MalignantPairsByType", "MalignantProbabilityBound",
+    "MalignantThresholdBound", "FaultToleranceCheck"
 };
 
-QECExtendedRectangle[_Association]["Properties"] := $exRecProperties
 
-QECExtendedRectangle[d_Association]["Instructions"] := instructionRules[d["Instructions"]]
-QECExtendedRectangle[d_Association][prop : "Location" | "Ancilla" | "Order" | "Qubits" |
+gadgetProperty["ExtendedRectangle", d_Association, prop : "Location" | "Ancilla" | "Order" |
     "Blocks" | "Verifications" | "PreparationLocations" | "Correctable" | "MagicPreparationLocations"] := d[prop]
-QECExtendedRectangle[d_Association]["Code"] := QECCode[d["Code"]]
-QECExtendedRectangle[d_Association]["Parts"] := Length /@ d["Parts"]
-QECExtendedRectangle[d_Association]["Locations"] := Length[d["LocationList"]]
-QECExtendedRectangle[d_Association]["LocationCounts"] :=
+gadgetProperty["ExtendedRectangle", d_Association, "Parts"] := Length /@ d["Parts"]
+gadgetProperty["ExtendedRectangle", d_Association, "Locations"] := Length[d["LocationList"]]
+gadgetProperty["ExtendedRectangle", d_Association, "LocationCounts"] :=
     KeySort @ Counts[$exRecTypeNames[#["Type"]] & /@ d["LocationList"]]
-QECExtendedRectangle[d_Association]["BadProbabilityBound", p_] := exRecBadBound[d, p]
-QECExtendedRectangle[d_Association]["ThresholdBound"] :=
+gadgetProperty["ExtendedRectangle", d_Association, "BadProbabilityBound", p_] := exRecBadBound[d, p]
+gadgetProperty["ExtendedRectangle", d_Association, "ThresholdBound"] :=
     Replace[exRecDistanceFailure[d], None :> withFaultTolerance[d, exRecThresholdBound[d]]]
-QECExtendedRectangle[d_Association]["LogicalGate"] := d["LogicalGate"] /. "Tdg" -> SuperDagger["T"]
+gadgetProperty["ExtendedRectangle", d_Association, "LogicalGate"] := d["LogicalGate"] /. "Tdg" -> SuperDagger["T"]
 
 (* What the measurement of the data in a pi/8 gate decides.  "Readout" gives the positions of
    the n data outcomes among the rectangle's measurements.  The word they form is first
@@ -430,8 +403,8 @@ QECExtendedRectangle[d_Association]["LogicalGate"] := d["LogicalGate"] /. "Tdg" 
    "InjectionOutcome" does this for a word.  When it is one, a logical X on the qubits
    "LogicalX" is kept in the frame and the instructions "PhaseGates" act; when it is zero
    neither does.  The word is read after the Pauli frame of the EC gadgets before it. *)
-QECExtendedRectangle[d_Association]["InjectionCorrection"] /; d["Location"] =!= "T" := Missing["NotApplicable"]
-QECExtendedRectangle[d_Association]["InjectionCorrection"] := With[
+gadgetProperty["ExtendedRectangle", d_Association, "InjectionCorrection"] /; d["Location"] =!= "T" := Missing["NotApplicable"]
+gadgetProperty["ExtendedRectangle", d_Association, "InjectionCorrection"] := With[
     {a = d["Code"], n = d["Code"]["Qubits"], v = codeLogicalVectors[d["Code"]], parts = d["Parts"]},
     {before = Catenate[Values[KeyDrop[parts, {"Injection", "TrailingEC"}]]]},
     <|
@@ -442,19 +415,19 @@ QECExtendedRectangle[d_Association]["InjectionCorrection"] := With[
         "PhaseGates" -> Length[before] + Flatten[Position[parts["Injection"], {"S", _}, {1}, Heads -> False]]
     |>
 ]
-QECExtendedRectangle[d_Association]["InjectionOutcome", word_] /; d["Location"] =!= "T" := Missing["NotApplicable"]
-QECExtendedRectangle[d_Association]["InjectionOutcome", word : {(0 | 1) ..}] /; Length[word] === d["Code"]["Qubits"] := With[
-    {a = d["Code"], fix = QECExtendedRectangle[d]["InjectionCorrection"]},
+gadgetProperty["ExtendedRectangle", d_Association, "InjectionOutcome", word_] /; d["Location"] =!= "T" := Missing["NotApplicable"]
+gadgetProperty["ExtendedRectangle", d_Association, "InjectionOutcome", word : {(0 | 1) ..}] /; Length[word] === d["Code"]["Qubits"] := With[
+    {a = d["Code"], fix = gadgetProperty["ExtendedRectangle", d, "InjectionCorrection"]},
     Mod[Total[BitXor[word, cssCorrection[a, "X", Mod[fix["Checks"] . word, 2]]][[fix["LogicalZ"]]]], 2]
 ]
-QECExtendedRectangle[d_Association]["FaultToleranceCheck"] := exRecFaultTolerance[d]
+gadgetProperty["ExtendedRectangle", d_Association, "FaultToleranceCheck"] := exRecFaultTolerance[d]
 
 exRecThresholdBound[d_Association] := concatenationThreshold[
     {Length[d["LocationList"]], d["PreparationLocations"], d["Verifications"], Lookup[d, "MagicPreparationLocations", 0]}, d["Correctable"]]
 
 (* A rectangle is the exRec without its leading EC gadgets: the unit FT(C) is cut
    into, and so the unit of overhead (sec. 14.7.5). *)
-QECExtendedRectangle[d_Association]["RectangleLocations"] := With[
+gadgetProperty["ExtendedRectangle", d_Association, "RectangleLocations"] := With[
     {a = d["Code"], n = d["Code"]["Qubits"], leading = If[KeyExistsQ[d["Parts"], "LeadingEC"], If[MemberQ[$circuitTwoQubitOps, d["Location"]], 2, 1], 0]},
     Length[d["LocationList"]] - leading ecGadgetLocations[a, d["Ancilla"], d["Order"]]
 ]
@@ -466,35 +439,11 @@ ecGadgetLocations[a_Association, mode_String, order_String] :=
 (* Theorem 14.1 in this circuit: no single location is malignant.  Zero is the
    check that the protocol really is fault tolerant; with the bare encoder it is
    not, and the preparation faults show up here. *)
-QECExtendedRectangle[d_Association][prop : "MalignantSingles" | "MalignantPairs" | "MalignantPairsByType"] /; nonCliffordQ[d] :=
+gadgetProperty["ExtendedRectangle", d_Association, prop : "MalignantSingles" | "MalignantPairs" | "MalignantPairsByType"] /; nonCliffordQ[d] :=
     Missing["NonClifford", "A Pauli frame cannot follow a fault through a pi/8 gate."]
-QECExtendedRectangle[d_Association]["MalignantSingles"] := exRecMalignantCounts[d]["Singles"]
-QECExtendedRectangle[d_Association]["MalignantPairs"] := exRecMalignantCounts[d]["Pairs"]
-QECExtendedRectangle[d_Association]["MalignantPairsByType"] :=
+gadgetProperty["ExtendedRectangle", d_Association, "MalignantSingles"] := exRecMalignantCounts[d]["Singles"]
+gadgetProperty["ExtendedRectangle", d_Association, "MalignantPairs"] := exRecMalignantCounts[d]["Pairs"]
+gadgetProperty["ExtendedRectangle", d_Association, "MalignantPairsByType"] :=
     KeyMap[Map[$exRecTypeNames], exRecMalignantCounts[d]["PairsByType"]]
-QECExtendedRectangle[d_Association]["MalignantProbabilityBound", p_] := withFaultTolerance[d, exRecMalignantBound[d, p]]
-QECExtendedRectangle[d_Association]["MalignantThresholdBound"] := withFaultTolerance[d, malignantThreshold[d]]
-
-
-
-(* ---- formatting ---- *)
-
-QECExtendedRectangle /: MakeBoxes[obj : QECExtendedRectangle[d_Association] /; KeyExistsQ[d, "LocationList"],
-    form : (StandardForm | TraditionalForm)] :=
-    BoxForm`ArrangeSummaryBox[
-        QECExtendedRectangle,
-        obj,
-        None,
-        {
-            BoxForm`SummaryItem[{"Location: ", d["Location"]}],
-            BoxForm`SummaryItem[{"Locations: ", Length[d["LocationList"]]}],
-            BoxForm`SummaryItem[{"Code: ", QECCode[d["Code"]]["Parameters"]}]
-        },
-        {
-            BoxForm`SummaryItem[{"Ancilla: ", d["Ancilla"]}],
-            BoxForm`SummaryItem[{"Post-selections: ", d["Verifications"]}],
-            BoxForm`SummaryItem[{"Parts: ", Length /@ d["Parts"]}]
-        },
-        form,
-        "Interpretable" -> False
-    ]
+gadgetProperty["ExtendedRectangle", d_Association, "MalignantProbabilityBound", p_] := withFaultTolerance[d, exRecMalignantBound[d, p]]
+gadgetProperty["ExtendedRectangle", d_Association, "MalignantThresholdBound"] := withFaultTolerance[d, malignantThreshold[d]]

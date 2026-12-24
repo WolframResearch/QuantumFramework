@@ -43,7 +43,6 @@ qecCodeData   = Symbol[qecScope <> "codeData"];
 qecWires      = Symbol[qecScope <> "codeLogicalWires"];
 qecZeroInstr  = Symbol[qecScope <> "codeEncodedZeroInstructions"];
 qecPlusInstr  = Symbol[qecScope <> "codeEncodedPlusInstructions"];
-qecRegions    = Symbol[qecScope <> "steaneRegions"];
 qecOneQubit   = Symbol[qecScope <> "$circuitOneQubitOps"];
 qecTwoQubit   = Symbol[qecScope <> "$circuitTwoQubitOps"];
 
@@ -250,21 +249,21 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit[five, "SteaneCorrection"]],
     True,
-    {QECErrorCorrection::css},
+    {QECCircuit::steanecss},
     TestID -> "QEC-EC-needs-a-CSS-code"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit[five, "PauliMeasurement"["ZZZZZ"], "ErrorCorrection" -> "Steane"]],
     True,
-    {QECPauliMeasurement::eccss},
+    {QECCircuit::correctioncss},
     TestID -> "QEC-EC-the-measurement-refuses-a-non-CSS-code-too"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit[steane, "SteaneCorrection"[7], "Order" -> "Sideways"]],
     True,
-    {QECErrorCorrection::order},
+    {QECCircuit::order},
     TestID -> "QEC-EC-order-must-name-a-half"
 ]
 
@@ -295,7 +294,7 @@ qecSignedValues[code_, instr_, nq_] := With[
    +1. *)
 VerificationTest[
     Table[
-        Union[qecSignedValues[code, Symbol[qecScope <> "preparationGadget"][mode, First[code]], 2 code["Qubits"]]],
+        Union[qecSignedValues[code, Symbol[qecScope <> "encodedZeroPreparation"][First[code], mode, 0, code["Qubits"]], 2 code["Qubits"]]],
         {code, qecSignedCodes}, {mode, {"Verified", "Encoder"}}],
     ConstantArray[{{1}, {1}}, 6],
     TestID -> "QEC-SteaneEC-preparation-keeps-the-signs-of-the-code"

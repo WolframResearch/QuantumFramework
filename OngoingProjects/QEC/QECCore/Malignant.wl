@@ -163,8 +163,6 @@ packSyndromes[r_List, n_Integer, order_String, tb_Association] := With[
    which was propagated once. *)
 $atomFields = {"H", "S1x", "S1z", "S2x", "S2z", "Wx", "Wz", "Fx", "Fz", "R"};
 
-exRecMalignantCounts[rect_QECExtendedRectangle] := exRecMalignantCounts[First[rect]]
-
 exRecMalignantCounts[d_Association] := qecMemoKey[exRecMalignantCounts[d]] = exRecMalignantSearch[d, True]
 
 (* The single-location search alone, without the pair pass that dominates the cost:

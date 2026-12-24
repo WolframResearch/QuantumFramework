@@ -10,7 +10,8 @@ PackageScope[gadgetGateCounts]
 PackageScope[gadgetMeasurements]
 PackageScope[gadgetHeralds]
 PackageScope[gadgetLocations]
-PackageScope[$gadgetCircuitProperties]
+PackageScope[gadgetProperty]
+PackageScope[gadgetPropertyNames]
 PackageScope[instructionRules]
 PackageScope[instructionTuples]
 PackageScope[instructionRule]
@@ -24,14 +25,12 @@ PackageScope[oldInstructionQ]
 (* ============================================================================ *)
 (* What every circuit-bearing object answers.                                   *)
 (*                                                                              *)
-(* Six heads carry an instruction list -- the syndrome circuit, the cat state,  *)
-(* the Pauli measurement, the error-correction gadget, the transversal gate and *)
-(* the fault-tolerant simulation -- and each had written its own "Depth",       *)
-(* "InstructionCount", "GateCounts", "Measurements" and "Heralds" with the same *)
-(* body.  They are written here once and dispatched to from each head, so that  *)
-(* a fix to one is a fix to all six.                                            *)
+(* Three heads carry an instruction list: the circuit QECCircuit, the syndrome  *)
+(* circuit and the transversal gate.  Depth, instruction count, gate counts,    *)
+(* measurements and heralds are read off the list by the functions here,        *)
+(* whatever built it.                                                           *)
 (*                                                                              *)
-(* THE PART THAT IS NEW is the bridge to the framework's own circuit object.    *)
+(* The rest is the bridge to the framework's own circuit object.                *)
 (* An instruction list is flat and fast and nobody can look at it; a            *)
 (* QuantumCircuitOperator draws, composes, and runs on a QuantumState.  The     *)
 (* translation is one Replace, and what is interesting about it is what it must *)
@@ -67,12 +66,10 @@ PackageScope[oldInstructionQ]
 (* ============================================================================ *)
 
 
-(* The properties every circuit-bearing head answers.  Each head still declares its
-   own list -- the house style is explicit dispatch -- but this is the shared part. *)
-$gadgetCircuitProperties = {
-    "Instructions", "Qubits", "Depth", "InstructionCount", "GateCounts",
-    "QuantumCircuitOperator", "Diagram"
-};
+(* What a gadget circuit answers beyond the shared properties: gadgetProperty[kind,
+   record, prop] gives one, and gadgetPropertyNames[kind] lists them.  Each gadget's file
+   defines its own, and QECCircuit asks for them. *)
+
 
 
 (* ---- the two spellings of an instruction ---- *)

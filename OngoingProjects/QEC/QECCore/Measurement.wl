@@ -2,8 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECPauliMeasurement]
-
 PackageScope[buildPauliMeasurement]
 
 PackageScope[catMeasureInstructions]
@@ -14,7 +12,6 @@ PackageScope[pauliMeasureDataWeights]
 PackageScope[pauliMeasureSkipIndices]
 PackageScope[codeExtraction]
 PackageScope[recordSyndromes]
-PackageScope[measurementData]
 
 
 (* ============================================================================ *)
@@ -63,7 +60,7 @@ PackageScope[measurementData]
 (* is an FTEC sub-gadget after each repetition, and figure 12.5 is the gadget   *)
 (* with those interspersed.  That sub-gadget is Steane EC, which is the next    *)
 (* file, so "ErrorCorrection" is an option here that currently defaults to      *)
-(* None and splices nothing.  QECPauliMeasurement therefore satisfies the MCP   *)
+(* None and splices nothing.  The Pauli measurement satisfies the MCP           *)
 (* against ancilla faults only, and says so: "MeasurementCorrectQ" is False     *)
 (* while the slot is empty, rather than quietly claiming a property it lacks.   *)
 (*                                                                              *)
@@ -78,13 +75,11 @@ PackageScope[measurementData]
 (* sec. 12.2 (Shor EC, the matching EC gadget).                                 *)
 (* ============================================================================ *)
 
-QECPauliMeasurement::usage = "QECPauliMeasurement[code, P] gives the fault-tolerant gadget that measures the Pauli P on a block of the code, through verified cat states repeated with a majority vote.\nQECPauliMeasurement[code, P, r] uses r repetitions instead of the 2t+1 the code's distance calls for.\nThe options \"Pairs\" and \"CatRepetitions\" are passed to the cat state, and \"ErrorCorrection\" names the sub-gadget spliced between repetitions.\nm[prop] gives a property; m[\"Properties\"] lists them.";
-
-QECPauliMeasurement::pauli = "`1` is not a Pauli on `2` qubits.";
-QECPauliMeasurement::identity = "The identity has no eigenvalue to measure.";
-QECPauliMeasurement::reps = "The number of repetitions must be a positive integer; got `1`.";
-QECPauliMeasurement::ec = "\"ErrorCorrection\" -> `1` is not a known sub-gadget; use None or \"Steane\".";
-QECPauliMeasurement::eccss = "Steane error correction needs a CSS code, and this one is not. Use \"ErrorCorrection\" -> None, or a CSS code; Shor error correction, which has no such restriction, is not built.";
+QECCircuit::pauli = "`1` is not a Pauli on `2` qubits.";
+QECCircuit::identity = "The identity has no eigenvalue to measure.";
+QECCircuit::repetitions = "The number of repetitions must be a positive integer; got `1`.";
+QECCircuit::correction = "\"ErrorCorrection\" -> `1` is not a known sub-gadget; use None or \"Steane\".";
+QECCircuit::correctioncss = "Steane error correction needs a CSS code, and this one is not. Use \"ErrorCorrection\" -> None, or a CSS code; Shor error correction, which has no such restriction, is not built.";
 
 
 (* ---- one attempt ---- *)
@@ -111,6 +106,9 @@ catMeasureInstructions[v_List, n_Integer, cat_List] := With[
    from the distance as usual, and a distance-one code gets one repetition, which
    is the honest answer: there is nothing to be fault tolerant about. *)
 pauliMeasureRepetitions[d_Integer] := 2 Floor[(d - 1) / 2] + 1
+
+(* A code with no logical qubit has no finite distance, so nothing sets the number. *)
+pauliMeasureRepetitions[Infinity] := Infinity
 
 (* Figure 12.5: repetitions of (fresh verified cat, transversal measurement,
    readout), with an error-correction sub-gadget between them.  The cat qubits are
@@ -193,18 +191,17 @@ acceptEitherSpelling[pauliMeasureDataWeights];
 
 (* ---- construction ---- *)
 
-Options[QECPauliMeasurement] = {
+Options[buildPauliMeasurement] = {
     "Pairs" -> Automatic,
     "CatRepetitions" -> 1,
     "ErrorCorrection" -> None
 };
 
-(* buildPauliMeasurement makes the gadget; QECCircuit[code, "PauliMeasurement"[...]]
-   and the deprecated QECPauliMeasurement both call it. *)
-buildPauliMeasurement[code_QECCode, p_, opts : OptionsPattern[QECPauliMeasurement]] :=
+(* The record of QECCircuit[code, "PauliMeasurement"[...]], or the refusal. *)
+buildPauliMeasurement[code_QECCode, p_, opts : OptionsPattern[buildPauliMeasurement]] :=
     buildPauliMeasurement[code, p, pauliMeasureRepetitions[code["Distance"]], opts]
 
-buildPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[QECPauliMeasurement]] := With[
+buildPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[buildPauliMeasurement]] := With[
     {n = code["Qubits"], ec = OptionValue["ErrorCorrection"],
      (* QECPauliQ is the message-free guard the Pauli layer provides for exactly this
         question, so asking it is what the house rule wants instead of silencing
@@ -214,25 +211,20 @@ buildPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[QECPauliMea
      v = If[QECPauliQ[p], pauliVector[p], $Failed]},
     Which[
         FailureQ[v] || Length[v] =!= 2 n + 1 || Last[v] =!= 0,
-            qecMessageFailure[QECPauliMeasurement::pauli, p, n],
+            qecMessageFailure[QECCircuit::pauli, p, n],
         ! (IntegerQ[reps] && reps > 0),
-            qecMessageFailure[QECPauliMeasurement::reps, reps],
+            qecMessageFailure[QECCircuit::repetitions, reps],
         ! MemberQ[{None, "Steane"}, ec],
-            qecMessageFailure[QECPauliMeasurement::ec, ec],
+            qecMessageFailure[QECCircuit::correction, ec],
         ec === "Steane" && ! codeCSSQ[First[code]],
-            qecMessageFailure[QECPauliMeasurement::eccss],
+            qecMessageFailure[QECCircuit::correctioncss],
         rowSupport[v] === {},
-            qecMessageFailure[QECPauliMeasurement::identity],
+            qecMessageFailure[QECCircuit::identity],
         True,
             pauliMeasurementGadget[code, v, reps, ec, OptionValue["Pairs"], OptionValue["CatRepetitions"]]
     ]
 ]
 
-QECPauliMeasurement[code_QECCode, p_, opts : OptionsPattern[]] :=
-    (deprecated[QECPauliMeasurement, "QECCircuit[code, \"PauliMeasurement\"[P]]"]; buildPauliMeasurement[code, p, opts])
-
-QECPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[]] :=
-    (deprecated[QECPauliMeasurement, "QECCircuit[code, \"PauliMeasurement\"[P, r]]"]; buildPauliMeasurement[code, p, reps, opts])
 
 pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catReps_] := With[
     {n = code["Qubits"], support = rowSupport[v]},
@@ -244,7 +236,7 @@ pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catRe
        standard FT simulation (Def 10.6) already puts an EC between every adjacent
        pair of gadgets. *)
     {ecGadget = If[ec === "Steane", buildErrorCorrection[code, check], None]},
-    Replace[catRefusal[Length[support], pairs, catReps], None :> QECPauliMeasurement[<|
+    Replace[catRefusal[Length[support], pairs, catReps], None :> <|
         "Code" -> First[code],
         "Pauli" -> Take[v, 2 n],
         "Support" -> support,
@@ -258,50 +250,34 @@ pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catRe
         "Qubits" -> If[ecGadget === None, check, ecGadget["Qubits"]],
         "Instructions" -> pauliMeasureInstructions[
             v, n, cat, check, pairs, catReps, reps,
-            If[ecGadget === None, None, First[ecGadget]["Instructions"]]
+            If[ecGadget === None, None, ecGadget["Instructions"]]
         ]
-    |>]]
+    |>]
 ]
 
 
 (* ---- properties ---- *)
 
-$measurementProperties = {
-    "Instructions", "Pauli", "Support", "Weight", "Repetitions", "CatRepetitions",
-    "DataQubits", "CatQubits", "CheckQubit", "Qubits", "Pairs", "Code", "Cat",
-    "ErrorCorrection", "Heralds", "Measurements", "Depth", "InstructionCount",
-    "GateCounts", "QuantumCircuitOperator", "Diagram",
-    "TransversalQ", "DataWeights", "MaxDataWeight", "MeasurementCorrectQ",
-    "OpenAssumptions", "Properties"
+gadgetPropertyNames["PauliMeasurement"] = {
+    "Pauli", "Support", "Weight", "Repetitions", "CatRepetitions", "DataQubits", "CatQubits",
+    "CheckQubit", "Pairs", "Cat", "ErrorCorrection", "TransversalQ", "DataWeights", "MaxDataWeight",
+    "MeasurementCorrectQ", "OpenAssumptions"
 };
 
-measurementData[QECPauliMeasurement[a_Association]] := a
 
-QECPauliMeasurement[_Association]["Properties"] := $measurementProperties
-
-QECPauliMeasurement[a_Association]["Instructions"] := instructionRules[a["Instructions"]]
-QECPauliMeasurement[a_Association][prop : ("Support" | "Repetitions" |
-    "CatRepetitions" | "DataQubits" | "CatQubits" | "CheckQubit" | "Qubits" | "Pairs" |
+gadgetProperty["PauliMeasurement", a_Association, prop : ("Support" | "Repetitions" |
+    "CatRepetitions" | "DataQubits" | "CatQubits" | "CheckQubit" | "Pairs" |
     "ErrorCorrection")] := a[prop]
 
-QECPauliMeasurement[a_Association]["Pauli"] := pauliString[Append[a["Pauli"], 0]]
-QECPauliMeasurement[a_Association]["Weight"] := Length[a["Support"]]
-QECPauliMeasurement[a_Association]["Code"] := QECCode[a["Code"]]
-QECPauliMeasurement[a_Association]["Heralds"] := gadgetHeralds[a["Instructions"]]
-QECPauliMeasurement[a_Association]["Measurements"] := gadgetMeasurements[a["Instructions"]]
-QECPauliMeasurement[a_Association]["InstructionCount"] := Length[a["Instructions"]]
-QECPauliMeasurement[a_Association]["Depth"] := gadgetDepth[a["Instructions"], a["Qubits"]]
-QECPauliMeasurement[a_Association]["QuantumCircuitOperator"] :=
-    gadgetCircuitOperator[a["Instructions"]]
-QECPauliMeasurement[a_Association]["Diagram"] := gadgetDiagram[a["Instructions"]]
-QECPauliMeasurement[a_Association]["GateCounts"] := gadgetGateCounts[a["Instructions"]]
+gadgetProperty["PauliMeasurement", a_Association, "Pauli"] := pauliString[Append[a["Pauli"], 0]]
+gadgetProperty["PauliMeasurement", a_Association, "Weight"] := Length[a["Support"]]
 
-QECPauliMeasurement[a_Association]["Cat"] :=
-    catGadget[a["CatQubits"], a["CheckQubit"], a["Pairs"], a["CatRepetitions"]]
+gadgetProperty["PauliMeasurement", a_Association, "Cat"] :=
+    QECCircuit[Prepend[catGadget[a["CatQubits"], a["CheckQubit"], a["Pairs"], a["CatRepetitions"]], "Kind" -> "CatState"]]
 
 (* Transversality is a structural claim and is checked structurally: no cat qubit
    shares a two-qubit gate with more than one data qubit. *)
-QECPauliMeasurement[a_Association]["TransversalQ"] := With[
+gadgetProperty["PauliMeasurement", a_Association, "TransversalQ"] := With[
     {n = a["DataQubits"]},
     AllTrue[
         a["CatQubits"],
@@ -325,32 +301,31 @@ pauliMeasureSkipIndices[a_Association] /; a["ErrorCorrection"] === None := {}
 
 pauliMeasureSkipIndices[a_Association] := With[
     {ec = buildErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]]},
-    {prep = steaneRegions[a["Code"], ec["Order"]]["Preparation"],
+    {prep = ec["RegionIndices"]["Preparation"],
      stride = Length[a["Instructions"]] / a["Repetitions"]},
-    Catenate @ Table[(r - 1) stride + (stride - ec["InstructionCount"]) + prep, {r, a["Repetitions"]}]
+    Catenate @ Table[(r - 1) stride + (stride - Length[ec["Instructions"]]) + prep, {r, a["Repetitions"]}]
 ]
 
 measurementDataWeights[a_Association] := pauliMeasureDataWeights[
     a["Instructions"], a["Qubits"], a["DataQubits"], a["Pauli"], pauliMeasureSkipIndices[a]]
 
-QECPauliMeasurement[a_Association]["DataWeights"] := Sort[measurementDataWeights[a]]
-QECPauliMeasurement[a_Association]["MaxDataWeight"] := Max[measurementDataWeights[a]]
+gadgetProperty["PauliMeasurement", a_Association, "DataWeights"] := Sort[measurementDataWeights[a]]
+gadgetProperty["PauliMeasurement", a_Association, "MaxDataWeight"] := Max[measurementDataWeights[a]]
 
 (* Theorem 12.1 needs both halves: enough repetitions for the code's distance, and
    an FTEC sub-gadget between them.  The second is not built yet, so this is False
    and will stay False until Steane EC can be spliced in. *)
-QECPauliMeasurement[a_Association]["MeasurementCorrectQ"] :=
+gadgetProperty["PauliMeasurement", a_Association, "MeasurementCorrectQ"] :=
     a["ErrorCorrection"] =!= None &&
     a["Repetitions"] >= pauliMeasureRepetitions[QECCode[a["Code"]]["Distance"]]
 
 (* What the structure still rests on.  The EC sub-gadget carries its own, and the
    measurement gadget inherits them rather than hiding them behind a True above. *)
-QECPauliMeasurement[a_Association]["OpenAssumptions"] /; a["ErrorCorrection"] === None :=
+gadgetProperty["PauliMeasurement", a_Association, "OpenAssumptions"] /; a["ErrorCorrection"] === None :=
     {"No error correction is spliced between repetitions, so a data error anticommuting with the measured Pauli defeats every repetition alike (Got26 sec. 12.1.4). The gadget handles ancilla faults only."}
 
-QECPauliMeasurement[a_Association]["OpenAssumptions"] :=
-    buildErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]]["OpenAssumptions"]
-
+gadgetProperty["PauliMeasurement", a_Association, "OpenAssumptions"] :=
+    gadgetProperty["SteaneCorrection", buildErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]], "OpenAssumptions"]
 
 
 (* ---- the extraction a detector model can actually consume ---- *)
@@ -368,7 +343,7 @@ QECPauliMeasurement[a_Association]["OpenAssumptions"] :=
    vote is in the path.  This is not an implementation gap; it is the same fork the
    package already stands on one side of.  Got26 sec. 12.2.2 answers a noisy
    syndrome by repeat-and-agree and sets differencing aside; DetectorModel.wl takes
-   differencing.  QECPauliMeasurement is the book's gadget and keeps the vote.
+   differencing.  The Pauli measurement is the book's gadget and keeps the vote.
 
    What the rate machinery takes instead is the half of the construction that fixes
    the thing majority voting never fixed: TRANSVERSALITY.  The hook error is cured
@@ -424,32 +399,4 @@ recordSyndromes[record_List, blocks : {1 ...}, rounds_Integer] := Take[record, r
 
 recordSyndromes[record_List, blocks_List, rounds_Integer] := Catenate[
     Mod[Total /@ TakeList[#, blocks], 2] & /@ Partition[Take[record, rounds Total[blocks]], Total[blocks]]
-]
-
-
-(* ---- formatting ---- *)
-
-QECPauliMeasurement /: MakeBoxes[
-    obj : QECPauliMeasurement[a_Association] /; KeyExistsQ[a, "Support"],
-    form : (StandardForm | TraditionalForm)
-] := BoxForm`ArrangeSummaryBox[
-    QECPauliMeasurement,
-    obj,
-    BarChart[Values[gadgetGateCounts[a["Instructions"]]],
-        ChartLabels -> Keys[gadgetGateCounts[a["Instructions"]]],
-        ImageSize -> {Automatic, 34}, Axes -> False,
-        ChartStyle -> RGBColor[0.15, 0.5, 0.65]],
-    {
-        BoxForm`SummaryItem[{"Pauli: ", pauliString[Append[a["Pauli"], 0]]}],
-        BoxForm`SummaryItem[{"Weight: ", Length[a["Support"]]}],
-        BoxForm`SummaryItem[{"Repetitions: ", a["Repetitions"]}]
-    },
-    {
-        BoxForm`SummaryItem[{"Qubits: ", a["Qubits"]}],
-        BoxForm`SummaryItem[{"Cat qubits: ", a["CatQubits"]}],
-        BoxForm`SummaryItem[{"Error correction: ", a["ErrorCorrection"]}],
-        BoxForm`SummaryItem[{"Instructions: ", Length[a["Instructions"]]}]
-    },
-    form,
-    "Interpretable" -> False
 ]

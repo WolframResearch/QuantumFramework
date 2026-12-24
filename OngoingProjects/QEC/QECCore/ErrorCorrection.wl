@@ -2,26 +2,21 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECErrorCorrection]
-
 PackageScope[buildErrorCorrection]
 
 PackageScope[codeLogicalWires]
 PackageScope[codeEncodedZeroInstructions]
 PackageScope[codeEncodedPlusInstructions]
 PackageScope[unsignedCode]
-PackageScope[steaneRegions]
 PackageScope[steaneResidualWeights]
-PackageScope[correctionData]
-PackageScope[verifiedZeroInstructions]
 PackageScope[verifiedZeroPieces]
-PackageScope[verifiedPreparation]
+PackageScope[encodedZeroPreparation]
+PackageScope[preparationChecks]
 PackageScope[verifiedPlusPieces]
 PackageScope[hadamardIsLogicalQ]
 PackageScope[piecesHeraldChecks]
 PackageScope[cssZeroInstructions]
 PackageScope[cssPlusInstructions]
-PackageScope[verifiedPlusInstructions]
 PackageScope[verificationChecks]
 PackageScope[checkSyndromes]
 PackageScope[ancillaWidth]
@@ -104,10 +99,8 @@ PackageScope[blockGate]
 (* CSS code), Theorem 12.5 (the ECRP), ch. 13 (preparing the ancilla states).   *)
 (* ============================================================================ *)
 
-QECErrorCorrection::usage = "QECErrorCorrection[code] gives the Steane error-correction gadget for a CSS code: a bit-flip half and a phase half, each an encoded ancilla block, a transversal CNOT and a transversal measurement.\nQECErrorCorrection[code, offset] places the ancilla block after the given qubit.\nThe option \"Order\" -> \"BitFlipFirst\" or \"PhaseFirst\" chooses which half runs first.\nec[prop] gives a property; ec[\"Properties\"] lists them.";
-
-QECErrorCorrection::css = "Steane error correction needs a CSS code; this one is not CSS. Its generators must each be purely X-type or purely Z-type.";
-QECErrorCorrection::order = "\"Order\" must be \"BitFlipFirst\" or \"PhaseFirst\"; got `1`.";
+QECCircuit::steanecss = "Steane error correction needs a CSS code; this one is not CSS. Its generators must each be purely X-type or purely Z-type.";
+QECCircuit::order = "\"Order\" must be \"BitFlipFirst\" or \"PhaseFirst\"; got `1`.";
 
 
 (* ---- the encoded ancilla states ---- *)
@@ -152,7 +145,7 @@ unsignedCode[a_Association] := Append[a, "Phases" -> 0 a["Phases"]]
 (* ---- the two halves ---- *)
 
 (* One gate on every qubit of a block, and the transversal CNOT between two blocks;
-   a block is the n qubits after its offset, the data being the block at offset 0. *)
+   a block is the n qubits after its offset. *)
 blockGate[op_String, offset_Integer, n_Integer] := Thread[{op, offset + Range[n]}]
 blockCNOT[control_Integer, target_Integer, n_Integer] := Thread[{"CNOT", control + Range[n], target + Range[n]}]
 
@@ -161,36 +154,7 @@ orderedHalves["BitFlipFirst", bit_, phase_] := Join[bit, phase]
 orderedHalves[_, bit_, phase_] := Join[phase, bit]
 
 
-(* ---- the two regions, and the proof obligation ---- *)
-
-(* The gadget splits cleanly in two, and the split is the whole honesty of the
-   file, so it is computed from the construction rather than matched out of the
-   emitted list.  Each half is (reset, encoder, interaction), and the interaction
-   is the only part that touches a data qubit:
-
-     bit-flip half   n resets, k logical-wire H, the encoder | n CNOT, n M
-     phase half      n resets, the encoder                   | n CNOT, n H, n M
-
-   Index 0 goes with the interaction: a fault there is the error already on the
-   data when the gadget starts, which is the input an EC gadget exists to fix,
-   not a fault of its own. *)
-steaneRegions[a_Association, order_String] := With[
-    {n = a["Qubits"], k = Length[codeLogicalVectors[a]["X"]], enc = Length[codeEncodingGates[unsignedCode[a]]]},
-    (* {preparation, interaction} lengths of the first half and of the second *)
-    {halves = orderedHalves[order, {{n + k + enc, 2 n}}, {{n + enc, 3 n}}]},
-    {first = First[halves], second = Last[halves]},
-    <|
-        "Preparation" -> Join[
-            Range[1, first[[1]]],
-            Range[Total[first] + 1, Total[first] + second[[1]]]
-        ],
-        "Interaction" -> Join[
-            {0},
-            Range[first[[1]] + 1, Total[first]],
-            Range[Total[first] + second[[1]] + 1, Total[first] + Total[second]]
-        ]
-    |>
-]
+(* ---- the proof obligation ---- *)
 
 (* The residual weight left on the data by every single fault in a given region,
    read the same way Measurement.wl reads it.
@@ -333,16 +297,22 @@ verifiedPlusPieces[a_Association, keep_Integer, check_Integer] := With[{n = a["Q
     }
 ]
 
-verifiedZeroInstructions[a_Association, keep_Integer, check_Integer] := Catenate[verifiedZeroPieces[a, keep, check][[All, 2]]]
-verifiedPlusInstructions[a_Association, keep_Integer, check_Integer] := Catenate[verifiedPlusPieces[a, keep, check][[All, 2]]]
+(* A block prepared in |0_L>, the block being the n qubits after "keep": the bare encoder,
+   or verified against a second copy on the n qubits after "check".  The verified block has
+   every generator at +1; one Pauli gate per qubit then sets the signs of the code.  It
+   comes after the verification, where a fault in it stays on its own qubit, and it is
+   absent when every sign is +1. *)
+encodedZeroPreparation[a_Association, "Encoder", keep_Integer, _] :=
+    Join[blockGate["R", keep, a["Qubits"]], codeEncodedZeroInstructions[a, keep]]
 
-(* A data block prepared in |0_L>.  The verified block has every generator at +1; one Pauli
-   gate per qubit then sets the signs of the code.  It comes after the verification, where a
-   fault in it stays on its own qubit, and it is absent when every sign is +1. *)
-verifiedPreparation[a_Association, keep_Integer, check_Integer] := Join[
-    verifiedZeroInstructions[a, keep, check],
+encodedZeroPreparation[a_Association, "Verified", keep_Integer, check_Integer] := Join[
+    Catenate[verifiedZeroPieces[a, keep, check][[All, 2]]],
     engineGateInstructions[signFixup[a, instructionEngineGates[cssZeroInstructions[a, 0]]], keep]
 ]
+
+(* The herald checks of that preparation, counted from its own first herald. *)
+preparationChecks[_Association, "Encoder"] := {}
+preparationChecks[a_Association, "Verified"] := piecesHeraldChecks[verifiedZeroPieces[a, 0, a["Qubits"]]]
 
 (* The two halves of the gadget, each as pieces.
 
@@ -350,26 +320,28 @@ verifiedPreparation[a_Association, keep_Integer, check_Integer] := Join[
    ancilla; the ancilla is read in the Z basis and the classical syndrome of the result is
    the X-error syndrome of the data.  The phase half (figure 12.8b) has the ancilla as
    control, so phase errors flow the other way, and the transversal Hadamard lets the same
-   Z-basis readout see them. *)
-steaneHalves[a_Association, offset_Integer, "Encoder"] := With[{n = a["Qubits"]},
+   Z-basis readout see them.
+
+   The data is the block of n qubits after "base", and the ancillas start after "offset". *)
+steaneHalves[a_Association, offset_Integer, "Encoder", base_Integer] := With[{n = a["Qubits"]},
     <|
         "BitFlip" -> {
             {"Preparation", Join[blockGate["R", offset, n], codeEncodedPlusInstructions[unsignedCode[a], offset]], None},
-            {"Interaction", Join[blockCNOT[0, offset, n], blockGate["M", offset, n]], None}
+            {"Interaction", Join[blockCNOT[base, offset, n], blockGate["M", offset, n]], None}
         },
         "Phase" -> {
-            {"Preparation", Join[blockGate["R", offset, n], codeEncodedZeroInstructions[unsignedCode[a], offset]], None},
-            {"Interaction", Join[blockCNOT[offset, 0, n], blockGate["H", offset, n], blockGate["M", offset, n]], None}
+            {"Preparation", encodedZeroPreparation[unsignedCode[a], "Encoder", offset, None], None},
+            {"Interaction", Join[blockCNOT[offset, base, n], blockGate["H", offset, n], blockGate["M", offset, n]], None}
         }
     |>
 ]
 
-steaneHalves[a_Association, offset_Integer, "Verified"] := With[{n = a["Qubits"], po = offset + 2 a["Qubits"]},
+steaneHalves[a_Association, offset_Integer, "Verified", base_Integer] := With[{n = a["Qubits"], po = offset + 2 a["Qubits"]},
     <|
         "BitFlip" -> Append[verifiedPlusPieces[a, offset, offset + n],
-            {"Interaction", Join[blockCNOT[0, offset, n], blockGate["M", offset, n]], None}],
+            {"Interaction", Join[blockCNOT[base, offset, n], blockGate["M", offset, n]], None}],
         "Phase" -> Append[verifiedZeroPieces[a, po, po + n],
-            {"Interaction", Join[blockCNOT[po, 0, n], blockGate["H", po, n], blockGate["M", po, n]], None}]
+            {"Interaction", Join[blockCNOT[po, base, n], blockGate["H", po, n], blockGate["M", po, n]], None}]
     |>
 ]
 
@@ -381,14 +353,14 @@ steaneHalves[a_Association, offset_Integer, "Verified"] := With[{n = a["Qubits"]
    Either order is fault tolerant (Theorem 12.5 does not care), but the order is not
    cosmetic: the errors left at the end tend to be of the type corrected FIRST, since more
    locations follow it. *)
-steanePieces[a_Association, offset_Integer, order_String, mode_String] := With[{halves = steaneHalves[a, offset, mode]},
+steanePieces[a_Association, offset_Integer, order_String, mode_String, base_Integer : 0] := With[{halves = steaneHalves[a, offset, mode, base]},
     orderedHalves[order, halves["BitFlip"], halves["Phase"]]
 ]
 
 (* Region -> instruction indices, and the herald checks as {herald positions,
-   rows}, both from the pieces. *)
-(* Index 0 goes with the interaction, as in steaneRegions: a fault there is the
-   error already on the data when the gadget starts. *)
+   rows}, both from the pieces.  The interaction is the only region that touches a data
+   qubit.  Index 0 goes with it: a fault there is the error already on the data when the
+   gadget starts, which is the input an EC gadget exists to fix, not a fault of its own. *)
 piecesRegions[pieces_List] := With[{edges = Prepend[Accumulate[Length /@ pieces[[All, 2]]], 0]},
     MapAt[
         Prepend[#, 0] &,
@@ -476,36 +448,30 @@ reducedWeight[a_Association, x_List, z_List] := With[{n = a["Qubits"], group = c
 
 (* ---- construction ---- *)
 
-Options[QECErrorCorrection] = {"Order" -> "BitFlipFirst", "Ancilla" -> "Encoder"};
+Options[buildErrorCorrection] = {"Order" -> "BitFlipFirst", "Ancilla" -> "Encoder"};
 
-QECErrorCorrection::ancilla = "\"Ancilla\" must be one of `2`; got `1`.";
+QECCircuit::ancilla = "\"Ancilla\" must be one of `2`; got `1`.";
 
-(* buildErrorCorrection makes the gadget; QECCircuit[code, "SteaneCorrection"] and the
-   deprecated QECErrorCorrection both call it. *)
-buildErrorCorrection[code_QECCode, opts : OptionsPattern[QECErrorCorrection]] :=
+(* The record of QECCircuit[code, "SteaneCorrection"], or the refusal. *)
+buildErrorCorrection[code_QECCode, opts : OptionsPattern[buildErrorCorrection]] :=
     buildErrorCorrection[code, code["Qubits"], opts]
 
-buildErrorCorrection[code_QECCode, offset_Integer, opts : OptionsPattern[QECErrorCorrection]] := With[
+buildErrorCorrection[code_QECCode, offset_Integer, opts : OptionsPattern[buildErrorCorrection]] := With[
     {a = First[code], order = OptionValue["Order"], mode = OptionValue["Ancilla"]},
     Which[
         ! codeCSSQ[a],
-            qecMessageFailure[QECErrorCorrection::css],
+            qecMessageFailure[QECCircuit::steanecss],
         ! MemberQ[{"BitFlipFirst", "PhaseFirst"}, order],
-            qecMessageFailure[QECErrorCorrection::order, order],
+            qecMessageFailure[QECCircuit::order, order],
         ! MemberQ[$ancillaModes, mode],
-            qecMessageFailure[QECErrorCorrection::ancilla, mode, $ancillaModes],
+            qecMessageFailure[QECCircuit::ancilla, mode, $ancillaModes],
         True,
             steaneGadget[a, offset, order, mode, steanePieces[a, offset, order, mode]]
     ]
 ]
 
-QECErrorCorrection[code_QECCode, opts : OptionsPattern[]] :=
-    (deprecated[QECErrorCorrection, "QECCircuit[code, \"SteaneCorrection\"]"]; buildErrorCorrection[code, opts])
 
-QECErrorCorrection[code_QECCode, offset_Integer, opts : OptionsPattern[]] :=
-    (deprecated[QECErrorCorrection, "QECCircuit[code, \"SteaneCorrection\"[offset]]"]; buildErrorCorrection[code, offset, opts])
-
-steaneGadget[a_Association, offset_Integer, order_String, mode_String, pieces_List] := QECErrorCorrection[<|
+steaneGadget[a_Association, offset_Integer, order_String, mode_String, pieces_List] := <|
     "Code" -> a,
     "DataQubits" -> a["Qubits"],
     "Offset" -> offset,
@@ -516,40 +482,33 @@ steaneGadget[a_Association, offset_Integer, order_String, mode_String, pieces_Li
     "Instructions" -> Catenate[pieces[[All, 2]]],
     "RegionIndices" -> piecesRegions[pieces],
     "HeraldChecks" -> piecesHeraldChecks[pieces]
-|>]
+|>
 
 
 (* ---- properties ---- *)
 
-$correctionProperties = {
-    "Instructions", "Code", "DataQubits", "AncillaQubits", "Offset", "Order",
-    "Qubits", "Measurements", "Depth", "InstructionCount", "GateCounts",
-    "QuantumCircuitOperator", "Diagram",
-    "BitFlipInstructions", "PhaseInstructions", "TransversalQ", "RepetitionsNeeded",
-    "Regions", "DataWeights", "MaxDataWeight", "PreparationDataWeights",
-    "OpenAssumptions", "Ancilla", "HeraldChecks", "Verifications", "ResidualWeights", "MaxResidualWeight",
-    "Properties"
+gadgetPropertyNames["SteaneCorrection"] = {
+    "DataQubits", "AncillaQubits", "Offset", "Order", "BitFlipInstructions", "PhaseInstructions",
+    "TransversalQ", "RepetitionsNeeded", "Regions", "DataWeights", "MaxDataWeight",
+    "PreparationDataWeights", "OpenAssumptions", "Ancilla", "HeraldChecks", "Verifications",
+    "ResidualWeights", "MaxResidualWeight"
 };
 
-correctionData[QECErrorCorrection[a_Association]] := a
 
-QECErrorCorrection[_Association]["Properties"] := $correctionProperties
+gadgetProperty["SteaneCorrection", a_Association, prop : ("DataQubits" |
+    "AncillaQubits" | "Offset" | "Order")] := a[prop]
 
-QECErrorCorrection[a_Association][prop : ("DataQubits" |
-    "AncillaQubits" | "Offset" | "Order" | "Qubits")] := a[prop]
-QECErrorCorrection[a_Association]["Instructions"] := instructionRules[a["Instructions"]]
-
-QECErrorCorrection[a_Association]["Ancilla"] := Lookup[a, "Ancilla", "Encoder"]
-QECErrorCorrection[a_Association]["HeraldChecks"] := Lookup[a, "HeraldChecks", {}]
-QECErrorCorrection[a_Association]["Verifications"] := Length[Lookup[a, "HeraldChecks", {}]]
+gadgetProperty["SteaneCorrection", a_Association, "Ancilla"] := Lookup[a, "Ancilla", "Encoder"]
+gadgetProperty["SteaneCorrection", a_Association, "HeraldChecks"] := Lookup[a, "HeraldChecks", {}]
+gadgetProperty["SteaneCorrection", a_Association, "Verifications"] := Length[Lookup[a, "HeraldChecks", {}]]
 
 (* The measured claim, region by region: the reduced weight each single fault
    leaves on the data after the gadget's own correction, over the runs the heralds
    accept.  With the bare encoder a fault in the preparation can leave a weight-2
    residual; verified, none does.  This is the property chapter 13 is for. *)
-QECErrorCorrection[a_Association]["ResidualWeights"] := correctionResidualWeights[a]
+gadgetProperty["SteaneCorrection", a_Association, "ResidualWeights"] := correctionResidualWeights[a]
 
-QECErrorCorrection[a_Association]["MaxResidualWeight"] := Max[Values[correctionResidualWeights[a]]]
+gadgetProperty["SteaneCorrection", a_Association, "MaxResidualWeight"] := Max[Values[correctionResidualWeights[a]]]
 
 correctionResidualWeights[a_Association] := qecMemoKey[correctionResidualWeights[a]] = With[
     {instr = a["Instructions"], nq = a["Qubits"], checks = Lookup[a, "HeraldChecks", {}]},
@@ -565,28 +524,20 @@ correctionResidualWeights[a_Association] := qecMemoKey[correctionResidualWeights
     ]
 ]
 
-QECErrorCorrection[a_Association]["Code"] := QECCode[a["Code"]]
-QECErrorCorrection[a_Association]["Measurements"] := gadgetMeasurements[a["Instructions"]]
-QECErrorCorrection[a_Association]["InstructionCount"] := Length[a["Instructions"]]
-QECErrorCorrection[a_Association]["Depth"] := gadgetDepth[a["Instructions"], a["Qubits"]]
-QECErrorCorrection[a_Association]["GateCounts"] := gadgetGateCounts[a["Instructions"]]
-QECErrorCorrection[a_Association]["QuantumCircuitOperator"] :=
-    gadgetCircuitOperator[a["Instructions"]]
-QECErrorCorrection[a_Association]["Diagram"] := gadgetDiagram[a["Instructions"]]
 
-QECErrorCorrection[a_Association]["BitFlipInstructions"] :=
+gadgetProperty["SteaneCorrection", a_Association, "BitFlipInstructions"] :=
     instructionRules[steaneHalfInstructions[a, "BitFlip"]]
-QECErrorCorrection[a_Association]["PhaseInstructions"] :=
+gadgetProperty["SteaneCorrection", a_Association, "PhaseInstructions"] :=
     instructionRules[steaneHalfInstructions[a, "Phase"]]
 
 (* one half of this gadget, with the ancilla preparation it was built with *)
 steaneHalfInstructions[a_Association, half_String] :=
-    Catenate[steaneHalves[a["Code"], a["Offset"], Lookup[a, "Ancilla", "Encoder"]][half][[All, 2]]]
+    Catenate[steaneHalves[a["Code"], a["Offset"], a["Ancilla"], 0][half][[All, 2]]]
 
 (* The data-ancilla interaction is one CNOT per position and nothing else.  The
    ancilla PREPARATION is not transversal and is not claimed to be; it touches no
    data qubit, which is what this checks. *)
-QECErrorCorrection[a_Association]["TransversalQ"] := With[
+gadgetProperty["SteaneCorrection", a_Association, "TransversalQ"] := With[
     {n = a["DataQubits"], off = a["Offset"]},
     AllTrue[
         Cases[a["Instructions"], {op_ /; MemberQ[$circuitTwoQubitOps, op], x_, y_} :> {x, y}],
@@ -602,60 +553,32 @@ QECErrorCorrection[a_Association]["TransversalQ"] := With[
 
 (* Section 12.3.3: none.  Kept as a property rather than a comment because it is
    the reason this gadget and not Shor EC fills Measurement.wl's slot. *)
-QECErrorCorrection[a_Association]["RepetitionsNeeded"] := 1
+gadgetProperty["SteaneCorrection", a_Association, "RepetitionsNeeded"] := 1
 
 (* the regions the gadget was built from: three for a verified one, two otherwise *)
-correctionRegions[a_Association] := Lookup[a, "RegionIndices", steaneRegions[a["Code"], a["Order"]]]
+correctionRegions[a_Association] := a["RegionIndices"]
 
-QECErrorCorrection[a_Association]["Regions"] := correctionRegions[a]
+gadgetProperty["SteaneCorrection", a_Association, "Regions"] := correctionRegions[a]
 
 (* The raw residual weights of one region's single faults, before any correction. *)
 regionDataWeights[a_Association, region_String] :=
     steaneResidualWeights[a["Instructions"], a["Qubits"], a["DataQubits"], correctionRegions[a][region]]
 
-QECErrorCorrection[a_Association]["DataWeights"] := Sort[regionDataWeights[a, "Interaction"]]
+gadgetProperty["SteaneCorrection", a_Association, "DataWeights"] := Sort[regionDataWeights[a, "Interaction"]]
 
-QECErrorCorrection[a_Association]["MaxDataWeight"] := Max[regionDataWeights[a, "Interaction"]]
+gadgetProperty["SteaneCorrection", a_Association, "MaxDataWeight"] := Max[regionDataWeights[a, "Interaction"]]
 
 (* What the missing chapter-13 preparation costs, in the same units. *)
-QECErrorCorrection[a_Association]["PreparationDataWeights"] := Sort[regionDataWeights[a, "Preparation"]]
+gadgetProperty["SteaneCorrection", a_Association, "PreparationDataWeights"] := Sort[regionDataWeights[a, "Preparation"]]
 
-QECErrorCorrection[a_Association]["OpenAssumptions"] /; Lookup[a, "Ancilla", "Encoder"] === "Verified" := {
+gadgetProperty["SteaneCorrection", a_Association, "OpenAssumptions"] /; Lookup[a, "Ancilla", "Encoder"] === "Verified" := {
     "Each ancilla is verified against a second copy and the run post-selected on the \
 comparison (Got26 fig. 13.3). The acceptance is part of the cost, and a protocol \
 that uses the gadget has to repeat a rejected preparation."
 }
 
-QECErrorCorrection[a_Association]["OpenAssumptions"] := {
+gadgetProperty["SteaneCorrection", a_Association, "OpenAssumptions"] := {
     "The ancilla blocks are prepared by the code's own encoder, which is not fault \
 tolerant (Got26 Procedure 6.6). Fault-tolerant preparation of encoded |0> and |+> \
 is chapter 13 work, and this gadget is fault tolerant given a clean ancilla."
 }
-
-
-
-(* ---- formatting ---- *)
-
-QECErrorCorrection /: MakeBoxes[
-    obj : QECErrorCorrection[a_Association] /; KeyExistsQ[a, "AncillaQubits"],
-    form : (StandardForm | TraditionalForm)
-] := BoxForm`ArrangeSummaryBox[
-    QECErrorCorrection,
-    obj,
-    BarChart[Values[gadgetGateCounts[a["Instructions"]]],
-        ChartLabels -> Keys[gadgetGateCounts[a["Instructions"]]],
-        ImageSize -> {Automatic, 34}, Axes -> False,
-        ChartStyle -> RGBColor[0.15, 0.5, 0.65]],
-    {
-        BoxForm`SummaryItem[{"Method: ", "Steane"}],
-        BoxForm`SummaryItem[{"Data qubits: ", a["DataQubits"]}],
-        BoxForm`SummaryItem[{"Order: ", a["Order"]}]
-    },
-    {
-        BoxForm`SummaryItem[{"Ancilla qubits: ", a["AncillaQubits"]}],
-        BoxForm`SummaryItem[{"Qubits: ", a["Qubits"]}],
-        BoxForm`SummaryItem[{"Instructions: ", Length[a["Instructions"]]}]
-    },
-    form,
-    "Interpretable" -> False
-]

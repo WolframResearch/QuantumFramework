@@ -242,21 +242,21 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECCircuit["CatState"[1]]],
     True,
-    {QECCatState::size},
+    {QECCircuit::catsize},
     TestID -> "QEC-Cat-too-small-refused"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit["CatState"[4], "Repetitions" -> 0]],
     True,
-    {QECCatState::reps},
+    {QECCircuit::catreps},
     TestID -> "QEC-Cat-bad-repetitions-refused"
 ]
 
 VerificationTest[
     FailureQ[QECCircuit["CatState"[4], "Pairs" -> {{1, 9}}]],
     True,
-    {QECCatState::pairs},
+    {QECCircuit::catpairs},
     TestID -> "QEC-Cat-out-of-range-pairs-refused"
 ]
 

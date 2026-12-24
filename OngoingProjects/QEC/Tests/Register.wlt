@@ -159,7 +159,7 @@ VerificationTest[
 
 (* And the negative.  On a non-CSS code the same gate is not a logical operation:
    every one of the eight register generators leaves the group.  This is the same
-   restriction QECErrorCorrection enforces, seen at its source rather than at the
+   restriction Steane error correction enforces, seen at its source rather than at the
    gadget that inherits it. *)
 VerificationTest[
     With[{group5 = QECCode[reg5["Generators"]]},

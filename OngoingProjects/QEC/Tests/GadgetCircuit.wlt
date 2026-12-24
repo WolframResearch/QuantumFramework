@@ -34,92 +34,95 @@ gcSteane = QECCode["SteaneCode"];
 gcFive = QECCode["5QubitCode"];
 gcGates = {"Reset" -> 1, "Reset" -> 2, "H" -> 1, "CNOT" -> {1, 2}, "Measurement" -> 1, "Measurement" -> 2};
 
-(* new circuit -> the old object, built by the function the old name calls *)
-gcPairs = <|
-    "CatState" -> {QECCircuit["CatState"[6], "Repetitions" -> 2], gcScope["buildCatState"][6, "Repetitions" -> 2]},
-    "PauliMeasurement" -> {QECCircuit[gcSteane, "PauliMeasurement"[First[gcSteane["LogicalZ"]]], "ErrorCorrection" -> "Steane"],
-        gcScope["buildPauliMeasurement"][gcSteane, First[gcSteane["LogicalZ"]], "ErrorCorrection" -> "Steane"]},
-    "SteaneCorrection" -> {QECCircuit[gcSteane, "SteaneCorrection"[7], "Order" -> "PhaseFirst", "Ancilla" -> "Verified"],
-        gcScope["buildErrorCorrection"][gcSteane, 7, "Order" -> "PhaseFirst", "Ancilla" -> "Verified"]},
-    "ExtendedRectangle" -> {QECCircuit[gcSteane, "ExtendedRectangle"["Measurement"]],
-        gcScope["buildExtendedRectangle"][gcSteane, "Measurement"]},
-    "FaultTolerant" -> {QECCircuit[gcSteane, "FaultTolerant"[gcGates]],
-        gcScope["buildFaultTolerantCircuit"][gcGates, gcSteane]}
+gcCircuits = <|
+    "CatState" -> QECCircuit["CatState"[6], "Repetitions" -> 2],
+    "PauliMeasurement" -> QECCircuit[gcSteane, "PauliMeasurement"[First[gcSteane["LogicalZ"]]], "ErrorCorrection" -> "Steane"],
+    "SteaneCorrection" -> QECCircuit[gcSteane, "SteaneCorrection"[7], "Order" -> "PhaseFirst", "Ancilla" -> "Verified"],
+    "ExtendedRectangle" -> QECCircuit[gcSteane, "ExtendedRectangle"["Measurement"]],
+    "FaultTolerant" -> QECCircuit[gcSteane, "FaultTolerant"[gcGates]]
 |>;
 
-(* Two values agree when they are identical, or when the old one is a gadget and the
-   new one is the circuit holding the same record. *)
-gcSameQ[new_QECCircuit, old_] := KeyDrop[First[new], "Kind"] === First[old]
-gcSameQ[new_, old_] := new === old
-
-(* The old type's properties, without the ones that take arguments, whose values differ *)
-gcDifferences[{new_, old_}] := Select[
-    Complement[old["Properties"], {"Properties", "BadProbabilityBound", "MalignantProbabilityBound", "GadgetInstructions", "InjectionOutcome"}],
-    ! gcSameQ[new[#], old[#]] &
-]
+gcValues[kind_, props_] := gcCircuits[kind] /@ props
 
 
 (* ============================================================================
-   The same circuit and the same properties
+   The circuits and their properties
    ============================================================================ *)
 
 VerificationTest[
-    {#[[1]]["Kind"], QECCircuitQ[#[[1]]]} & /@ gcPairs,
-    AssociationMap[{#, True} &, Keys[gcPairs]],
+    {#["Kind"], QECCircuitQ[#]} & /@ gcCircuits,
+    AssociationMap[{#, True} &, Keys[gcCircuits]],
     TestID -> "QEC-GadgetCircuit-kinds"
 ]
 
 VerificationTest[
-    (#[[1]]["Instructions"] === #[[2]]["Instructions"] && #[[1]]["Qubits"] === #[[2]]["Qubits"]) & /@ gcPairs,
-    AssociationMap[True &, Keys[gcPairs]],
-    TestID -> "QEC-GadgetCircuit-same-instructions"
+    Function[c, c /@ {"Qubits", "InstructionCount", "Depth", "Measurements", "Heralds"}] /@ gcCircuits,
+    <|
+        "CatState" -> {7, 36, 27, 0, 6},
+        "PauliMeasurement" -> {18, 345, 77, 51, 0},
+        "SteaneCorrection" -> {35, 146, 11, 14, 14},
+        "ExtendedRectangle" -> {63, 153, 13, 21, 14},
+        "FaultTolerant" -> {28, 692, 77, 98, 0}
+    |>,
+    TestID -> "QEC-GadgetCircuit-sizes"
 ]
 
 VerificationTest[
-    gcDifferences /@ gcPairs,
-    AssociationMap[{} &, Keys[gcPairs]],
-    TestID -> "QEC-GadgetCircuit-same-property-values"
+    gcValues["CatState", {"Size", "Pairs", "Repetitions", "CheckQubit", "ChecksCoverQ", "DangerousPatterns"}],
+    {6, {{2, 3}, {3, 4}, {4, 5}}, 2, 7, True, {{1, 1, 0, 0, 0, 0}, {0, 0, 0, 1, 1, 1}, {0, 0, 0, 0, 1, 1}}},
+    TestID -> "QEC-GadgetCircuit-cat-state"
 ]
 
 VerificationTest[
-    With[{rect = gcPairs["ExtendedRectangle"]},
-        {rect[[1]]["BadProbabilityBound", p] === rect[[2]]["BadProbabilityBound", p],
-         rect[[1]]["MalignantProbabilityBound", p] === rect[[2]]["MalignantProbabilityBound", p]}
-    ],
-    {True, True},
-    TestID -> "QEC-GadgetCircuit-exrec-bounds-same"
+    gcValues["PauliMeasurement", {"Weight", "Repetitions", "CheckQubit", "DataWeights", "TransversalQ", "MeasurementCorrectQ"}],
+    {3, 3, 11, {0, 1}, True, True},
+    TestID -> "QEC-GadgetCircuit-pauli-measurement"
 ]
 
 VerificationTest[
-    With[{ft = gcPairs["FaultTolerant"]},
-        AllTrue[Keys[ft[[2]]["GadgetCounts"]], ft[[1]]["GadgetInstructions", #] === ft[[2]]["GadgetInstructions", #] &]
-    ],
+    gcValues["SteaneCorrection", {"AncillaQubits", "Order", "Ancilla", "Verifications", "DataWeights", "PreparationDataWeights", "ResidualWeights"}],
+    {Range[8, 35], "PhaseFirst", "Verified", 2, {0, 1}, {0, 1, 2, 3, 4},
+     <|"Preparation" -> {0, 1}, "Verification" -> {0, 1}, "Interaction" -> {0, 1}, "Waits" -> {0, 1}|>},
+    TestID -> "QEC-GadgetCircuit-steane-correction"
+]
+
+VerificationTest[
+    gcValues["ExtendedRectangle", {"Parts", "Locations", "LocationCounts", "Verifications", "PreparationLocations", "RectangleLocations", "MalignantSingles"}],
+    {<|"LeadingEC" -> 146, "Measurement" -> 7|>, 179,
+     <|"Measurement" -> 35, "OneQubitGate" -> 26, "Preparation" -> 28, "TwoQubitGate" -> 64, "Wait" -> 26|>, 2, 58, 7, 0},
+    TestID -> "QEC-GadgetCircuit-extended-rectangle"
+]
+
+VerificationTest[
+    gcValues["FaultTolerant", {"Blocks", "Readouts", "GadgetCounts", "Locations", "CircuitLocations", "Overheads"}],
+    {2, {1 -> {86, 88, 90}, 2 -> {93, 95, 97}},
+     <|"Preparation" -> 2, "ErrorCorrection" -> 6, "Gate" -> 2, "Storage" -> 1, "Measurement" -> 2|>, 1841, 7,
+     <|"Size" -> 263, "Qubits" -> 14, "Depth" -> 77/4|>},
+    TestID -> "QEC-GadgetCircuit-fault-tolerant-circuit"
+]
+
+(* The Steane correction and the preparation in a larger circuit are the same ones,
+   on other qubits: the correction of the second of two blocks is the correction of one
+   block with its data on qubits 8 to 14 and its ancillas on 22 to 28. *)
+VerificationTest[
+    With[{ft = QECCircuit[gcSteane, "FaultTolerant"[{"Reset" -> 1, "Reset" -> 2}]], one = QECCircuit[gcSteane, "SteaneCorrection"]},
+        Take[ft["Instructions"], -one["InstructionCount"]] ===
+            (one["Instructions"] /. q_Integer :> If[q <= 7, q + 7, q + 14])],
     True,
-    TestID -> "QEC-GadgetCircuit-ft-gadget-instructions-same"
+    TestID -> "QEC-GadgetCircuit-correction-on-another-block"
 ]
 
 (* The verified Steane measurement extended rectangle keeps its 583 malignant pairs. *)
 VerificationTest[
-    gcPairs["ExtendedRectangle"][[1]]["MalignantPairs"],
+    gcCircuits["ExtendedRectangle"]["MalignantPairs"],
     583,
     TestID -> "QEC-GadgetCircuit-steane-measurement-583"
 ]
 
-(* The properties named by the design: the overheads and assumptions of FT(C), the
-   data weights of the measurement and the heralds of the cat state. *)
-VerificationTest[
-    {gcPairs["FaultTolerant"][[1]]["Overheads"] === gcPairs["FaultTolerant"][[2]]["Overheads"],
-     gcPairs["FaultTolerant"][[1]]["OpenAssumptions"] === gcPairs["FaultTolerant"][[2]]["OpenAssumptions"],
-     gcPairs["PauliMeasurement"][[1]]["DataWeights"] === gcPairs["PauliMeasurement"][[2]]["DataWeights"],
-     gcPairs["CatState"][[1]]["Heralds"] === gcPairs["CatState"][[2]]["Heralds"]},
-    {True, True, True, True},
-    TestID -> "QEC-GadgetCircuit-named-properties"
-]
-
 (* A property that returned a gadget returns it as a circuit. *)
 VerificationTest[
-    With[{cat = gcPairs["PauliMeasurement"][[1]]["Cat"]},
-        {cat["Kind"], cat["Instructions"] === gcPairs["PauliMeasurement"][[2]]["Cat"]["Instructions"]}
+    With[{cat = gcCircuits["PauliMeasurement"]["Cat"]},
+        {cat["Kind"], cat["Instructions"] === Take[gcCircuits["PauliMeasurement"]["Instructions"], cat["InstructionCount"]]}
     ],
     {"CatState", True},
     TestID -> "QEC-GadgetCircuit-cat-of-measurement-is-a-circuit"
@@ -127,7 +130,7 @@ VerificationTest[
 
 (* The malignant-pair counter reads an extended rectangle given as a circuit. *)
 VerificationTest[
-    gcScope["exRecMalignantCounts"][gcPairs["ExtendedRectangle"][[1]]]["Pairs"],
+    gcScope["exRecMalignantCounts"][gcCircuits["ExtendedRectangle"]]["Pairs"],
     583,
     TestID -> "QEC-GadgetCircuit-malignant-counts-of-a-circuit"
 ]
@@ -138,22 +141,22 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    #[[1]]["DetectorModel"] & /@ gcPairs,
-    AssociationMap[Missing["NotAvailable"] &, Keys[gcPairs]],
+    #["DetectorModel"] & /@ gcCircuits,
+    AssociationMap[Missing["NotAvailable"] &, Keys[gcCircuits]],
     TestID -> "QEC-GadgetCircuit-detector-model-not-available"
 ]
 
 VerificationTest[
-    With[{memory = QECCircuit[gcSteane, "Circuit"[p], 1], cat = gcPairs["CatState"][[1]]},
+    With[{memory = QECCircuit[gcSteane, "Circuit"[p], 1], cat = gcCircuits["CatState"]},
         {memory["MalignantPairs"], memory["Overheads"], cat["Code"], cat["Noise"], cat["Rounds"],
-         gcPairs["SteaneCorrection"][[1]]["Overheads"]}
+         gcCircuits["SteaneCorrection"]["Overheads"]}
     ],
     ConstantArray[Missing["NotApplicable"], 6],
     TestID -> "QEC-GadgetCircuit-not-applicable"
 ]
 
 VerificationTest[
-    With[{rect = gcPairs["ExtendedRectangle"][[1]]},
+    With[{rect = gcCircuits["ExtendedRectangle"]},
         {MemberQ[rect["Properties"], "MalignantPairs"], MemberQ[rect["Properties"], "Kind"],
          MemberQ[QECCircuit[gcSteane, "Circuit"[p], 1]["Properties"], "MalignantPairs"]}
     ],
@@ -191,47 +194,35 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {MatchQ[gcPairs["ExtendedRectangle"][[1]]["MalignantPairs", 3], _QECCircuit["MalignantPairs", 3]],
-     MatchQ[gcPairs["CatState"][[1]]["Heralds", 1], _QECCircuit["Heralds", 1]]},
+    {MatchQ[gcCircuits["ExtendedRectangle"]["MalignantPairs", 3], _QECCircuit["MalignantPairs", 3]],
+     MatchQ[gcCircuits["CatState"]["Heralds", 1], _QECCircuit["Heralds", 1]]},
     {True, True},
     {QECCircuit::propargs, QECCircuit::propargs},
     TestID -> "QEC-GadgetCircuit-gadget-property-extra-arguments"
 ]
 
 
-(* ============================================================================
-   The old names
-   ============================================================================ *)
-
-(* Each old name returns the object it returned before and warns on first use only. *)
+(* An option the gadget does not have is refused by name. *)
 VerificationTest[
-    QECCatState[6, "Repetitions" -> 2] === gcPairs["CatState"][[2]],
-    True,
-    {QECCatState::qecdeprecated},
-    TestID -> "QEC-GadgetCircuit-old-cat-warns"
+    QECCircuit["CatState"[4], "Order" -> "PhaseFirst"]["MessageParameters"],
+    {"Order" -> "PhaseFirst", "CatState", {"Pairs", "Repetitions"}},
+    {QECCircuit::gadgetopt},
+    TestID -> "QEC-GadgetCircuit-unknown-option"
 ]
 
+(* A code with no logical qubit has no finite distance, so the number of repetitions has
+   to be given. *)
 VerificationTest[
-    QECCatState[6, "Repetitions" -> 2] === gcPairs["CatState"][[2]],
-    True,
-    TestID -> "QEC-GadgetCircuit-old-cat-warns-once"
+    With[{bell = QECCode[{"XX", "ZZ"}]},
+        {First[QECCircuit[bell, "PauliMeasurement"["XX"]]], QECCircuit[bell, "PauliMeasurement"["XX", 3]]["Repetitions"]}],
+    {"repetitions", 3},
+    {QECCircuit::repetitions},
+    TestID -> "QEC-GadgetCircuit-measurement-on-a-code-without-logical-qubits"
 ]
-
-VerificationTest[
-    {QECPauliMeasurement[gcSteane, First[gcSteane["LogicalZ"]], "ErrorCorrection" -> "Steane"] === gcPairs["PauliMeasurement"][[2]],
-     QECErrorCorrection[gcSteane, 7, "Order" -> "PhaseFirst", "Ancilla" -> "Verified"] === gcPairs["SteaneCorrection"][[2]],
-     QECExtendedRectangle[gcSteane, "Measurement"] === gcPairs["ExtendedRectangle"][[2]],
-     QECFaultTolerantCircuit[gcGates, gcSteane] === gcPairs["FaultTolerant"][[2]]},
-    {True, True, True, True},
-    {QECPauliMeasurement::qecdeprecated, QECErrorCorrection::qecdeprecated,
-     QECExtendedRectangle::qecdeprecated, QECFaultTolerantCircuit::qecdeprecated},
-    TestID -> "QEC-GadgetCircuit-old-names-same-objects"
-]
-
 
 (* A gadget circuit's summary box is made without messages. *)
 VerificationTest[
-    Head[ToBoxes[#[[1]]]] & /@ Values[gcPairs],
+    Head[ToBoxes[#]] & /@ Values[gcCircuits],
     ConstantArray[TagBox, 5],
     TestID -> "QEC-GadgetCircuit-summary-boxes"
 ]

@@ -7,11 +7,6 @@ PackageExport[QECSyndromeCircuitQ]
 PackageExport[QECDecoderQ]
 PackageExport[QECDetectorModelQ]
 PackageExport[QECNoiseModelQ]
-PackageExport[QECCatStateQ]
-PackageExport[QECPauliMeasurementQ]
-PackageExport[QECErrorCorrectionQ]
-PackageExport[QECExtendedRectangleQ]
-PackageExport[QECFaultTolerantCircuitQ]
 PackageExport[QECRegisterQ]
 PackageExport[QECThresholdQ]
 PackageExport[QECPseudothresholdQ]
@@ -46,11 +41,6 @@ $qecObjects = {
     QECDecoder -> {QECDecoderQ, {"Code", "Method"}},
     QECDetectorModel -> {QECDetectorModelQ, {"DetectorMatrix", "ObservableMatrix", "Probabilities"}},
     QECNoiseModel -> {QECNoiseModelQ, {"Level", "Name", "Parameters"}},
-    QECCatState -> {QECCatStateQ, {"Instructions", "Qubits"}},
-    QECPauliMeasurement -> {QECPauliMeasurementQ, {"Code", "Pauli", "Instructions"}},
-    QECErrorCorrection -> {QECErrorCorrectionQ, {"Code", "Instructions"}},
-    QECExtendedRectangle -> {QECExtendedRectangleQ, {"Code", "Location", "Instructions"}},
-    QECFaultTolerantCircuit -> {QECFaultTolerantCircuitQ, {"Code", "Instructions"}},
     QECRegister -> {QECRegisterQ, {"Blocks", "Code"}},
     QECThreshold -> {QECThresholdQ, {"Method", "Value"}},
     QECPseudothreshold -> {QECPseudothresholdQ, {"Value", "Code", "Noise"}},

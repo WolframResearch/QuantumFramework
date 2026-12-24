@@ -16,7 +16,8 @@ PackageScope[frameSensitivities]
 PackageScope[circuitSchedule]
 PackageScope[circuitIdleQubits]
 PackageScope[circuitInstructionLayers]
-PackageScope[circuitIdleAnchor]
+PackageScope[circuitGaps]
+PackageScope[gapWaits]
 PackageScope[circuitIdleSlots]
 PackageScope[instructionEngineGates]
 PackageScope[engineGateInstructions]
@@ -274,7 +275,7 @@ circuitMeasurementLabels[a_Association] := Tuples[{Range[a["Rounds"]], Range[a["
    same gadget (the malignant counts, the Steane residuals) cheap. *)
 
 acceptEitherSpelling[framePropagate, framePropagateBatch, circuitSchedule, circuitIdleQubits,
-    circuitInstructionLayers, circuitIdleAnchor, circuitIdleSlots, instructionEngineGates]
+    circuitInstructionLayers, circuitGaps, circuitIdleSlots, instructionEngineGates]
 
 frameZero[nq_Integer] := {ConstantArray[0, nq], ConstantArray[0, nq]}
 
@@ -384,19 +385,13 @@ circuitIdleQubits[instr_List, nq_Integer, layer_List] :=
    free, and frees them from the next.  "after" gives, for an instruction that acts on
    measured outcomes, the earlier instructions that produce them: it cannot come before
    the layer following the last of those. *)
-circuitInstructionLayers[instr_List, nq_Integer, after_Association] /; Length[after] > 0 := Last @ Fold[
+circuitInstructionLayers[instr_List, nq_Integer, after_Association : <||>] := Last @ Fold[
     Function[{state, i}, With[{qs = Rest[instr[[i]]]},
         {layer = Max[state[[1, qs]], 1 + state[[2, Lookup[after, i, {}]]]]},
         {ReplacePart[state[[1]], Thread[qs -> layer + 1]], Append[state[[2]], layer]}]],
     {ConstantArray[1, nq], {}},
     Range[Length[instr]]
 ]
-circuitInstructionLayers[instr_List, nq_Integer, _Association] := circuitInstructionLayers[instr, nq]
-circuitInstructionLayers[instr_List, nq_Integer] := Rest[Last /@ FoldList[
-    With[{layer = Max[First[#1][[Rest[#2]]]]}, {ReplacePart[First[#1], Thread[Rest[#2] -> layer + 1]], layer}] &,
-    {ConstantArray[1, nq], 0},
-    instr
-]]
 
 (* Where an idle fault goes.
 
@@ -417,14 +412,25 @@ circuitInstructionLayers[instr_List, nq_Integer] := Rest[Last /@ FoldList[
    2, is idle in layers 3, 4, 5 and 6 and all four anchor at that one instruction.
    That is correct rather than a collapse -- they are four independent chances to
    decohere during a wait that the propagator sees as a single gap, so they stay four
-   separate locations with one shared insertion point. *)
-circuitIdleAnchor[instr_List, layerOf_List, q_Integer, L_Integer] := With[
-    {earlier = Select[
-        Range[Length[instr]],
-        MemberQ[Rest[instr[[#]]], q] && layerOf[[#]] < L &
-    ]},
-    If[earlier === {}, 0, Last[earlier]]
+   separate locations with one shared insertion point.
+
+   So the waits are read off the gaps: for each qubit, the stretches between one
+   instruction on it and the next, as {qubit, {layer, instruction}, {layer, instruction}}.
+   The first gap starts at layer 0 and the last ends one layer past the circuit, both
+   with instruction 0. *)
+circuitGaps[instr_List, nq_Integer, after_Association : <||>] := With[
+    {layerOf = circuitInstructionLayers[instr, nq, after]},
+    {touches = GroupBy[
+        Catenate @ MapThread[Function[{g, layer, i}, {#, layer, i} & /@ Rest[g]], {instr, layerOf, Range[Length[instr]]}],
+        First -> Rest]},
+    Catenate @ Table[
+        {q, #1, #2} & @@@ Partition[Join[{{0, 0}}, Lookup[touches, q, {}], {{Max[layerOf, 0] + 1, 0}}], 2, 1],
+        {q, Join[Keys[touches], Complement[Range[nq], Keys[touches]]]}
+    ]
 ]
+
+(* The waits of one gap, one for each layer strictly inside it, as {anchor, layer, qubit}. *)
+gapWaits[q_Integer, {layer_, anchor_}, {next_, _}] := Table[{anchor, L, q}, {L, layer + 1, next - 1}]
 
 (* Every idle (layer, qubit) of the circuit, as {anchor, layer, qubit}.
 
@@ -433,13 +439,8 @@ circuitIdleAnchor[instr_List, layerOf_List, q_Integer, L_Integer] := With[
    slot into a DEPOLARIZE1 at the same anchor.  If the two computed their own the
    exported circuit could drift from the model it is supposed to cross-check, which
    would break the one thing the bridge is for. *)
-circuitIdleSlots[instr_List, nq_Integer] := With[
-    {layers = circuitSchedule[instr, nq], layerOf = circuitInstructionLayers[instr, nq]},
-    Catenate @ Table[
-        {circuitIdleAnchor[instr, layerOf, q, L], L, q},
-        {L, Length[layers]}, {q, circuitIdleQubits[instr, nq, layers[[L]]]}
-    ]
-]
+circuitIdleSlots[instr_List, nq_Integer] :=
+    SortBy[Catenate[gapWaits @@@ circuitGaps[instr, nq]], {#[[2]], #[[3]]} &]
 
 
 (* ---- handing the circuit to the engine ---- *)
