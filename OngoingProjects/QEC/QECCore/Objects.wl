@@ -7,12 +7,12 @@ PackageExport[QECDecoderQ]
 PackageExport[QECDetectorModelQ]
 PackageExport[QECNoiseModelQ]
 PackageExport[QECRegisterQ]
-PackageExport[QECThresholdQ]
-PackageExport[QECPseudothresholdQ]
 PackageExport[QECTransversalGateQ]
 PackageExport[QECCircuitQ]
 
 PackageScope[$QECObjectHeads]
+PackageScope[QECThresholdQ]
+PackageScope[QECPseudothresholdQ]
 PackageScope[qecObjectDataQ]
 
 

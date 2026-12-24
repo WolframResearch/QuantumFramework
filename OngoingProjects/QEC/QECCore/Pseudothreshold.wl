@@ -6,6 +6,7 @@ PackageExport[QECPseudothreshold]
 
 PackageScope[crossingDirections]
 PackageScope[pseudothresholdValue]
+PackageScope[reportedValue]
 PackageScope[lowNoiseRatio]
 PackageScope[physicalDomain]
 PackageScope[zeroNoiseLowEnd]
@@ -25,16 +26,15 @@ PackageScope[closedFormRoots]
 (* found by Solve, exactly, as a Root object: no sampling, no fit, the same     *)
 (* number on every run, to any precision N is asked for.                        *)
 (*                                                                              *)
-(* WHAT THE NUMBER IS NOT is the reason this is an object and not a number.     *)
+(* WHAT THE NUMBER IS NOT is the reason the report with All exists.             *)
 (* Sec. 14.7.6 is emphatic, and its own example is the warning: the 7-qubit     *)
 (* code's CNOT pseudothreshold, 2.88 x 10^-5, lies OUTSIDE the true threshold   *)
 (* surface, because one rate goes down from level 0 to level 1 while another    *)
 (* goes up.  A pseudothreshold compares one level of encoding against none, at  *)
 (* one point of noise space, for one decoder, one gadget set and one experiment *)
-(* length.  So the result carries every one of those -- the code, the noise     *)
+(* length.  So the report carries every one of those -- the code, the noise     *)
 (* model, the decoder, the rounds and the extraction -- together with the       *)
 (* polynomial it came from and the caveats that apply to this particular case.  *)
-(* There is no path that hands back a bare number.                              *)
 (*                                                                              *)
 (* A THRESHOLD SURFACE, in this layer's terms, is the same question asked along *)
 (* rays: give the noise as a direction with one free parameter                  *)
@@ -45,7 +45,7 @@ PackageScope[closedFormRoots]
 (* References: Got26 sec. 14.7.6 (threshold surfaces, eqs. 14.64-14.68).         *)
 (* ============================================================================ *)
 
-QECPseudothreshold::usage = "QECPseudothreshold[code, noise] gives the pseudothreshold of the code under a noise model with one symbolic rate p: the rate below which one level of encoding beats no encoding, found exactly as the first value of p at which the logical rate rises through the unencoded error probability (1 - p_I^k at code capacity, the parameter p itself at circuit level; with \"Basis\" -> \"Z\" or \"X\", the probability that the same readout of unencoded qubits is wrong), on the values of p where the noise is a physical channel.\nThe result is an object carrying the value together with the code, noise, decoder, rounds, extraction, the logical-error polynomial and the caveats that apply; ps[\"Value\"] is the exact crossing and ps[\"Properties\"] lists the rest.\nThe options are those of QECLogicalErrorRate.";
+QECPseudothreshold::usage = "QECPseudothreshold[code, noise] gives the pseudothreshold of the code under a noise model with one symbolic rate p: the rate below which one level of encoding beats no encoding, found exactly as the first value of p at which the logical rate rises through the unencoded error probability (1 - p_I^k at code capacity, the parameter p itself at circuit level; with \"Basis\" -> \"Z\" or \"X\", the probability that the same readout of unencoded qubits is wrong), on the values of p where the noise is a physical channel.\nWhere there is no pseudothreshold the result is Missing with the reason.\nQECPseudothreshold[code, noise, All] gives the report ps: ps[\"Value\"] is the pseudothreshold and ps[\"Properties\"] lists the rest, among them every crossing, the code, noise, decoder, rounds and extraction it belongs to, the logical-error polynomial, the caveats that apply and a plot.\nThe options are those of QECLogicalErrorRate.";
 
 QECPseudothreshold::params = "The noise must carry exactly one symbolic rate; the logical error rate depends on `1`.";
 QECPseudothreshold::rate = "The logical error rate could not be computed exactly for this code and noise.";
@@ -55,7 +55,10 @@ Options[QECPseudothreshold] = Options[QECLogicalErrorRate];
 
 (* ---- construction ---- *)
 
-QECPseudothreshold[code : QECCode[a_Association], spec_ ? noiseQ, opts : OptionsPattern[]] := withNoise[spec, Function[n, Which[
+(* the value alone; with All, the report it comes from *)
+QECPseudothreshold[code : QECCode[_Association], spec_ ? noiseQ, opts : OptionsPattern[]] := reportedValue[QECPseudothreshold[code, spec, All, opts]]
+
+QECPseudothreshold[code : QECCode[a_Association], spec_ ? noiseQ, All, opts : OptionsPattern[]] := withNoise[spec, Function[n, Which[
     ! reachValidQ[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]],
         reachFailure[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]],
     noChannelQ[n],
@@ -64,6 +67,10 @@ QECPseudothreshold[code : QECCode[a_Association], spec_ ? noiseQ, opts : Options
         Replace[QECLogicalErrorRate[code, n, All, opts],
             {report_Association :> pseudothresholdFrom[a, n, report, opts], _ :> qecMessageFailure[QECPseudothreshold::rate]}]
 ]]]
+
+(* The value a report carries; a refusal stays a refusal. *)
+reportedValue[(QECPseudothreshold | QECThreshold)[d_Association]] := d["Value"]
+reportedValue[failure_] := failure
 
 (* A noise model that is a channel at no positive value of its symbol has no rate to
    compare and no reference point for a decoder. *)

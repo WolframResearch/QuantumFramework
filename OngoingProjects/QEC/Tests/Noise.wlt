@@ -814,7 +814,7 @@ VerificationTest[
    lies above p = 1, inside the range where p/Pi is a probability. *)
 Table[
     VerificationTest[
-        r /. qecP -> QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[r]]]["Value"],
+        r /. qecP -> QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[r]]],
         1/2,
         TestID -> "QEC-Threshold-scaled-majority-vote-" <> ToString[r, InputForm]
     ],
@@ -825,7 +825,7 @@ Table[
    x; r at the returned p must be that x. *)
 Table[
     VerificationTest[
-        With[{x = r /. qecP -> QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[r]]]["Value"]},
+        With[{x = r /. qecP -> QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[r]]]},
             RootReduce[(qecRateOf["SteaneCode", "Depolarizing"[qecQ]] /. qecQ -> x) - x]],
         0,
         TestID -> "QEC-Pseudothreshold-scaled-" <> ToString[r, InputForm]
@@ -837,8 +837,8 @@ Table[
    where the encoded rate equals 2 p, which is half the p of "Circuit"[q]. *)
 VerificationTest[
     With[{
-        c2 = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[2 qecP]], "Rounds" -> 1],
-        c1 = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecQ]], "Rounds" -> 1]},
+        c2 = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[2 qecP]], All, "Rounds" -> 1],
+        c1 = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecQ]], All, "Rounds" -> 1]},
         RootReduce[2 c2["Crossings"] - c1["Crossings"]]
     ],
     {0},
@@ -850,8 +850,8 @@ VerificationTest[
    which exact root reduction does not take, so it is compared to 40 digits. *)
 VerificationTest[
     With[{
-        e = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel[<|"X" -> qecP/E|>, "MeasurementError" -> qecP/E], "Rounds" -> 1],
-        b = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecQ], "MeasurementError" -> qecQ], "Rounds" -> 1]},
+        e = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel[<|"X" -> qecP/E|>, "MeasurementError" -> qecP/E], All, "Rounds" -> 1],
+        b = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecQ], "MeasurementError" -> qecQ], All, "Rounds" -> 1]},
         {Length[b["Crossings"]], Max[Abs[N[e["Crossings"]/E, 40] - N[b["Crossings"], 40]]] < 10^-30}
     ],
     {1, True},
@@ -861,7 +861,7 @@ VerificationTest[
 (* An indexed variable is one variable: majority vote still fails at flip
    probability 1/2, and a distance-3 code still fails at second order. *)
 VerificationTest[
-    {QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[Subscript[qecR, 1]]]]["Value"],
+    {QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[Subscript[qecR, 1]]]],
         First[qecLeading[qecRateOf["SteaneCode", "Depolarizing"[2 qecR[1]]] /. qecR[1] -> qecP]]},
     {1/2, 2},
     TestID -> "QEC-Rate-scaled-indexed-variables"
@@ -871,9 +871,9 @@ VerificationTest[
    vote fails at flip probability 1/2, and the Steane pseudothreshold does not
    depend on the letter. *)
 VerificationTest[
-    {QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[K]]]["Value"],
-        RootReduce[QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[K]]]["Value"] -
-            QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[qecQ]]]["Value"]]},
+    {QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[K]]],
+        RootReduce[QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[K]]] -
+            QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[qecQ]]]]},
     {1/2, 0},
     TestID -> "QEC-Rate-scaled-builtin-name"
 ]
@@ -900,7 +900,7 @@ Table[
    p = (2 - Sqrt[2])/4 first, and majority vote has its threshold there.  This
    guards a fallback: it held before the change. *)
 VerificationTest[
-    QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[4 qecP (1 - qecP)]]]["Value"],
+    QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[4 qecP (1 - qecP)]]],
     (2 - Sqrt[2])/4,
     SameTest -> (PossibleZeroQ[#1 - #2] &),
     TestID -> "QEC-Threshold-scaled-non-monotone"
@@ -921,7 +921,7 @@ VerificationTest[
    encoded rate equals 2 p rather than p. *)
 VerificationTest[
     With[{n = QECNoiseModel[<|"X" -> 2 qecP|>, "MeasurementError" -> qecP]},
-        With[{x = QECPseudothreshold[QECCode["BitFlipCode"], n, "Rounds" -> 2]["Value"]},
+        With[{x = QECPseudothreshold[QECCode["BitFlipCode"], n, "Rounds" -> 2]},
             RootReduce[(QECLogicalErrorRate[QECCode["BitFlipCode"], n, "Rounds" -> 2] - 2 qecP) /. qecP -> x]]],
     0,
     TestID -> "QEC-Pseudothreshold-phenomenological-reference"
@@ -1018,8 +1018,8 @@ VerificationTest[
         SameQ @@ (c["LogicalErrorRate", #] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>, flip}),
         SameQ @@ (QECDetectorModel[c, {#, "MeasurementError" -> qecP}, 1]["LogicalErrorRate"] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>, flip}),
         SameQ @@ (QECCircuit[c, {#, "MeasurementError" -> 1/50}, 1]["Stim"] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>}),
-        QECPseudothreshold[c, "BitFlip"[qecP]]["Value"],
-        QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP]]["Value"]
+        QECPseudothreshold[c, "BitFlip"[qecP]],
+        QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP]]
     }],
     {True, True, True, True, True, True, 1/2, 1/2},
     TestID -> "QEC-Noise-one-reading-everywhere"
@@ -1029,7 +1029,7 @@ VerificationTest[
 VerificationTest[
     With[{c = QECCode["BitFlipCode"], bad = "BitFlip"[2]},
         FailureQ /@ {QECLogicalErrorRate[c, bad], QECDecoder[c, bad], c["Decoder", bad], c["LogicalErrorRate", bad], QECDetectorModel[c, bad, 1],
-            QECCircuit[c, bad, 1], QECPseudothreshold[c, bad], QECThreshold["Repetition"[{3, 5}], bad]}],
+            QECCircuit[c, bad, 1], QECPseudothreshold[c, bad, All], QECThreshold["Repetition"[{3, 5}], bad, All]}],
     ConstantArray[True, 8],
     {QECNoiseModel::rates, QECNoiseModel::rates, QECNoiseModel::rates, General::stop},
     TestID -> "QEC-Noise-one-refusal-everywhere"

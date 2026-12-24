@@ -173,7 +173,7 @@ VerificationTest[
 (* the verified protocol passes the necessary check at every Clifford location, S
    included, and keeps its value; what the check does not establish is recorded *)
 VerificationTest[
-    With[{th = QECThreshold[steane, "Method" -> "Concatenation"]},
+    With[{th = QECThreshold[steane, All, "Method" -> "Concatenation"]},
         {#["Status"] & /@ Values[th["FaultTolerance"]], 1.2425288 10^-5 < N[th["Value"]] < 1.2425289 10^-5,
          AnyTrue[th["OpenAssumptions"], StringContainsQ[#, "level reduction"] &]}
     ],
@@ -383,7 +383,7 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    With[{th = QECThreshold[steane, "Method" -> "Concatenation"]},
+    With[{th = QECThreshold[steane, All, "Method" -> "Concatenation"]},
         {th["Method"], th["Counting"], th["Worst"], 1.23 10^-5 < N[th["Value"]] < 1.25 10^-5,
          StringContainsQ[First[th["Caveats"]], "lower bound"]}
     ],
@@ -392,7 +392,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    N[QECThreshold[steane, "Method" -> "Concatenation", "Counting" -> "BadSets"]["Value"]],
+    N[QECThreshold[steane, "Method" -> "Concatenation", "Counting" -> "BadSets"]],
     3.2949505666*^-6,
     SameTest -> (Abs[#1 - #2] < 10^-15 &),
     TestID -> "QEC-ExRec-concatenation-threshold-from-bad-sets"
@@ -440,7 +440,7 @@ VerificationTest[
    transversal H or S here, and without a transversal S the injection of a T gate has no
    correction, so its Clifford and universal protocols are both incomplete. *)
 VerificationTest[
-    With[{th = QECThreshold[shor, "GateSet" -> "Universal", "Counting" -> "BadSets"]},
+    With[{th = QECThreshold[shor, All, "GateSet" -> "Universal", "Counting" -> "BadSets"]},
         {FailureQ[th], th["Missing"], th["Built"], th["GateSet"]}
     ],
     {True, {"H", "S", "T"}, {"Preparation", "Measurement", "Wait", "CNOT"}, "Universal"},
@@ -449,7 +449,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {QECThreshold[shor, "GateSet" -> "Clifford"]["Missing"], QECThreshold[shor, "GateSet" -> "Clifford", "Counting" -> "BadSets"]["Missing"]},
+    {QECThreshold[shor, All, "GateSet" -> "Clifford"]["Missing"], QECThreshold[shor, All, "GateSet" -> "Clifford", "Counting" -> "BadSets"]["Missing"]},
     {{"H", "S"}, {"H", "S"}},
     {QECThreshold::incomplete, QECThreshold::incomplete},
     TestID -> "QEC-ExRec-incomplete-clifford-gate-set-refused-in-both-countings"
@@ -457,7 +457,7 @@ VerificationTest[
 
 (* the failure carries each missing location's own diagnostic *)
 VerificationTest[
-    Keys[QECThreshold[shor, "GateSet" -> "Clifford"]["Diagnostics"]],
+    Keys[QECThreshold[shor, All, "GateSet" -> "Clifford"]["Diagnostics"]],
     {"H", "S"},
     {QECThreshold::incomplete},
     TestID -> "QEC-ExRec-incomplete-gate-set-keeps-diagnostics"
@@ -570,8 +570,8 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{th = QECThreshold[steane, "Method" -> "Concatenation", "GateSet" -> "Universal"]},
-        {th["Worst"], th["ExtendedRectangles"]["T"]["Counting"], N[th["Value"]] < N[QECThreshold[steane]["Value"]]}
+    With[{th = QECThreshold[steane, All, "Method" -> "Concatenation", "GateSet" -> "Universal"]},
+        {th["Worst"], th["ExtendedRectangles"]["T"]["Counting"], N[th["Value"]] < N[QECThreshold[steane]]}
     ],
     {"T", "BadSets", True},
     TestID -> "QEC-ExRec-universal-protocol-bound-is-set-by-the-pi-over-8-exRec"
@@ -580,7 +580,7 @@ VerificationTest[
 (* All seven universal operations are present for Steane; T alone is bounded by bad
    sets, and its unchecked single faults are an open assumption, not a zero. *)
 VerificationTest[
-    With[{th = QECThreshold[steane, "Method" -> "Concatenation", "GateSet" -> "Universal"]},
+    With[{th = QECThreshold[steane, All, "Method" -> "Concatenation", "GateSet" -> "Universal"]},
         {Keys[th["ExtendedRectangles"]], Lookup[th["ExtendedRectangles"], "T"]["Counting"],
          Values[#["Counting"] & /@ KeyDrop[th["ExtendedRectangles"], "T"]],
          th["FaultTolerance"]["T"]["Status"], MissingQ[th["FaultTolerance"]["T"]["MalignantSingles"]],

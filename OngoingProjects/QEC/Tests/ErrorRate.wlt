@@ -37,7 +37,7 @@ VerificationTest[
    p[1] fails at 3 r^2 - 2 r^3 with r = p[1]/2, which equals r at p[1] = 1. *)
 VerificationTest[
     With[{c = QECCode["BitFlipCode"], n = QECNoiseModel["BitFlip"[0.5 p[1]]]},
-        {QECLogicalErrorRate[c, n] /. p[1] -> 1, QECPseudothreshold[c, n]["Value"], QECThreshold["Repetition"[{3, 5}], n]["Value"]}],
+        {QECLogicalErrorRate[c, n] /. p[1] -> 1, QECPseudothreshold[c, n], QECThreshold["Repetition"[{3, 5}], n]}],
     {0.5, 1., 1.},
     {Reduce::ratnz, Reduce::ratnz},
     SameTest -> (Max[Abs[#1 - #2]] < 10^-10 &),
@@ -88,7 +88,7 @@ VerificationTest[
 (* An index that is a decimal is part of the name of the rate. *)
 VerificationTest[
     With[{c = QECCode["BitFlipCode"], n = QECNoiseModel["BitFlip"[p[0.1]]]},
-        {QECLogicalErrorRate[c, n] /. p[0.1] -> 1/4, QECPseudothreshold[c, n]["Value"]}],
+        {QECLogicalErrorRate[c, n] /. p[0.1] -> 1/4, QECPseudothreshold[c, n]}],
     {5/32, 1/2},
     {Reduce::ratnz},
     TestID -> "QEC-ErrorRate-a-decimal-index-is-part-of-the-name"

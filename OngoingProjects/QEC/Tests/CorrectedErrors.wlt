@@ -351,7 +351,7 @@ ceVote[n_, q_] := 1 - Sum[If[x + y <= (n - 1)/2 && EvenQ[y + z], Multinomial[x, 
     {x, 0, n}, {y, 0, n - x}, {z, 0, n - x - y}];
 
 VerificationTest[
-    With[{th = QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["Depolarizing"[p]]]},
+    With[{th = QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["Depolarizing"[p]], All]},
         {Expand[th["Rates"][#] - ceVote[#, p]] & /@ {3, 5, 7},
          Coefficient[ceVote[#, p], p] & /@ {3, 5, 7},
          th["Value"], Values[th["Crossings"]]}],
@@ -360,7 +360,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{th = QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[p]]]}, {th["Value"], Values[th["Crossings"]]}],
+    With[{th = QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[p]], All]}, {th["Value"], Values[th["Crossings"]]}],
     {1/2, {1/2, 1/2}},
     TestID -> "QEC-Corrected-12-bit-flip-threshold-of-the-repetition-code-kept"
 ]
@@ -376,14 +376,14 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QECThreshold[{ceRep[3], ceRep[3]}, QECNoiseModel["BitFlip"[p]]]["Value"],
+    QECThreshold[{ceRep[3], ceRep[3]}, QECNoiseModel["BitFlip"[p]]],
     Missing["IdenticalCurves"],
     TestID -> "QEC-Corrected-12-identical-curves-reported-as-such"
 ]
 
 (* One pair without a low-noise advantage does not hide another pair's crossing. *)
 VerificationTest[
-    With[{th = QECThreshold[{ceFive, ceSteane, QECCode["ShorCode"]}, QECNoiseModel["Depolarizing"[p]]]},
+    With[{th = QECThreshold[{ceFive, ceSteane, QECCode["ShorCode"]}, QECNoiseModel["Depolarizing"[p]], All]},
         {th["Crossings"][{5, 7}], MissingQ[th["Crossings"][{7, 9}]], AnyTrue[th["Caveats"], StringContainsQ["No crossing was found for the sizes {5, 7}"]]}],
     {Missing["NoLowNoiseAdvantage"], False, True},
     TestID -> "QEC-Corrected-12-pairs-reported-separately"
@@ -404,7 +404,7 @@ VerificationTest[
 
 (* The rate of the noise can be written on any scale. *)
 VerificationTest[
-    QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[# p]]]["Value"] & /@ {10^31, 10^-3},
+    QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[# p]]] & /@ {10^31, 10^-3},
     {1/(2 10^31), 500},
     TestID -> "QEC-Corrected-12-crossing-does-not-depend-on-the-scale-of-the-rate"
 ]
@@ -443,7 +443,7 @@ VerificationTest[
 
 VerificationTest[
     SeedRandom[2];
-    With[{c = QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[p/(p + 2/25)]], "Shots" -> 5000, "Decoder" -> "MinimumWeight", "DecoderReach" -> 2]["Value"]},
+    With[{c = QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[p/(p + 2/25)]], "Shots" -> 5000, "Decoder" -> "MinimumWeight", "DecoderReach" -> 2]},
         {c["Uncertainty"] > 10^-4, Abs[c["Value"] - 2/25] < 4 c["Uncertainty"]}],
     {True, True},
     TestID -> "QEC-Corrected-12-sampled-threshold-has-the-uncertainty-of-its-samples"
@@ -586,7 +586,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{th = QECThreshold[ceSteane, "GateSet" -> "Universal"]}, th["ExtendedRectangles"]["T"]["LogicalGate"]],
+    With[{th = QECThreshold[ceSteane, All, "GateSet" -> "Universal"]}, th["ExtendedRectangles"]["T"]["LogicalGate"]],
     SuperDagger["T"],
     TestID -> "QEC-Corrected-13-universal-protocol-names-its-non-Clifford-gate"
 ]
@@ -599,7 +599,7 @@ VerificationTest[
 
 VerificationTest[
     ceTag /@ {QECCircuit[ceCode17, "ExtendedRectangle"["Preparation"]]["ThresholdBound"], QECCircuit[ceCode17, "ExtendedRectangle"["T"]]["ThresholdBound"],
-        QECThreshold[ceCode17], QECThreshold[ceCode17, "Counting" -> "BadSets"]},
+        QECThreshold[ceCode17, All], QECThreshold[ceCode17, All, "Counting" -> "BadSets"]},
     {"distance", "distance", "distance", "distance"},
     {QECCircuit::distance, QECCircuit::distance, QECThreshold::distance, QECThreshold::distance},
     TestID -> "QEC-Corrected-14-no-threshold-from-counting-three-faults"
@@ -658,7 +658,7 @@ VerificationTest[
 (* An idle rate of zero is no rate: the locations share 2 p, and 4 p^2 never meets it below
    p = 1/2. *)
 VerificationTest[
-    Table[QECPseudothreshold[ceRep[3], QECNoiseModel["Circuit"[<|"Measurement" -> 2 p, "Idle" -> z|>]], "Rounds" -> 1][#] & /@ {"Value", "PhysicalErrorRate"}, {z, {0, 0.}}] // SameQ @@ # &,
+    Table[QECPseudothreshold[ceRep[3], QECNoiseModel["Circuit"[<|"Measurement" -> 2 p, "Idle" -> z|>]], All, "Rounds" -> 1][#] & /@ {"Value", "PhysicalErrorRate"}, {z, {0, 0.}}] // SameQ @@ # &,
     True,
     TestID -> "QEC-Corrected-15-decimal-zero-does-not-change-the-reference"
 ]
@@ -940,7 +940,7 @@ VerificationTest[
 VerificationTest[
     With[{m = QECNoiseModel[QuantumChannel[{Sqrt[1 - q] IdentityMatrix[2], Sqrt[q] Cos[0.5 t] PauliMatrix[1], Sqrt[q] Sin[0.5 t] PauliMatrix[1]}]],
           w = QECNoiseModel[QuantumChannel[{Sqrt[1 - 0.3 q] IdentityMatrix[2], Sqrt[0.3 q] Cos[2. t] PauliMatrix[3], Sqrt[0.3 q] Sin[2. t] PauliMatrix[3]}]]},
-        {m["Probabilities"], QECPseudothreshold[ceRep[3], m]["Value"], (m /. {q -> 1, t -> 0.1})["Probabilities"],
+        {m["Probabilities"], QECPseudothreshold[ceRep[3], m], (m /. {q -> 1, t -> 0.1})["Probabilities"],
          FreeQ[w["Probabilities"], t], Abs[(w["Probabilities"][[4]] /. q -> 0.5) - 0.15] < 10^-15}],
     {{1 - q, q, 0, 0}, 1/2, {0, 1, 0, 0}, True, True},
     TestID -> "QEC-Corrected-18-angle-without-effect-drops-out"
@@ -949,7 +949,7 @@ VerificationTest[
 (* A share that is a decimal and its complement: 0.5 and what Sqrt[0.5] squares back to. *)
 VerificationTest[
     With[{m = QECNoiseModel[QuantumChannel[{Sqrt[1 - q] IdentityMatrix[2], Sqrt[q (1 - # t)] PauliMatrix[1], Sqrt[# q t] PauliMatrix[1]}]]},
-        {FreeQ[m["Probabilities"], t], Abs[(m["Probabilities"][[2]] /. q -> 0.4) - 0.4] < 10^-15, Abs[QECPseudothreshold[ceRep[3], m]["Value"] - 1/2] < 10^-12}] & /@ {0.5, 0.3, 0.7},
+        {FreeQ[m["Probabilities"], t], Abs[(m["Probabilities"][[2]] /. q -> 0.4) - 0.4] < 10^-15, Abs[QECPseudothreshold[ceRep[3], m] - 1/2] < 10^-12}] & /@ {0.5, 0.3, 0.7},
     ConstantArray[True, {3, 3}],
     TestID -> "QEC-Corrected-18-decimal-share-drops-out"
 ]
@@ -1303,7 +1303,7 @@ VerificationTest[
 VerificationTest[
     With[{z = 1 - t + # t},
         {m = QECNoiseModel[QuantumChannel[{Sqrt[1 - q] IdentityMatrix[2], Sqrt[q (1 - t)/z] PauliMatrix[1], Sqrt[q # t/z] PauliMatrix[1]}]]},
-        FreeQ[m["Probabilities"], t] && QECPseudothreshold[ceRep[3], m]["Value"] == 1/2] & /@ {0.00390625, 0.0078125, 0.003, 0.3},
+        FreeQ[m["Probabilities"], t] && QECPseudothreshold[ceRep[3], m] == 1/2] & /@ {0.00390625, 0.0078125, 0.003, 0.3},
     {True, True, True, True},
     TestID -> "QEC-Corrected-18-shares-over-a-small-sum-drop-out"
 ]
@@ -1318,8 +1318,8 @@ VerificationTest[
 
 VerificationTest[
     Abs[QECPseudothreshold[ceRep[3], QECNoiseModel[QuantumChannel[
-        {Sqrt[1 - 0.70710678 q] IdentityMatrix[2], Sqrt[0.70710678 q (1 - 0.5 t)] PauliMatrix[1], Sqrt[0.5 0.70710678 q t] PauliMatrix[1]}]]]["Value"] -
-        QECPseudothreshold[ceRep[3], QECNoiseModel[QuantumChannel["BitFlip"[0.70710678 q]]]]["Value"]] < 10^-12,
+        {Sqrt[1 - 0.70710678 q] IdentityMatrix[2], Sqrt[0.70710678 q (1 - 0.5 t)] PauliMatrix[1], Sqrt[0.5 0.70710678 q t] PauliMatrix[1]}]]] -
+        QECPseudothreshold[ceRep[3], QECNoiseModel[QuantumChannel["BitFlip"[0.70710678 q]]]]] < 10^-12,
     True,
     {Reduce::ratnz, Reduce::ratnz},
     TestID -> "QEC-Corrected-18-share-does-not-reach-the-pseudothreshold"
@@ -1573,8 +1573,8 @@ VerificationTest[
 VerificationTest[
     ceTag /@ {
         ceSteane["LogicalChannel", QECNoiseModel["BitFlip"[p]], "DecoderReach" -> 0],
-        QECPseudothreshold[ceRep[3], QECNoiseModel["BitFlip"[p]], "DecoderReach" -> 0],
-        QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[p]], "DecoderReach" -> 0]},
+        QECPseudothreshold[ceRep[3], QECNoiseModel["BitFlip"[p]], All, "DecoderReach" -> 0],
+        QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[p]], All, "DecoderReach" -> 0]},
     {"reach", "reach", "reach"},
     {QECLogicalErrorRate::reach, QECLogicalErrorRate::reach, QECLogicalErrorRate::reach, General::stop},
     TestID -> "QEC-Corrected-25-reach-refused-by-channel-pseudothreshold-and-threshold"

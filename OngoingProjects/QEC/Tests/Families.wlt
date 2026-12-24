@@ -285,7 +285,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    0.097 < N[QECPseudothreshold[surface3, QECNoiseModel["Depolarizing"[qecP]]]["Value"]] < 0.098,
+    0.097 < N[QECPseudothreshold[surface3, QECNoiseModel["Depolarizing"[qecP]]]] < 0.098,
     True,
     TestID -> "QEC-Topological-surface-pseudothreshold"
 ]

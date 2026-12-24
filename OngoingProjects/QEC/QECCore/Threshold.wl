@@ -46,7 +46,7 @@ PackageScope[sampledCrossing]
 (* estimate the data holds; the others are kept in "Crossings" so the drift can *)
 (* be seen rather than averaged away.  The error bar is statistical only.       *)
 (*                                                                              *)
-(* As with the pseudothreshold, the result is an object: a threshold belongs to *)
+(* As with the pseudothreshold, All gives the report: a threshold belongs to     *)
 (* a family, a noise model, a decoder and (below code capacity) an extraction    *)
 (* and a number of rounds, and it carries all of them.                          *)
 (*                                                                              *)
@@ -55,7 +55,7 @@ PackageScope[sampledCrossing]
 (* 31 (2003).                                                                   *)
 (* ============================================================================ *)
 
-QECThreshold::usage = "QECThreshold[{code1, code2, ...}, noise] estimates the threshold of a family of codes under a noise model with one symbolic rate p: the rate at which the logical error curves of successive members cross.\nQECThreshold[\"Surface\"[{3, 5, 7}], noise] takes the family by name and sizes; \"Repetition\" and \"Toric\" work the same way.\nAt code capacity, when every member is small enough, the crossings are exact roots; otherwise each curve is sampled and the crossings carry error bars.\nThe result is an object; th[\"Value\"] is the crossing of the two largest members and th[\"Properties\"] lists the rest.\nQECThreshold[code, \"Method\" -> \"Concatenation\"] gives instead a rigorous lower bound on the threshold of concatenating the code's fault-tolerant protocol, from its extended rectangles (Got26 sec. 14.5, 14.7.4).";
+QECThreshold::usage = "QECThreshold[{code1, code2, ...}, noise] estimates the threshold of a family of codes under a noise model with one symbolic rate p: the rate at which the logical error curves of successive members cross.\nQECThreshold[\"Surface\"[{3, 5, 7}], noise] takes the family by name and sizes; \"Repetition\" and \"Toric\" work the same way.\nAt code capacity, when every member is small enough, the crossings are exact roots; otherwise each curve is sampled and the crossings carry error bars.\nThe result is the crossing of the two largest members, or Missing with the reason why there is none.\nQECThreshold[code, \"Method\" -> \"Concatenation\"] gives instead a rigorous lower bound on the threshold of concatenating the code's fault-tolerant protocol, from its extended rectangles (Got26 sec. 14.5, 14.7.4).\nQECThreshold[family, noise, All] and QECThreshold[code, All] give the report th: th[\"Value\"] is the threshold and th[\"Properties\"] lists the rest, among them the crossing of every pair, the curves, the caveats that apply and a plot; for a concatenation bound th[\"Resources\", p, eps] is what it costs to reach the failure probability eps at the rate p.";
 
 QECThreshold::params = "The noise must carry exactly one symbolic rate; it depends on `1`.";
 QECThreshold::codes = "A threshold needs at least two codes of one family; `1` were given.";
@@ -145,7 +145,9 @@ QECThreshold::nocorrect = "The code `1` corrects no errors (t = 0): one fault al
 
 QECThreshold::distance = "The code `1` corrects `2` errors, but two faults can defeat this protocol's ancilla preparation, which is compared with at most one other copy, so an extended rectangle can fail at order p^2. Counting sets of `3` faults does not bound its failure, and no concatenation threshold follows.";
 
-QECThreshold[code_QECCode, opts : OptionsPattern[]] := If[
+QECThreshold[code_QECCode, opts : OptionsPattern[]] := reportedValue[QECThreshold[code, All, opts]]
+
+QECThreshold[code_QECCode, All, opts : OptionsPattern[]] := If[
     OptionValue["Method"] === "Concatenation",
     concatenationThresholdObject[code, opts],
     qecMessageFailure[QECThreshold::method, OptionValue["Method"]]
@@ -252,7 +254,10 @@ concatenationObject[code_QECCode, mode_, requested_String, gates_String, rects_A
 
 QECThreshold[_, f_ ? FailureQ, ___] := f
 
-QECThreshold[members_, spec_ ? noiseQ, opts : OptionsPattern[]] := withNoise[spec, Function[n, With[
+(* the value alone; with All, the report it comes from *)
+QECThreshold[members_, spec_ ? noiseQ, opts : OptionsPattern[]] := reportedValue[QECThreshold[members, spec, All, opts]]
+
+QECThreshold[members_, spec_ ? noiseQ, All, opts : OptionsPattern[]] := withNoise[spec, Function[n, With[
     {reach = OptionValue[QECThreshold, {opts}, "DecoderReach"], symbols = noiseVariables[n]},
     If[ ! reachValidQ[reach],
         reachFailure[reach],
