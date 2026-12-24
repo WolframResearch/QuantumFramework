@@ -248,7 +248,7 @@ buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[buildExten
                 "LocationList" -> exRecLocations[layout],
                 "PreparationLocations" -> preparationAttemptLocations[a, mode],
                 "MagicPreparationLocations" -> magicAttemptLocations[layout],
-                "Correctable" -> Quotient[codeDistance[a] - 1, 2]
+                "Correctable" -> codeCorrectableWeight[a]
             |>]}]
     ]
 ]

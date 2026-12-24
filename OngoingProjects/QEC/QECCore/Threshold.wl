@@ -304,7 +304,7 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
     rates = Catch[
         Replace[
             QECLogicalErrorRate[#, n, All, "Decoder" -> decoder,
-                "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"]],
+                "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"], "Rounds" -> OptionValue[QECThreshold, {opts}, "Rounds"]],
             {f_ ? FailureQ :> Throw[f, exactThreshold], report_ :> Together[report["Rate"]]}
         ] & /@ m["Codes"],
         exactThreshold
@@ -319,10 +319,14 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
             decoderReferenceRules[n, decoder], None],
         "Shots" -> None,
         "Range" -> None,
-        "Rounds" -> None,
+        "Rounds" -> perfectCycles[m, OptionValue[QECThreshold, {opts}, "Rounds"]],
         "Extraction" -> None
     |>]]
 ]
+
+(* The cycles of perfect checks of each member, when a number of them was asked for. *)
+perfectCycles[_, Automatic] := None
+perfectCycles[m_Association, rounds_] := ConstantArray[rounds, Length[m["Codes"]]]
 
 (* HOW THE DECODER WAS FIXED.  The exact route builds a decoder that depends on the
    rates once, at its reference point, and scores that one rule at every p; the
@@ -456,7 +460,7 @@ sampledOver[m_, n_, p_, level_, range_, coarse_, points_, shots_, decoder_, opts
             "DecoderReference" -> None,
             "Shots" -> shots,
             "Range" -> range,
-            "Rounds" -> If[level === "CodeCapacity", None,
+            "Rounds" -> If[level === "CodeCapacity", perfectCycles[m, OptionValue[QECThreshold, {opts}, "Rounds"]],
                 MapThread[Replace[Replace[OptionValue[QECThreshold, {opts}, "Rounds"], Automatic -> #1], Automatic :> defaultRounds[First[#2]]] &,
                     {m["Rounds"], m["Codes"]}]],
             "Extraction" -> If[level === "CodeCapacity", None, OptionValue[QECThreshold, {opts}, "Extraction"]]
@@ -495,7 +499,7 @@ curvePoint[_] := Throw[$Failed]
 pointSampler[a_Association, n_Association, p_, rounds_, shots_Integer, decoder_, opts : OptionsPattern[QECThreshold]] /;
         noiseLevel[n] === "CodeCapacity" :=
     Function[v, QECLogicalErrorRate[QECCode[a], noiseAt[n, p, v], shots, All,
-        "Decoder" -> decoder, "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"]]]
+        "Decoder" -> decoder, "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"], "Rounds" -> OptionValue[QECThreshold, {opts}, "Rounds"]]]
 
 pointSampler[a_Association, n_Association, p_, rounds_, shots_Integer, decoder_, opts : OptionsPattern[QECThreshold]] := With[
     {mode = OptionValue[QECThreshold, {opts}, "Extraction"], r = Replace[rounds, Automatic :> defaultRounds[a]]},
@@ -535,12 +539,24 @@ supportOfSign[z_List] := Total[z] / Sqrt[Length[z]]
 (* The strongest support for a positive sign that any run of neighbouring points gives. *)
 strongestRun[z_List] := Max[0, Table[supportOfSign[Take[z, {i, j}]], {i, Length[z]}, {j, i, Length[z]}]]
 
+(* The strongest support that points give against the larger code being better up to the k-th
+   point of all and worse after it.  A rate within the rounding of the grids is the same rate. *)
+runsAgainst[_, _, {}] := 0
+runsAgainst[all_List, k_Integer, unsorted_List] := With[
+    {points = SortBy[unsorted, First]},
+    {z = curveDifference[points[[All, 2]], points[[All, 3]]],
+     before = If[k === 0, 0, Count[points[[All, 1]], u_ /; u <= all[[k, 1]] (1 + 2 10^-9)]]},
+    Max[strongestRun[Take[z, before]], strongestRun[- Drop[z, before]]]
+]
+
 (* The support asked of each side of a crossing, in standard errors. *)
 $thresholdSupport = 3;
 
 (* {crossing, evidence} of one pair, from the points of both sweeps in order of p.  A
    crossing needs the larger code to be better before the change point and worse after it,
-   each by the support above, with no point and no run of neighbouring points as strongly against.  When the whole
+   each by the support above, with no point and no run of neighbouring points as strongly
+   against, neither in the two sweeps together nor in one of them by itself: where both
+   sampled the same rate, averaging them would hide that they disagree.  When the whole
    sweep is on one side, only that is reported: samples say nothing about the rates they
    did not reach.  Anything else is unresolved. *)
 sampledCrossing[fine_List, coarse_List] := With[
@@ -548,7 +564,7 @@ sampledCrossing[fine_List, coarse_List] := With[
     {z = curveDifference[all[[All, 2]], all[[All, 3]]]},
     {k = changePoint[z]},
     {before = - supportOfSign[Take[z, k]], after = supportOfSign[Drop[z, k]],
-     against = Max[strongestRun[Take[z, k]], strongestRun[- Drop[z, k]]]},
+     against = Max[runsAgainst[all, k, all], runsAgainst[all, k, coarse], runsAgainst[all, k, fine]]},
     {
         Which[
             against >= $thresholdSupport, Missing["Unresolved"],
@@ -602,7 +618,7 @@ thresholdCaveats[d_Association] /; d["Method"] === "Concatenation" := {
 
 thresholdCaveats[d_Association] := {
     levelThresholdCaveat[d["Level"]],
-    decoderThresholdCaveat[d["Decoder"]],
+    decoderThresholdCaveat[d["Decoder"], d["DecoderCalibration"]],
     methodThresholdCaveat[d["Method"]],
     valueThresholdCaveat[d["Value"]],
     pairsThresholdCaveat[d["Crossings"]]
@@ -611,8 +627,9 @@ thresholdCaveats[d_Association] := {
 levelThresholdCaveat["CodeCapacity"] := "At code capacity the checks are measured perfectly, so this is the threshold of the code family and the decoder, not a fault-tolerance threshold; a circuit-level threshold is typically an order of magnitude lower."
 levelThresholdCaveat[level_] := "It belongs to this extraction circuit and these numbers of rounds; at the " <> level <> " level both enter the rate."
 
-decoderThresholdCaveat["MaximumLikelihood"] := "It is the threshold of the maximum-likelihood decoder, the best any decoder can do on this noise at code capacity; a practical decoder's is lower."
-decoderThresholdCaveat[decoder_] := "It belongs to this decoder (" <> ToString[decoder] <> "); a better decoder has a higher threshold, maximum likelihood the highest."
+decoderThresholdCaveat["MaximumLikelihood" | {"MaximumLikelihood", _}, "FixedAtReference"] := "The decoder is the maximum-likelihood one at the reference rates, th[\"DecoderReference\"], and that same rule is used at every rate. It is the best any decoder can do at the reference; at other rates another rule may do better, so the value is the crossing for this rule."
+decoderThresholdCaveat["MaximumLikelihood", _] := "It is the threshold of the maximum-likelihood decoder, the best any decoder can do on this noise at code capacity; a practical decoder's is lower."
+decoderThresholdCaveat[decoder_, _] := "It belongs to this decoder (" <> ToString[decoder] <> "); a better decoder has a higher threshold, maximum likelihood the highest."
 
 methodThresholdCaveat["Sampled"] := "The crossings drift with size and approach the threshold from finite sizes; the value is the crossing of the two largest members, and its error bar is statistical only, not this finite-size bias."
 methodThresholdCaveat[_] := "Any crossings are exact roots of exact rates; with sizes this small they can still differ from the large-size threshold."

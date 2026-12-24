@@ -76,7 +76,7 @@ PackageScope[$ftGadgetKinds]
 
 QECCircuit::ftcss = "The fault-tolerant protocol assembled here uses Steane error correction, which needs a CSS code.";
 QECCircuit::ftlogical = "This protocol encodes one logical qubit per block; the code given carries `1`.";
-QECCircuit::ftlocation = "`1` is not a location this protocol has a gadget for. Locations are \"Reset\" -> j, \"Measurement\" -> j, a one-qubit Clifford g -> j, or a two-qubit gate g -> {j, l}.";
+QECCircuit::ftlocation = "`1` is not a location this protocol has a gadget for. Locations are \"Reset\" -> j, \"Measurement\" -> j for a measurement of Z, a one-qubit Clifford g -> j, or a two-qubit gate g -> {j, l}.";
 QECCircuit::oldform = "Gates are written as for QuantumCircuitOperator, gate -> qubits: `1`, not `2`.";
 QECCircuit::ftgate = "The code has no transversal gadget for a logical `1`. Transversal gates are limited to the Clifford group, and to the Cliffords this code's symmetry admits; code[\"TransversalGate\", All] lists them.";
 QECCircuit::ftqubit = "`1` is not a logical qubit of a circuit on `2`.";
@@ -212,6 +212,11 @@ ftStep[ctx_Association, status_List, step : {op_, qs___}] := With[
     Which[
         ! AllTrue[bs, 1 <= # <= blocks &],
             ftRefuse[qecMessageFailure[QECCircuit::ftqubit, First[Select[bs, ! (1 <= # <= blocks) &]], blocks]],
+        ! DuplicateFreeQ[bs],
+            ftRefuse[qecMessageFailure[QECCircuit::blocks, op, Length[bs], bs]],
+        (* a preparation or a measurement is of one block *)
+        MatchQ[op, "R" | "M"] && Length[bs] > 1,
+            ftRefuse[qecMessageFailure[QECCircuit::ftlocation, instructionRule[step]]],
         op === "R",
             Sow[ftEmission["Preparation", step, bs, ftPreparation[a, First[bs], blocks, ctx["Mode"]],
                 preparationChecks[a, ctx["Mode"]]]];
@@ -281,6 +286,12 @@ buildFaultTolerantCircuit[circuit_List, code_QECCode, opts : OptionsPattern[buil
             "MessageParameters" -> {new, first}|>]
     ]
 ]
+
+(* a measurement of anything but Z on one block *)
+buildFaultTolerantCircuit[circuit_List, _QECCode, OptionsPattern[buildFaultTolerantCircuit]] /; AnyTrue[circuit, otherMeasurementQ] :=
+    qecMessageFailure[QECCircuit::ftlocation, First[Select[circuit, otherMeasurementQ]]]
+
+otherMeasurementQ[x_] := MatchQ[x, _Wolfram`QuantumFramework`QuantumMeasurementOperator] && ! zMeasurementQ[x]
 
 buildFaultTolerantCircuit[gates_List, code_QECCode, opts : OptionsPattern[buildFaultTolerantCircuit]] /; AllTrue[gates, publicInstructionQ] :=
     faultTolerantCircuit[instructionTuples[gates], code, opts]

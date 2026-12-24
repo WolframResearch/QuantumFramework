@@ -164,7 +164,9 @@ demTableUpTo[a_Association, w_Integer, rules_List] := qecMemoKey[demTableUpTo[a,
     KeySort @ Join[
         Join @@ Prepend[
             Reverse[
-                demWeightTable[keys[[1, rows]], keys[[2, rows]], keys[[3, rows]], a["Locations"][[rows]], demDecoderWeights[a, rules][[rows]], #] & /@ Range[w]
+                reportNearTies[
+                    demWeightTable[keys[[1, rows]], keys[[2, rows]], keys[[3, rows]], a["Locations"][[rows]], demDecoderWeights[a, rules][[rows]], #],
+                    2^a["Detectors"]] & /@ Range[w]
             ],
             <||>
         ],
@@ -175,29 +177,61 @@ demTableUpTo[a_Association, w_Integer, rules_List] := qecMemoKey[demTableUpTo[a,
 (* The rows' probabilities as exact numbers to weigh fault sets with, read at the
    reference point: where the largest physical error rate is $QECDecoderProbeRate,
    as for the likelihood and matching decoders, so that rewriting a symbol (p as
-   q/100) leaves the decoder unchanged.  Exact rationals stay as they are; any other
-   value, an algebraic number from inverting a nonlinear rate or a machine real, is
-   read as the exact rational of its 40-digit value. *)
+   q/100) leaves the decoder unchanged.  A machine real is read as the rational it
+   stands for, and an exact number, an algebraic one from inverting a nonlinear rate
+   included, stays what it is. *)
 demDecoderWeights[a_Association, rules_List] := exactWeight /@ (a["Probabilities"] /. rules)
 
-exactWeight[x : (_Integer | _Rational)] := x
-exactWeight[x_ ? NumericQ] := Rationalize[N[x, 40], 0]
+exactWeight[x_ ? NumericQ] := If[Precision[x] === Infinity, x, Rationalize[N[x, 40], 0]]
+
+(* The rational next to a weight that settles every comparison but the closest ones. *)
+nearbyWeight[x : (_Integer | _Rational)] := x
+nearbyWeight[x_] := Rationalize[N[x, 40], 0]
+
+(* THE MOST PROBABLE FLIP of one pattern, from {flip, probability, set} rows with the
+   probabilities of nearby weights: the smallest flip on an exact tie.  When all weights are
+   rational those are the probabilities themselves.  Otherwise the flips that agree with the
+   largest to nearly all the digits are compared by exactGreater[f, g], which says whether f
+   carries more than g, given the sets of both. *)
+mostProbableFlip[rows_List, rationalQ_, exactGreater_] := With[
+    {mass = GroupBy[rows, #[[1]] &, Total[#[[All, 2]]] &]},
+    If[ rationalQ,
+        Min[MaximalBy[Keys[mass], mass]],
+        With[{sets = GroupBy[rows, #[[1]] &, #[[All, 3]] &]},
+            Fold[If[exactGreater[sets[#2], sets[#1]], #2, #1] &,
+                Sort[Keys[Select[mass, # >= (1 - 10^-30) Max[mass] &]]]]]
+    ]
+]
+
+(* exactGreater for sets of rows given as lists of row numbers.  Two flips whose sets have
+   the same weights are tied; the others follow the rule of the likelihood decoders. *)
+exactSetsGreater[weights_List] := Module[
+    {greater, ids = Lookup[First /@ PositionIndex[weights], weights], generic = genericNumbers[weights], mass},
+    mass[w_, sets_] := Total[Times @@@ Map[w[[#]] &, sets, {2}]];
+    greater[s_, s_] := False;
+    greater[s1_, s2_] := greater[s1, s2] = exactGreaterQ[mass[weights, s1], mass[weights, s2],
+        Function[mass[generic, s1] === mass[generic, s2]]];
+    Function[{f, g}, greater @@ (Sort[Sort /@ Map[ids[[#]] &, #, {2}]] & /@ {f, g})]
+]
 
 (* Pattern -> most probable flip over the sets of exactly w faults at distinct
    locations whose heralds h cancel. *)
 demWeightTable[d_List, o_List, h_List, locations_List, weights_List, w_Integer] := With[
     (* one list of row indices per position in the set *)
-    {cols = Transpose[Select[Subsets[Range[Length[d]], {w}], BitXor @@ h[[#]] === 0 && DuplicateFreeQ[locations[[#]]] &]]},
+    {cols = Transpose[Select[Subsets[Range[Length[d]], {w}], BitXor @@ h[[#]] === 0 && DuplicateFreeQ[locations[[#]]] &]],
+     nearby = nearbyWeight /@ weights, rationalQ = rationalWeightsQ[weights]},
+    {greater = If[rationalQ, None, exactSetsGreater[weights]]},
     If[ cols === {},
         <||>,
         GroupBy[
             Transpose[{
                 BitXor @@ (d[[#]] & /@ cols),
                 BitXor @@ (o[[#]] & /@ cols),
-                Times @@ (weights[[#]] & /@ cols)
+                Times @@ (nearby[[#]] & /@ cols),
+                If[rationalQ, First[cols], Transpose[cols]]
             }],
             First -> Rest,
-            mostProbableFlip
+            mostProbableFlip[#, rationalQ, greater] &
         ]
     ]
 ]
@@ -206,8 +240,8 @@ demWeightTable[d_List, o_List, h_List, locations_List, weights_List, w_Integer] 
    index columns by arithmetic, one integer key per pair (pattern shifted above the
    flip), exact weights scaled to integers so the per-key sums stay integer.  A
    positive common scale keeps both the order of the masses and their ties. *)
-demWeightTable[d_List, o_List, h_List, locations_List, weights : {(_Integer | _Rational) ..}, 2] := Module[
-    {ids, ii, jj, keep, shift, keys, scaled, pairMass, mass, groups},
+demWeightTable[d_List, o_List, h_List, locations_List, weights : {__}, 2] := Module[
+    {ids, ii, jj, keep, shift, keys, scaled, pairMass, mass, groups, rationalQ = rationalWeightsQ[weights], greater},
     ids = Lookup[PositionIndex[DeleteDuplicates[locations]][[All, 1]], locations];
     (* the pairs within each set of rows that trip the same heralds *)
     {ii, jj} = Join @@@ Transpose[Function[rows, With[{n = Length[rows]}, {
@@ -219,22 +253,19 @@ demWeightTable[d_List, o_List, h_List, locations_List, weights : {(_Integer | _R
     If[ ii === {}, Return[<||>, Module]];
     shift = Max[1, BitLength[Max[o]]];
     keys = BitShiftLeft[BitXor[d[[ii]], d[[jj]]], shift] + BitXor[o[[ii]], o[[jj]]];
-    scaled = weights LCM @@ Denominator[weights];
+    scaled = With[{nearby = nearbyWeight /@ weights}, nearby LCM @@ Denominator[nearby]];
+    greater = If[rationalQ, None, With[{exact = exactSetsGreater[weights], pairs = Transpose[{ii, jj}]}, exact[pairs[[Join @@ #1]], pairs[[Join @@ #2]]] &]];
     pairMass = scaled[[ii]] scaled[[jj]];
     groups = PositionIndex[keys];
     mass = Total[pairMass[[#]]] & /@ Values[groups];
     GroupBy[
-        Transpose[{BitShiftRight[Keys[groups], shift], BitAnd[Keys[groups], 2^shift - 1], mass}],
+        MapThread[List, {BitShiftRight[Keys[groups], shift], BitAnd[Keys[groups], 2^shift - 1], mass, If[rationalQ, mass, Values[groups]]}],
         First -> Rest,
-        mostProbableFlip
+        mostProbableFlip[#, rationalQ, greater] &
     ]
 ]
 
-(* {{flip, probability}, ...} -> the flip with the most total probability, the
-   smallest on a tie. *)
-mostProbableFlip[sets_List] := With[{mass = GroupBy[sets, First -> Last, Total]},
-    Min[MaximalBy[Keys[mass], mass]]
-]
+rationalWeightsQ[weights_List] := VectorQ[weights, MatchQ[#, _Integer | _Rational] &]
 
 
 (* ---- sampled ---- *)

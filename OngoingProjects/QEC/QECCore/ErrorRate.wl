@@ -7,6 +7,8 @@ PackageExport[$QECExactEnumerationLimit]
 
 PackageScope[exactDigits]
 PackageScope[genericNumbers]
+PackageScope[exactGreaterQ]
+PackageScope[reportNearTies]
 PackageScope[$exactDigits]
 PackageScope[codeLabelMatrix]
 PackageScope[$codeExtractions]        (* Measurement.wl *)
@@ -68,7 +70,7 @@ PackageScope[rateValue]
 (* on the code alone; changing p costs nothing.                                    *)
 (* ============================================================================ *)
 
-QECLogicalErrorRate::usage = "QECLogicalErrorRate[code, noise] gives the probability that a correction cycle leaves a logical error, computed exactly by enumeration. With a symbolic noise rate the result is an exact expression in it.\nQECLogicalErrorRate[code, noise, n] estimates the same quantity from n sampled errors.\nQECLogicalErrorRate[code, noise, All] and QECLogicalErrorRate[code, noise, n, All] give the full report, <|\"Rate\" -> ..., \"Acceptance\" -> ..., ...|>, which matters when the circuit post-selects on heralds: the rate is then conditional on acceptance.\nThe option \"Decoder\" chooses which decoder the number describes: \"MaximumLikelihood\" (the most probable coset, needs the full enumeration), \"MinimumWeight\" (the lookup table, cheap at any size), or Automatic, which takes maximum likelihood when the code can be enumerated and minimum weight when it cannot.";
+QECLogicalErrorRate::usage = "QECLogicalErrorRate[code, noise] gives the probability that a correction cycle leaves a logical error, computed exactly by enumeration. With a symbolic noise rate the result is an exact expression in it.\nQECLogicalErrorRate[code, noise, n] estimates the same quantity from n sampled errors.\nQECLogicalErrorRate[code, noise, All] and QECLogicalErrorRate[code, noise, n, All] give the full report, <|\"Rate\" -> ..., \"Acceptance\" -> ..., ...|>, which matters when the circuit post-selects on heralds: the rate is then conditional on acceptance.\nThe option \"Decoder\" chooses which decoder the number describes: \"MaximumLikelihood\" (the most probable coset, needs the full enumeration), \"MinimumWeight\" (the lookup table, cheap at any size), or Automatic, which takes maximum likelihood when the code can be enumerated and minimum weight when it cannot.\nThe option \"Rounds\" gives the number of correction cycles: one by default when the checks are read perfectly, and as many as the code's distance when they are not.";
 
 QECLogicalErrorRate::toobig = "Exact enumeration needs 4^`1` = `2` errors, above the limit $QECExactEnumerationLimit = `3`. Give a sample count as a third argument to estimate it instead, or raise the limit.";
 
@@ -546,15 +548,21 @@ exactEnumeratedRate[a_Association, noise_Association, decoder_, basis_] := With[
 sampledLogicalErrorRate[a_Association, noise_Association, count_Integer, decoder_] :=
     sampledLogicalErrorRate[a, noise, count, decoder, All]
 
-sampledLogicalErrorRate[a_Association, noise_Association, count_Integer, decoder_, basis_] := With[
-    {keys = codeLabelKeys[a, noiseSampleRows[noise, a["Qubits"], count]]},
+sampledLogicalErrorRate[a_Association, noise_Association, count_Integer, decoder_, basis_] :=
+    sampledLogicalErrorRate[a, noise, count, decoder, basis, 1]
+
+(* Every run is so many cycles; the classes they leave add up, and one unanswered syndrome
+   among them fails the run. *)
+sampledLogicalErrorRate[a_Association, noise_Association, count_Integer, decoder_, basis_, rounds_Integer] := With[
+    {keys = codeLabelKeys[a, noiseSampleRows[noise, a["Qubits"], count rounds]]},
     (* a matching decoder decodes only the syndromes the sample actually drew *)
     {table = decoderLookup[decoder, First[keys]]},
     (* A syndrome absent from the decoder is one it cannot correct, which is a failure:
        the -1 default is counted as one whatever the readout. *)
     {guess = Lookup[table, First[keys], -1]},
-    N @ Divide[Total[Unitize[
-        BitAnd[BitXor[guess, Last[keys]], readoutMask[basis, codeLogicalQubits[a]]] + (1 - Unitize[guess + 1])]], count]
+    {left = BitAnd[BitXor[guess, Last[keys]], readoutMask[basis, codeLogicalQubits[a]]], unanswered = 1 - Unitize[guess + 1]},
+    {cycles = Function[v, Transpose[Partition[v, rounds]]]},
+    N @ Divide[Total[Unitize[(BitXor @@ cycles[left]) + Total[cycles[unanswered]]]], count]
 ]
 
 
@@ -616,9 +624,10 @@ QECLogicalErrorRate[QECCode[a_Association], spec_ ? noiseQ, opts : OptionsPatter
 QECLogicalErrorRate[QECCode[a_Association], spec_ ? noiseQ, count_Integer ? Positive, opts : OptionsPattern[]] :=
     withNoise[spec, rateValue[logicalErrorRate[a, #, count, rateArguments[opts]]] &]
 
-(* Rounds only mean something once a check can lie, so a code-capacity model ignores
-   them and the other two levels default to the code distance -- the standard memory
-   experiment, where the time direction is protected as well as the space ones. *)
+(* With noisy checks the rounds default to the code distance -- the standard memory
+   experiment, where the time direction is protected as well as the space ones.  With
+   perfect ones they are correction cycles, one after the other, and the default is a
+   single one. *)
 logicalErrorRate[a_Association, _, _, _, _, _, _, _] /; codeLogicalQubits[a] === 0 := qecMessageFailure[QECLogicalErrorRate::nological]
 logicalErrorRate[_, _, _, _, reachSpec_, _, _, _] /; ! reachValidQ[reachSpec] := reachFailure[reachSpec]
 
@@ -630,7 +639,9 @@ logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, ro
 (* Code capacity has no circuit, so it has no extraction to choose; the option is
    accepted and ignored rather than refused, since a sweep across noise levels
    should not have to strip it.  The basis chooses the logical readout scored. *)
-logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, _, _, basis_] := Replace[basisRefusal[basis], None :> Which[
+logicalErrorRate[_, _, _, _, _, rounds : Except[Automatic | _Integer ? Positive], _, _] := qecMessageFailure[QECCircuit::rounds, rounds]
+
+logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, roundSpec_, _, basis_] := Replace[basisRefusal[basis], None :> Which[
     (* the exact route sums over every coset, so it needs the sum whatever decoder it is
        describing *)
     count === None && ! exactRateQ[a, basis],
@@ -640,9 +651,25 @@ logicalErrorRate[a_Association, noise_Association, count_, spec_, reachSpec_, _,
     True,
         Replace[decoderFor[a, noise, spec, reachSpec, basis], {
             f_ ? FailureQ :> f,
-            decoder_ :> capacityRate[a, noise, count, decoder, basis]
+            decoder_ :> capacityRate[a, noise, count, decoder, basis, Replace[roundSpec, Automatic -> 1]]
         }]
 ]]
 
-capacityRate[a_Association, noise_Association, None, decoder_, basis_] := exactLogicalErrorRate[a, noise, decoder, basis]
-capacityRate[a_Association, noise_Association, count_Integer, decoder_, basis_] := sampledLogicalErrorRate[a, noise, count, decoder, basis]
+(* CYCLES OF PERFECT CHECKS.  In each cycle the data suffers the noise, the syndrome is read
+   without error, and the decoder corrects it; so the cycles are independent, and the
+   logical classes they leave are added up. *)
+capacityRate[a_Association, noise_Association, None, decoder_, basis_, 1] := exactLogicalErrorRate[a, noise, decoder, basis]
+capacityRate[a_Association, noise_Association, count_Integer, decoder_, basis_, rounds_] := sampledLogicalErrorRate[a, noise, count, decoder, basis, rounds]
+
+(* One cycle leaves the class c with the probability that a decoder whose every answer is
+   changed by c would be right.  Several cycles leave the sum of their classes mod 2, and the
+   experiment succeeds when that is no change of the scored readout.  The transform over the
+   classes turns their distribution over many cycles into a power.  A syndrome the decoder
+   does not answer is a failure for good, so these probabilities may add up to less than
+   one. *)
+capacityRate[a_Association, noise_Association, None, decoder_, basis_, rounds_Integer] := With[
+    {k = codeLogicalQubits[a], table = decoderLookup[decoder, Range[0, 2^codeStabilizerCount[a] - 1]]},
+    {classes = Switch[basis, All, Range[0, 4^k - 1], "Z", Range[0, 2^k - 1], "X", 2^k Range[0, 2^k - 1]]},
+    {left = 1 - exactLogicalErrorRate[a, noise, BitXor[#, table], basis] & /@ classes},
+    Expand[1 - Total[Table[(-1)^DigitCount[BitAnd[c, #] & /@ classes, 2, 1] . left, {c, classes}]^rounds] / Length[classes]]
+]

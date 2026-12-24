@@ -125,8 +125,7 @@ exRecAtomFields[d_Association, elementary_List] := With[
     {s1 = packSyndromes[rec[[All, 1 ;; lead]], n, order, tb],
      s2 = packSyndromes[rec[[All, lead + meas + 1 ;;]], n, order, tb]},
     <|
-        "H" -> If[ hc === {}, ConstantArray[0, len],
-            packFrames[Join[##, 2] & @@ (Mod[run["Heralds"][[All, #[[1]]]] . Transpose[#[[2]]], 2] & /@ hc), Total[Length[#[[2]]] & /@ hc]]],
+        "H" -> packFrames[heraldParities[run["Heralds"], hc], Total[Length[#[[2]]] & /@ hc]],
         "S1x" -> s1[[1]], "S1z" -> s1[[2]], "S2x" -> s2[[1]], "S2z" -> s2[[2]],
         "Wx" -> w[[1]], "Wz" -> w[[2]],
         "Fx" -> packFrames[run["Frame"][[1]], n B], "Fz" -> packFrames[run["Frame"][[2]], n B],

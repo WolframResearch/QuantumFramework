@@ -18,6 +18,7 @@ PackageScope[instructionTuple]
 PackageScope[internalOp]
 PackageScope[publicOp]
 PackageScope[publicInstructionQ]
+PackageScope[zMeasurementQ]
 PackageScope[oldInstructionQ]
 
 
@@ -122,8 +123,14 @@ instructionTuples[instr_List] := instructionTuple /@ instr
 
 (* What the public surface accepts, and the spellings it no longer does: the tuple,
    and the layer's own short names in a rule. *)
-publicInstructionQ[x_] := MatchQ[x,
-    ((_String | _SuperDagger) -> (_Integer | {__Integer})) | {_Integer} | _Wolfram`QuantumFramework`QuantumMeasurementOperator]
+publicInstructionQ[x_] := MatchQ[x, ((_String | _SuperDagger) -> (_Integer | {__Integer})) | {_Integer}] || zMeasurementQ[x]
+
+(* An instruction list has one kind of measurement, that of Z on one qubit.  A measurement
+   operator is one when it acts on one qubit and its outcomes are |0><0| and |1><1|, in that
+   order. *)
+zMeasurementQ[m_Wolfram`QuantumFramework`QuantumMeasurementOperator] :=
+    Length[m["InputOrder"]] === 1 && (Normal /@ m["POVMElements"]) == {{{1, 0}, {0, 0}}, {{0, 0}, {0, 1}}}
+zMeasurementQ[_] := False
 oldInstructionQ[x_] := MatchQ[x, {_String, __Integer} | (("R" | "M" | "MH" | "Sdg" | "Vdg" | "Tdg") -> _)]
 
 

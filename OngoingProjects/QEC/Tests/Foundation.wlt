@@ -398,3 +398,83 @@ VerificationTest[
     ConstantArray[{0, Sort @ Flatten[Table[If[i === j, Nothing, {i, 7 + j}], {i, 7}, {j, 7}], 1]}, 2],
     TestID -> "QEC-Foundation-CNOT-incoming-errors-on-the-Steane-code"
 ]
+
+
+(* ============================================================================
+   Error correction and acceptance for any incoming state
+   ============================================================================ *)
+
+fndSteaneGadget = First[QECCircuit[fndSteane, "SteaneCorrection", "Ancilla" -> "Verified"]];
+
+(* The X part of what a run leaves on the block, after its correction. *)
+fndLeft[faults_List] := With[{a = fndSteaneGadget},
+    {run = fndSym["framePropagate"][a["Instructions"], a["Qubits"], faults]},
+    {fix = fndSym["halvesCorrection"][First[fndSteane], run["Record"], a["Order"]]},
+    StringJoin[Mod[run["Frame"][[1, ;; 7]] + First[fix], 2] /. {0 -> "I", 1 -> "X"}]]
+
+(* X on qubits 6 and 7 is corrected by X on qubit 1: a logical error, but a codeword.  One
+   more fault late in the gadget leaves one error next to a codeword.  So s faults leave
+   at most s errors whatever came in, although the logical state may have changed. *)
+VerificationTest[
+    With[{in = {{0, 6, {1, 0}}, {0, 7, {1, 0}}}, late = {131, 6, {1, 0}}},
+        {left = fndLeft /@ {in, Append[in, late]}},
+        {fndSym["steaneResidual"][First[fndSteane], fndSteaneGadget["Instructions"], fndSteaneGadget["Qubits"],
+            fndSteaneGadget["HeraldChecks"], fndSteaneGadget["Order"], #] & /@ {in, Append[in, late]},
+         (* the errors away from the nearest codeword: none for a zero syndrome, else one *)
+         Max[fndSteane["Syndrome", #]] & /@ left}],
+    {{3, 2}, {0, 1}},
+    TestID -> "QEC-Foundation-correction-of-any-incoming-error"
+]
+
+(* Which runs are kept says nothing about the logical state: with any single fault, a
+   logical flip of the input changes the outcome and never the acceptance.  With one fault
+   of a verification check at rate 1/4 and inputs 0 and 1 of weight 3/4 and 1/4, the
+   accepted outcomes have probability 9/16 and 3/16. *)
+VerificationTest[
+    With[{a = First[QECCircuit[fndSteane, "ExtendedRectangle"["Measurement"]]], flip = {0, #, {1, 0}} & /@ Range[7]},
+        {run = Function[sets, fndSym["framePropagateBatch"][a["Instructions"], a["Qubits"], sets]],
+         kept = Function[r, fndSym["acceptedQ"][#, a["HeraldChecks"]] & /@ r["Heralds"]],
+         outcome = Function[r, Mod[Total[#[[-7 ;;]]], 2] & /@ r["Record"]],
+         single = List /@ Catenate[Values[fndSym["gadgetLocationFaults"][a["Instructions"], a["Qubits"]]]]},
+        {same = run[single], flipped = run[Join[flip, #] & /@ single], check = {{45, 15, {1, 0}}}},
+        {cases = run[{{}, flip, check, Join[flip, check]}]},
+        {kept[same] === kept[flipped], Union[Mod[outcome[same] + outcome[flipped], 2]],
+         Table[Total[Pick[{9, 3, 3, 1} / 16, MapThread[And, {kept[cases], Thread[outcome[cases] == o]}]]], {o, 0, 1}]}],
+    {True, {1}, {9/16, 3/16}},
+    TestID -> "QEC-Foundation-acceptance-independent-of-the-logical-state"
+]
+
+
+(* ============================================================================
+   One random event at two locations, and a decoder that changes its mind
+   ============================================================================ *)
+
+(* A flip after each of two preparations, happening together with probability p, or
+   independently with probability p each.  Only the first law has p at both bits and
+   nothing at one, and only the second is a product over the locations. *)
+VerificationTest[
+    With[{flips = {{1, 1, {1, 0}}, {3, 1, {1, 0}}}, instr = {{"R", 1}, {"M", 1}, {"R", 1}, {"M", 1}}},
+        {rows = fndSym["framePropagateBatch"][instr, 1, #]["Record"] & /@ {{flips}, List /@ flips}},
+        {laws = fndPackageLaw[QECDetectorModel[<|"DetectorMatrix" -> #, "ObservableMatrix" -> ConstantArray[0, {Length[#], 1}],
+            "Probabilities" -> ConstantArray[p, Length[#]], "Locations" -> Table[{"Event", j}, {j, Length[#]}],
+            "Detectors" -> 2, "Observables" -> 1, "Rounds" -> 1, "Checks" -> 2|>]] & /@ rows},
+        {law = Total /@ Partition[#, 2] & /@ laws},
+        {First[rows], Expand[law - {{1 - p, 0, 0, p}, {(1 - p)^2, p (1 - p), p (1 - p), p^2}}],
+         Expand[{1, -1, -1, 1} . # & /@ law - {1, (1 - 2 p)^2}]}],
+    {{{1, 1}}, ConstantArray[0, {2, 4}], {0, 0}},
+    TestID -> "QEC-Foundation-correlated-and-independent-faults"
+]
+
+(* Two faults of rate p, kept when none or both happened, which are opposite logical
+   classes.  The better guess changes at p = 1/2, and the rate among kept runs is
+   Min[p^2, (1-p)^2] over p^2 + (1-p)^2 on both sides of it. *)
+fndKeptModel[x_] := QECDetectorModel[<|"DetectorMatrix" -> {{0}, {0}}, "ObservableMatrix" -> {{1}, {0}}, "HeraldMatrix" -> {{1}, {1}},
+    "Probabilities" -> {x, x}, "Locations" -> {{"A", 1}, {"B", 2}}, "Detectors" -> 1, "Observables" -> 1, "Heralds" -> 1, "Rounds" -> 1, "Checks" -> 1|>]
+
+VerificationTest[
+    With[{report = fndKeptModel[p]["LogicalErrorRate", All], kept = Function[x, Min[x^2, (1 - x)^2] / (x^2 + (1 - x)^2)]},
+        {Expand[report["Failure"] - p^2], Expand[report["Acceptance"] - (1 - 2 p + 2 p^2)],
+         fndKeptModel[#]["LogicalErrorRate"] - kept[#] & /@ {1/4, 1/2, 3/4}, kept[3/4]}],
+    {0, 0, {0, 0, 0}, 1/10},
+    TestID -> "QEC-Foundation-decoder-switches-among-kept-runs"
+]

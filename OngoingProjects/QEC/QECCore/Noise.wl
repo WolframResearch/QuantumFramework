@@ -389,22 +389,64 @@ onCoefficients[f_, expr_] := With[{vars = Select[freeSymbols[Normal[expr, Associ
 
 channelPauliProbabilities[qc_] := krausPauliRates[channelKraus[qc]]
 
-(* One-qubit Kraus operators only; anything else has no Pauli rates. *)
-krausPauliRates[ks_List /; MatchQ[Dimensions[ks], {_, 2, 2}]] := Which[
-    decimalKrausQ[ks], decimalPauliRates,
-    FreeQ[ks, _Real | _Complex ? InexactNumberQ], exactPauliRates,
-    True, mixedPauliRates
-][ks]
+(* One-qubit Kraus operators only; anything else has no Pauli rates.  Operators that switch,
+   as a pulse does, have to be Pauli noise between every two switches: a point or a proof
+   for the whole range may pass over a short pulse. *)
+krausPauliRates[ks_List /; MatchQ[Dimensions[ks], {_, 2, 2}]] := With[{switched = switchBranches[ks]},
+    If[Length[switched] > 1 && ! AllTrue[switched, writtenPauliRates @@ # =!= $Failed &], $Failed, writtenPauliRates[ks, True]]]
 krausPauliRates[_] := $Failed
+
+writtenPauliRates[ks_List, region_] := Which[
+    decimalKrausQ[ks], decimalPauliRates[ks],
+    FreeQ[ks, _Real | _Complex ? InexactNumberQ], exactPauliRates[ks, region],
+    True, mixedPauliRates[ks]
+]
+
+(* The forms that operators take, each with the region where they take it: one for every way
+   the conditions in them can be met together by symbols between 0 and 1.  Only a region
+   that is shown to be empty is left out. *)
+$switchingHeads = Piecewise | UnitStep | HeavisideTheta | HeavisidePi | UnitBox | UnitTriangle | HeavisideLambda | Ramp | Boole | If | Which | Sign | Max | Min | Clip | Floor | Ceiling | Round | FractionalPart | IntegerPart | Mod;
+
+switchBranches[ks_List] /; FreeQ[ks, $switchingHeads] := {{ks, True}}
+switchBranches[ks_List] := With[
+    {vars = freeSymbols[ks]},
+    {inside = And @@ (0 <= # <= 1 & /@ vars)},
+    {pieces = ks /. x : ($switchingHeads)[___] :> PiecewiseExpand[x, inside]},
+    {conditions = DeleteDuplicates[Catenate[Cases[pieces, HoldPattern[Piecewise[p_, ___]] :> p[[All, 2]], {0, Infinity}]]]},
+    {ways = Fold[
+        Function[{found, c}, Select[Catenate[{{Append[First[#], c -> True], Last[#] && c}, {Append[First[#], c -> False], Last[#] && ! c}} & /@ found],
+            TimeConstrained[Reduce[exactDecimals[Last[#]], vars, Reals], 3, True] =!= False &]],
+        {{{}, inside}},
+        conditions]},
+    {pieces /. First[#], exactDecimals[Last[#]]} & /@ ways
+]
 
 (* Exact operators, the symbols being rates between 0 and 1: the channel is Pauli noise when
    the Pauli mixture with the weights q_s has its superoperator. *)
-exactPauliRates[ks_List] := With[
-    {assume = And @@ (0 <= # <= 1 & /@ freeSymbols[ks])},
+exactPauliRates[ks_List, region_] := With[
+    {assume = region && And @@ (0 <= # <= 1 & /@ freeSymbols[ks])},
     {q = Function[s, Simplify[ComplexExpand[Total[Abs[Tr[s . #]]^2 & /@ ks] / 4], assume]] /@ Rest[$channelPaulis]},
     {rates = Prepend[q, Simplify[1 - Total[q], assume]]},
     If[pauliMixtureQ[ks, rates, assume], rates, $Failed]
 ]
+
+(* Points at the middle of smooth pulses, which may lie between the others: where an exponent
+   such as -(t - 0.5)^2/10^-8 is stationary in one of the symbols, and where the argument of a
+   hyperbolic function is zero, the other symbols being at a few inner values. *)
+pulsePoints[ks_List] := With[
+    {vars = freeSymbols[ks], exact = exactDecimals[ks]},
+    {centres = DeleteDuplicates @ Join[
+        Catenate[Function[u, {#, D[u, #]} & /@ vars] /@ Cases[exact, Power[E, u_] :> u, {0, Infinity}]],
+        Catenate[Function[u, {#, u} & /@ vars] /@ Cases[exact, (Sech | Tanh | Cosh | Sinh | Coth | Csch | Erf | Erfc)[u_] :> u, {0, Infinity}]]]},
+    DeleteDuplicates @ Catenate[Function[{s, equation}, If[FreeQ[equation, s], {},
+        Catenate[Function[others,
+            Function[root, Append[N[others, 100], s -> N[root, 100]]] /@
+                Select[pulseRoots[equation /. others, s], 0 <= # <= 1 &]] /@
+            DeleteDuplicates[Thread[DeleteCases[vars, s] -> #] & /@ {1/3, 1/2, 2/3}]]]] @@@ centres]
+]
+
+pulseRoots[equation_, s_] := With[{f = Numerator[Together[Rationalize[equation, 0]]]},
+    If[PolynomialQ[f, s] && Exponent[f, s] > 0, Cases[s /. NSolve[f == 0, s, Reals, WorkingPrecision -> 60], _ ? NumericQ], {}]]
 
 channelSuperoperator[ks_List] := Total[KroneckerProduct[#, Conjugate[#]] & /@ ks]
 
@@ -425,7 +467,7 @@ pauliMixtureQ[ks_List, rates_List, assume_] := AllTrue[
 mixedPauliRates[given_List] := With[
     {ks = If[AnyTrue[Cases[given, Power[E, u_] :> u, {0, Infinity}], Function[u, AnyTrue[regularGrid[u], TrueQ[Abs[N[exactDecimals[u] /. #, 30]] > 10^11] &]]],
         Replace[given, x : Except[_List] :> withoutCommonFall[x], {3}], given]},
-    {points = rangePoints[freeSymbols[ks]], assume = And @@ (0 <= # <= 1 & /@ freeSymbols[ks]),
+    {points = Join[rangePoints[freeSymbols[ks]], pulsePoints[ks]], assume = And @@ (0 <= # <= 1 & /@ freeSymbols[ks]),
      defect = channelDefect[ks],
      roots = DeleteDuplicates[Cases[exactDecimals[ks], Power[x_, _Rational] /; ! NumericQ[x] :> x, {0, Infinity}]]},
     {changing = Select[roots, Function[x, With[{v = atPoint[x, #] & /@ points}, AnyTrue[v, positiveQ] && AnyTrue[v, positiveQ[-#] &]]]]},

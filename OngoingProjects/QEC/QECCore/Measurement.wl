@@ -60,10 +60,9 @@ PackageScope[referenceSyndrome]
 (* wrong -- "no matter how many times we repeat it" (sec. 12.1.4).  Got26's fix *)
 (* is an FTEC sub-gadget after each repetition, and figure 12.5 is the gadget   *)
 (* with those interspersed.  That sub-gadget is Steane EC, which is the next    *)
-(* file, so "ErrorCorrection" is an option here that currently defaults to      *)
-(* None and splices nothing.  The Pauli measurement satisfies the MCP           *)
-(* against ancilla faults only, and says so: "MeasurementCorrectQ" is False     *)
-(* while the slot is empty, rather than quietly claiming a property it lacks.   *)
+(* file: "ErrorCorrection" -> "Steane" splices it in, and the default, None,    *)
+(* splices nothing.  Without it the Pauli measurement satisfies the MCP         *)
+(* against ancilla faults only, and says so: "MeasurementCorrectQ" is False.    *)
 (*                                                                              *)
 (* Note also that the choice of REPRESENTATIVE matters, and Got26 flags it as   *)
 (* an example of the general phenomenon: Z-bar for the five-qubit code can be   *)
@@ -106,7 +105,7 @@ catMeasureInstructions[v_List, n_Integer, cat_List] := With[
 (* A code correcting t errors needs 2t+1 repetitions (Theorem 12.1).  t is taken
    from the distance as usual, and a distance-one code gets one repetition, which
    is the honest answer: there is nothing to be fault tolerant about. *)
-pauliMeasureRepetitions[d_Integer] := 2 Floor[(d - 1) / 2] + 1
+pauliMeasureRepetitions[d_Integer] := 2 correctableWeight[d] + 1
 
 (* A code with no logical qubit has no finite distance, so nothing sets the number. *)
 pauliMeasureRepetitions[Infinity] := Infinity
@@ -134,11 +133,29 @@ pauliMeasureInstructions[
    (eqs. 12.1-12.3); the gadget's answer is the majority over repetitions.  With an
    odd number of repetitions there is always a majority -- which is exactly why
    Got26 can use 2t+1 here while sec. 12.2.2 rejects majority voting for a whole
-   syndrome, where the 2^(n-k) possible values may have no majority at all. *)
-pauliMeasureOutcome[record_List, m_Integer, reps_Integer] := With[
-    {bits = Mod[Total /@ Partition[Take[record, m reps], m], 2]},
-    Boole[Total[bits] > reps / 2]
+   syndrome, where the 2^(n-k) possible values may have no majority at all.  A repetition
+   may record more than its cat: the m bits of the cat come first in it. *)
+pauliMeasureOutcome[record_List, m_Integer, reps_Integer] := majorityVote[catVotes[record, m, reps]]
+
+(* The outcome of a gadget from everything it measured.  The corrections are not applied to
+   the data but carried along (sec. 12.5.2), so an error that a correction has found is
+   still there in the later repetitions, and turns their votes over when it anticommutes
+   with P.  Each vote is therefore read with the correction found just before it. *)
+pauliMeasureOutcome[a_Association, record_List] := With[
+    {reps = a["Repetitions"], m = Length[a["Support"]], n = a["DataQubits"]},
+    {votes = catVotes[record, m, reps]},
+    If[ a["ErrorCorrection"] === None,
+        majorityVote[votes],
+        With[{found = Function[part,
+                symplecticProduct[Append[Join @@ halvesCorrection[a["Code"], Take[part, -2 n], OptionValue[buildErrorCorrection, "Order"]], 0], Append[a["Pauli"], 0]]] /@
+                Partition[record, Length[record] / reps]},
+            majorityVote[BitXor[votes, Prepend[Most[found], 0]]]
+        ]
+    ]
 ]
+
+catVotes[record_List, m_Integer, reps_Integer] := Mod[Total[Take[#, m]], 2] & /@ Partition[record, Length[record] / reps]
+majorityVote[bits_List] := Boole[Total[bits] > Length[bits] / 2]
 
 
 (* ---- the proof obligation ---- *)
@@ -313,20 +330,47 @@ measurementDataWeights[a_Association] := pauliMeasureDataWeights[
 gadgetProperty["PauliMeasurement", a_Association, "DataWeights"] := Sort[measurementDataWeights[a]]
 gadgetProperty["PauliMeasurement", a_Association, "MaxDataWeight"] := Max[measurementDataWeights[a]]
 
-(* Theorem 12.1 needs both halves: enough repetitions for the code's distance, and
-   an FTEC sub-gadget between them.  The second is not built yet, so this is False
-   and will stay False until Steane EC can be spliced in. *)
-gadgetProperty["PauliMeasurement", a_Association, "MeasurementCorrectQ"] :=
-    a["ErrorCorrection"] =!= None &&
-    a["Repetitions"] >= pauliMeasureRepetitions[QECCode[a["Code"]]["Distance"]]
+(* WHAT THEOREM 12.1 ASKS FOR, given clean ancillas for the error correction:
+
+     - error correction between the repetitions, and enough of them for the distance;
+     - a Pauli that commutes with every stabilizer.  Measuring any other one takes the
+       state out of the code, and the correction that puts it back destroys the
+       eigenvalue that was read;
+     - a cat state on which s <= t faults leave at most s errors.  After the cat is made
+       each location touches one data qubit, so it adds at most one more.
+
+   The conditions that do not hold, each in a sentence.  Missing["TooLarge"] stands for the
+   last one when it has more combinations of faults than can be gone through. *)
+measurementObstacles[a_Association] := With[
+    {code = a["Code"], m = Length[a["Support"]]},
+    {t = codeCorrectableWeight[code]},
+    {
+        If[a["ErrorCorrection"] === None,
+            "No error correction is spliced between repetitions, so a data error anticommuting with the measured Pauli defeats every repetition alike (Got26 sec. 12.1.4). The gadget handles ancilla faults only.", Nothing],
+        If[a["Repetitions"] < pauliMeasureRepetitions[codeDistance[code]],
+            "There are fewer repetitions than the 2t + 1 that the distance of the code asks for, so t faults can give a wrong majority.", Nothing],
+        If[MemberQ[codeSyndromeVector[code, Append[a["Pauli"], 0]], 1],
+            "The measured Pauli anticommutes with a stabilizer of the code, so measuring it takes the state out of the code.", Nothing],
+        Replace[catFaultTolerantQ[m, a["Pairs"], a["CatRepetitions"], t], {
+            True -> Nothing,
+            False -> "The checks of the cat state let s faults leave more than s errors on it, for some s up to the number of errors the code corrects. More \"CatRepetitions\" or other \"Pairs\" may prevent it."}]
+    }
+]
+
+gadgetProperty["PauliMeasurement", a_Association, "MeasurementCorrectQ"] := Replace[measurementObstacles[a], {
+    {} -> True,
+    {only_Missing} :> only,
+    _ -> False
+}]
 
 (* What the structure still rests on.  The EC sub-gadget carries its own, and the
    measurement gadget inherits them rather than hiding them behind a True above. *)
-gadgetProperty["PauliMeasurement", a_Association, "OpenAssumptions"] /; a["ErrorCorrection"] === None :=
-    {"No error correction is spliced between repetitions, so a data error anticommuting with the measured Pauli defeats every repetition alike (Got26 sec. 12.1.4). The gadget handles ancilla faults only."}
-
-gadgetProperty["PauliMeasurement", a_Association, "OpenAssumptions"] :=
-    gadgetProperty["SteaneCorrection", buildErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]], "OpenAssumptions"]
+gadgetProperty["PauliMeasurement", a_Association, "OpenAssumptions"] := Join[
+    Replace[measurementObstacles[a], _Missing ->
+        "Whether the checks of the cat state suffice for as many faults as the code corrects is not decided: there are too many combinations of faults.", {1}],
+    If[ a["ErrorCorrection"] === None, {},
+        gadgetProperty["SteaneCorrection", buildErrorCorrection[QECCode[a["Code"]], a["CheckQubit"]], "OpenAssumptions"]]
+]
 
 
 (* ---- the extraction a detector model can actually consume ---- *)

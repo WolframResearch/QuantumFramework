@@ -39,7 +39,7 @@ PackageScope[hierarchyPaulis]
 (*                                                                              *)
 (* Exactness: exact entries are compared with PossibleZeroQ, so                  *)
 (* T = diag(1, e^(i pi/4)) is decided exactly; machine numbers to Chop's         *)
-(* tolerance.                                                                    *)
+(* tolerance, and numbers of stated precision to their digits.                   *)
 (*                                                                              *)
 (* This is a property of a unitary, not of a code, and its natural home is      *)
 (* QuantumOperator in the framework.  It lives here until the layer moves into  *)
@@ -60,7 +60,7 @@ Options[QECCliffordHierarchyLevel] = {"MaxLevel" -> 4};
 (* The levels are defined by the Paulis of n qubits, so an operator has to act on qubits:
    a four-level system is not two of them.  A bare 2^n x 2^n matrix is read on n qubits. *)
 gateMatrix[op_Wolfram`QuantumFramework`QuantumOperator] := If[
-    MatchQ[Join[op["InputDimensions"], op["OutputDimensions"]], {2 ..}],
+    MatchQ[op["InputDimensions"], {2 ..}] && op["InputDimensions"] === op["OutputDimensions"],
     Normal[op["MatrixRepresentation"]],
     $Failed
 ]
@@ -70,7 +70,7 @@ gateMatrix[name_[args___]] /; StringQ[name] :=
 gateMatrix[m_ ? SquareMatrixQ] := Normal[m]
 gateMatrix[_] := $Failed
 
-qubitUnitaryQ[m_] := MatrixQ[m] && With[{d = Length[m]},
+qubitUnitaryQ[m_] := SquareMatrixQ[m] && With[{d = Length[m]},
     d >= 2 && IntegerQ[Log2[d]] && AllTrue[Flatten[m . ConjugateTranspose[m] - IdentityMatrix[d]], zeroQ]
 ]
 
@@ -78,8 +78,9 @@ qubitUnitaryQ[m_] := MatrixQ[m] && With[{d = Length[m]},
 (* ---- level 1: proportional to a Pauli ---- *)
 
 (* Exact entries are decided exactly; machine-precision ones to Chop's tolerance, so a
-   numerically built gate is not refused for rounding in its last digit. *)
-zeroQ[x_] := PossibleZeroQ[Chop[x]]
+   numerically built gate is not refused for rounding in its last digit; and entries given
+   to a stated number of digits to those digits. *)
+zeroQ[x_] := PossibleZeroQ[If[Precision[x] === MachinePrecision, Chop[x], x]]
 
 (* The first nonzero entry of row 1 says which X string the matrix carries; with it
    divided out what is left has to be diagonal, and that diagonal a Z string. *)

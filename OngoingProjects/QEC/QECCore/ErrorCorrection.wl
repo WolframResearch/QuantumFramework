@@ -24,6 +24,8 @@ PackageScope[ancillaWidth]
 PackageScope[steanePieces]
 PackageScope[gadgetLocationFaults]
 PackageScope[acceptedQ]
+PackageScope[heraldParities]
+PackageScope[halvesCorrection]
 PackageScope[steaneResidual]
 PackageScope[cssCorrection]
 PackageScope[cssCorrectionTable]
@@ -101,27 +103,24 @@ PackageScope[blockGate]
 (* ============================================================================ *)
 
 QECCircuit::steanecss = "Steane error correction needs a CSS code; this one is not CSS. Its generators must each be purely X-type or purely Z-type.";
+QECCircuit::offset = "The ancillas of the correction cannot start after qubit `1`: the data block is qubits 1 to `2`.";
 QECCircuit::order = "\"Order\" must be \"BitFlipFirst\" or \"PhaseFirst\"; got `1`.";
 
 
 (* ---- the encoded ancilla states ---- *)
 
 (* Which wires carry the unencoded logical qubits going into the encoder.  The
-   standard form puts them last, but that is derived here rather than assumed: a
-   wire is logical when putting the input in |+> there makes the encoded state a
-   +1 eigenstate of the corresponding logical X.  Memoised, since it costs one
-   engine run per candidate wire. *)
+   standard form puts them last, but that is derived here rather than assumed.  The
+   encoder turns the Z of an input wire into a Pauli on the block, and a logical X taken
+   back through the encoder has an X on a wire exactly when it anticommutes with that
+   Pauli.  The wires found for all the logical X's are the ones that have to be in |+> to
+   prepare |+_L>: a logical X may need several of them, and the Z of any other wire is a
+   stabilizer, which commutes with every logical operator. *)
 codeLogicalWires[a_Association] := qecMemoKey[codeLogicalWires[a]] = With[
-    {n = a["Qubits"], gates = codeEncodingGates[a]},
-    Function[xbar,
-        SelectFirst[
-            Range[n],
-            applyGates[
-                Wolfram`QuantumFramework`PauliStabilizer[n],
-                Join[{"H" -> #}, gates]
-            ]["Expectation", pauliString[xbar]] === 1 &
-        ]
-    ] /@ codeLogicalVectors[a]["X"]
+    {n = a["Qubits"]},
+    {frame = framePropagateBatch[engineGateInstructions[codeEncodingGates[a], 0], n, {{0, #, {0, 1}}} & /@ Range[n]]["Frame"]},
+    {images = Append[#, 0] & /@ Join[frame[[1]], frame[[2]], 2]},
+    DeleteDuplicates[Catenate[Function[xbar, Select[Range[n], symplecticProduct[xbar, images[[#]]] === 1 &]] /@ codeLogicalVectors[a]["X"]]]
 ]
 
 (* |0_L>: the encoder run on |0...0>.  |+_L>: the same with an H on each logical
@@ -383,8 +382,13 @@ joinHeraldChecks[parts_List] := With[
 piecesHeraldChecks[pieces_List] := joinHeraldChecks[
     {#[[2]], If[#[[3]] === None, {}, {{Range[Count[#[[2]], {"MH", _}]], #[[3]]}}]} & /@ pieces]
 
-(* A run is kept when every herald check reads zero. *)
-acceptedQ[heralds_List, checks_List] := AllTrue[checks, Function[c, AllTrue[Mod[c[[2]] . heralds[[c[[1]]]], 2], # === 0 &]]]
+(* THE VERIFICATION PARITIES of runs, one row of herald outcomes each: for every check, in
+   order, the parities of the heralds it reads. *)
+heraldParities[heralds_List, {}] := ConstantArray[{}, Length[heralds]]
+heraldParities[heralds_List, checks_List] := Join[##, 2] & @@ (Mod[heralds[[All, #[[1]]]] . Transpose[#[[2]]], 2] & /@ checks)
+
+(* A run is kept when every one of them is zero. *)
+acceptedQ[heralds_List, checks_List] := ! MemberQ[First[heraldParities[{heralds}, checks]], 1]
 
 
 (* ---- what a single fault leaves behind, with the correction applied ---- *)
@@ -421,12 +425,18 @@ steaneResiduals[a_Association, instr_List, nq_Integer, checks_List, order_String
 
 (* x, z: the frame on the data; rec: the two halves' readouts, in gadget order. *)
 correctedResidual[a_Association, x_List, z_List, rec_List, order_String] := With[
+    {fix = halvesCorrection[unsignedCode[a], rec, order]},
+    reducedWeight[a, BitXor[x, First[fix]], BitXor[z, Last[fix]]]
+]
+
+(* The X and the Z part of the correction read from the outcomes of one gadget, in gadget
+   order.  A check of sign -1 reads 1 on the code space, which is no error; outcomes that
+   only say what faults have flipped are read with every sign +1. *)
+halvesCorrection[a_Association, rec_List, order_String] := With[
     {n = a["Qubits"]},
-    {halves = orderedHalves[order, {rec[[1 ;; n]]}, {rec[[n + 1 ;; 2 n]]}]},
-    reducedWeight[a,
-        BitXor[x, cssCorrection[a, "X", First[checkSyndromes[cssChecks[a, "Z"], {First[halves]}]]]],
-        BitXor[z, cssCorrection[a, "Z", First[checkSyndromes[cssChecks[a, "X"], {Last[halves]}]]]]
-    ]
+    {halves = orderedHalves[order, {rec[[1 ;; n]]}, {rec[[n + 1 ;; 2 n]]}],
+     syndrome = Function[{type, half}, BitXor[First[checkSyndromes[cssChecks[a, type], {half}]], Pick[referenceSyndrome[a], codeCheckTypes[a], type]]]},
+    {cssCorrection[a, "X", syndrome["Z", First[halves]]], cssCorrection[a, "Z", syndrome["X", Last[halves]]]}
 ]
 
 (* The lightest X (or Z) error with a given syndrome under the Z-type (X-type)
@@ -466,6 +476,8 @@ buildErrorCorrection[code_QECCode, offset_Integer, opts : OptionsPattern[buildEr
     Which[
         ! codeCSSQ[a],
             qecMessageFailure[QECCircuit::steanecss],
+        offset < a["Qubits"],
+            qecMessageFailure[QECCircuit::offset, offset, a["Qubits"]],
         ! choiceQ[{"BitFlipFirst", "PhaseFirst"}, order],
             qecMessageFailure[QECCircuit::order, order],
         ! choiceQ[$ancillaModes, mode],

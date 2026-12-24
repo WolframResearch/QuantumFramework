@@ -94,6 +94,11 @@ PackageScope[decoderRefusal]
 PackageScope[$decoderNames]
 PackageScope[capacityObjectDecoder]          (* Decoder.wl *)
 
+PackageScope[correctableWeight]              (* Syndrome.wl *)
+
+PackageScope[gadgetLocationFaults]           (* ErrorCorrection.wl *)
+PackageScope[halvesCorrection]
+
 PackageScope[memoryRefusal]           (* QECCircuit.wl *)
 PackageScope[basisRefusal]
 

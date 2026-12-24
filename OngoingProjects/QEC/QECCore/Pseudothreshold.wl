@@ -123,7 +123,7 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
         "Noise" -> n,
         "Level" -> level,
         "Decoder" -> OptionValue[QECLogicalErrorRate, {opts}, "Decoder"],
-        "Rounds" -> If[level === "CodeCapacity", None, Replace[OptionValue[QECLogicalErrorRate, {opts}, "Rounds"], Automatic :> defaultRounds[a]]],
+        "Rounds" -> Replace[OptionValue[QECLogicalErrorRate, {opts}, "Rounds"], Automatic :> If[level === "CodeCapacity", None, defaultRounds[a]]],
         "Extraction" -> If[level === "CodeCapacity", None, OptionValue[QECLogicalErrorRate, {opts}, "Extraction"]],
         "Basis" -> basis,
         "PostSelectedQ" -> ! TrueQ[report["Acceptance"] === 1]
@@ -331,9 +331,9 @@ pseudothresholdCaveats[d_Association] := {
 caveatScope["CodeCapacity"] := "this code, this noise model and this decoder"
 caveatScope[_] := "this code, this noise model, this decoder, this extraction and this number of rounds"
 
-levelCaveat["CodeCapacity", _] := Nothing
+levelCaveat["CodeCapacity", None | 1] := Nothing
 levelCaveat[level_String, rounds_] := "At the " <> level <> " level the comparison sets the logical failure of a whole memory experiment of " <>
-    ToString[rounds] <> " round(s) against one physical rate p."
+    ToString[rounds] <> " round(s) against a single use of the unencoded qubit."
 
 postSelectionCaveat[True] := "The logical rate is conditional on the heralds accepting; the acceptance is in ps[\"Acceptance\"] and is part of the cost."
 postSelectionCaveat[_] := Nothing

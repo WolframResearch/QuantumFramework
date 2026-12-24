@@ -286,7 +286,10 @@ limitWords[ws_, var_] :=
         ]
     ]
 
-monomialValue[rules_, b_, bc_] := Total[#2 bc^#1[[1]] b^#1[[2]] & @@@ rules]
+(* The power of an operator that is not there is one, at the vacuum too, where b is 0. *)
+monomialValue[rules_, b_, bc_] := Total[#2 amplitudePower[bc, #1[[1]]] amplitudePower[b, #1[[2]]] & @@@ rules]
+amplitudePower[_, 0] := 1
+amplitudePower[b_, k_] := b^k
 
 limitElement[a_Association, wi_Association, wj_Association, expr_, var_] :=
     With[{rules = CoefficientRules[normalPolynomial[a, expr], {creator[a], annihilator[a]}]},

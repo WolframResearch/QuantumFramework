@@ -50,7 +50,12 @@ codeSyndromeTable[a_Association] := qecMemoKey[codeSyndromeTable[a]] = With[
 (* ---- the lookup decoder ---- *)
 
 (* The weight the code is guaranteed to correct, t = floor((d-1)/2). *)
-codeCorrectableWeight[a_Association] := Replace[codeDistance[a], {Infinity -> 0, d_ :> Floor[(d - 1) / 2]}]
+codeCorrectableWeight[a_Association] := correctableWeight[codeDistance[a]]
+
+(* The same from a distance.  A code with no logical qubit has no finite one, and nothing to
+   correct. *)
+correctableWeight[Infinity] := 0
+correctableWeight[d_] := Floor[(d - 1) / 2]
 
 (* Minimum-weight lookup: walk the error weights upwards and keep the first error
    found for each syndrome, so every stored correction has least weight for it.

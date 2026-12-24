@@ -4,6 +4,7 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageScope[catGadget]
 PackageScope[catRefusal]
+PackageScope[catFaultTolerantQ]
 PackageScope[catPrepInstructions]
 PackageScope[catCheckInstructions]
 PackageScope[catInstructions]
@@ -88,6 +89,7 @@ PackageScope[buildCatState]
 (* ============================================================================ *)
 
 QECCircuit::catsize = "A cat state needs at least two qubits; got `1`.";
+QECCircuit::catqubits = "The qubits of a cat state and its check qubit must be different positive integers; got `1` and `2`.";
 QECCircuit::catpairs = "\"Pairs\" must be a list of pairs of different positions in 1..`1`; got `2`.";
 QECCircuit::catreps = "\"Repetitions\" must be a positive integer; got `1`.";
 
@@ -151,6 +153,34 @@ catChecksCoverQ[pairs_List, patterns_List] := AllTrue[
     Function[v, AnyTrue[pairs, OddQ[v[[#[[1]]]] + v[[#[[2]]]]] &]]
 ]
 
+(* THE CONDITION FOR SEVERAL FAULTS.  A code correcting t errors needs a cat state on which any
+   s <= t faults, wherever they are in its preparation and its checks, leave at most s
+   errors in a run that is accepted.  Covering every pattern of one fault is not enough:
+   one fault can spread over the cat while a second one, on the check that would have
+   caught it, hides it.  So the faults of all locations, waits included, are combined up to
+   t at a time.  Only the X pattern on the cat and the outcomes of the checks matter, and
+   both add mod 2, so a set of faults is one integer: the pattern in the low m bits, the
+   checks above them.  Missing when there are more combinations than $QECExactDetectorLimit. *)
+catFaultTolerantQ[m_Integer, pairs_List, reps_Integer, t_Integer] := qecMemoKey[catFaultTolerantQ[m, pairs, reps, t]] = Catch[
+    With[
+        {instr = catInstructions[Range[m], m + 1, pairs, reps]},
+        {run = framePropagateBatch[instr, m + 1, Catenate[Values[gadgetLocationFaults[instr, m + 1]]]]},
+        {single = DeleteCases[Union[bitRowsToIntegers[Join[run["Heralds"], run["Frame"][[1, All, ;; m]], 2]]], 0]},
+        Fold[
+            Function[{sets, s},
+                If[Length[sets] Length[single] > $QECExactDetectorLimit, Throw[Missing["TooLarge"], catFaultTolerantQ]];
+                With[{more = Union[sets, Flatten[Outer[BitXor, sets, single]]]},
+                    {weights = DigitCount[Select[more, # < 2^m &], 2, 1]},
+                    If[Max[MapThread[Min, {weights, m - weights}]] > s, Throw[False, catFaultTolerantQ]];
+                    more]],
+            {0},
+            Range[t]
+        ];
+        True
+    ],
+    catFaultTolerantQ
+]
+
 
 (* ---- the whole gadget ---- *)
 
@@ -172,7 +202,13 @@ buildCatState[m_Integer, opts : OptionsPattern[buildCatState]] :=
 buildCatState[qubits_List, check_Integer, opts : OptionsPattern[buildCatState]] := With[
     {m = Length[qubits], reps = OptionValue["Repetitions"]},
     {pairs = Replace[OptionValue["Pairs"], Automatic :> catCheckPairs[m]]},
-    If[m < 2, qecMessageFailure[QECCircuit::catsize, m], catGadget[qubits, check, pairs, reps]]
+    Which[
+        m < 2, qecMessageFailure[QECCircuit::catsize, m],
+        (* the check qubit is reset after the cat is made, so it cannot be one of its qubits *)
+        ! (MatchQ[qubits, {__Integer ? Positive}] && Positive[check] && DuplicateFreeQ[Append[qubits, check]]),
+            qecMessageFailure[QECCircuit::catqubits, qubits, check],
+        True, catGadget[qubits, check, pairs, reps]
+    ]
 ]
 
 (* The gadget on given qubits, or the refusal.  One qubit is allowed here: a Pauli

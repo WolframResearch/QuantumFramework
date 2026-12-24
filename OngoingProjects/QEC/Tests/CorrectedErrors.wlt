@@ -1644,3 +1644,291 @@ VerificationTest[
     {QECCliffordHierarchyLevel::gate},
     TestID -> "QEC-Corrected-29-four-level-system-is-not-two-qubits"
 ]
+
+
+(* ============================================================================
+   Fault-tolerant measurement of a Pauli
+   ============================================================================ *)
+
+cePauliMeasurement[code_, p_, more___] := QECCircuit[code, "PauliMeasurement"[p], "ErrorCorrection" -> "Steane", more]
+ceSelfDual17 = QECCode["CSS"[ceRows17, ceRows17]];
+ceLogical17 = "YZIIYIIXYYXIIIXIX";
+
+(* Two faults in the preparation of one cat state, a spread error and a check that hides
+   it, put three errors on a block that corrects two.  With every check done once the
+   measurement of a distance-five code is therefore not correct; done twice, hiding takes
+   more faults than the code has to survive. *)
+VerificationTest[
+    {ceSelfDual17["LogicalPauliQ", ceLogical17],
+     With[{a = First[cePauliMeasurement[ceSelfDual17, ceLogical17]]},
+        {run = ceScope["framePropagate"][a["Instructions"], a["Qubits"], {{16, 24, {1, 0}}, {37, 27, {1, 0}}}]},
+        {Total[run["Heralds"]], Total[run["Frame"][[1, ;; 17]]]}],
+     cePauliMeasurement[ceSelfDual17, ceLogical17, "CatRepetitions" -> #]["MeasurementCorrectQ"] & /@ {1, 2}},
+    {True, {0, 3}, {False, True}},
+    TestID -> "QEC-Corrected-measurement-two-faults-on-one-cat"
+]
+
+(* Z on one qubit anticommutes with an X check of the Steane code: the correction after
+   it destroys the eigenvalue that was read.  The logical Z commutes with every check. *)
+VerificationTest[
+    cePauliMeasurement[ceSteane, #]["MeasurementCorrectQ"] & /@ {"ZIIIIII", "ZZZZZZZ"},
+    {False, True},
+    TestID -> "QEC-Corrected-measurement-outside-the-normalizer"
+]
+
+VerificationTest[
+    Length[QECCircuit[ceSteane, "PauliMeasurement"["ZIIIIII", 1]]["OpenAssumptions"]],
+    3,
+    TestID -> "QEC-Corrected-measurement-open-assumptions-name-each-obstacle"
+]
+
+(* Each repetition records the seven bits of its cat and then the fourteen of its
+   correction; an odd cat parity in each of the three is the outcome one. *)
+VerificationTest[
+    ceScope["pauliMeasureOutcome"][Flatten[ConstantArray[UnitVector[21, 1], 3]], 7, 3],
+    1,
+    TestID -> "QEC-Corrected-measurement-votes-are-cat-parities"
+]
+
+(* One X on the data after the first repetition turns the parity of both later cats over.
+   The second correction finds it, so the third vote is read turned back, and the outcome
+   stays 0; the plain majority would be 1. *)
+VerificationTest[
+    With[{a = First[cePauliMeasurement[ceSteane, "ZZZZZZZ"]]},
+        {ends = Flatten[Position[a["Instructions"], {"M", _}]][[21 {1, 2, 3}]]},
+        {record = ceScope["framePropagate"][a["Instructions"], a["Qubits"], {{First[ends], 1, {1, 0}}}]["Record"]},
+        {ceScope["pauliMeasureOutcome"][record, 7, 3], ceScope["pauliMeasureOutcome"][a, record]}],
+    {1, 0},
+    TestID -> "QEC-Corrected-measurement-votes-follow-the-corrections"
+]
+
+(* A stabilizer of sign -1 reads 1 on the code itself, which is no error. *)
+VerificationTest[
+    With[{code = QECCode[Prepend[Rest[ceSteane["Generators"]], "-" <> First[ceSteane["Generators"]]]]},
+        {a = First[code], n = 7},
+        {read = Function[type, SelectFirst[Tuples[{0, 1}, n], First[ceScope["checkSyndromes"][ceScope["cssChecks"][a, type], {#}]] ===
+            Pick[ceScope["referenceSyndrome"][a], ceScope["codeCheckTypes"][a], type] &]]},
+        ceScope["halvesCorrection"][a, Join[read["Z"], read["X"]], "BitFlipFirst"]],
+    ConstantArray[0, {2, 7}],
+    TestID -> "QEC-Corrected-correction-reads-negative-checks"
+]
+
+
+(* ============================================================================
+   Exact rates one part in 10^50 apart
+   ============================================================================ *)
+
+(* On the bit-flip code X1 and Y1 give the same syndrome and opposite logical classes, so
+   the more probable of the two decides the correction. *)
+ceCloseDecoder[excess_, reach_] := QECDecoder[QECCode["BitFlipCode"],
+    {<|"X" -> 1/10, "Y" -> 1/10 + excess|>, "MeasurementError" -> 1/100}, "Rounds" -> 1, "Method" -> "MinimumWeight", "DecoderReach" -> reach]
+
+VerificationTest[
+    Table[ceCloseDecoder[excess, reach]["Table"][{1, 0, 0, 0}] ===
+        ceCloseDecoder[Sign[excess] / 100, reach]["Table"][{1, 0, 0, 0}],
+        {reach, 2}, {excess, {Sqrt[2] / 10^50, 1 / 10^50, -Sqrt[2] / 10^50}}],
+    ConstantArray[True, {2, 3}],
+    TestID -> "QEC-Corrected-weights-irrational-close-rates"
+]
+
+
+(* ============================================================================
+   Noise that is switched on for a short time
+   ============================================================================ *)
+
+ceSwitched[f_] := QuantumChannel[{DiagonalMatrix[{1, 1 + (I - 1) f}]}]
+ceFlips[rate_] := QuantumChannel[{Sqrt[1 - rate] IdentityMatrix[2], Sqrt[rate] PauliMatrix[1]}]
+
+(* In the pulse the channel is the gate S, which is no mixture of Paulis; outside it is
+   the identity, which is. *)
+VerificationTest[
+    FailureQ[qecNoise[ceSwitched[Piecewise[{{1, 0.499 < t < 0.501}}]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse"
+]
+
+VerificationTest[
+    FailureQ[qecNoise[ceSwitched[UnitStep[t - 0.499] - UnitStep[t - 0.501]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-step"
+]
+
+VerificationTest[
+    FailureQ[qecNoise[QuantumChannel[{DiagonalMatrix[{1, Exp[I Exp[-(t - 0.50001)^2 / 10^-9]]}]}]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-smooth-pulse"
+]
+
+(* A bit-flip rate that switches, or peaks, is Pauli noise at every time. *)
+VerificationTest[
+    With[{rates = {Piecewise[{{0.2 t, t < 0.5}}, 0.1], 0.3 UnitStep[t - 0.4], 0.2 Exp[-(t - 0.5)^2]}},
+        Max[Abs[Flatten[Table[(qecNoise[ceFlips[r]]["Probabilities"][[2]] - r) /. t -> u, {r, rates}, {u, {0.1, 0.45, 0.5, 0.9}}]]]] < 10^-12],
+    True,
+    TestID -> "QEC-Corrected-noise-switched-Pauli-rate"
+]
+
+
+(* ============================================================================
+   Gadgets on the qubits they are given
+   ============================================================================ *)
+
+(* The only measurement of the protocol is that of Z on one block. *)
+VerificationTest[
+    MissingQ[QECCircuit[ceSteane, "FaultTolerant"[{"Reset" -> 1, QuantumMeasurementOperator["X", {1}]}]]["Circuit"]],
+    True,
+    {QECCircuit::ftlocation},
+    TestID -> "QEC-Corrected-gadget-X-measurement-refused"
+]
+
+VerificationTest[
+    MissingQ[QECCircuit[ceSteane, "FaultTolerant"[{"Reset" -> 1, "Reset" -> 2, QuantumMeasurementOperator["ZZ", {1, 2}]}]]["Circuit"]],
+    True,
+    {QECCircuit::ftlocation},
+    TestID -> "QEC-Corrected-gadget-ZZ-measurement-refused"
+]
+
+VerificationTest[
+    QECCircuit[ceSteane, "FaultTolerant"[{"Reset" -> 1, QuantumMeasurementOperator["Z", {1}]}]]["Instructions"] ===
+        QECCircuit[ceSteane, "FaultTolerant"[{"Reset" -> 1, "Measurement" -> 1}]]["Instructions"],
+    True,
+    TestID -> "QEC-Corrected-gadget-Z-measurement-operator"
+]
+
+VerificationTest[
+    MissingQ[QECCircuit["CatState"[{1, 2, 3, 4}, 4]]["Qubits"]],
+    True,
+    {QECCircuit::catqubits},
+    TestID -> "QEC-Corrected-gadget-check-qubit-in-the-cat"
+]
+
+VerificationTest[
+    MissingQ[QECCircuit[ceSteane, "SteaneCorrection"[6]]["Qubits"]],
+    True,
+    {QECCircuit::offset},
+    TestID -> "QEC-Corrected-gadget-ancilla-on-the-data"
+]
+
+VerificationTest[
+    MissingQ[QECCircuit[ceSteane, "FaultTolerant"[{"Reset" -> 1, "CNOT" -> {1, 1}}]]["Instructions"]],
+    True,
+    {QECCircuit::blocks},
+    TestID -> "QEC-Corrected-gadget-CNOT-of-a-block-with-itself"
+]
+
+(* |+_L> of a code with several logical qubits: with the wires that are found in |+>, the
+   encoder prepares the state on which every logical X and every check is +1. *)
+VerificationTest[
+    Function[code, With[{n = code["Qubits"], wires = ceScope["codeLogicalWires"][First[code]]},
+        {state = ceScope["applyGates"][PauliStabilizer[n], Join["H" -> # & /@ wires, ceScope["codeEncodingGates"][First[code]]]]},
+        {SubsetQ[Range[n], wires], Union[state["Expectation", #] & /@ Join[code["LogicalX"], code["Generators"]]]}]] /@
+        {ceSteane, QECCode["Hamming"[4]]},
+    {{True, {1}}, {True, {1}}},
+    TestID -> "QEC-Corrected-gadget-encoder-wires-of-several-logical-qubits"
+]
+
+
+(* ============================================================================
+   The vacuum, rotations given to many digits, and maps that are not gates
+   ============================================================================ *)
+
+(* Kraus operators of no loss at all are the identity, which any two orthogonal states
+   correct, the vacuum among them. *)
+VerificationTest[
+    With[{code = QECBosonicCode[{{{1, 0}}, {{1, alpha}, {-1, -alpha}}}, Assumptions -> alpha > 0]},
+        {code["ApproximateCorrectionOrder", "Loss", alpha], code["CorrectableQ", "Loss"[0]]}],
+    {0, True},
+    TestID -> "QEC-Corrected-bosonic-vacuum-word"
+]
+
+(* A rotation by Pi/2^40 is far from the identity to fifty digits. *)
+VerificationTest[
+    With[{u = DiagonalMatrix[{1, Exp[I Pi / 2^40]}]}, QECCliffordHierarchyLevel /@ {u, N[u, 50]}],
+    {Missing["AboveLevel", 4], Missing["AboveLevel", 4]},
+    TestID -> "QEC-Corrected-hierarchy-digits-of-the-entries"
+]
+
+VerificationTest[
+    FailureQ[QECCliffordHierarchyLevel[QuantumOperator[{{1, 0, 0, 0}, {0, 1, 0, 0}}, {{1}, {1, 2}}]]],
+    True,
+    {QECCliffordHierarchyLevel::gate},
+    TestID -> "QEC-Corrected-hierarchy-two-qubits-to-one"
+]
+
+
+(* ============================================================================
+   Thresholds
+   ============================================================================ *)
+
+(* The rule chosen at a small rate is majority vote, and beyond one half the opposite rule
+   is better, so the threshold is that of the rule and not of the best decoder. *)
+VerificationTest[
+    With[{th = QECThreshold["Repetition"[{3, 5}], "BitFlip"[p], All]},
+        {best = QECLogicalErrorRate[ceRep[3], "BitFlip"[3/4], "Decoder" -> "MaximumLikelihood"]},
+        {Together[th["Rates"][3] /. p -> 3/4], best, AnyTrue[th["Caveats"], StringContainsQ["the crossing for this rule"]]}],
+    {27/32, 5/32, True},
+    TestID -> "QEC-Corrected-threshold-decoder-fixed-at-reference"
+]
+
+(* Two sweeps that disagree at a rate they share leave no crossing, as they do when the
+   rates differ slightly. *)
+VerificationTest[
+    With[{point = Function[{u, d}, Prepend[Around[#, Sqrt[# (1 - #) / 90000]] & /@ {0.1, 0.1 + d}, u]]},
+        First[ceScope["sampledCrossing"][{point[0.01, -0.015], point[0.02, 0.01]}, {point[#, 0.005]}]] & /@ {0.01, 0.00999}],
+    {Missing["Unresolved"], Missing["Unresolved"]},
+    TestID -> "QEC-Corrected-threshold-sweeps-that-disagree"
+]
+
+
+(* ============================================================================
+   Several cycles of correction with perfect checks
+   ============================================================================ *)
+
+(* A cycle of the bit-flip code flips the logical qubit with x = 3 p^2 - 2 p^3, and two
+   cycles leave it flipped when exactly one of them did. *)
+VerificationTest[
+    With[{x = 3 p^2 - 2 p^3},
+        Expand[QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[p], "Rounds" -> #] - (1 - (1 - 2 x)^#) / 2] & /@ {1, 2, 3}],
+    {0, 0, 0},
+    TestID -> "QEC-Corrected-rounds-perfect-checks-bitflip"
+]
+
+(* Against the experiment with a readout error, taken to zero. *)
+VerificationTest[
+    With[{code = QECCode["5QubitCode"]},
+        QECLogicalErrorRate[code, "Depolarizing"[1/10], "Rounds" -> 2, "Decoder" -> "MinimumWeight"] ===
+            (QECDetectorModel[code, {"Depolarizing"[1/10], "MeasurementError" -> q}, 2] /. q -> 0)["LogicalErrorRate", "MaximumLikelihood"]],
+    True,
+    TestID -> "QEC-Corrected-rounds-perfect-checks-five-qubit"
+]
+
+VerificationTest[
+    SeedRandom[20261224];
+    With[{shots = 40000, exact = N @ QECLogicalErrorRate[ceSteane, "Depolarizing"[1/10], "Rounds" -> 3]},
+        Abs[QECLogicalErrorRate[ceSteane, "Depolarizing"[1/10], shots, "Rounds" -> 3] - exact] < 5 Sqrt[exact (1 - exact) / shots]],
+    True,
+    TestID -> "QEC-Corrected-rounds-perfect-checks-sampled"
+]
+
+VerificationTest[
+    FailureQ[QECLogicalErrorRate[ceSteane, "Depolarizing"[1/10], "Rounds" -> 0]],
+    True,
+    {QECCircuit::rounds},
+    TestID -> "QEC-Corrected-rounds-zero-refused"
+]
+
+
+(* A decoder of reach one on five repeated bits answers no pattern of two or three flips,
+   and such a cycle fails the run.  With a the probability of a right answer and b that of
+   the opposite one, the run is right when every cycle was answered and b happened an even
+   number of times. *)
+VerificationTest[
+    With[{w = Function[k, Binomial[5, k] (1/10)^k (9/10)^(5 - k)]},
+        {a = w[0] + w[1], b = w[4] + w[5]},
+        (QECLogicalErrorRate[ceRep[5], "BitFlip"[1/10], "Rounds" -> #, "Decoder" -> "MinimumWeight", "DecoderReach" -> 1] & /@ {1, 2, 3}) -
+            {1 - a, 1 - (a^2 + b^2), 1 - (a^3 + 3 a b^2)}],
+    {0, 0, 0},
+    TestID -> "QEC-Corrected-rounds-unanswered-syndromes"
+]
