@@ -369,9 +369,7 @@ probeProbabilities[a_Association] := N[a["Probabilities"] /. demProbeRules[a]]
    kind of detector already. *)
 splitMechanisms[a_Association, mechs_List] /; codeCSSQ[a["Code"]] && Lookup[a, "Basis", All] === All := With[
     {code = a["Code"]},
-    (* a Z check is one with no X part *)
-    {zCheck = With[{n = code["Qubits"]}, Total[#[[1 ;; n]]] === 0 & /@ code["CheckMatrix"]][[
-        Mod[Range[a["Detectors"]] - 1, codeStabilizerCount[code]] + 1]]},
+    {zCheck = (# === "Z" & /@ codeCheckTypes[code])[[Mod[Range[a["Detectors"]] - 1, codeStabilizerCount[code]] + 1]]},
     Catenate[splitByBasis[#, zCheck, codeLogicalQubits[code]] & /@ mechs]
 ]
 (* A model read from a circuit carries the response of each outcome's X part and Z

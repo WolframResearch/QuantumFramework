@@ -121,39 +121,31 @@ transversalQubits[_List] := 1
 
 (* ---- the action on the Pauli group, computed from the matrix ---- *)
 
-(* E(x, z) = i^(x z) X^x Z^z on each qubit, tensored: the same convention Pauli.wl
-   uses for a row, so a row and a matrix mean the same operator. *)
-transversalPauliMatrix[v_List] := Fold[
-    KroneckerProduct,
-    MapThread[
-        I^(#1 #2) MatrixPower[$transversalGateMatrix["X"], #1] . MatrixPower[$transversalGateMatrix["Z"], #2] &,
-        TakeDrop[v, Length[v] / 2]
-    ]
-]
-
-(* Every symplectic pattern on nq qubits, in a fixed order. *)
+(* Every Pauli on nq qubits as a row without a sign, in a fixed order. *)
 transversalPatterns[nq_Integer] := qecMemoKey[transversalPatterns[nq]] =
-    Flatten[Transpose[#]] & /@ Tuples[Values[$pauliLetterXZ], nq]
+    Append[Flatten[Transpose[#]], 0] & /@ Tuples[Values[$pauliLetterXZ], nq]
 
 (* U E U^dagger = i^c E' for a Clifford U.  E' is found by the only nonzero trace
    overlap and c by the coefficient, which must be a fourth root of unity -- if it
    is not, the matrix was not Clifford and saying so beats returning nonsense. *)
 transversalAction[gate_, nq_Integer] := qecMemoKey[transversalAction[gate, nq]] = With[
     {u = transversalMatrix[gate], basis = transversalPatterns[nq]},
-    AssociationMap[pauliImage[u . transversalPauliMatrix[#] . ConjugateTranspose[u], basis, nq, gate] &, basis]
+    {matrices = Normal[pauliRowMatrix[#]] & /@ basis},
+    AssociationThread[Most /@ basis, pauliImage[u . # . ConjugateTranspose[u], basis, matrices, gate] & /@ matrices]
 ]
 
 (* The one basis Pauli with a nonzero trace overlap, and its coefficient as a power
    of i; a coefficient that is not a fourth root of unity means the gate was not
    Clifford. *)
-pauliImage[m_, basis_List, nq_Integer, gate_] := Replace[
+pauliImage[m_, basis_List, matrices_List, gate_] := Replace[
     FirstCase[
-        basis,
-        w_ :> With[{c = Simplify[Tr[ConjugateTranspose[transversalPauliMatrix[w]] . m] / 2^nq]}, {w, c} /; ! PossibleZeroQ[c]],
-        Missing["NotFound"]
+        Transpose[{basis, matrices}],
+        {w_, e_} :> With[{c = Simplify[Tr[ConjugateTranspose[e] . m] / Length[e]]}, {w, c} /; ! PossibleZeroQ[c]],
+        Missing["NotFound"],
+        {1}
     ],
     {
-        {w_, c_} /; KeyExistsQ[$transversalRootPhase, Simplify[c]] :> Append[w, $transversalRootPhase[Simplify[c]]],
+        {w_, c_} /; KeyExistsQ[$transversalRootPhase, Simplify[c]] :> Append[Most[w], $transversalRootPhase[Simplify[c]]],
         _ :> qecMessageFailure[QECTransversalGate::phase, gate]
     }
 ]
@@ -205,10 +197,10 @@ transversalPairLogicals[a_Association] := qecMemoKey[transversalPairLogicals[a]]
 
 (* ---- is it a gate gadget at all ---- *)
 
-(* Image of every generator, and whether it is still a stabilizer WITH ITS SIGN.
-   codeStabilizerElement returns the group element with its true phase, so the
-   comparison is on the phase too: an image equal to minus a generator preserves
-   the group as a set of Paulis but not the code space, and is not a gate. *)
+(* Image of every generator, and whether it is still a stabilizer WITH ITS SIGN:
+   codeStabilizerMemberQ compares the true phase of the group element too.  An image
+   equal to minus a generator preserves the group as a set of Paulis but not the code
+   space, and is not a gate. *)
 (* One block, or the pair for a two-block gate: the code, its logical operators, and
    the conjugation by the gate. *)
 transversalCode[a_Association, 2] := transversalPairCode[a]
@@ -226,13 +218,11 @@ transversalStabilizerImages[a_Association, gate_, nq_Integer] := With[
     MapThread[stabilizerImage[code, #1, #2] &, {gens, conj /@ gens}]
 ]
 
-stabilizerImage[code_Association, gen_List, image_List] := With[{elt = codeStabilizerElement[code, image]},
-    <|
-        "Generator" -> pauliString[gen],
-        "Image" -> pauliString[image],
-        "StabilizerQ" -> (! MissingQ[elt] && Last[elt] === Last[image])
-    |>
-]
+stabilizerImage[code_Association, gen_List, image_List] := <|
+    "Generator" -> pauliString[gen],
+    "Image" -> pauliString[image],
+    "StabilizerQ" -> codeStabilizerMemberQ[code, image]
+|>
 
 transversalValidQ[a_Association, gate_, nq_Integer] :=
     AllTrue[transversalStabilizerImages[a, gate, nq], #["StabilizerQ"] &]

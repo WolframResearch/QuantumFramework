@@ -22,8 +22,6 @@ PackageScope[$codeExtractions] (* Measurement.wl *)
 PackageScope[recordSyndromes]  (* Measurement.wl *)
 PackageScope[roundLength]
 PackageScope[defaultRounds]
-PackageScope[$oneQubitPaulis]
-PackageScope[$twoQubitPaulis]
 
 
 (* ============================================================================ *)
@@ -125,10 +123,6 @@ QECDetectorModel::extraction = "\"Extraction\" -> `1` is not a known syndrome ex
 
 
 (* ---- elementary faults ---- *)
-
-$oneQubitPaulis = {{1, 0}, {1, 1}, {0, 1}};
-
-$twoQubitPaulis = DeleteCases[Tuples[{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, 2], {{0, 0}, {0, 0}}];
 
 roundLength[a_Association, rounds_Integer] := Length[codeCircuitInstructions[a, rounds]] / rounds
 
@@ -265,7 +259,7 @@ faultEffect[a_Association, instr_List, nq_Integer, m_Integer, rounds_Integer, fa
    bare-ancilla case. *)
 faultEffect[a_Association, instr_List, nq_Integer, m_Integer, rounds_Integer, faults_List, blocks_List] := With[
     {run = framePropagate[instr, nq, faults]},
-    {labels = Mod[Flatten[run["Frame"][[All, ;; a["Qubits"]]]] . Transpose[codeLabelMatrix[a]], 2]},
+    {labels = First[codeErrorLabels[a, {Flatten[run["Frame"][[All, ;; a["Qubits"]]]]}]]},
     {
         recordDetectors[recordSyndromes[run["Record"], blocks, rounds], labels[[;; m]], m, rounds],
         labels[[m + 1 ;;]],
@@ -287,7 +281,7 @@ faultEffectsBatch[a_Association, instr_List, nq_Integer, m_Integer, rounds_Integ
     framePropagateBatch[instr, nq, faultSets],
     run_Association :> With[
         {frame = run["Frame"]},
-        {labels = Mod[Join[frame[[1, All, ;; a["Qubits"]]], frame[[2, All, ;; a["Qubits"]]], 2] . Transpose[codeLabelMatrix[a]], 2]},
+        {labels = codeErrorLabels[a, Join[frame[[1, All, ;; a["Qubits"]]], frame[[2, All, ;; a["Qubits"]]], 2]]},
         MapThread[
             {recordDetectors[recordSyndromes[#1, blocks, rounds], #2[[;; m]], m, rounds], #2[[m + 1 ;;]], #3} &,
             {run["Record"], labels, run["Heralds"]}
@@ -434,9 +428,9 @@ demRestrictBasis[a_Association, basis : "X" | "Z"] := qecMemoKey[demRestrictBasi
 ]
 
 restrictedModel[a_Association, basis_String] := With[
-    {n = a["Code"]["Qubits"], m = a["Checks"], k = a["Observables"] / 2},
-    (* the checks of the kept type: an X-type check has no Z part *)
-    {keep = Flatten[Position[Total[#[[n + 1 ;; 2 n]]] === 0 & /@ a["Code"]["CheckMatrix"], basis === "X"]],
+    {m = a["Checks"], k = a["Observables"] / 2},
+    (* the checks of the kept type *)
+    {keep = Flatten[Position[codeCheckTypes[a["Code"]], basis]],
      obs = If[basis === "X", Range[k], Range[k + 1, 2 k]]},
     {dets = Flatten[Table[b m + keep, {b, 0, a["Rounds"]}]]},
     {dm = matrixColumns[a["DetectorMatrix"], dets], om = matrixColumns[a["ObservableMatrix"], obs], hm = a["HeraldMatrix"]},

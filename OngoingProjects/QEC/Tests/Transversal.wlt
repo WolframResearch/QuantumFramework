@@ -319,3 +319,28 @@ VerificationTest[
     {QECTransversalGate::undefprop},
     TestID -> "QEC-Transversal-unknown-property-is-refused"
 ]
+
+
+(* ---- the signs of the images, on one block and on two ---- *)
+
+(* H takes XXXX to ZZZZ with no sign, so it keeps the code space when both checks carry
+   the same sign and not when they differ. *)
+VerificationTest[
+    Function[gens, With[{g = QECTransversalGate[QECCode[gens], "H"]}, {#["Image"], #["StabilizerQ"]} & /@ Normal[g["StabilizerImages"]]]] /@
+        {{"-XXXX", "-ZZZZ"}, {"-XXXX", "ZZZZ"}},
+    {{{"-ZZZZ", True}, {"-XXXX", True}}, {{"-ZZZZ", False}, {"XXXX", False}}},
+    TestID -> "QEC-Transversal-images-carry-their-sign"
+]
+
+(* CNOT copies X from the first block to the second and Z back.  It takes -XXXX on the
+   first block to -XXXXXXXX, but the product of the two checks -XXXX is +XXXXXXXX, so
+   with that sign CNOT does not keep the code space of the pair. *)
+VerificationTest[
+    Function[gens, With[{g = QECTransversalGate[QECCode[gens], "CNOT"]}, {#["Generator"], #["Image"], #["StabilizerQ"]} & /@ Normal[g["StabilizerImages"]]]] /@
+        {{"XXXX", "ZZZZ"}, {"-XXXX", "ZZZZ"}},
+    {
+        {{"XXXXIIII", "XXXXXXXX", True}, {"ZZZZIIII", "ZZZZIIII", True}, {"IIIIXXXX", "IIIIXXXX", True}, {"IIIIZZZZ", "ZZZZZZZZ", True}},
+        {{"-XXXXIIII", "-XXXXXXXX", False}, {"ZZZZIIII", "ZZZZIIII", True}, {"-IIIIXXXX", "-IIIIXXXX", True}, {"IIIIZZZZ", "ZZZZZZZZ", True}}
+    },
+    TestID -> "QEC-Transversal-pair-images-carry-their-sign"
+]

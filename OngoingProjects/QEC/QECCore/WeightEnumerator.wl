@@ -70,21 +70,17 @@ codeStabilizerGroup[a_Association] := qecMemoKey[codeStabilizerGroup[a]] = Fold[
 
 stabilizerGroupAllowedQ[a_Association] := 2^codeStabilizerCount[a] <= $QECStabilizerGroupLimit
 
-rowWeights[rows_List] := With[{n = pauliQubits[First[rows]]},
-    Total[BitOr[rows[[All, 1 ;; n]], rows[[All, n + 1 ;; 2 n]]], {2}]
-]
-
 (* Hermitian elements only have phase 0 or 2; i^e is then +1 or -1. *)
 rowSigns[rows_List] := I^rows[[All, -1]]
 
 
 (* ---- the three enumerators, as coefficient lists {c_0, ..., c_n} ---- *)
 
-codeWeightEnumerator[a_Association] := BinCounts[rowWeights[codeStabilizerGroup[a]], {0, a["Qubits"] + 1, 1}]
+codeWeightEnumerator[a_Association] := BinCounts[rowWeight[codeStabilizerGroup[a]], {0, a["Qubits"] + 1, 1}]
 
 codeSignedWeightEnumerator[a_Association] := With[
     {rows = codeStabilizerGroup[a]},
-    {w = rowWeights[rows], s = rowSigns[rows]},
+    {w = rowWeight[rows], s = rowSigns[rows]},
     Total[Pick[s, w, #]] & /@ Range[0, a["Qubits"]]
 ]
 
@@ -116,7 +112,7 @@ blochVector[_] := $Failed
    Y itself, so the letter is read straight off the two bits. *)
 codeCodespaceProbability[a_Association, r_List] := With[
     {rows = codeStabilizerGroup[a],
-     letter = <|{0, 0} -> 1, {1, 0} -> r[[1]], {1, 1} -> r[[2]], {0, 1} -> r[[3]]|>},
+     letter = AssociationThread[Values[$pauliLetterXZ] -> Prepend[r, 1]]},
     Simplify[
         Total[MapThread[#2 Times @@ Lookup[letter, Transpose[xzParts[#1]]] &, {rows, rowSigns[rows]}]] / Length[rows]
     ]

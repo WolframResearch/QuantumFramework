@@ -272,8 +272,6 @@ stimRecords[{n_, name_, _, ts_}, records_Integer] := With[{k = stimRecord /@ ts}
 
 (* ---- noise ---- *)
 
-$stimPauliLetters = <|{0, 0} -> "I", {1, 0} -> "X", {1, 1} -> "Y", {0, 1} -> "Z"|>;
-
 (* Every mutually exclusive outcome of every location, with the marker replaced:
    <|"Faults", "Probability", "Location" -> {channel, location number}, "Pauli", "Line"|>.
    A noise argument other than the marker is refused, and so is a rate that is a
@@ -293,7 +291,7 @@ stimLocation[{anchor_, channel_, qs_, n_, args_}, k_Integer, marker_, rate_] := 
             "Faults" -> MapThread[{anchor, #1, #2} &, {qs, pauli}],
             "Probability" -> pr,
             "Location" -> {channel, k},
-            "Pauli" -> StringJoin[$stimPauliLetters /@ pauli],
+            "Pauli" -> StringJoin[$xzPauliLetter /@ pauli],
             "Qubits" -> qs - 1,
             "Line" -> n
         |>

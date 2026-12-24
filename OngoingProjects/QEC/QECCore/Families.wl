@@ -140,8 +140,8 @@ surfaceChecks[d_Integer] := With[{corners = Select[Tuples[Range[0, d], 2], surfa
    each hook is perpendicular to the logical it could have helped build.  This is the
    "N" and "Z" order of the rotated-surface-code literature. *)
 surfaceCheckOrder[d_Integer] := Function[row,
-    With[{xz = xzParts[row]}, {support = Flatten[Position[BitOr @@ xz, 1]]},
-        If[MemberQ[First[xz], 1], support, SortBy[support, {Mod[# - 1, d], Quotient[# - 1, d]} &]]
+    With[{support = rowSupport[row]},
+        If[MemberQ[First[xzParts[row]], 1], support, SortBy[support, {Mod[# - 1, d], Quotient[# - 1, d]} &]]
     ]
 ] /@ surfaceChecks[d]
 

@@ -61,7 +61,7 @@ bitsToInt[bits_List] := FromDigits[Reverse[bits], 2]
 
 (* The syndrome key of every frame row: bit i is check i, the lowest bit first. *)
 syndromeKeys[frames_List, {}] := ConstantArray[0, Length[frames]]
-syndromeKeys[frames_List, h_List] := Mod[frames . Transpose[h], 2] . 2^Range[0, Length[h] - 1]
+syndromeKeys[frames_List, h_List] := checkSyndromes[h, frames] . 2^Range[0, Length[h] - 1]
 
 (* All 2^Length[bv] XORs of the rows of bv, indexed by the integer whose set bits
    pick the rows (bit 0 picks row 1).  Doubling: the second half of every stage is

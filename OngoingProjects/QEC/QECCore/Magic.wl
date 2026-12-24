@@ -53,7 +53,7 @@ $nonCliffordOps = {"T", "Tdg"};
    checks, so the fan-out never writes into a qubit the checks still need in |0>. *)
 magicWire[a_Association] := qecMemoKey[magicWire[a]] = With[
     {n = a["Qubits"]},
-    {basis = gf2Basis[Select[a["CheckMatrix"], Total[#[[n + 1 ;; 2 n]]] === 0 &][[All, 1 ;; n]]],
+    {basis = gf2Basis[cssChecks[a, "X"]],
      xbar = First[codeLogicalVectors[a]["X"]][[1 ;; n]]},
     Flatten @ Position[gf2Reduce[basis, xbar], 1]
 ]
@@ -128,7 +128,7 @@ magicGate[a_Association] := qecMemoKey[magicGate[a]] = With[
    both phases below are multiples of 2 Pi.  They are counted in units of Pi/4. *)
 magicStateAcceptedQ[a_Association, gate_String] := With[
     {n = a["Qubits"], s = If[gate === "T", 1, -1], xbar = First[codeLogicalVectors[a]["X"]][[1 ;; a["Qubits"]]],
-     basis = gf2Basis[Select[a["CheckMatrix"], Total[#[[a["Qubits"] + 1 ;; 2 a["Qubits"]]]] === 0 &][[All, 1 ;; a["Qubits"]]]]},
+     basis = gf2Basis[cssChecks[a, "X"]]},
     Total[gf2Reduce[basis, BitXor[xbar, 1]]] === 0 &&
         Divisible[2 Total[xbar] - n - s, 8] && Divisible[s - n, 8]
 ]

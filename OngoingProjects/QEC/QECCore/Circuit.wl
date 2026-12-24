@@ -189,7 +189,7 @@ rotation[f_, v_List, n_Integer, support_List] :=
 (* One generator, one ancilla, one round.  The CNOTs follow the given order of the
    support, qubit order when none is given. *)
 generatorInstructions[v_List, n_Integer, ancilla_Integer] :=
-    generatorInstructions[v, n, ancilla, Select[Range[n], letterAt[v, n, #] =!= {0, 0} &]]
+    generatorInstructions[v, n, ancilla, rowSupport[v]]
 
 generatorInstructions[v_List, n_Integer, ancilla_Integer, support_List] := Join[
     {{"R", ancilla}},

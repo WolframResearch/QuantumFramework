@@ -93,11 +93,8 @@ QECPauliMeasurement::eccss = "Steane error correction needs a CSS code, and this
    cat qubits are handed in already prepared and verified; this is only the part
    that spends them.  cat[[j]] pairs with the j-th qubit of P's support, which is
    the transversality the whole construction exists for. *)
-(* The qubits a Pauli row acts on. *)
-supportOf[v_List, n_Integer] := Select[Range[n], letterAt[v, n, #] =!= {0, 0} &]
-
 catMeasureInstructions[v_List, n_Integer, cat_List] := With[
-    {support = supportOf[v, n]},
+    {support = rowSupport[v]},
     Join[
         rotation[basisGate, v, n, support],
         Thread[{"CZ", Take[cat, Length[support]], support}],
@@ -188,11 +185,8 @@ pauliMeasureDataWeights[instr_List, nq_Integer, n_Integer, v_List, skip_List] :=
         Total[run["Heralds"], {2}],
         0
     ]},
-    DeleteDuplicates[Min[dataWeight[#, n], dataWeight[BitXor[#, Take[v, 2 n]], n]] & /@ accepted]
+    DeleteDuplicates[Min[rowWeight[#], rowWeight[BitXor[#, Take[v, 2 n]]]] & /@ accepted]
 ]
-
-(* qubits where an x|z row acts *)
-dataWeight[r_List, n_Integer] := Count[BitOr[Take[r, n], Take[r, -n]], 1]
 
 acceptEitherSpelling[pauliMeasureDataWeights];
 
@@ -227,7 +221,7 @@ buildPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[QECPauliMea
             qecMessageFailure[QECPauliMeasurement::ec, ec],
         ec === "Steane" && ! codeCSSQ[First[code]],
             qecMessageFailure[QECPauliMeasurement::eccss],
-        supportOf[v, n] === {},
+        rowSupport[v] === {},
             qecMessageFailure[QECPauliMeasurement::identity],
         True,
             pauliMeasurementGadget[code, v, reps, ec, OptionValue["Pairs"], OptionValue["CatRepetitions"]]
@@ -241,7 +235,7 @@ QECPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[]] :=
     (deprecated[QECPauliMeasurement, "QECCircuit[code, \"PauliMeasurement\"[P, r]]"]; buildPauliMeasurement[code, p, reps, opts])
 
 pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catReps_] := With[
-    {n = code["Qubits"], support = supportOf[v, code["Qubits"]]},
+    {n = code["Qubits"], support = rowSupport[v]},
     {cat = Range[n + 1, n + Length[support]], check = n + Length[support] + 1,
      pairs = Replace[pairSpec, Automatic :> catCheckPairs[Length[support]]]},
     (* The EC sub-gadget brings its own block of n ancillas, placed past the cat's
@@ -401,7 +395,7 @@ codeExtraction[a_Association, rounds_Integer, "BareAncilla"] := <|
 codeExtraction[a_Association, rounds_Integer, "Transversal"] :=
     qecMemoKey[codeExtraction[a, rounds, "Transversal"]] = With[
     {n = a["Qubits"], mat = a["CheckMatrix"]},
-    {supports = supportOf[#, n] & /@ mat},
+    {supports = rowSupport /@ mat},
     (* One cat block and one check qubit, reset and reused by every generator of every
        round, exactly as the bare ancillas are.  A generator of weight w takes the
        first w of them. *)

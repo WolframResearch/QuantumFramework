@@ -301,3 +301,16 @@ VerificationTest[QECCode["5QubitCode"]["CSSQ"], False, TestID -> "QEC-Structure-
 VerificationTest[QECCode["ShorCode"]["CSSQ"], True, TestID -> "QEC-Structure-css-shor"]
 
 VerificationTest[QECCode[{"XZ", "ZX"}]["CSSQ"], False, TestID -> "QEC-Structure-css-mixed"]
+
+
+(* ---- the type of each check ---- *)
+
+(* The types keep the order of the generators, and the X and Z checks read from them. *)
+VerificationTest[
+    With[{types = Wolfram`QuantumFramework`QEC`PackageScope`codeCheckTypes, checks = Wolfram`QuantumFramework`QEC`PackageScope`cssChecks,
+          split = First[QECCode[{"ZZII", "-XXXX", "-IIZZ"}]], mixed = First[QECCode[{"XZII", "IIXX", "IIZZ"}]], bitFlip = First[QECCode["BitFlipCode"]]},
+        {types /@ {split, mixed, bitFlip}, checks[split, "X"], checks[split, "Z"], checks[bitFlip, "X"], QECCode[#]["CSSQ"] & /@ {split, mixed}}
+    ],
+    {{{"Z", "X", "Z"}, {None, "X", "Z"}, {"Z", "Z"}}, {{1, 1, 1, 1}}, {{1, 1, 0, 0}, {0, 0, 1, 1}}, {}, {True, False}},
+    TestID -> "QEC-Structure-check-types-in-order"
+]

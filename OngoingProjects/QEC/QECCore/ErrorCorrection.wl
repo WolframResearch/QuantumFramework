@@ -23,13 +23,13 @@ PackageScope[cssZeroInstructions]
 PackageScope[cssPlusInstructions]
 PackageScope[verifiedPlusInstructions]
 PackageScope[verificationChecks]
+PackageScope[checkSyndromes]
 PackageScope[ancillaWidth]
 PackageScope[steanePieces]
 PackageScope[gadgetLocationFaults]
 PackageScope[acceptedQ]
 PackageScope[steaneResidual]
 PackageScope[cssCorrection]
-PackageScope[cssChecks]
 PackageScope[cssCorrectionTable]
 PackageScope[correctionResidualWeights]
 PackageScope[$ancillaModes]
@@ -208,7 +208,7 @@ steaneResidualWeights[_List, _Integer, _Integer, {}] := {}
 
 steaneResidualWeights[instr_List, nq_Integer, n_Integer, region_List] := With[
     {frame = framePropagateBatch[instr, nq, List /@ Tuples[{region, Range[nq], $oneQubitPaulis}]]["Frame"]},
-    DeleteDuplicates @ Total[BitOr[frame[[1, All, ;; n]], frame[[2, All, ;; n]]], {2}]
+    DeleteDuplicates @ xzWeight[frame[[1, All, ;; n]], frame[[2, All, ;; n]]]
 ]
 
 acceptEitherSpelling[steaneResidualWeights];
@@ -257,10 +257,6 @@ ancillaWidth[a_Association, "Verified"] := 4 a["Qubits"]
    against the 25 gates of the general stabilizer encoder of Procedure 6.6.  |+_L>
    is the same construction for the dual: Hadamards on the non-pivots of the
    row-reduced Z part, CNOTs from them onto the pivot. *)
-(* The X parts of the X-type checks, or the Z parts of the Z-type checks. *)
-cssChecks[a_Association, "X"] := With[{n = a["Qubits"]}, Select[a["CheckMatrix"], Total[#[[n + 1 ;; 2 n]]] === 0 &][[All, 1 ;; n]]]
-cssChecks[a_Association, "Z"] := With[{n = a["Qubits"]}, Select[a["CheckMatrix"], Total[#[[1 ;; n]]] === 0 &][[All, n + 1 ;; 2 n]]]
-
 (* A code with no checks of the type has an empty basis, so no pivots and no CNOTs:
    nothing to do for |0_L>, and H everywhere for |+_L>. *)
 cssZeroInstructions[a_Association, offset_Integer] := With[{basis = gf2Basis[cssChecks[a, "X"]]},
@@ -451,8 +447,8 @@ correctedResidual[a_Association, x_List, z_List, rec_List, order_String] := With
     {n = a["Qubits"]},
     {halves = orderedHalves[order, {rec[[1 ;; n]]}, {rec[[n + 1 ;; 2 n]]}]},
     reducedWeight[a,
-        BitXor[x, cssCorrection[a, "X", checkSyndrome[cssChecks[a, "Z"], First[halves]]]],
-        BitXor[z, cssCorrection[a, "Z", checkSyndrome[cssChecks[a, "X"], Last[halves]]]]
+        BitXor[x, cssCorrection[a, "X", First[checkSyndromes[cssChecks[a, "Z"], {First[halves]}]]]],
+        BitXor[z, cssCorrection[a, "Z", First[checkSyndromes[cssChecks[a, "X"], {Last[halves]}]]]]
     ]
 ]
 
@@ -464,20 +460,18 @@ cssCorrection[a_Association, letter_String, syn_List] := Lookup[cssCorrectionTab
    one GroupBy keeps for a syndrome is a lightest. *)
 cssCorrectionTable[a_Association, letter_String] := qecMemoKey[cssCorrectionTable[a, letter]] = With[
     {n = a["Qubits"], checks = cssChecks[a, If[letter === "X", "Z", "X"]]},
-    GroupBy[
-        ReplacePart[ConstantArray[0, n], Thread[# -> 1]] & /@ Subsets[Range[n]],
-        checkSyndrome[checks, #] &,
-        First
-    ]
+    {errors = ReplacePart[ConstantArray[0, n], Thread[# -> 1]] & /@ Subsets[Range[n]]},
+    GroupBy[Transpose[{checkSyndromes[checks, errors], errors}], First -> Last, First]
 ]
 
-(* The syndrome of v under the rows of checks.  A code with no checks of one type,
-   such as the bit-flip code's X type, gives every error the empty syndrome. *)
-checkSyndrome[{}, _List] := {}
-checkSyndrome[checks_List, v_List] := Mod[checks . v, 2]
+(* The syndromes of errors of one letter under the checks of the other type, one half of
+   a row each.  A code with no checks of one type, such as the bit-flip code's X type,
+   gives every error the empty syndrome. *)
+checkSyndromes[{}, errors_List] := ConstantArray[{}, Length[errors]]
+checkSyndromes[checks_List, errors_List] := Mod[errors . Transpose[checks], 2]
 
 reducedWeight[a_Association, x_List, z_List] := With[{n = a["Qubits"], group = codeStabilizerGroup[a]},
-    Min[Total[BitOr[BitXor[x, #[[1 ;; n]]], BitXor[z, #[[n + 1 ;; 2 n]]]]] & /@ group]
+    Min[xzWeight[BitXor[x, #[[1 ;; n]]], BitXor[z, #[[n + 1 ;; 2 n]]]] & /@ group]
 ]
 
 (* ---- construction ---- *)

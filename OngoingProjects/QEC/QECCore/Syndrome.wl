@@ -3,6 +3,7 @@
 Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageScope[codeSwapped]
+PackageScope[codeSyndromes]
 PackageScope[codeCorrectableWeight]
 PackageScope[codeDecoderToWeight]
 PackageScope[codeDecoderReach]
@@ -19,9 +20,12 @@ PackageScope[codeDecoderReach]
 
 (* Check matrix with its X and Z halves exchanged: multiplying by its transpose
    is the symplectic form. Memoised per code. *)
-codeSwapped[a_Association] := qecMemoKey[codeSwapped[a]] = RotateLeft[a["CheckMatrix"], {0, a["Qubits"]}]
+codeSwapped[a_Association] := qecMemoKey[codeSwapped[a]] = swapHalves[a["CheckMatrix"]]
 
-codeSyndromeVector[a_Association, v_List] := Mod[symplecticPart[v] . Transpose[codeSwapped[a]], 2]
+(* The syndromes of a list of errors, and of one. *)
+codeSyndromes[a_Association, rows_List] := rowProducts[rows, codeSwapped[a]]
+
+codeSyndromeVector[a_Association, v_List] := First[codeSyndromes[a, {v}]]
 
 QECCode::errsize = "The error must act on `1` qubits.";
 
@@ -34,9 +38,9 @@ codeSyndrome[a_Association, err_] := With[{v = pauliVector[err]},
 ]
 
 (* Syndromes of every weight-one error, keyed by the error. *)
-codeSyndromeTable[a_Association] := qecMemoKey[codeSyndromeTable[a]] = AssociationMap[
-    codeSyndromeVector[a, pauliVector[#]] &,
-    pauliString /@ weightOneVectors[a["Qubits"]]
+codeSyndromeTable[a_Association] := qecMemoKey[codeSyndromeTable[a]] = With[
+    {errors = weightOneVectors[a["Qubits"]]},
+    AssociationThread[pauliString /@ errors, codeSyndromes[a, errors]]
 ]
 
 
@@ -65,7 +69,7 @@ codeDecoderToWeight[a_Association, maxWeight_Integer] := qecMemoKey[codeDecoderT
        matrix product; GroupBy keeps the first, i.e. lightest, error of each syndrome *)
     {errors = Catenate[weightKVectors[a["Qubits"], #] & /@ Range[0, maxWeight]]},
     GroupBy[
-        Transpose[{Mod[(symplecticPart /@ errors) . Transpose[codeSwapped[a]], 2], errors}],
+        Transpose[{codeSyndromes[a, errors], errors}],
         First -> Last,
         First
     ]

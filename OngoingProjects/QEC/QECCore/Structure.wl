@@ -7,6 +7,8 @@ PackageScope[swapPermutation]
 PackageScope[codeStabilizerElement]
 PackageScope[codeLogicalVectors]
 PackageScope[codeMinimumLogical]
+PackageScope[codeCheckTypes]
+PackageScope[cssChecks]
 
 
 (* ============================================================================ *)
@@ -175,7 +177,7 @@ codeMinimumLogical[a_Association] := qecMemoKey[codeMinimumLogical[a]] = With[
    that weight, as one matrix product, then the first outside the stabilizer group. *)
 lowWeightLogical[a_Association, w_Integer] := With[{candidates = weightKVectors[a["Qubits"], w]},
     SelectFirst[
-        Pick[candidates, Total /@ Mod[(symplecticPart /@ candidates) . Transpose[codeSwapped[a]], 2], 0],
+        Pick[candidates, Total[codeSyndromes[a, candidates], {2}], 0],
         MissingQ[codeStabilizerElement[a, #]] &
     ]
 ]
@@ -187,6 +189,16 @@ codeMinimumWeightLogical[a_Association] := Replace[Last[codeMinimumLogical[a]], 
 
 (* ---- CSS ---- *)
 
-(* A generator is X-type or Z-type when one of its halves vanishes; a Y anywhere
-   puts a 1 in both halves of the same column, so this also rules Y out. *)
-codeCSSQ[a_Association] := AllTrue[a["CheckMatrix"], MemberQ[Total[Partition[#, a["Qubits"]], {2}], 0] &]
+(* The type of each check, in the order of the generators: "X" when it has no Z part, "Z"
+   when it has no X part, None when it mixes them. *)
+codeCheckTypes[a_Association] := checkType[Total[xzParts[#], {2}]] & /@ a["CheckMatrix"]
+
+checkType[{_, 0}] := "X"
+checkType[{0, _}] := "Z"
+checkType[_] := None
+
+codeCSSQ[a_Association] := FreeQ[codeCheckTypes[a], None]
+
+(* The X parts of the X-type checks, or the Z parts of the Z-type checks. *)
+cssChecks[a_Association, type : "X" | "Z"] :=
+    Pick[xzParts[a["CheckMatrix"]][[type /. {"X" -> 1, "Z" -> 2}]], codeCheckTypes[a], type]

@@ -131,7 +131,7 @@ QECCode::encoder = "The encoding circuit does not leave an eigenstate of every g
    to fix, or no solution, gives no gates. *)
 encodingFixup[_, wrong_, _] /; FreeQ[wrong, 1] := {}
 
-encodingFixup[completed_, wrong_, n_] := Replace[gf2Solve[RotateLeft[symplecticPart /@ completed, {0, n}], wrong], {
+encodingFixup[completed_, wrong_, n_] := Replace[gf2Solve[swapHalves[symplecticPart /@ completed], wrong], {
     fix_List :> Catenate @ MapThread[
         {If[#1 === 1, "X" -> #3, Nothing], If[#2 === 1, "Z" -> #3, Nothing]} &,
         {Take[fix, n], Drop[fix, n], Range[n]}

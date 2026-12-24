@@ -22,6 +22,15 @@ PackageScope[weightKVectors]
 PackageScope[weightOneVectors]
 PackageScope[$pauliLetterXZ]
 PackageScope[$xzPauliLetter]
+PackageScope[$oneQubitPaulis]
+PackageScope[$twoQubitPaulis]
+PackageScope[pauliRowMatrix]
+PackageScope[rowSupport]
+PackageScope[xzWeight]
+PackageScope[rowWeight]
+PackageScope[rowProfile]
+PackageScope[swapHalves]
+PackageScope[rowProducts]
 
 
 (* ============================================================================ *)
@@ -52,6 +61,11 @@ $pauliLetterXZ = <|"I" -> {0, 0}, "X" -> {1, 0}, "Y" -> {1, 1}, "Z" -> {0, 1}|>;
 
 $xzPauliLetter = AssociationMap[Reverse, $pauliLetterXZ];
 
+(* The errors of one qubit, X, Y and Z, and the fifteen of two. *)
+$oneQubitPaulis = Rest[Values[$pauliLetterXZ]];
+
+$twoQubitPaulis = Rest[Tuples[Values[$pauliLetterXZ], 2]];
+
 $phasePrefix = <|"" -> 0, "i" -> 1, "-" -> 2, "-i" -> 3|>;
 
 $prefixPhase = AssociationMap[Reverse, $phasePrefix];
@@ -67,8 +81,40 @@ phasePart[v_List] := Last[v]
 
 pauliIdentity[n_Integer] := Append[gf2Zero[2 n], 0]
 
-(* {x, z}: the two halves of a row (both empty for a Pauli on no qubits) *)
-xzParts[v_List] := TakeDrop[Most[v], pauliQubits[v]]
+(* {x, z}: the two halves of a row (both empty for a Pauli on no qubits), or of every row
+   of a matrix.  The phase entry may be left out: 2n+1 and 2n entries both mean n qubits. *)
+xzParts[rows_ ? MatrixQ] := With[{n = Quotient[Last[Dimensions[rows]], 2]}, {rows[[All, 1 ;; n]], rows[[All, n + 1 ;; 2 n]]}]
+xzParts[v_List] := With[{n = Quotient[Length[v], 2]}, {v[[1 ;; n]], v[[n + 1 ;; 2 n]]}]
+
+
+(* ---- where a Pauli acts ---- *)
+
+(* The rules below take one row, or a matrix of rows and answer row by row.  A qubit is
+   acted on when either of its bits is 1. *)
+xzWeight[x_List, z_List] := Total[BitOr[x, z], {-1}]
+
+rowWeight[rows_List] := xzWeight @@ xzParts[rows]
+
+rowSupport[v_List] := Flatten[Position[BitOr @@ xzParts[v], 1]]
+
+(* {number of X, number of Y, number of Z} *)
+rowProfile[rows_ ? MatrixQ] := Transpose[letterCounts @@ xzParts[rows]]
+rowProfile[v_List] := letterCounts @@ xzParts[v]
+
+letterCounts[x_List, z_List] := {Total[x (1 - z), {-1}], Total[x z, {-1}], Total[(1 - x) z, {-1}]}
+
+
+(* ---- a row as a matrix ---- *)
+
+(* i^e times the tensor product of E(x, z) = i^(x z) X^x Z^z, qubit 1 most significant,
+   which is the framework's own ordering.  Sparse, since every Pauli is. *)
+pauliRowMatrix[row_List] := I^Last[row] Fold[
+    KroneckerProduct,
+    MapThread[
+        SparseArray[I^(#1 #2) MatrixPower[PauliMatrix[1], #1] . MatrixPower[PauliMatrix[3], #2]] &,
+        xzParts[row]
+    ]
+]
 
 
 (* ---- strings in, strings out ---- *)
@@ -109,12 +155,19 @@ QECPauliQ[_] := False
 
 (* ---- the algebra ---- *)
 
-pauliWeight[p_] := Count[BitOr @@ xzParts[pauliVector[p]], 1]
+pauliWeight[p_] := Replace[pauliVector[p], v_List :> rowWeight[v]]
 
 
 (* The symplectic form  x.z' + z.x'  mod 2: zero exactly when the two Paulis commute.
-   Rotating v's symplectic part by n swaps its halves, so one dot product gives both terms. *)
-symplecticProduct[u_List, v_List] := Mod[Most[u] . RotateLeft[Most[v], pauliQubits[v]], 2]
+   With the halves of one of them exchanged, one dot product gives both terms. *)
+swapHalves[mat_ ? MatrixQ] := RotateLeft[mat, {0, Last[Dimensions[mat]] / 2}]
+swapHalves[v_List] := RotateLeft[v, Length[v] / 2]
+
+symplecticProduct[u_List, v_List] := Mod[Most[u] . swapHalves[Most[v]], 2]
+
+(* The same for a list of rows, with or without their phases, against a matrix whose halves
+   are already exchanged: one row of products for each row, from one matrix product. *)
+rowProducts[rows_List, swapped_List] := Mod[rows[[All, 1 ;; Last[Dimensions[swapped]]]] . Transpose[swapped], 2]
 
 QECPauli::size = "Paulis act on different numbers of qubits.";
 
@@ -198,7 +251,7 @@ QECPauli[v_List]["Vector"] := v
 QECPauli[v_List]["Weight"] := pauliWeight[v]
 QECPauli[v_List]["Phase"] := pauliPhase[v]
 QECPauli[v_List]["Qubits"] := pauliQubits[v]
-QECPauli[v_List]["Support"] := Flatten @ Position[BitOr @@ xzParts[v], 1]
+QECPauli[v_List]["Support"] := rowSupport[v]
 QECPauli[v_List]["HermitianQ"] := EvenQ[Last[v]]
 QECPauli[v_List]["Matrix"] := pauliRowMatrix[v]
 QECPauli[v_List]["QuantumOperator"] := Wolfram`QuantumFramework`QuantumOperator[pauliRowMatrix[v], Range[pauliQubits[v]]]
@@ -222,7 +275,7 @@ weightKVectors[n_Integer ? Positive, 0] := {pauliIdentity[n]}
 weightKVectors[n_Integer ? Positive, k_Integer ? Positive] /; k <= n := Catenate @ Table[
     Normal @ SparseArray[Join[Thread[pos -> letters[[All, 1]]], Thread[(pos + n) -> letters[[All, 2]]]], 2 n + 1],
     {pos, Subsets[Range[n], {k}]},
-    {letters, Tuples[Values[$pauliLetterXZ][[2 ;; 4]], k]}
+    {letters, Tuples[$oneQubitPaulis, k]}
 ]
 
 weightKVectors[_Integer, _Integer] := {}

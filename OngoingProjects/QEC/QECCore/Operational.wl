@@ -15,7 +15,6 @@ PackageScope[codeLogicalClassPaulis]
 PackageScope[codeLogicalPauliProbabilities]
 PackageScope[codeLogicalChannel]
 PackageScope[codeKnillLaflammeMatrix]
-PackageScope[pauliRowMatrix]
 PackageScope[denseAllowedQ]
 
 
@@ -91,19 +90,6 @@ QECCode::zbarsign = "The encoding circuit's output is not an eigenstate of Zbar_
 
 
 denseAllowedQ[a_Association, _String] := a["Qubits"] <= $QECDenseQubitLimit
-
-
-(* ---- a Pauli row as a matrix ---- *)
-
-(* i^e times the tensor product of E(x, z) = i^(x z) X^x Z^z, qubit 1 most significant,
-   which is the framework's own ordering.  Sparse, since every Pauli is. *)
-pauliRowMatrix[row_List] := I^Last[row] Fold[
-    KroneckerProduct,
-    MapThread[
-        SparseArray[I^(#1 #2) MatrixPower[PauliMatrix[1], #1] . MatrixPower[PauliMatrix[3], #2]] &,
-        xzParts[row]
-    ]
-]
 
 
 (* ---- the isometry and its codewords ---- *)

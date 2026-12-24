@@ -207,14 +207,12 @@ referenceRateFailure[ref_] := qecMessageFailure[QECLogicalErrorRate::refrate, Re
 
 (* Checks stacked on logical operators, X and Z halves exchanged, so that
    row . labelMatrix^T is the vector of symplectic products. *)
-codeLabelMatrix[a_Association] := qecMemoKey[codeLabelMatrix[a]] = RotateLeft[
-    Join[a["CheckMatrix"], symplecticPart /@ Join @@ Values[codeLogicalVectors[a]]],
-    {0, a["Qubits"]}
+codeLabelMatrix[a_Association] := qecMemoKey[codeLabelMatrix[a]] = swapHalves[
+    Join[a["CheckMatrix"], symplecticPart /@ Join @@ Values[codeLogicalVectors[a]]]
 ]
 
 (* {syndrome bits, class bits} for a list of Pauli rows, in one product. *)
-codeErrorLabels[a_Association, rows_List] :=
-    Mod[(symplecticPart /@ rows) . Transpose[codeLabelMatrix[a]], 2]
+codeErrorLabels[a_Association, rows_List] := rowProducts[rows, codeLabelMatrix[a]]
 
 (* Both halves of the label as integers, from one product: {syndrome keys, class keys}.
    Computing them together matters -- the sampled route calls this on every draw. *)
@@ -235,14 +233,9 @@ allPauliRows[n_Integer] := With[
 (* <|{synKey, classKey, nx, ny, nz} -> count|> over every error, plus a
    minimum-weight representative per (synKey, classKey).  Memoised on the code:
    it is a fact about the code, not about any noise model. *)
-(* {nx, ny, nz} of each row *)
-rowProfiles[rows_List, n_Integer] := With[{x = rows[[All, ;; n]], z = rows[[All, n + 1 ;; 2 n]]},
-    Transpose[{Total[x (1 - z), {2}], Total[x z, {2}], Total[(1 - x) z, {2}]}]
-]
-
 codeErrorTally[a_Association] := qecMemoKey[codeErrorTally[a]] = With[
     {n = a["Qubits"], rows = allPauliRows[a["Qubits"]]},
-    {labels = Transpose[codeLabelKeys[a, rows]], profiles = rowProfiles[rows, n]},
+    {labels = Transpose[codeLabelKeys[a, rows]], profiles = rowProfile[rows]},
     (* Heaviest first, so that building the Association leaves the lightest
        representative in place (a later key overwrites an earlier one). *)
     {order = Ordering[Total[profiles, {2}], All, Greater]},
@@ -270,7 +263,7 @@ codeCapacityModel[a_Association, noise_Association] := qecMemoKey[codeCapacityMo
     {n = a["Qubits"], m = codeStabilizerCount[a], rows, labels},
     rows = Catenate @ Table[
         Join[xz[[1]] UnitVector[n, q], xz[[2]] UnitVector[n, q], {0}],
-        {q, n}, {xz, {{1, 0}, {1, 1}, {0, 1}}}
+        {q, n}, {xz, $oneQubitPaulis}
     ];
     labels = codeErrorLabels[a, rows];
     <|

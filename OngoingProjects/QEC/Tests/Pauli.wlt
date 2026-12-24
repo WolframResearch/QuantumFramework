@@ -360,3 +360,60 @@ VerificationTest[
     {},
     TestID -> "QEC-Pauli-weight-k-too-large"
 ]
+
+
+(* ============================================================================
+   One rule for each Pauli quantity, used by the whole package
+
+   The expected values are read off the letters of the string, or off dense
+   matrices built above, never off the rows.
+   ============================================================================ *)
+
+qecRule[name_] := Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> name];
+qecLetters[s_] := Characters[StringDelete[s, "-" | "i"]];
+
+qecSigned = {"XYZ", "-iYIZ", "iIII", "-ZZY", "YYY", "-iXIX", "IIX"};
+
+VerificationTest[
+    Normal[qecRule["pauliRowMatrix"][qecPauliVector[#]]] === qecDense[#] & /@ qecSigned,
+    ConstantArray[True, 7],
+    TestID -> "QEC-Pauli-rule-matrix-with-phase"
+]
+
+(* One row, a matrix of rows, and rows without their phase entry. *)
+VerificationTest[
+    With[{rows = qecPauliVector /@ qecSigned, letters = qecLetters /@ qecSigned},
+        {weights = Count[#, Except["I"]] & /@ letters, counts = Function[l, Count[l, #] & /@ {"X", "Y", "Z"}] /@ letters,
+         supports = Flatten[Position[#, Except["I"], {1}, Heads -> False]] & /@ letters},
+        {
+            qecRule["rowWeight"] /@ rows === weights, qecRule["rowWeight"][rows] === weights, qecRule["rowWeight"][Most /@ rows] === weights,
+            qecRule["rowProfile"] /@ rows === counts, qecRule["rowProfile"][rows] === counts, qecRule["rowProfile"][Most /@ rows] === counts,
+            qecRule["rowSupport"] /@ rows === supports, qecRule["rowSupport"] /@ Most /@ rows === supports
+        }
+    ],
+    ConstantArray[True, 8],
+    TestID -> "QEC-Pauli-rule-weight-support-letters"
+]
+
+VerificationTest[
+    {qecRule["$oneQubitPaulis"], Length[qecRule["$twoQubitPaulis"]],
+     StringJoin[qecRule["$xzPauliLetter"] /@ #] & /@ qecRule["$twoQubitPaulis"]},
+    {{{1, 0}, {1, 1}, {0, 1}}, 15, {"IX", "IY", "IZ", "XI", "XX", "XY", "XZ", "YI", "YX", "YY", "YZ", "ZI", "ZX", "ZY", "ZZ"}},
+    TestID -> "QEC-Pauli-rule-letters"
+]
+
+(* A syndrome bit is 1 exactly when the matrices of the error and the check anticommute;
+   the signs of the checks and the phase of the error play no part. *)
+VerificationTest[
+    With[{checks = {"-XXII", "ZZYI", "IIYZ"}, errors = {"XYZI", "-IZXI", "iZIIY", "IIII", "YYXX"}},
+        {code = QECCode[checks]},
+        {expected = Outer[If[qecDense[#1] . qecDense[#2] === qecDense[#2] . qecDense[#1], 0, 1] &, errors, checks]},
+        {
+            code["Syndrome", #] & /@ errors === expected,
+            qecRule["codeSyndromes"][First[code], qecPauliVector /@ errors] === expected,
+            Total[expected, 2] > 0
+        }
+    ],
+    {True, True, True},
+    TestID -> "QEC-Pauli-rule-syndromes-against-matrices"
+]

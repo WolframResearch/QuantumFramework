@@ -71,8 +71,6 @@ PackageScope[instructionEngineGates]
 
 PackageScope[$QECNamedCodes]          (* Families.wl *)
 
-PackageScope[pauliProfile]            (* Noise.wl *)
-
 PackageScope[codeMaximumLikelihoodDecoder]   (* ErrorRate.wl *)
 PackageScope[codeCosetRepresentatives]
 PackageScope[exactLogicalErrorRate]
@@ -167,9 +165,7 @@ codeLogicalQubits[a_Association] := a["Qubits"] - Length[a["CheckMatrix"]]
    decides which pairs of data errors one ancilla fault leaves behind (the hook error
    of Got26 sec. 12.1.1), so a family whose geometry fixes a good order carries it as
    "CheckOrder"; any other code gets its supports in qubit order. *)
-codeCheckOrder[a_Association] := Lookup[a, "CheckOrder",
-    Flatten[Position[BitOr @@ Partition[#, a["Qubits"]], 1]] & /@ a["CheckMatrix"]
-]
+codeCheckOrder[a_Association] := Lookup[a, "CheckOrder", rowSupport /@ a["CheckMatrix"]]
 
 (* Generator rows in full Pauli-row form {x|z|e}. *)
 codeVectors[a_Association] := MapThread[Append, {a["CheckMatrix"], a["Phases"]}]
@@ -188,10 +184,9 @@ QECCode::dep = "Generators are not independent: the check matrix has rank `1` bu
 QECCode::overcomplete = "`1` generators were given on `2` qubits; a stabilizer code needs at most n.";
 
 (* The first pair of rows that anticommute: the symplectic Gram matrix (entry (i,j) is 0
-   exactly when generators i and j commute), by the same rotation of the halves as
-   symplecticProduct. *)
+   exactly when generators i and j commute). *)
 anticommutingPair[mat_] := FirstPosition[
-    Mod[mat . RotateLeft[Transpose[mat], Length[First[mat]] / 2], 2], 1, Missing["None"], {2}
+    rowProducts[mat, swapHalves[mat]], 1, Missing["None"], {2}
 ]
 
 fromVectors[vecs : {__List}] /; ! (AllTrue[vecs, QECPauliQ] && SameQ @@ (Length /@ vecs)) :=

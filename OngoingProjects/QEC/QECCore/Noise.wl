@@ -1012,13 +1012,7 @@ noiseProfileProbability[a_Association, n_Integer, profile : {_, _, _}] :=
     Times @@ MapThread[factor, {a["Probabilities"], Prepend[profile, n - Total[profile]]}]
 
 noiseErrorProbability[a_Association, pauli_] := With[{v = pauliVector[pauli]},
-    noiseProfileProbability[a, pauliQubits[v], pauliProfile[v]]
-]
-
-(* {number of X, number of Y, number of Z} of a Pauli row. *)
-(* {#X, #Y, #Z} *)
-pauliProfile[v_List] := With[{pairs = Transpose[xzParts[v]]},
-    Count[pairs, #] & /@ {{1, 0}, {1, 1}, {0, 1}}
+    noiseProfileProbability[a, pauliQubits[v], rowProfile[v]]
 ]
 
 
@@ -1028,7 +1022,7 @@ pauliProfile[v_List] := With[{pairs = Transpose[xzParts[v]]},
    RandomChoice call rather than qubit by qubit: the sampled route exists for the
    codes too big to enumerate, so it has to be cheap. *)
 noiseSampleRows[a_Association, n_Integer, count_Integer] := With[
-    {draws = RandomChoice[a["Probabilities"] -> {{0, 0}, {1, 0}, {1, 1}, {0, 1}}, {count, n}]},
+    {draws = RandomChoice[a["Probabilities"] -> Values[$pauliLetterXZ], {count, n}]},
     Join[draws[[All, All, 1]], draws[[All, All, 2]], ConstantArray[0, {count, 1}], 2]
 ]
 
