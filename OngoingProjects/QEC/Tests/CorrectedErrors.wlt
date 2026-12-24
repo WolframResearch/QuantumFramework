@@ -1676,6 +1676,13 @@ VerificationTest[
     TestID -> "QEC-Corrected-measurement-outside-the-normalizer"
 ]
 
+(* A code with no logical qubit corrects no fault, and one repetition is 2t + 1 for t = 0. *)
+VerificationTest[
+    QECCircuit[QECCode[{"XX", "ZZ"}], "PauliMeasurement"["XX", 1], "ErrorCorrection" -> "Steane"]["MeasurementCorrectQ"],
+    True,
+    TestID -> "QEC-Corrected-measurement-of-a-code-with-no-logical-qubit"
+]
+
 VerificationTest[
     Length[QECCircuit[ceSteane, "PauliMeasurement"["ZIIIIII", 1]]["OpenAssumptions"]],
     3,
@@ -1768,6 +1775,117 @@ VerificationTest[
         Max[Abs[Flatten[Table[(qecNoise[ceFlips[r]]["Probabilities"][[2]] - r) /. t -> u, {r, rates}, {u, {0.1, 0.45, 0.5, 0.9}}]]]] < 10^-12],
     True,
     TestID -> "QEC-Corrected-noise-switched-Pauli-rate"
+]
+
+(* The same for exact rates and for every way to write the switch, and what comes back has a
+   value at every time. *)
+VerificationTest[
+    With[{rates = {Piecewise[{{t/5, t < 1/2}}, 1/10], UnitStep[t - 1/2]/10, If[t < 1/2, 1/10, 1/5], Which[t < 1/2, 1/10, True, t/5],
+            0.1 If[t < 0.5, 1, 2], HeavisideTheta[t - 3/10]/5}},
+        Max[Abs[Flatten[Table[(qecNoise[ceFlips[r]]["Probabilities"][[{1, 2}]] - {1 - r, r}) /. t -> u, {r, rates}, {u, {1/10, 9/20, 9/10}}]]]] < 10^-12],
+    True,
+    TestID -> "QEC-Corrected-noise-switched-exact-rate"
+]
+
+(* A rate with a hundred switches in it. *)
+VerificationTest[
+    With[{r = 0.01 + 0.02 Mod[50 t, 1]},
+        Max[Abs[Table[qecNoise[ceFlips[r]]["Probabilities"][[2]] - r /. t -> u, {u, {1/7, 1/3, 0.77}}]]] < 10^-12],
+    True,
+    TestID -> "QEC-Corrected-noise-sawtooth-rate"
+]
+
+(* A rate given on an interval.  The code fails when two or three of its qubits flip, with
+   probability 3 q^2 - 2 q^3, and q = 1/40 at t = 1/4. *)
+VerificationTest[
+    QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[Piecewise[{{t/10, 0 <= t < 1/2}}, 1/20]]] /. t -> 1/4,
+    3/40^2 - 2/40^3,
+    TestID -> "QEC-Corrected-noise-rate-on-an-interval"
+]
+
+cePhase[f_] := QuantumChannel[{DiagonalMatrix[{1, Exp[I f]}]}]
+
+(* Coherent pulses of other forms: a step with no value at its edges. *)
+VerificationTest[
+    FailureQ[qecNoise[ceSwitched[HeavisideTheta[t - 0.3] HeavisideTheta[0.3001 - t]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-step"
+]
+
+VerificationTest[
+    FailureQ[qecNoise[ceSwitched[HeavisidePi[(t - 0.3)/0.0001]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-box"
+]
+
+(* A single instant. *)
+VerificationTest[
+    FailureQ[qecNoise[ceSwitched[1. KroneckerDelta[t, 1/3]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-instant"
+]
+
+(* Straight sides, written with moduli. *)
+VerificationTest[
+    FailureQ[qecNoise[cePhase[0.35 (10.^6 Abs[t - 0.5] - 2. 10^6 Abs[t - 0.500001] + 10.^6 Abs[t - 0.500002])]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-trapezoid"
+]
+
+(* Two square waves that overlap for 10^-6. *)
+VerificationTest[
+    FailureQ[qecNoise[cePhase[0.175 (1 - SquareWave[t + 0.5]) (1 + SquareWave[t + 0.500001])]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-wave"
+]
+
+(* A Gaussian of width 10^-6, whose tail has an exponent of -10^11. *)
+VerificationTest[
+    FailureQ[qecNoise[cePhase[0.7 Exp[-(t - 0.5)^2/10.^-12]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-very-short-Gaussian"
+]
+
+VerificationTest[
+    FailureQ[qecNoise[cePhase[Exp[-((t - 0.3712)/0.0001)^4]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-flat-top"
+]
+
+VerificationTest[
+    FailureQ[qecNoise[cePhase[Exp[-(Log[t/0.3712]/0.00001)^2]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-in-the-logarithm"
+]
+
+VerificationTest[
+    FailureQ[qecNoise[cePhase[Exp[-10.^6 Abs[t - 0.3712]]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-cusp"
+]
+
+VerificationTest[
+    FailureQ[qecNoise[cePhase[Exp[-10.^10 (t - 0.37)^2 - 10.^10 (s - 0.41)^2]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-in-two-symbols"
+]
+
+(* A pulse in one symbol, inside a window in another. *)
+VerificationTest[
+    FailureQ[qecNoise[cePhase[0.7 Exp[-10.^6 (t - 0.3712)^2] Boole[0.7 < s < 0.701]]]],
+    True,
+    {QECCode::notpauli},
+    TestID -> "QEC-Corrected-noise-coherent-pulse-inside-a-window"
 ]
 
 

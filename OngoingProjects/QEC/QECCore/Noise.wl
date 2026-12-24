@@ -191,18 +191,31 @@ validRatesQ[rates : {_, _, _, _}] := AllTrue[rates, probabilityQ] &&
 (* Zero for all values of the symbols, or no larger than a rounding wherever it is looked at
    with every symbol between 0 and 1, on every scale from the ends of the range.  The size of a
    coefficient does not tell, since 10^-26 Exp[60 q] is not small. *)
-negligibleQ[x_, rounding_] := PossibleZeroQ[x] || rounding > 0 && With[
+negligibleQ[x_, rounding_] := PossibleZeroQ[x] || ! FreeQ[x, $switchingHeads] && zeroOnPiecesQ[x] || rounding > 0 && With[
     {values = Select[atPoint[exactDecimals[x], #] & /@ rangePoints[freeSymbols[x]], NumericQ]},
     values =!= {} && AllTrue[values, Abs[#] <= rounding &]
 ]
 
+(* Whether an expression that switches is zero on each of its pieces: 1 - Piecewise[...] and the
+   complement written as one Piecewise may differ in the form of their conditions. *)
+zeroOnPiecesQ[x_] := With[{inside = And @@ (0 <= # <= 1 & /@ freeSymbols[x])},
+    PossibleZeroQ[Simplify[PiecewiseExpand[exactDecimals[x], inside], inside]]]
+
 (* An exact expression at a point, to 100 digits, with room for 100 more on the way and no
    further: one plus Exp[-10^16] would otherwise be given all its digits. *)
 atPoint[x_, point_] := Block[{$MaxPrecision = 200},
-    N[Replace[x, Power[E, y_] :> boundedExp[y], {0, Infinity}] /. point, 100]]
+    N[Replace[x, {Power[E, y_] :> boundedExp[y], (f : $smoothAtZero)[y_] :> valueNearZero[f, y]}, {0, Infinity}] /. point, 100]]
 
-(* An exponential, zero where it is below the smallest number there is. *)
-boundedExp[y_ ? NumericQ] := If[Re[y] < -10^12, 0, Exp[N[y, 100]]]
+(* Close to zero these functions are the first term of their series.  It is taken below 10^-1000,
+   where the function itself would be worked out with as many digits as there are zeros after
+   the decimal point: 10^10 of them for Cos[10^-10^10]. *)
+$smoothAtZero = Cos | Sec | Cosh | Sech | Sinc | ArcCos | ArcCot | Erfc | LogisticSigmoid | Sin | Tan | Sinh | Tanh | ArcSin | ArcTan | ArcSinh | ArcTanh | Erf;
+valueNearZero[f_, y_ ? NumericQ] := Which[! TrueQ[Abs[y] < 10^-1000], f[y], f[0] === 0, f'[0] y, True, f[0]]
+tinyAsZero[y_ ? NumericQ] := If[TrueQ[Abs[y] < 10^-1000], 0, y]
+
+(* An exponential, zero where it is below the smallest number there is, and one where its
+   argument is below 10^-1000. *)
+boundedExp[y_ ? NumericQ] := If[Re[y] < -10^12, 0, Exp[N[tinyAsZero[y], 100]]]
 boundedExp[y_Interval] := Interval @@ (Replace[List @@ y, {low_, high_} :> {boundedLimit[low, 0], boundedLimit[high, Exp[-N[10^12, 100]]]}, {1}])
 
 (* An end of the range of an exponential.  Below the smallest number there is, the lower end is
@@ -375,7 +388,8 @@ freeSymbols[expr_] := Module[{z, rest, indexed},
     {rest, indexed} = Reap[expr /. x_ ? indexedVariableQ :> (Sow[x]; z)];
     DeleteDuplicates @ Join[
         Flatten[indexed],
-        DeleteCases[Cases[rest, s_Symbol /; ! NumericQ[s], {0, Infinity}], z | Indeterminate | Undefined | True | False | Null | None | All | Automatic]
+        DeleteCases[Cases[rest, s_Symbol /; ! NumericQ[s], {0, Infinity}], z | Indeterminate | Undefined | True | False | Null | None | All | Automatic |
+            Less | LessEqual | Greater | GreaterEqual | Equal | Unequal]
     ]
 ]
 
@@ -392,34 +406,58 @@ channelPauliProbabilities[qc_] := krausPauliRates[channelKraus[qc]]
 (* One-qubit Kraus operators only; anything else has no Pauli rates.  Operators that switch,
    as a pulse does, have to be Pauli noise between every two switches: a point or a proof
    for the whole range may pass over a short pulse. *)
-krausPauliRates[ks_List /; MatchQ[Dimensions[ks], {_, 2, 2}]] := With[{switched = switchBranches[ks]},
+krausPauliRates[given_List /; MatchQ[Dimensions[given], {_, 2, 2}]] := With[{ks = given /. x : (If | Which)[___] :> PiecewiseExpand[x]},
+    {switched = switchBranches[ks]},
     If[Length[switched] > 1 && ! AllTrue[switched, writtenPauliRates @@ # =!= $Failed &], $Failed, writtenPauliRates[ks, True]]]
 krausPauliRates[_] := $Failed
 
 writtenPauliRates[ks_List, region_] := Which[
     decimalKrausQ[ks], decimalPauliRates[ks],
     FreeQ[ks, _Real | _Complex ? InexactNumberQ], exactPauliRates[ks, region],
-    True, mixedPauliRates[ks]
+    True, mixedPauliRates[ks, region]
 ]
 
 (* The forms that operators take, each with the region where they take it: one for every way
-   the conditions in them can be met together by symbols between 0 and 1.  Only a region
-   that is shown to be empty is left out. *)
-$switchingHeads = Piecewise | UnitStep | HeavisideTheta | HeavisidePi | UnitBox | UnitTriangle | HeavisideLambda | Ramp | Boole | If | Which | Sign | Max | Min | Clip | Floor | Ceiling | Round | FractionalPart | IntegerPart | Mod;
+   to choose a piece of each switch by symbols between 0 and 1.  Only a region
+   that is shown to be empty is left out.  A step whose value at the jump is not defined is
+   read as the one that has a value there. *)
+$switchingHeads = Piecewise | UnitStep | HeavisideTheta | HeavisidePi | UnitBox | UnitTriangle | HeavisideLambda | Ramp | Boole | If | Which | Sign | Max | Min | Clip | Floor | Ceiling | Round | FractionalPart | IntegerPart | Mod | KroneckerDelta | DiscreteDelta | Abs | RealAbs | SquareWave | SawtoothWave | TriangleWave;
 
 switchBranches[ks_List] /; FreeQ[ks, $switchingHeads] := {{ks, True}}
 switchBranches[ks_List] := With[
     {vars = freeSymbols[ks]},
     {inside = And @@ (0 <= # <= 1 & /@ vars)},
-    {pieces = ks /. x : ($switchingHeads)[___] :> PiecewiseExpand[x, inside]},
-    {conditions = DeleteDuplicates[Catenate[Cases[pieces, HoldPattern[Piecewise[p_, ___]] :> p[[All, 2]], {0, Infinity}]]]},
-    {ways = Fold[
-        Function[{found, c}, Select[Catenate[{{Append[First[#], c -> True], Last[#] && c}, {Append[First[#], c -> False], Last[#] && ! c}} & /@ found],
-            TimeConstrained[Reduce[exactDecimals[Last[#]], vars, Reals], 3, True] =!= False &]],
-        {{{}, inside}},
-        conditions]},
-    {pieces /. First[#], exactDecimals[Last[#]]} & /@ ways
+    {pieces = ks /. {HeavisideTheta -> UnitStep, HeavisidePi -> UnitBox, HeavisideLambda -> UnitTriangle} /.
+        x : ($switchingHeads)[___] :> piecesOf[x, inside]},
+    choosePieces[vars][pieces, inside]
 ]
+
+(* A modulus keeps its argument as it is written: a short pulse expanded into powers of the time
+   is a product of numbers beyond the range there is. *)
+piecesOf[x_, inside_] := With[{expanded = PiecewiseExpand[x, inside]},
+    Replace[x, {(Abs | RealAbs)[u_] /; FreeQ[u, $switchingHeads] && Head[expanded] === Piecewise :> Piecewise[{{- u, u < 0}}, u], _ -> expanded}]]
+
+(* The innermost switch is settled first, so that no condition has a switch in it.  A piece holds
+   where its condition does and none before it did, and the last one in what is left. *)
+choosePieces[vars_][ks_, region_] := Replace[FirstCase[ks, _Piecewise, None, {0, Infinity}], {
+    None :> {{ks, region}},
+    switch : HoldPattern[Piecewise[choices_, other_ : 0]] :> With[
+        {split = FoldPairList[
+            {reducedRegion[vars][#1 && #2], outsideRegion[vars][#1, #2]} &,
+            region, Append[choices[[All, 2]], True]]},
+        Catenate[MapThread[
+            If[#2 === False, {}, choosePieces[vars][ks /. switch -> #1, #2]] &,
+            {Append[choices[[All, 1]], other], split}]]]
+}]
+
+(* What is left of a region outside a condition, one alternative of the condition at a time:
+   the negation of twenty intervals at once would be written out in 3^20 cases. *)
+outsideRegion[_][_, True] := False
+outsideRegion[vars_][region_, condition_] := Fold[reducedRegion[vars][#1 && ! #2] &, region, If[Head[condition] === Or, List @@ condition, {condition}]]
+
+(* A region written with as few conditions as can be found soon, or as it is. *)
+reducedRegion[vars_][region_] := With[{exact = exactDecimals[region]},
+    Replace[TimeConstrained[Reduce[exact, vars, Reals], 3, exact], _Reduce -> exact]]
 
 (* Exact operators, the symbols being rates between 0 and 1: the channel is Pauli noise when
    the Pauli mixture with the weights q_s has its superoperator. *)
@@ -432,21 +470,50 @@ exactPauliRates[ks_List, region_] := With[
 
 (* Points at the middle of smooth pulses, which may lie between the others: where an exponent
    such as -(t - 0.5)^2/10^-8 is stationary in one of the symbols, and where the argument of a
-   hyperbolic function is zero, the other symbols being at a few inner values. *)
+   modulus or a hyperbolic function is zero, the other symbols being at a few inner values; and
+   where an exponent is stationary in all the symbols together. *)
 pulsePoints[ks_List] := With[
     {vars = freeSymbols[ks], exact = exactDecimals[ks]},
     {centres = DeleteDuplicates @ Join[
         Catenate[Function[u, {#, D[u, #]} & /@ vars] /@ Cases[exact, Power[E, u_] :> u, {0, Infinity}]],
-        Catenate[Function[u, {#, u} & /@ vars] /@ Cases[exact, (Sech | Tanh | Cosh | Sinh | Coth | Csch | Erf | Erfc)[u_] :> u, {0, Infinity}]]]},
+        Catenate[Function[u, {#, u} & /@ vars] /@ Cases[exact, (Abs | RealAbs | Sech | Tanh | Cosh | Sinh | Coth | Csch | Erf | Erfc | ArcTan | LogisticSigmoid)[u_] :> u, {0, Infinity}]]]},
     DeleteDuplicates @ Catenate[Function[{s, equation}, If[FreeQ[equation, s], {},
         Catenate[Function[others,
             Function[root, Append[N[others, 100], s -> N[root, 100]]] /@
                 Select[pulseRoots[equation /. others, s], 0 <= # <= 1 &]] /@
-            DeleteDuplicates[Thread[DeleteCases[vars, s] -> #] & /@ {1/3, 1/2, 2/3}]]]] @@@ centres]
+            DeleteDuplicates[Thread[DeleteCases[vars, s] -> #] & /@ {1/3, 1/2, 2/3}]]]] @@@ centres] ~Join~
+        If[Length[vars] < 2, {}, Function[point, Join[point, Thread[Complement[vars, Keys[point]] -> N[1/2, 100]]]] /@
+            Catenate[jointPulsePoints /@ DeleteDuplicates[Cases[exact, Power[E, u_] :> u, {0, Infinity}]]]]
+]
+
+jointPulsePoints[u_] := With[{vars = freeSymbols[u]},
+    {f = Rationalize[D[u, {vars}], 0]},
+    {found = If[Length[vars] > 1 && VectorQ[f, PolynomialQ[#, vars] &], TimeConstrained[NSolve[f == 0 && And @@ (0 < # < 1 & /@ vars), vars, Reals, WorkingPrecision -> 60], 2, {}], {}]},
+    Select[Replace[found, Except[_List] -> {}], ContainsExactly[Keys[#], vars] && VectorQ[Values[#], NumericQ] &] /. x_Real :> N[x, 100]
 ]
 
 pulseRoots[equation_, s_] := With[{f = Numerator[Together[Rationalize[equation, 0]]]},
-    If[PolynomialQ[f, s] && Exponent[f, s] > 0, Cases[s /. NSolve[f == 0, s, Reals, WorkingPrecision -> 60], _ ? NumericQ], {}]]
+    {found = Which[
+        PolynomialQ[f, s] && Exponent[f, s] > 0, NSolve[f == 0, s, Reals, WorkingPrecision -> 60],
+        (* a pulse in Log[t] or Sin[t] has its middle at a root of another kind *)
+        ! PolynomialQ[f, s] && FreeQ[f, Power[E, _] | Derivative | Abs | RealAbs], TimeConstrained[NSolve[f == 0 && 0 < s < 1, s, Reals, WorkingPrecision -> 60], 2, {}],
+        True, {}]},
+    If[MatchQ[found, {{___Rule} ...}], Cases[s /. found, _ ? NumericQ], {}]]
+
+(* The points in a region, and some of its own, since it may lie between all the others: as they
+   are, and with one symbol at the middle of a pulse, since a window in one symbol may hold a
+   pulse in another.  The points as they are when none of its own can be found. *)
+regionPoints[True, _, points_List, pulses_List] := Join[points, pulses]
+regionPoints[region_, vars_List, points_List, pulses_List] := With[
+    {own = TimeConstrained[FindInstance[region, freeSymbols[{vars, region}], Reals, 5], 2, {}], all = Join[points, pulses]},
+    If[ MatchQ[own, {{__Rule} ..}],
+        With[{inside = Map[N[#, 100] &, own, {3}]},
+            Join[inside, Select[Join[all, DeleteDuplicates[Flatten[Outer[movedPoint, inside, Flatten[pulses], 1], 1]]], TrueQ[region /. #] &]]],
+        all]
+]
+
+(* A point with one of its symbols given another value. *)
+movedPoint[point_List, s_ -> value_] := Append[DeleteCases[point, s -> _], s -> value]
 
 channelSuperoperator[ks_List] := Total[KroneckerProduct[#, Conjugate[#]] & /@ ks]
 
@@ -464,10 +531,10 @@ pauliMixtureQ[ks_List, rates_List, assume_] := AllTrue[
    belongs to no channel: the argument of a square root, positive elsewhere, is negative
    there, as 0.9 - q is beyond 0.9, and the total is not one.  Decays so fast that they are
    zero at most of these values are first given relative to a common one. *)
-mixedPauliRates[given_List] := With[
+mixedPauliRates[given_List, region_] := With[
     {ks = If[AnyTrue[Cases[given, Power[E, u_] :> u, {0, Infinity}], Function[u, AnyTrue[regularGrid[u], TrueQ[Abs[N[exactDecimals[u] /. #, 30]] > 10^11] &]]],
         Replace[given, x : Except[_List] :> withoutCommonFall[x], {3}], given]},
-    {points = Join[rangePoints[freeSymbols[ks]], pulsePoints[ks]], assume = And @@ (0 <= # <= 1 & /@ freeSymbols[ks]),
+    {points = regionPoints[region, freeSymbols[given], rangePoints[freeSymbols[ks]], pulsePoints[ks]], assume = And @@ (0 <= # <= 1 & /@ freeSymbols[ks]),
      defect = channelDefect[ks],
      roots = DeleteDuplicates[Cases[exactDecimals[ks], Power[x_, _Rational] /; ! NumericQ[x] :> x, {0, Infinity}]]},
     {changing = Select[roots, Function[x, With[{v = atPoint[x, #] & /@ points}, AnyTrue[v, positiveQ] && AnyTrue[v, positiveQ[-#] &]]]]},
@@ -904,7 +971,7 @@ functionParts[_][x_] := ComplexExpand[{Re[x], Im[x]}]
    Exp[-120 - t]): where the digits do not settle a sign it is left open.  $Failed where the
    expression is not shown to be real. *)
 realRange[x_] := Block[{$MaxPrecision = 200},
-    With[{r = Replace[exactDecimals[x], {Power[E, y_] :> boundedExp[y], n_Rational :> N[n, 100]}, {0, Infinity}] /.
+    With[{r = Replace[exactDecimals[x], {Power[E, y_] :> boundedExp[y], (wave : Sin | Cos)[y_] :> waveRange[wave, y], n_Rational :> N[n, 100]}, {0, Infinity}] /.
             Thread[freeSymbols[x] -> Interval[{0, 1}]]},
         If[ NumericQ[r] && Im[r] == 0 || MatchQ[r, Interval[{_, _} ..]] && AllTrue[Flatten[List @@ r], MatchQ[#, Infinity | -Infinity] || NumericQ[#] && Im[#] == 0 &],
             N[MinMax[Flatten[If[NumericQ[r], {r}, List @@ r]]], 100],
@@ -912,6 +979,11 @@ realRange[x_] := Block[{$MaxPrecision = 200},
         ]
     ]
 ]
+
+(* The range of a sine or a cosine: from -1 to 1 over a whole period or more, whose place among
+   the periods would need as many digits as the argument has. *)
+waveRange[wave_, y_Interval] /; TrueQ[Max[y] - Min[y] >= 2 Pi] := Interval[{-1, 1}]
+waveRange[wave_, y : _Interval | _ ? NumericQ] := wave[y]
 
 provedQ[statement_, assume_] := TrueQ[shortened[exactDecimals[statement], assume]]
 

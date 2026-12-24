@@ -347,7 +347,7 @@ measurementObstacles[a_Association] := With[
     {
         If[a["ErrorCorrection"] === None,
             "No error correction is spliced between repetitions, so a data error anticommuting with the measured Pauli defeats every repetition alike (Got26 sec. 12.1.4). The gadget handles ancilla faults only.", Nothing],
-        If[a["Repetitions"] < pauliMeasureRepetitions[codeDistance[code]],
+        If[a["Repetitions"] < 2 codeCorrectableWeight[code] + 1,
             "There are fewer repetitions than the 2t + 1 that the distance of the code asks for, so t faults can give a wrong majority.", Nothing],
         If[MemberQ[codeSyndromeVector[code, Append[a["Pauli"], 0]], 1],
             "The measured Pauli anticommutes with a stabilizer of the code, so measuring it takes the state out of the code.", Nothing],
