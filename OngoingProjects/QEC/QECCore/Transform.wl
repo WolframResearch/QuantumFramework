@@ -442,7 +442,7 @@ demMixDistribution[plan_List, n_Integer, {wt_, red_, post_}] := Module[
 
 (* read to twenty digits first: a term too small for a machine number may stand beside a
    large one *)
-demMixArithmetic["Real"] = {N[N[#, 20]] &, Identity, N};
+demMixArithmetic["Real"] = {machineOrZero[N[#, 20]] &, Identity, N};
 
 (* The same sums of non-negative terms in long decimal arithmetic, for rates that are exact
    but irrational. *)

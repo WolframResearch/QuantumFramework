@@ -191,7 +191,7 @@ phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_
 
 (* Idle: a qubit that no instruction of a time step touches is waiting, and a
    waiting qubit decoheres.  One location per (layer, qubit), the three Paulis as its
-   mutually exclusive outcomes, and the fault anchored by circuitIdleAnchor -- after
+   mutually exclusive outcomes, and the fault anchored by circuitIdleSlots -- after
    the last instruction touching that qubit in an earlier layer, or at index 0 when
    none has run yet.  See the note there for why "the end of the layer" is the wrong
    anchor: the instruction list is not ordered by layer.

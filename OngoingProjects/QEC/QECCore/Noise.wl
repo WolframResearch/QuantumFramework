@@ -389,7 +389,8 @@ freeSymbols[expr_] := Module[{z, rest, indexed},
     DeleteDuplicates @ Join[
         Flatten[indexed],
         DeleteCases[Cases[rest, s_Symbol /; ! NumericQ[s], {0, Infinity}], z | Indeterminate | Undefined | True | False | Null | None | All | Automatic |
-            Less | LessEqual | Greater | GreaterEqual | Equal | Unequal]
+            Less | LessEqual | Greater | GreaterEqual | Equal | Unequal |
+            Reals | Integers | Rationals | Algebraics | Complexes | Primes | Booleans]
     ]
 ]
 
@@ -460,56 +461,82 @@ reducedRegion[vars_][region_] := With[{exact = exactDecimals[region]},
     Replace[TimeConstrained[Reduce[exact, vars, Reals], 3, exact], _Reduce -> exact]]
 
 (* Exact operators, the symbols being rates between 0 and 1: the channel is Pauli noise when
-   the Pauli mixture with the weights q_s has its superoperator. *)
-exactPauliRates[ks_List, region_] := With[
+   the Pauli mixture with the weights q_s has its superoperator.  A coherence that is seen at one
+   point settles that it is not, with no proof to look for. *)
+exactPauliRates[ks_List, region_] := If[coherentSomewhereQ[ks, region], $Failed, provenPauliRates[ks, region]]
+
+coherentSomewhereQ[ks_List, region_] := freeSymbols[ks] =!= {} && With[{parts = channelParts[ks]},
+    AnyTrue[regionPoints[region, freeSymbols[ks], ks], AnyTrue[Rest[channelNumbers[atPoint[parts, #]]], TrueQ[Abs[#] > 10^-20] &] &]]
+
+provenPauliRates[ks_List, region_] := With[
     {assume = region && And @@ (0 <= # <= 1 & /@ freeSymbols[ks])},
     {q = Function[s, Simplify[ComplexExpand[Total[Abs[Tr[s . #]]^2 & /@ ks] / 4], assume]] /@ Rest[$channelPaulis]},
     {rates = Prepend[q, Simplify[1 - Total[q], assume]]},
     If[pauliMixtureQ[ks, rates, assume], rates, $Failed]
 ]
 
-(* Points at the middle of smooth pulses, which may lie between the others: where an exponent
-   such as -(t - 0.5)^2/10^-8 is stationary in one of the symbols, and where the argument of a
-   modulus or a hyperbolic function is zero, the other symbols being at a few inner values; and
-   where an exponent is stationary in all the symbols together. *)
-pulsePoints[ks_List] := With[
+(* Points at smooth pulses, which may lie between the others.  In each symbol a pulse is looked
+   for where an exponent such as -(t - 0.5)^2/10^-8, or the base of a high power, is stationary;
+   where an exponent or the argument of a modulus or a hyperbolic function is zero, which is
+   the edge of a pulse; and half way between two such places.  The others are at a few inner
+   values to begin with, and then at the pulses found, one more symbol at each step.  Added to
+   them are the places where an exponent is stationary in all the symbols together. *)
+pulsePoints[ks_List] := pulsePoints[ks, {}]
+pulsePoints[ks_List, starts_List] := With[
     {vars = freeSymbols[ks], exact = exactDecimals[ks]},
-    {centres = DeleteDuplicates @ Join[
-        Catenate[Function[u, {#, D[u, #]} & /@ vars] /@ Cases[exact, Power[E, u_] :> u, {0, Infinity}]],
-        Catenate[Function[u, {#, u} & /@ vars] /@ Cases[exact, (Abs | RealAbs | Sech | Tanh | Cosh | Sinh | Coth | Csch | Erf | Erfc | ArcTan | LogisticSigmoid)[u_] :> u, {0, Infinity}]]]},
-    DeleteDuplicates @ Catenate[Function[{s, equation}, If[FreeQ[equation, s], {},
-        Catenate[Function[others,
-            Function[root, Append[N[others, 100], s -> N[root, 100]]] /@
-                Select[pulseRoots[equation /. others, s], 0 <= # <= 1 &]] /@
-            DeleteDuplicates[Thread[DeleteCases[vars, s] -> #] & /@ {1/3, 1/2, 2/3}]]]] @@@ centres] ~Join~
-        If[Length[vars] < 2, {}, Function[point, Join[point, Thread[Complement[vars, Keys[point]] -> N[1/2, 100]]]] /@
-            Catenate[jointPulsePoints /@ DeleteDuplicates[Cases[exact, Power[E, u_] :> u, {0, Infinity}]]]]
+    {exponents = Cases[exact, Power[_ ? NumericQ, u_] :> u, {0, Infinity}],
+     bases = Cases[exact, Power[b_, n_ ? NumericQ] /; Abs[n] >= 50 :> b, {0, Infinity}],
+     arguments = Cases[exact, (Abs | RealAbs | Sech | Tanh | Cosh | Sinh | Coth | Csch | Erf | Erfc | ArcTan | LogisticSigmoid)[u_] :> u, {0, Infinity}]},
+    If[ vars === {} || Join[exponents, bases, arguments] === {}, {},
+        With[{equations = AssociationMap[Function[s, DeleteCases[DeleteDuplicates[Join[D[Join[exponents, bases], s], exponents, arguments]], e_ /; FreeQ[e, s]]], vars],
+              inner = Join[starts, Thread[vars -> N[#, 100]] & /@ {1/3, 1/2, 2/3}]},
+            {found = Module[{places},
+                places[s_, others_] := places[s, others] = pulsePlaces[equations[s] /. others, s];
+                Rest[FoldList[
+                    Function[{points, step}, Take[DeleteDuplicates[Catenate[Function[point, Catenate[
+                        Function[s, movedPoint[point, s -> #] & /@ places[s, KeySort[<|DeleteCases[point, s -> _]|>]]] /@ vars]] /@ points]], UpTo[400]]],
+                    inner, Range[Length[vars]]]]]},
+            DeleteDuplicates[Join[Catenate[found],
+                Function[point, Join[point, Thread[Complement[vars, Keys[point]] -> N[1/2, 100]]]] /@ Catenate[jointPulsePoints /@ DeleteDuplicates[exponents]]]]]]
 ]
 
+(* The roots of the equations in one symbol, between 0 and 1, and the middle of each two that
+   are next to each other. *)
+pulsePlaces[equations_List, s_] := With[{roots = Union[Select[N[Catenate[pulseRoots[#, s] & /@ equations], 100], 0 <= # <= 1 &]]},
+    If[roots === {}, {}, Join[roots, (Most[roots] + Rest[roots])/2]]] /; equations =!= {}
+pulsePlaces[{}, _] := {}
+
+(* None where the exponent is stationary along a whole curve, which the search in one symbol
+   at a time meets. *)
 jointPulsePoints[u_] := With[{vars = freeSymbols[u]},
     {f = Rationalize[D[u, {vars}], 0]},
-    {found = If[Length[vars] > 1 && VectorQ[f, PolynomialQ[#, vars] &], TimeConstrained[NSolve[f == 0 && And @@ (0 < # < 1 & /@ vars), vars, Reals, WorkingPrecision -> 60], 2, {}], {}]},
+    {found = If[Length[vars] > 1 && VectorQ[f, PolynomialQ[#, vars] &] && FreeQ[PolynomialGCD @@ f, Alternatives @@ vars], TimeConstrained[NSolve[f == 0 && And @@ (0 < # < 1 & /@ vars), vars, Reals, WorkingPrecision -> 60], 2, {}], {}]},
     Select[Replace[found, Except[_List] -> {}], ContainsExactly[Keys[#], vars] && VectorQ[Values[#], NumericQ] &] /. x_Real :> N[x, 100]
 ]
 
-pulseRoots[equation_, s_] := With[{f = Numerator[Together[Rationalize[equation, 0]]]},
+(* The roots of an equation in one symbol.  A pulse inside another function is left out, since
+   its own places are looked for, and so is a factor i. *)
+pulseRoots[equation_, _] /; ! FreeQ[equation, Power[_, n_ ? NumericQ] /; Abs[n] >= 50] ||
+    ! FreeQ[equation, Power[E, _] | Derivative | Abs | RealAbs | Sech | Tanh | Cosh | Sinh | Coth | Csch | Erf | Erfc | ArcTan | LogisticSigmoid] := {}
+pulseRoots[equation_, s_] := With[{f = Numerator[Together[Rationalize[equation, 0] /. Complex[0, y_] :> y]]},
     {found = Which[
         PolynomialQ[f, s] && Exponent[f, s] > 0, NSolve[f == 0, s, Reals, WorkingPrecision -> 60],
         (* a pulse in Log[t] or Sin[t] has its middle at a root of another kind *)
-        ! PolynomialQ[f, s] && FreeQ[f, Power[E, _] | Derivative | Abs | RealAbs], TimeConstrained[NSolve[f == 0 && 0 < s < 1, s, Reals, WorkingPrecision -> 60], 2, {}],
+        ! PolynomialQ[f, s],
+            TimeConstrained[NSolve[f == 0 && 0 < s < 1, s, Reals, WorkingPrecision -> 60], 2, {}],
         True, {}]},
     If[MatchQ[found, {{___Rule} ...}], Cases[s /. found, _ ? NumericQ], {}]]
 
 (* The points in a region, and some of its own, since it may lie between all the others: as they
    are, and with one symbol at the middle of a pulse, since a window in one symbol may hold a
    pulse in another.  The points as they are when none of its own can be found. *)
-regionPoints[True, _, points_List, pulses_List] := Join[points, pulses]
-regionPoints[region_, vars_List, points_List, pulses_List] := With[
-    {own = TimeConstrained[FindInstance[region, freeSymbols[{vars, region}], Reals, 5], 2, {}], all = Join[points, pulses]},
+regionPoints[True, _, ks_List] := Join[rangePoints[freeSymbols[ks]], pulsePoints[ks]]
+regionPoints[region_, vars_List, ks_List] := With[
+    {own = TimeConstrained[FindInstance[region, freeSymbols[{vars, region}], Reals, 5], 2, {}]},
     If[ MatchQ[own, {{__Rule} ..}],
         With[{inside = Map[N[#, 100] &, own, {3}]},
-            Join[inside, Select[Join[all, DeleteDuplicates[Flatten[Outer[movedPoint, inside, Flatten[pulses], 1], 1]]], TrueQ[region /. #] &]]],
-        all]
+            Join[inside, Select[Join[rangePoints[freeSymbols[ks]], pulsePoints[ks, inside]], TrueQ[region /. #] &]]],
+        regionPoints[True, vars, ks]]
 ]
 
 (* A point with one of its symbols given another value. *)
@@ -534,7 +561,7 @@ pauliMixtureQ[ks_List, rates_List, assume_] := AllTrue[
 mixedPauliRates[given_List, region_] := With[
     {ks = If[AnyTrue[Cases[given, Power[E, u_] :> u, {0, Infinity}], Function[u, AnyTrue[regularGrid[u], TrueQ[Abs[N[exactDecimals[u] /. #, 30]] > 10^11] &]]],
         Replace[given, x : Except[_List] :> withoutCommonFall[x], {3}], given]},
-    {points = regionPoints[region, freeSymbols[given], rangePoints[freeSymbols[ks]], pulsePoints[ks]], assume = And @@ (0 <= # <= 1 & /@ freeSymbols[ks]),
+    {points = regionPoints[region, freeSymbols[given], ks], assume = And @@ (0 <= # <= 1 & /@ freeSymbols[ks]),
      defect = channelDefect[ks],
      roots = DeleteDuplicates[Cases[exactDecimals[ks], Power[x_, _Rational] /; ! NumericQ[x] :> x, {0, Infinity}]]},
     {changing = Select[roots, Function[x, With[{v = atPoint[x, #] & /@ points}, AnyTrue[v, positiveQ] && AnyTrue[v, positiveQ[-#] &]]]]},
@@ -1115,9 +1142,16 @@ rateProbeRules[_List, {}, _] := {}
 rateProbeRules[rates_List, vars_List, r_] /; decimalQ[{rates, r}] := rateProbeRules[exactRates[rates], vars, exactRates[r]]
 rateProbeRules[rates_List, vars_List, r_] := Module[{t},
     Thread[vars -> Replace[
-        closedFormRoots[Or @@ Thread[(Select[rates, ! FreeQ[#, Alternatives @@ vars] &] /. Thread[vars -> t]) == r] && t > 0, t, Infinity],
+        firstRoots[Or @@ Thread[(Select[rates, ! FreeQ[#, Alternatives @@ vars] &] /. Thread[vars -> t]) == r], t],
         {{} | _Missing -> r, roots_List :> First[roots]}
     ]]
+]
+
+(* The positive roots, or only those up to 1 when an exponential has some there.  For a product
+   of short pulses the two ranges are each settled in seconds, and the whole range is not. *)
+firstRoots[cond_, t_] := If[FreeQ[cond, Power[E, _] | Sech | Csch | Tanh | Coth | Cosh | Sinh] || ! FreeQ[cond, Sin | Cos | Tan | Cot | Sec | Csc],
+    closedFormRoots[cond && t > 0, t, Infinity],
+    Replace[closedFormRoots[cond && 0 < t <= 1, t, 1], {} :> closedFormRoots[cond && t > 1, t, Infinity]]
 ]
 
 noiseLevel[a_Association] := Lookup[a, "Level", "CodeCapacity"]

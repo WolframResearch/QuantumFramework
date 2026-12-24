@@ -28,6 +28,7 @@ PackageScope[codeCapacityTransformQ]
 PackageScope[demProbeRules]
 PackageScope[referenceRateFailure]
 PackageScope[exactRates]
+PackageScope[machineOrZero]
 PackageScope[exactModel]
 PackageScope[decimalPrecision]
 PackageScope[decoderReference]
@@ -199,8 +200,18 @@ resolvedRatesQ[noise_Association] := ! noiseSymbolicQ[noise] && noiseValidQ[nois
    its decoder is fixed at them, so it takes no other point. *)
 referenceResolvedQ[a_Association, ref_ : Automatic] := If[recordNumericQ[a],
     ref === Automatic,
-    referenceSpecQ[ref] && resolvedRatesQ[KeyTake[a, $ratedKeys] /. referenceRules[a, ref]]
+    referenceSpecQ[ref] && resolvedRatesQ[ratesAt[KeyTake[a, $ratedKeys], referenceRules[a, ref]]]
 ]
+
+(* A record at a point.  Decimal rates are worked out to 40 digits, where the tail of a pulse
+   is a small number like any other, and given in machine numbers. *)
+ratesAt[record_Association, rules_] := ratesAt[#, rules] & /@ record
+ratesAt[x_, _] /; ArrayQ[x, _, NumericQ] || freeSymbols[x] === {} := x
+ratesAt[x_, rules_] /; ! decimalQ[{x, rules}] := x /. rules
+ratesAt[x_, rules_] := machineOrZero[SetPrecision[x, 40] /. SetPrecision[rules, 40]]
+
+(* Machine numbers, zero where one is below their range. *)
+machineOrZero[x_] := N[x /. r_Real /; Abs[r] < 10^-300 -> 0.]
 
 $ratedKeys = {"DetectorMatrix", "Probabilities", "Locations", "Noise", "Rate", "Rates", "Level", "MeasurementError", "Name"};
 
@@ -356,7 +367,7 @@ decoderProbabilities[a_Association, noise_Association, ref_] := With[
 (* The most probable key, the lowest class on an exact tie: every method that decodes by
    maximum likelihood breaks a tie this way.  Machine numbers settle every comparison
    further apart than their rounding; the keys left are compared exactly. *)
-mostProbable[unordered_List, probs_, generic_] := With[{keys = Sort[unordered]}, {v = N[N[Lookup[probs, keys], 20]]},
+mostProbable[unordered_List, probs_, generic_] := With[{keys = Sort[unordered]}, {v = machineOrZero[N[Lookup[probs, keys], 20]]},
     Fold[If[exactGreaterQ[probs[#2], probs[#1], With[{a = #1, b = #2}, Function[MatchQ[generic[a], _Integer | _Rational] && generic[a] === generic[b]]]], #2, #1] &, Pick[keys, UnitStep[v - (1 - 10^-9) Max[v]], 1]]
 ]
 

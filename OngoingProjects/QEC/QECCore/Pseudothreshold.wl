@@ -5,6 +5,8 @@ Package["Wolfram`QuantumFramework`QEC`"]
 PackageExport[QECPseudothreshold]
 
 PackageScope[crossingDirections]
+PackageScope[jumpPoints]
+PackageScope[orderedPoints]
 PackageScope[pseudothresholdValue]
 PackageScope[reportedValue]
 PackageScope[lowNoiseRatio]
@@ -103,7 +105,7 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
     {domain = physicalDomain[n, report["Acceptance"], p]},
     {lower = zeroNoisePoint[domain, ref, p]},
     {upper = risingEnd[ref, p, lower, componentUpperBound[domain, p, lower]]},
-    {roots = crossings[rate, ref, p, domain, lower, upper]},
+    {roots = withJumps[crossings[rate, ref, p, domain, lower, upper], rate - ref, p, lower, upper]},
     {directions = crossingDirections[rate - ref, p, roots, lower, upper],
      slope = lowNoiseRatio[rate, ref, p, lower]},
     {value = pseudothresholdValue[slope, roots, directions, lowNoiseAdvantageQ[slope, rate - ref, p, roots, lower, upper]]},
@@ -208,10 +210,20 @@ componentUpperBound[domain_, p_, lo_] := With[{outside = Reduce[! domain && p > 
    never rises above that maximum later in the range, so every noise level the model
    reaches is reached on the way up; noise that dips and rises again, as
    2 p^3 - 9/5 p^2 + 12/25 p does past p = 1/5, is reported as Missing["NonMonotoneNoise"].
+   A jump down counts as such a maximum.
    When the stationary points cannot be found in closed form the piece keeps its
    end, and the crossings themselves are checked for closed form. *)
 risingEnd[_, _, _Missing, upper_] := upper
-risingEnd[ref_, p_, lo_, upper_] := With[
+risingEnd[ref_, p_, lo_, upper_] := With[{end = smoothRisingEnd[ref, p, lo, upper]},
+    {drop = SelectFirst[jumpPoints[ref, p, lo, Replace[end, Missing[_, peak_] :> peak]],
+        TrueQ[Limit[ref, p -> #, Direction -> "FromBelow"] > Limit[ref, p -> #, Direction -> "FromAbove"]] &]},
+    Which[
+        MissingQ[drop], end,
+        TrueQ[MaxValue[{ref, drop < p && If[upper === Infinity, True, p < upper]}, p] <= Limit[ref, p -> drop, Direction -> "FromBelow"]], drop,
+        True, Missing["NonMonotoneNoise", drop]]
+]
+
+smoothRisingEnd[ref_, p_, lo_, upper_] := With[
     {period = FunctionPeriod[ref, p], slope = D[ref, p]},
     {bound = If[NumericQ[period] && period > 0, Min[upper, lo + period], upper]},
     {stationary = closedFormRoots[slope == 0 && lo < p && If[bound === Infinity, True, p < bound], p, bound]},
@@ -265,6 +277,26 @@ crossings[rate_, ref_, p_, domain_, lower_, upper_] := Replace[
     closedFormRoots[rate == ref && domain && lower < p && If[upper === Infinity, True, p < upper], p, upper],
     _Missing :> (Message[QECPseudothreshold::roots, p, lower, upper]; Missing["UnresolvedCrossings"])
 ]
+
+(* The places strictly between two values where an expression in p goes over to another of its
+   pieces, in increasing order: it may jump there. *)
+jumpPoints[expr_, p_, lower_, upper_] := With[{pieces = PiecewiseExpand[expr, lower < p < upper]},
+    orderedPoints @ Select[
+        Flatten[Cases[Reduce[# && lower < p < upper, p, Reals] & /@ DeleteDuplicates[Flatten[Cases[{pieces}, HoldPattern[Piecewise[c_, _ : 0]] :> c[[All, 2]], {0, Infinity}]]],
+            (Less | LessEqual | Greater | GreaterEqual | Equal | Inequality)[args__] :> Cases[{args}, _ ? NumericQ], {0, Infinity}]],
+        TrueQ[lower < # < upper] &]
+]
+
+orderedPoints[points_List] := Block[{$MaxExtraPrecision = 10^4}, NumericalSort[DeleteDuplicates[points, PossibleZeroQ[#1 - #2] &]]]
+
+(* The crossings with the jumps at which the difference changes sign: the two rates change
+   places there without being equal anywhere. *)
+withJumps[roots_List, diff_, p_, lower_, upper_] := With[{jumps = jumpPoints[diff, p, lower, upper]},
+    {marks = orderedPoints[Join[roots, jumps]]},
+    If[ jumps === {}, roots,
+        Pick[marks, MapThread[#2 =!= "Tangency" || AnyTrue[roots, Function[r, PossibleZeroQ[r - #1]]] &, {marks, crossingDirections[diff, p, marks, lower, upper]}]]]
+]
+withJumps[roots_, __] := roots
 
 (* The sign of rate - ref on each side of each root decides what the root is: from
    below to above is where encoding stops helping, the reverse is where it starts,

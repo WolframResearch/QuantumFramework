@@ -1888,6 +1888,91 @@ VerificationTest[
     TestID -> "QEC-Corrected-noise-coherent-pulse-inside-a-window"
 ]
 
+(* A pulse between two smooth edges, with no exponent stationary anywhere. *)
+VerificationTest[
+    FailureQ[qecNoise[cePhase[0.7/((1 + Exp[-10.^7 (t - 0.3712)]) (1 + Exp[10.^7 (t - 0.37121)]))]]],
+    True,
+    {QECCode::notpauli},
+    TimeConstraint -> 120,
+    TestID -> "QEC-Corrected-noise-coherent-pulse-with-smooth-edges"
+]
+
+(* A short pulse in each of two symbols, written as two functions. *)
+VerificationTest[
+    FailureQ[qecNoise[cePhase[0.7 Sech[10.^7 (t - 0.3712)] Sech[10.^7 (s - 0.7123)]]]],
+    True,
+    {QECCode::notpauli},
+    TimeConstraint -> 120,
+    TestID -> "QEC-Corrected-noise-coherent-pulse-of-two-factors"
+]
+
+(* The middle in one symbol depends on the other. *)
+VerificationTest[
+    FailureQ[qecNoise[cePhase[0.7 Exp[-10.^10 (t - 0.37 s^2)^2] Sech[10.^7 (s - 0.7)]]]],
+    True,
+    {QECCode::notpauli},
+    TimeConstraint -> 120,
+    TestID -> "QEC-Corrected-noise-coherent-pulse-whose-centre-moves"
+]
+
+(* A high power of a cosine. *)
+VerificationTest[
+    FailureQ[qecNoise[cePhase[0.7 Cos[Pi (t - 0.3712)]^(10^6)]]],
+    True,
+    {QECCode::notpauli},
+    TimeConstraint -> 120,
+    TestID -> "QEC-Corrected-noise-coherent-pulse-high-power"
+]
+
+(* Exact numbers, and a tail of Exp[-10^11] with no end of digits. *)
+VerificationTest[
+    FailureQ[qecNoise[cePhase[7/10 Exp[-10^12 (t - 3712/10000)^2]]]],
+    True,
+    {QECCode::notpauli},
+    TimeConstraint -> 120,
+    TestID -> "QEC-Corrected-noise-coherent-pulse-exact"
+]
+
+(* The decoder is chosen at a rate far below the range of machine numbers, and at the peak the
+   rate is 3 q^2 - 2 q^3 with q = 0.2. *)
+VerificationTest[
+    Abs[(QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[0.2 Exp[-10.^10 (t - 0.3712)^2] Sech[10.^7 (s - 0.7123)]]] /. {t -> 0.3712, s -> 0.7123}) - 0.104] < 10^-14,
+    True,
+    TimeConstraint -> 120,
+    TestID -> "QEC-Corrected-rate-of-a-pulse-in-two-symbols"
+]
+
+VerificationTest[
+    Abs[(QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[0.01 + 0.2 Exp[-10.^4 (t - 0.3712)^2]]] /. t -> 0.3712) - (3 0.21^2 - 2 0.21^3)] < 10^-14,
+    True,
+    TestID -> "QEC-Corrected-rate-of-a-pulse-has-no-underflow"
+]
+
+(* A rate that jumps over the crossing: encoding helps up to the jump and not after it.  A
+   jump below the crossing, as in the last one, is not a crossing itself. *)
+VerificationTest[
+    {QECPseudothreshold[QECCode["5QubitCode"], "Depolarizing"[Piecewise[{{t/2, 0 <= t < 1/5}}, 3 t/2]]],
+     QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Piecewise[{{t, 0 <= t < 2/5}}, t + 1/5]]],
+     QECThreshold["Repetition"[{3, 5}], "BitFlip"[Piecewise[{{t, 0 <= t < 2/5}}, t + 1/5]]],
+     QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Piecewise[{{t, 0 <= t < 1/5}}, t + 1/10]]]},
+    {1/5, 2/5, 2/5, 2/5},
+    TestID -> "QEC-Corrected-crossing-at-a-jump"
+]
+
+VerificationTest[
+    QECPseudothreshold[QECCode["5QubitCode"], "Depolarizing"[Piecewise[{{t, 0 <= t < 1/10}}, t/2]]],
+    Missing["NonMonotoneNoise", 1/10],
+    {QECPseudothreshold::nonmonotone},
+    TestID -> "QEC-Corrected-noise-that-falls-at-a-jump"
+]
+
+(* The name of a domain is not a symbol of the noise. *)
+VerificationTest[
+    QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Piecewise[{{t, Element[t, Reals] && t < 1/4}}, 2 t]]],
+    1/4,
+    TestID -> "QEC-Corrected-noise-domain-is-not-a-symbol"
+]
+
 
 (* ============================================================================
    Gadgets on the qubits they are given

@@ -348,7 +348,8 @@ decoderReferenceRules[n_Association, _] := noiseProbeRules[n]
 
    Roots are sought on the piece of the physical domain that starts at its low end, which
    for "BitFlip"[p/Pi] reaches p = Pi, each root once.  Between neighbouring roots the
-   difference keeps its sign, so one point in each gap gives it, and the first gap gives
+   difference keeps its sign, unless the rate jumps, so with the jumps counted among the
+   places one point in each gap gives it, and the first gap gives
    the sign of the first nonzero term at low noise.  The piece also ends where the noise
    stops growing, as for "BitFlip"[Sin[p]^2] past p = Pi/2. *)
 exactCrossing[_, _, _, _, lower_Missing, _] := lower
@@ -365,7 +366,7 @@ exactCrossing[small_, large_, n_Association, p_, lower_, sizes_] := With[
         MissingQ[roots],
         Message[QECThreshold::roots, sizes, p, lower, upper]; Missing["UnresolvedCrossings"],
         True,
-        exactCrossingFrom[diff, p, lower, upper, roots]
+        exactCrossingFrom[diff, p, lower, upper, orderedPoints[Join[roots, jumpPoints[diff, p, lower, upper]]]]
     ]
 ]
 
