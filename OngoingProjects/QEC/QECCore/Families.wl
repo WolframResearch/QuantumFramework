@@ -43,7 +43,10 @@ QECCode::invalidName = "`1` is not a recognized QECCode constructor. The names a
 QECCode::invalidArgs = "QECCode constructor `1` did not match any rule.";
 QECCode::oldform = "The parameters of a code family go inside its name: `1`, not `2`.";
 
-$QECFamilyNames = {"Repetition", "PhaseRepetition", "DistanceTwo", "Hamming", "CSS", "Surface", "Toric"};
+$QECFamilyNames = {
+    "Repetition", "PhaseRepetition", "DistanceTwo", "Hamming", "CSS", "Surface", "Toric",
+    "Concatenated", "Pasted", "QubitRemoved"
+};
 
 (* The names the framework's PauliStabilizer gives the same codes. *)
 $QECCodeAliases = <|"7QubitCode" -> "SteaneCode", "9QubitCode" -> "ShorCode"|>;

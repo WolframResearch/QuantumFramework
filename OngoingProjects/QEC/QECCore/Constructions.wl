@@ -2,10 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECConcatenate]
-PackageExport[QECRemoveQubit]
-PackageExport[QECPasteCodes]
-
 PackageScope[pauliTensor]
 PackageScope[embedPauli]
 
@@ -74,13 +70,13 @@ QECCode /: Wolfram`QuantumFramework`QuantumTensorProduct[QECCode[a1_Association]
 
 (* ---- concatenation ---- *)
 
-QECConcatenate::usage = "QECConcatenate[outer, inner] concatenates two codes, re-encoding each qubit of the outer code with the inner code. An [[n1,k,d1]] outer and an [[n2,1,d2]] inner give an [[n1 n2, k, d1 d2]] code.";
+(* Each qubit of the outer code is encoded again with the inner code.  An [[n1,k,d1]] outer
+   and an [[n2,1,d2]] inner code give an [[n1 n2, k]] code of distance at least d1 d2. *)
+QECCode::inner = "The inner code must encode exactly one logical qubit.";
 
-QECConcatenate::inner = "The inner code must encode exactly one logical qubit.";
-
-QECConcatenate[QECCode[outer_Association], QECCode[inner_Association]] := If[
+QECCode["Concatenated"[QECCode[outer_Association], QECCode[inner_Association]]] := If[
     codeLogicalQubits[inner] =!= 1,
-    qecMessageFailure[QECConcatenate::inner],
+    qecMessageFailure[QECCode::inner],
     With[
         {n1 = outer["Qubits"], n2 = inner["Qubits"],
          xbar = First[codeLogicalVectors[inner]["X"]], zbar = First[codeLogicalVectors[inner]["Z"]]},
@@ -92,7 +88,7 @@ QECConcatenate[QECCode[outer_Association], QECCode[inner_Association]] := If[
             {1, 1} -> MapAt[Mod[# + 1, 4] &, pauliProduct[xbar, zbar], -1]
         |>},
         QECCode[Join[
-            Catenate @ Table[embedPauli[g, (b - 1) n2, (n1 - b) n2], {b, n1}, {g, codeVectors[inner]}],
+            codeVectors[blockCode[inner, n1]],
             Function[g,
                 MapAt[Mod[# + Last[g], 4] &, Fold[pauliTensor, Lookup[translate, Transpose[xzParts[g]]]], -1]
             ] /@ codeVectors[outer]
@@ -103,15 +99,22 @@ QECConcatenate[QECCode[outer_Association], QECCode[inner_Association]] := If[
 
 (* ---- qubit removal ---- *)
 
-QECRemoveQubit::usage = "QECRemoveQubit[code] removes one qubit, turning an [[n,k,d]] code into an [[n-1,k+1,d-1]] code.\nQECRemoveQubit[code, q] removes the given qubit.";
+(* Removing a qubit turns an [[n,k,d]] code into an [[n-1,k+1]] code.  Its distance is at
+   least d-1 when no element of the stabilizer is lighter than d; otherwise a light element
+   on that qubit can become a logical operator lighter still.  With no qubit given, it is
+   the last one that can be removed. *)
+QECCode::nopivot = "No qubit admits the removal surgery: some qubit must carry both an X-type and a Z-type generator tail.";
 
-QECRemoveQubit::nopivot = "No qubit admits the removal surgery: some qubit must carry both an X-type and a Z-type generator tail.";
-
-QECRemoveQubit::nocheck = "The code has `1` checks and removing a qubit uses up two, so none would be left: the result is the whole space of the other qubits, not a stabilizer code.";
+QECCode::nocheck = "The code has `1` checks and removing a qubit uses up two, so none would be left: the result is the whole space of the other qubits, not a stabilizer code.";
 
 (* Two generators are used up, so a code with no more than two has no check left. *)
-QECRemoveQubit[QECCode[a_Association], ___] /; codeStabilizerCount[a] <= 2 :=
-    qecMessageFailure[QECRemoveQubit::nocheck, codeStabilizerCount[a]]
+QECCode["QubitRemoved"[QECCode[a_Association], _Integer | PatternSequence[]]] /; codeStabilizerCount[a] <= 2 :=
+    qecMessageFailure[QECCode::nocheck, codeStabilizerCount[a]]
+
+QECCode::noqubit = "`1` is not a qubit of this code; the qubits are 1 to `2`.";
+
+QECCode["QubitRemoved"[QECCode[a_Association], q_Integer]] /; ! 1 <= q <= a["Qubits"] :=
+    qecMessageFailure[QECCode::noqubit, q, a["Qubits"]]
 
 (* Recombine the generators so that exactly one ends in X and one ends in Z at the
    removed qubit and all the others end in I; drop those two (they become the new
@@ -136,27 +139,27 @@ removeQubitAt[a_Association, q_Integer] := With[{n = a["Qubits"]},
     }]
 ]
 
-QECRemoveQubit[QECCode[a_Association], q_Integer] :=
-    Replace[removeQubitAt[a, q], Except[_QECCode] :> qecMessageFailure[QECRemoveQubit::nopivot]]
+QECCode["QubitRemoved"[QECCode[a_Association], q_Integer]] :=
+    Replace[removeQubitAt[a, q], Except[_QECCode] :> qecMessageFailure[QECCode::nopivot]]
 
-QECRemoveQubit[QECCode[a_Association]] := Replace[
+QECCode["QubitRemoved"[QECCode[a_Association]]] := Replace[
     SelectFirst[Reverse[Range[a["Qubits"]]], MatchQ[removeQubitAt[a, #], _QECCode] &],
-    {q_Integer :> removeQubitAt[a, q], _ :> qecMessageFailure[QECRemoveQubit::nopivot]}
+    {q_Integer :> removeQubitAt[a, q], _ :> qecMessageFailure[QECCode::nopivot]}
 ]
 
 
 (* ---- pasting ---- *)
 
-QECPasteCodes::usage = "QECPasteCodes[code1, code2, solo1, solo2] pastes two codes together, keeping the first solo1 generators of code1 and the first solo2 of code2 acting alone and pairing the rest across the two blocks.";
+(* Two codes side by side: the first solo1 generators of the first and the first solo2 of
+   the second act alone, and the rest are multiplied in pairs across the two blocks. *)
+QECCode::pairing = "Both codes must leave the same number of generators to pair: `1` against `2`.";
+QECCode::solo = "Solo counts must lie between 0 and the number of generators of each code.";
 
-QECPasteCodes::pairing = "Both codes must leave the same number of generators to pair: `1` against `2`.";
-QECPasteCodes::solo = "Solo counts must lie between 0 and the number of generators of each code.";
-
-QECPasteCodes[QECCode[a1_Association], QECCode[a2_Association], solo1_Integer, solo2_Integer] := With[
+QECCode["Pasted"[QECCode[a1_Association], QECCode[a2_Association], solo1_Integer, solo2_Integer]] := With[
     {m1 = codeStabilizerCount[a1], m2 = codeStabilizerCount[a2]},
     Which[
-        ! (0 <= solo1 <= m1 && 0 <= solo2 <= m2), qecMessageFailure[QECPasteCodes::solo],
-        m1 - solo1 =!= m2 - solo2, qecMessageFailure[QECPasteCodes::pairing, m1 - solo1, m2 - solo2],
+        ! (0 <= solo1 <= m1 && 0 <= solo2 <= m2), qecMessageFailure[QECCode::solo],
+        m1 - solo1 =!= m2 - solo2, qecMessageFailure[QECCode::pairing, m1 - solo1, m2 - solo2],
         True, With[{g1 = codeVectors[a1], g2 = codeVectors[a2]},
             QECCode[Join[
                 pauliTensor[#, pauliIdentity[a2["Qubits"]]] & /@ Take[g1, solo1],
@@ -166,17 +169,3 @@ QECPasteCodes[QECCode[a1_Association], QECCode[a2_Association], solo1_Integer, s
         ]
     ]
 ]
-
-
-(* ---- the same constructions, asked of a code ---- *)
-
-(* Sugar, not a replacement (decision B of the redesign plan).  The constructions are
-   morphisms between codes -- Cowtan-Burton -- and a function of two codes is their
-   natural spelling; these let a code be asked for them as well, which is where a
-   reader looking at a code's properties will look first.  The argument order is the
-   function's, with the code in the first slot. *)
-QECCode[a_Association]["Concatenate", inner_QECCode] := QECConcatenate[QECCode[a], inner]
-QECCode[a_Association]["RemoveQubit"] := QECRemoveQubit[QECCode[a]]
-QECCode[a_Association]["RemoveQubit", q_Integer] := QECRemoveQubit[QECCode[a], q]
-QECCode[a_Association]["Paste", other_QECCode, solo1_Integer, solo2_Integer] :=
-    QECPasteCodes[QECCode[a], other, solo1, solo2]

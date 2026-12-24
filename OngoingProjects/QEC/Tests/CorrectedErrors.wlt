@@ -1553,9 +1553,9 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    ceTag /@ {QECRemoveQubit[ceBell], ceBell["RemoveQubit"], QECRemoveQubit[ceBell, 1]},
+    ceTag /@ {QECCode["QubitRemoved"[ceBell]], QECCode["QubitRemoved"[ceBell, 1]], QECCode["QubitRemoved"[ceBell, 2]]},
     {"nocheck", "nocheck", "nocheck"},
-    {QECRemoveQubit::nocheck, QECRemoveQubit::nocheck, QECRemoveQubit::nocheck, General::stop},
+    {QECCode::nocheck, QECCode::nocheck, QECCode::nocheck, General::stop},
     TestID -> "QEC-Corrected-24-two-checks-leave-no-code"
 ]
 

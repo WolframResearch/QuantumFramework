@@ -145,22 +145,6 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {steane["RemoveQubit"] === QECRemoveQubit[steane],
-     steane["RemoveQubit", 3] === QECRemoveQubit[steane, 3],
-     QECCode["BitFlipCode"]["Concatenate", QECCode["PhaseFlipCode"]] ===
-         QECConcatenate[QECCode["BitFlipCode"], QECCode["PhaseFlipCode"]],
-     With[{c4 = QECCode[{"XXXX", "ZZZZ"}]}, c4["Paste", c4, 1, 1] === QECPasteCodes[c4, c4, 1, 1]]},
-    {True, True, True, True},
-    TestID -> "QEC-Surface-constructions-as-properties-agree-with-the-functions"
-]
-
-VerificationTest[
-    SubsetQ[steane["Properties"], {"Concatenate", "RemoveQubit", "Paste"}],
-    True,
-    TestID -> "QEC-Surface-construction-properties-are-listed"
-]
-
-VerificationTest[
     QECCode["CSS"[{{0, 0, 0, 1, 1, 1, 1}, {0, 1, 1, 0, 0, 1, 1}, {1, 0, 1, 0, 1, 0, 1}}]]["Parameters"],
     {7, 1, 3},
     TestID -> "QEC-Surface-Hamming-matrix-is-an-ordinary-matrix"

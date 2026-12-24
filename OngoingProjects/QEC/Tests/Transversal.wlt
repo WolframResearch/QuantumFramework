@@ -344,3 +344,48 @@ VerificationTest[
     },
     TestID -> "QEC-Transversal-pair-images-carry-their-sign"
 ]
+
+
+(* The package reads the action of a Clifford gate in four places: the signed action used
+   for transversal gates, the frame rules that carry faults, the rules of the encoder, and
+   the framework's stabilizer states.  Each is compared with the gate's matrix, on every
+   Pauli of two qubits: the first and the last with the sign, the other two without, since
+   those rules carry none.  The entries are one list of four per gate. *)
+VerificationTest[
+    With[{
+        sym = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> #] &,
+        h = {{1, 1}, {1, -1}} / Sqrt[2], s = DiagonalMatrix[{1, I}],
+        paulis = Append[#, 0] & /@ Rest[Tuples[{0, 1}, 4]],
+        matrix = Normal[QECPauli[#]["Matrix"]] &,
+        frame = Function[row, DeleteCases[{{0, 1, row[[{1, 3}]]}, {0, 2, row[[{2, 4}]]}}, {_, _, {0, 0}}]]},
+        {conj = sym["transversalConjugate"], prop = sym["framePropagate"], rows = Symbol["Wolfram`QuantumFramework`QEC`Encoder`PackagePrivate`gateRows"], apply = sym["applyGates"],
+         string = sym["pauliString"], commuteQ = Function[{u, v}, EvenQ[u[[{1, 2}]] . v[[{3, 4}]] + u[[{3, 4}]] . v[[{1, 2}]]]]},
+        Table[
+            With[{u = gate[[2]], rule = gate[[3]], instr = List @@ Flatten[{gate[[3]]} /. Rule -> List]},
+                {image = Function[row, SelectFirst[
+                    Join[paulis, ReplacePart[#, -1 -> 2] & /@ paulis],
+                    Simplify[matrix[#] - u . matrix[row] . ConjugateTranspose[u]] === ConstantArray[0, {4, 4}] &]]},
+                {images = image /@ paulis},
+                {
+                    If[ Length[instr] === 3,
+                        conj[gate[[1]], #, 1, {1, 2}] & /@ paulis,
+                        conj[gate[[1]], #, 1, {1}] & /@ paulis] === images,
+                    (Flatten[prop[{instr}, 2, frame[#]]["Frame"]] & /@ paulis) === images[[All, ;; 4]],
+                    (rows[rule, Most[#], 2] & /@ paulis) === images[[All, ;; 4]],
+                    AllTrue[Transpose[{paulis, images}], Function[pair, With[
+                        {partner = SelectFirst[paulis, # =!= pair[[1]] && commuteQ[#, pair[[1]]] &]},
+                        apply[PauliStabilizer[string /@ {pair[[1]], partner}], {rule}]["Expectation", string[pair[[2]]]] === 1]]]
+                }
+            ],
+            {gate, {
+                {"H", KroneckerProduct[h, IdentityMatrix[2]], "H" -> 1},
+                {"S", KroneckerProduct[s, IdentityMatrix[2]], "S" -> 1},
+                {"CNOT", {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 0, 1}, {0, 0, 1, 0}}, "CNOT" -> {1, 2}},
+                {"CZ", DiagonalMatrix[{1, 1, 1, -1}], "CZ" -> {1, 2}},
+                {"SWAP", {{1, 0, 0, 0}, {0, 0, 1, 0}, {0, 1, 0, 0}, {0, 0, 0, 1}}, "SWAP" -> {1, 2}}
+            }}
+        ]
+    ],
+    ConstantArray[True, {5, 4}],
+    TestID -> "QEC-Transversal-four-gate-rules-against-the-matrices"
+]

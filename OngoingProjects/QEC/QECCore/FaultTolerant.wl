@@ -181,12 +181,12 @@ ftGateWord[a_Association, g_String] := qecMemoKey[ftGateWord[a, g]] = SelectFirs
 
 ftGateInstructions[a_Association, g_String, b_Integer] := Replace[
     ftGateWord[a, g],
-    {_Missing -> $Failed, word_ :> registerLift[transversalInstructions[word, a["Qubits"]], a["Qubits"], b]}
+    {_Missing -> $Failed, word_ :> transversalInstructions[word, a["Qubits"], {b}]}
 ]
 
 ftTwoQubitInstructions[a_Association, g_String, c_Integer, t_Integer] /;
         transversalValidQ[a, g, 2] && transversalName[transversalLogicalAction[a, g, 2], 2] === g :=
-    {g, registerIndex[a["Qubits"], c, #], registerIndex[a["Qubits"], t, #]} & /@ Range[a["Qubits"]]
+    transversalInstructions[g, a["Qubits"], {c, t}]
 
 ftTwoQubitInstructions[_Association, _String, _Integer, _Integer] := $Failed
 

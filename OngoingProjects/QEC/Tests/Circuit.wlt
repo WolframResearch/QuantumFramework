@@ -401,3 +401,29 @@ VerificationTest[
     {QECNoiseModel::circuitprob},
     TestID -> "QEC-10-stim-passes-on-a-failed-model"
 ]
+
+
+(* Two rounds of syndrome measurement on an encoded state with no faults, followed on the
+   stabilizer state itself, since faults carried as frames have no signs.  Each round has
+   its own ancillas, which stand for the reset ones.  Every ancilla ends in the state its
+   generator's sign says, Z = -1 for a negative generator, in both rounds alike, and the
+   encoded state is left as it was. *)
+qecSignedMemory[code_] := With[
+    {n = code["Qubits"], m = code["StabilizerCount"], gates = qecEngineGates[code["SyndromeCircuit"]["Instructions"]]},
+    {nq = n + 2 m, second = gates /. (op_ -> q_) :> (op -> (q /. i_Integer /; i > n :> i + m))},
+    {state = Symbol[qecScope <> "applyGates"][PauliStabilizer[nq], Join[
+        qecEngineGates[Symbol[qecScope <> "codeEncodedZeroInstructions"][First[code], 0]], gates, second]]},
+    {
+        Table[state["Expectation", StringInsert[StringRepeat["I", nq - 1], "Z", n + i]], {i, 2 m}] === Join[code["Signs"], code["Signs"]],
+        AllTrue[code["Generators"], state["Expectation", # <> StringRepeat["I", 2 m]] === 1 &],
+        Union[code["Signs"]]
+    }
+]
+
+VerificationTest[
+    qecSignedMemory /@ {
+        QECCode[{"-ZZI", "IZZ"}], QECCode[{"-XXI", "-IXX"}], QECCode[{"XZZXI", "-IXZZX", "XIXZZ", "-ZXIXZ"}],
+        QECCode[MapAt["-" <> # &, QECCode["SteaneCode"]["Generators"], {{1}, {5}}]], QECCode["SteaneCode"]},
+    {{True, True, {-1, 1}}, {True, True, {-1}}, {True, True, {-1, 1}}, {True, True, {-1, 1}}, {True, True, {1}}},
+    TestID -> "QEC-Circuit-memory-with-negative-generators"
+]

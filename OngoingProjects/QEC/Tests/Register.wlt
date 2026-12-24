@@ -39,7 +39,8 @@ qecPauliProduct = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliProduct
 
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 
-qecConjugate = Symbol[qecScope <> "registerConjugate"];
+qecPropagate = Symbol[qecScope <> "framePropagate"];
+qecTransversal = Symbol[qecScope <> "transversalConjugate"];
 qecLabelM    = Symbol[qecScope <> "codeLabelMatrix"];
 qecCodeData  = Symbol[qecScope <> "codeData"];
 
@@ -48,6 +49,11 @@ five = QECCode["5QubitCode"];
 
 reg = QECRegister[steane, 2];
 reg5 = QECRegister[five, 2];
+
+(* The image of a Pauli under a circuit, without its sign, by following it gate by gate as
+   an error: a second route, independent of the gate matrices the package uses. *)
+qecConjugate[instr_, nq_, row_] := Append[Flatten[qecPropagate[instr, nq,
+    {0, #1, {#2, #3}} & @@@ DeleteCases[Transpose[{Range[nq], row[[1 ;; nq]], row[[nq + 1 ;; 2 nq]]}], {_, 0, 0}]]["Frame"]], 0]
 
 (* The product of two Pauli strings, as a string. *)
 qecProd[s1_, s2_] := qecPauliString[qecPauliProduct[s1, s2]]
@@ -265,4 +271,24 @@ VerificationTest[
     QECRegister[QECCode[{"ZZ"}], 2]["LogicalAction", 1, 2],
     <|{"X", 1, 1} -> "XXXX", {"X", 2, 1} -> "IIXX", {"Z", 1, 1} -> "IZII", {"Z", 2, 1} -> "IZIZ"|>,
     TestID -> "QEC-Register-logical-CNOT-when-the-signs-are-positive"
+]
+
+
+(* A CNOT between any two of three blocks, on every Pauli of the register: the sign too
+   agrees with the matrices.  The block is one qubit, so the matrices are 8 x 8. *)
+VerificationTest[
+    With[{one = IdentityMatrix[2], up = {{1, 0}, {0, 0}}, down = {{0, 0}, {0, 1}}},
+        {place = Function[{m, q}, KroneckerProduct @@ ReplacePart[{one, one, one}, q -> m]]},
+        {cnot = Function[{c, t}, place[up, c] + place[down, c] . place[PauliMatrix[1], t]],
+         matrix = QECPauli[#]["Matrix"] &},
+        Table[
+            AllTrue[
+                Tuples[{{0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 2}}],
+                Normal[matrix[qecTransversal["CNOT", #, 1, pair]]] === Normal[cnot @@ pair . matrix[#] . cnot @@ pair] &
+            ],
+            {pair, Permutations[{1, 2, 3}, {2}]}
+        ]
+    ],
+    ConstantArray[True, 6],
+    TestID -> "QEC-Register-CNOT-between-any-two-blocks-with-signs"
 ]

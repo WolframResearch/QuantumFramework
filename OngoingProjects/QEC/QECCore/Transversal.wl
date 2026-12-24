@@ -7,9 +7,6 @@ PackageExport[QECTransversalGate]
 PackageScope[transversalMatrix]
 PackageScope[transversalAction]
 PackageScope[transversalConjugate]
-PackageScope[transversalPairConjugate]
-PackageScope[transversalPairCode]
-PackageScope[transversalPairLogicals]
 PackageScope[transversalStabilizerImages]
 PackageScope[transversalDecompose]
 PackageScope[transversalLogicalAction]
@@ -153,45 +150,14 @@ pauliImage[m_, basis_List, matrices_List, gate_] := Replace[
 
 (* ---- conjugation of a Pauli row by the transversal gate ---- *)
 
-(* Factors on different qubits commute and are each Hermitian in the E(x, z)
-   convention, so the image is read off qubit by qubit and the phases simply add. *)
-transversalConjugate[gate_, row_List] := With[
-    {img = transversalAction[gate, 1] /@ Transpose[xzParts[row]]},
-    Append[Flatten[Transpose[img[[All, 1 ;; 2]]]], Mod[Last[row] + Total[img[[All, 3]]], 4]]
-]
-
-(* Two blocks, laid out as Register.wl lays them out: qubit q of block 1 is q and
-   qubit q of block 2 is n + q, so a row of 2n qubits has its four bits for the
-   pair at q, n + q (the x half) and 2n + q, 3n + q (the z half). *)
-transversalPairConjugate[gate_, row_List, n_Integer] := With[
-    {img = transversalAction[gate, 2] /@ Transpose[Partition[Most[row], n]]},
-    Append[Flatten[Transpose[img[[All, 1 ;; 4]]]], Mod[Last[row] + Total[img[[All, 5]]], 4]]
-]
-
-
-(* ---- two blocks as a code in their own right ---- *)
-
-(* The stabilizer of two blocks is the direct sum, and building it as an ordinary
-   code association is what lets codeStabilizerElement -- signs and all -- answer
-   membership for the pair with no second implementation. *)
-transversalPairCode[a_Association] := qecMemoKey[transversalPairCode[a]] = With[
-    {n = a["Qubits"], mat = a["CheckMatrix"]},
-    <|
-        "CheckMatrix" -> Join[blockRow[#, n, 1, 2] & /@ mat, blockRow[#, n, 2, 2] & /@ mat],
-        "Phases" -> Join[a["Phases"], a["Phases"]],
-        "Qubits" -> 2 n
-    |>
-]
-
-(* The logical operators of the pair, block by block rather than from the pair's
-   own standard form: the question is what the gate does to THIS block's qubit and
-   THAT block's qubit, so the basis has to be the block-wise one. *)
-transversalPairLogicals[a_Association] := qecMemoKey[transversalPairLogicals[a]] = With[
-    {n = a["Qubits"], v = codeLogicalVectors[a]},
-    AssociationMap[
-        Function[key, Join[Append[blockRow[#, n, 1, 2], Last[#]] & /@ v[key], Append[blockRow[#, n, 2, 2], Last[#]] & /@ v[key]]],
-        {"X", "Z"}
-    ]
+(* The gate acts on the given blocks of n qubits each, one block or a pair, inside a row
+   that may hold more.  Factors on different qubits commute and are each Hermitian in the
+   E(x, z) convention, so the image is read off qubit by qubit and the phases simply add. *)
+transversalConjugate[gate_, row_List, n_Integer, blocks_List] := With[
+    {halves = Partition[symplecticPart[row], n]},
+    {acted = Join[blocks, Length[halves] / 2 + blocks]},
+    {images = Transpose[transversalAction[gate, Length[blocks]] /@ Transpose[halves[[acted]]]]},
+    Append[Catenate[ReplacePart[halves, Thread[acted -> Most[images]]]], Mod[phasePart[row] + Total[Last[images]], 4]]
 ]
 
 
@@ -201,21 +167,9 @@ transversalPairLogicals[a_Association] := qecMemoKey[transversalPairLogicals[a]]
    codeStabilizerMemberQ compares the true phase of the group element too.  An image
    equal to minus a generator preserves the group as a set of Paulis but not the code
    space, and is not a gate. *)
-(* One block, or the pair for a two-block gate: the code, its logical operators, and
-   the conjugation by the gate. *)
-transversalCode[a_Association, 2] := transversalPairCode[a]
-transversalCode[a_Association, _Integer] := a
-
-transversalLogicals[a_Association, 2] := transversalPairLogicals[a]
-transversalLogicals[a_Association, _Integer] := codeLogicalVectors[a]
-
-transversalConjugator[a_Association, gate_, 2] := transversalPairConjugate[gate, #, a["Qubits"]] &
-transversalConjugator[a_Association, gate_, _Integer] := transversalConjugate[gate, #] &
-
 transversalStabilizerImages[a_Association, gate_, nq_Integer] := With[
-    {code = transversalCode[a, nq], conj = transversalConjugator[a, gate, nq]},
-    {gens = codeVectors[code]},
-    MapThread[stabilizerImage[code, #1, #2] &, {gens, conj /@ gens}]
+    {code = blockCode[a, nq]},
+    stabilizerImage[code, #, transversalConjugate[gate, #, a["Qubits"], Range[nq]]] & /@ codeVectors[code]
 ]
 
 stabilizerImage[code_Association, gen_List, image_List] := <|
@@ -253,8 +207,11 @@ transversalDecompose[a_Association, v_Association, w_List] := With[
 (* The logical action as a list of Pauli strings on the logical qubits: the images
    of Xbar_1..Xbar_k first, then of Zbar_1..Zbar_k. *)
 transversalLogicalAction[a_Association, gate_, nq_Integer] := With[
-    {code = transversalCode[a, nq], logicals = transversalLogicals[a, nq], conj = transversalConjugator[a, gate, nq]},
-    Replace[transversalDecompose[code, logicals, conj[#]], r_List :> pauliString[r]] & /@ Join[logicals["X"], logicals["Z"]]
+    {code = blockCode[a, nq], logicals = blockLogicals[a, nq]},
+    Replace[
+        transversalDecompose[code, logicals, transversalConjugate[gate, #, a["Qubits"], Range[nq]]],
+        r_List :> pauliString[r]
+    ] & /@ Join[logicals["X"], logicals["Z"]]
 ]
 
 
@@ -302,15 +259,14 @@ transversalName[action_List, nq_Integer] := Lookup[transversalGateNames[nq], Key
    is the length of the sequence and not the number of qubits.  "I" emits nothing:
    an identity gate is not a fault location of its own, it is a wait, and waits are
    the noise model's business (Noise.wl), not this file's. *)
-transversalInstructions["I", _Integer] := {}
+transversalInstructions[gate_, n_Integer] := transversalInstructions[gate, n, Range[transversalQubits[gate]]]
 
-transversalInstructions[gate_String, n_Integer] /; MemberQ[$transversalOneQubitGates, gate] :=
-    Thread[{gate, Range[n]}]
+transversalInstructions["I", _Integer, _List] := {}
 
-transversalInstructions[gate_String, n_Integer] /; MemberQ[$transversalTwoQubitGates, gate] :=
-    Thread[{gate, Range[n], n + Range[n]}]
+(* on the given blocks: one, or a control and a target *)
+transversalInstructions[gate_String, n_Integer, blocks_List] := Thread[{gate, Sequence @@ (blockQubits[n, #] & /@ blocks)}]
 
-transversalInstructions[seq_List, n_Integer] := Catenate[transversalInstructions[#, n] & /@ seq]
+transversalInstructions[seq_List, n_Integer, blocks_List] := Catenate[transversalInstructions[#, n, blocks] & /@ seq]
 
 
 (* ---- construction ---- *)

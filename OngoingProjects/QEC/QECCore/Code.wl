@@ -97,7 +97,7 @@ PackageScope[exactEnumerableQ]
 (* CodeDistance, and again inside every summary-box redraw.                      *)
 (* ============================================================================ *)
 
-QECCode::usage = "QECCode[{gen1, gen2, ...}] represents a stabilizer code with the given Pauli string generators.\nQECCode[name] builds a named code, such as \"SteaneCode\" or \"5QubitCode\", or a code family at its default size.\nQECCode[name[params]] builds a member of a code family, such as QECCode[\"Surface\"[3]], QECCode[\"Repetition\"[5]] or QECCode[\"CSS\"[hx, hz]].\nQECCode[ps] converts a Wolfram`QuantumFramework`PauliStabilizer into a code.\ncode[prop] gives a property; code[\"Properties\"] lists them; $QECCodeNames lists the names.";
+QECCode::usage = "QECCode[{gen1, gen2, ...}] represents a stabilizer code with the given Pauli string generators.\nQECCode[name] builds a named code, such as \"SteaneCode\" or \"5QubitCode\", or a code family at its default size.\nQECCode[name[params]] builds a member of a code family, such as QECCode[\"Surface\"[3]], QECCode[\"Repetition\"[5]] or QECCode[\"CSS\"[hx, hz]].\nQECCode[\"Concatenated\"[outer, inner]] encodes every qubit of the outer code again with the inner code, which has one logical qubit.\nQECCode[\"Pasted\"[code1, code2, s1, s2]] puts two codes side by side: the first s1 generators of code1 and the first s2 of code2 act alone, and the rest are multiplied in pairs.\nQECCode[\"QubitRemoved\"[code, q]] removes qubit q, which uses up two generators; without q, the last qubit that can be removed.\nQECCode[ps] converts a Wolfram`QuantumFramework`PauliStabilizer into a code.\ncode[prop] gives a property; code[\"Properties\"] lists them; $QECCodeNames lists the names.";
 
 
 (* ---- equality ---- *)
@@ -243,7 +243,7 @@ $codeParametrizedProperties = {
     "Syndrome", "Decode", "Decoder", "LogicalErrorRate", "CorrectionCycle", "PhysicalCorrectionCycle",
     "LogicalPauliQ", "StabilizerMemberQ",
     "Recovery", "LogicalChannel", "LogicalPauliProbabilities", "KnillLaflammeMatrix", "CorrectableQ",
-    "Concatenate", "RemoveQubit", "Paste", "Stim", "CodespaceProbability"
+    "Stim", "CodespaceProbability"
 };
 
 
