@@ -12,6 +12,7 @@ PackageScope[pauliMeasureDataWeights]
 PackageScope[pauliMeasureSkipIndices]
 PackageScope[codeExtraction]
 PackageScope[recordSyndromes]
+PackageScope[referenceSyndrome]
 
 
 (* ============================================================================ *)
@@ -214,7 +215,7 @@ buildPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[buildPauliM
             qecMessageFailure[QECCircuit::pauli, p, n],
         ! (IntegerQ[reps] && reps > 0),
             qecMessageFailure[QECCircuit::repetitions, reps],
-        ! MemberQ[{None, "Steane"}, ec],
+        ! choiceQ[{None, "Steane"}, ec],
             qecMessageFailure[QECCircuit::correction, ec],
         ec === "Steane" && ! codeCSSQ[First[code]],
             qecMessageFailure[QECCircuit::correctioncss],
@@ -391,10 +392,17 @@ transversalCheck[v_List, n_Integer, sub_List, check_Integer] := Join[
     catMeasureInstructions[v, n, sub]
 ]
 
-(* A raw measurement record, reduced to one syndrome bit per generator per round.
-   With one bit per block this is the identity, so the bare-ancilla path is
-   untouched; with w bits it is their parity, which is the eigenvalue the Hadamard
-   transform encodes and is linear, which is the whole point. *)
+(* THE REFERENCE VALUE OF A CHECK is the bit its measurement gives on the code space when
+   nothing goes wrong: 0 for a check of sign +1, and 1 for one of sign -1. *)
+referenceSyndrome[a_Association] := Quotient[a["Phases"], 2]
+
+(* A measurement record, reduced to one syndrome bit per generator per round: the parity of
+   the generator's block of bits, which is the eigenvalue the Hadamard transform encodes and
+   is linear, with the generator's reference value taken out.  A Pauli frame records only
+   what the faults have flipped, so there the reference value is out already and is left at
+   0.  With one bit per block the parity is the bit itself. *)
+recordSyndromes[record_List, blocks_List, rounds_Integer, reference_List] :=
+    BitXor[recordSyndromes[record, blocks, rounds], Catenate[ConstantArray[reference, rounds]]]
 recordSyndromes[record_List, blocks : {1 ...}, rounds_Integer] := Take[record, rounds Length[blocks]]
 
 recordSyndromes[record_List, blocks_List, rounds_Integer] := Catenate[

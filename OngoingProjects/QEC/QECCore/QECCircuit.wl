@@ -72,11 +72,23 @@ Options[QECCircuit] = {"Extraction" -> "BareAncilla", "Basis" -> All};
    impossible by substitution, as circ /. p -> 2, is refused. *)
 QECCircuit[a_Association] /; ! ratesValidQ[a] := ratesFailure[a]
 
-(* The noise as the object the detector-model routes read: a description such as
-   "Circuit"[p] or "Depolarizing"[p] goes through QECNoiseModel. *)
-circuitNoise[n_QECNoiseModel] := n
-circuitNoise[f_ ? FailureQ] := f
-circuitNoise[n_] := QECNoiseModel[n]
+(* WHAT A MEMORY EXPERIMENT REFUSES: the failure that says why there is no such experiment, or
+   None.  The circuit, its detector model, its logical error rate and a threshold sweep all
+   ask here. *)
+memoryRefusal[a_Association, noise_Association, rounds_, extraction_, basis_] := Which[
+    ! MatchQ[rounds, _Integer ? Positive],
+        qecMessageFailure[QECCircuit::rounds, rounds],
+    noiseLevel[noise] === "CodeCapacity",
+        qecMessageFailure[QECCircuit::level],
+    ! choiceQ[$codeExtractions, extraction],
+        qecMessageFailure[QECCircuit::extraction, extraction, $codeExtractions],
+    True,
+        Replace[basisRefusal[basis], None :> If[basis =!= All && ! codeCSSQ[a], qecMessageFailure[QECCircuit::basiscss], None]]
+]
+
+(* The readouts a rate can score, whatever the noise. *)
+basisRefusal[All | "X" | "Z"] := None
+basisRefusal[basis_] := qecMessageFailure[QECCircuit::basis, basis]
 
 QECCircuit[code_QECCode, noise : Except[_Rule | _RuleDelayed], opts : (_Rule | _RuleDelayed)...] /; QECCodeQ[code] :=
     QECCircuit[code, noise, defaultRounds[First[code]], opts]
@@ -86,34 +98,22 @@ QECCircuit[code_QECCode, Except[_Rule | _RuleDelayed], Repeated[Except[_Rule | _
     QECCodeQ[code] && FilterRules[{opts}, Except[Options[QECCircuit]]] =!= {} :=
     qecMessageFailure[QECCircuit::optx, First[FilterRules[{opts}, Except[Options[QECCircuit]]]]]
 
-QECCircuit[code : QECCode[a_Association], noise : Except[_Rule | _RuleDelayed], rounds_, opts : (_Rule | _RuleDelayed)...] /; QECCodeQ[code] := With[
-    {n = circuitNoise[noise], mode = OptionValue[QECCircuit, {opts}, "Extraction"], basis = OptionValue[QECCircuit, {opts}, "Basis"]},
-    Which[
-        FailureQ[n], n,
-        ! (IntegerQ[rounds] && rounds > 0),
-            qecMessageFailure[QECCircuit::rounds, rounds],
-        noiseLevel[n] === "CodeCapacity",
-            qecMessageFailure[QECCircuit::level],
-        ! MemberQ[$codeExtractions, mode],
-            qecMessageFailure[QECCircuit::extraction, mode, $codeExtractions],
-        ! MemberQ[{All, "X", "Z"}, basis],
-            qecMessageFailure[QECCircuit::basis, basis],
-        basis =!= All && ! codeCSSQ[a],
-            qecMessageFailure[QECCircuit::basiscss],
-        True,
-            With[{ex = codeExtraction[a, rounds, mode]},
-                QECCircuit[<|
-                    "Kind" -> "Memory",
-                    "Instructions" -> ex["Instructions"],
-                    "Qubits" -> ex["Qubits"],
-                    "Code" -> a,
-                    "Noise" -> First[n],
-                    "Rounds" -> rounds,
-                    "Extraction" -> mode,
-                    "Basis" -> basis
-                |>]
-            ]
-    ]
+QECCircuit[code : QECCode[a_Association], spec : Except[_Rule | _RuleDelayed], rounds_, opts : (_Rule | _RuleDelayed)...] /; QECCodeQ[code] := With[
+    {mode = OptionValue[QECCircuit, {opts}, "Extraction"], basis = OptionValue[QECCircuit, {opts}, "Basis"]},
+    withNoise[spec, Function[noise, Replace[memoryRefusal[a, noise, rounds, mode, basis], None :>
+        With[{ex = codeExtraction[a, rounds, mode]},
+            QECCircuit[<|
+                "Kind" -> "Memory",
+                "Instructions" -> ex["Instructions"],
+                "Qubits" -> ex["Qubits"],
+                "Code" -> a,
+                "Noise" -> noise,
+                "Rounds" -> rounds,
+                "Extraction" -> mode,
+                "Basis" -> basis
+            |>]
+        ]
+    ]]]
 ]
 
 
@@ -121,7 +121,7 @@ QECCircuit[code : QECCode[a_Association], noise : Except[_Rule | _RuleDelayed], 
 
 (* The reader and the marker check run here, so a circuit that cannot be read, or a
    rate that is not the marker, is refused when the circuit is made. *)
-QECCircuit[source : (_String | File[_String]), spec : (marker_ ? (NumericQ[#] && Im[#] === 0 &) -> rate_)] /; 0 <= marker <= 1 := With[
+QECCircuit[source : (_String | File[_String]), spec : (marker_ ? (NumericQ[#] && Im[#] === 0 &) -> rate_)] /; probabilityQ[marker] := With[
     {exact = stimExactMarker[marker]},
     Replace[stimParse[source], parsed_Association :> Replace[
         stimMechanisms[parsed, exact -> rate],
@@ -230,7 +230,7 @@ exRecMalignantCounts[QECCircuit[a_Association]] /; a["Kind"] === "ExtendedRectan
 
 (* A memory through the detector model of its code, a Stim circuit through its own parities. *)
 circuitDetectorModel[a_Association] /; a["Kind"] === "Memory" := QECDetectorModel[
-    QECCode[a["Code"]], QECNoiseModel[a["Noise"]], a["Rounds"],
+    QECCode[a["Code"]], a["Noise"], a["Rounds"],
     "Extraction" -> a["Extraction"], "Basis" -> a["Basis"]
 ]
 

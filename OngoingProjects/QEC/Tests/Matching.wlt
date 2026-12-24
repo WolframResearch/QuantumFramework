@@ -321,5 +321,46 @@ VerificationTest[
          graph[{{{1, 2}, 0, 1/10, 0, "a", 1}, {{3}, 0, 1/10, 0, "b", 2}, {{1, 2, 3}, 0, 1/20, 0, "c", 3}}][{1, 2}]["Probability"]}
     ],
     {3/20, 1/10 + 1/20 - 2/200},
+    SameTest -> (Max[Abs[#1 - #2]] < 10^-15 &),
     TestID -> "QEC-08-correlated-fault-joins-its-location"
+]
+
+
+(* Two independent flips of one measured qubit, each with probability r, leave it flipped with
+   probability u = 2 r (1 - r), and the edge weighs Log[(1 - u)/u], for r near zero or one. *)
+VerificationTest[
+    Function[r, With[
+        {stim = "R 0\nX_ERROR(0.1) 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]", u = 2 r (1 - r)},
+        Abs[First[PropertyValue[QECDecoder[QECCircuit[stim, 1/10 -> r]["DetectorModel"], "Method" -> "Matching"]["Graph"], EdgeWeight]] - N[Log[(1 - u)/u]]] < 10^-10
+    ]] /@ {1/10, 10^-20, 1 - 10^-20},
+    {True, True, True},
+    TestID -> "QEC-Matching-weight-of-two-independent-flips"
+]
+
+(* A rate that is no probability at the reference point is refused on an imported circuit too. *)
+VerificationTest[
+    First[QECCircuit["R 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/10 -> -qecT]["DetectorModel"]["LogicalErrorRate", #]] & /@
+        {"Matching", "MaximumLikelihood"},
+    {"refrate", "refrate"},
+    {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
+    TestID -> "QEC-Matching-impossible-reference-of-an-imported-circuit"
+]
+
+
+(* The two outcomes of one edge have probabilities 3/100 and 3/100 + 3/10^18: the larger one
+   decides the correction, so that IZ is put right and XI is not. *)
+VerificationTest[
+    With[{c = QECCode[{"ZX"}]},
+        {d = QECDecoder[c, QECNoiseModel[<|"X" -> 1/100, "Y" -> 1/50, "Z" -> 1/100 + 3/10^18|>], "Method" -> "Matching"]},
+        {d[{1}], QECLogicalErrorRate[c, QECNoiseModel["PhaseFlip"[1/2]], "Decoder" -> d]}],
+    {"IZ", 1/2},
+    TestID -> "QEC-Matching-the-larger-probability-to-the-last-digit"
+]
+
+
+(* A Y error that never happens, written 0 or 0., leaves Z the likelier error. *)
+VerificationTest[
+    QECDecoder[QECCode[{"ZX"}], QECNoiseModel[<|"X" -> 1/100, "Y" -> #, "Z" -> 1/100 + 10^-20|>], "Method" -> "Matching"][{1}] & /@ {0, 0.},
+    {"IZ", "IZ"},
+    TestID -> "QEC-Matching-a-decimal-zero-hides-nothing"
 ]

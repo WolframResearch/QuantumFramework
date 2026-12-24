@@ -45,7 +45,8 @@ ceGHZ = QECCode[Join[StringJoin[#, "IIII"] & /@ ceSteane["Generators"], StringJo
 ceBell = QECCode[{"XX", "ZZ"}];
 
 (* both exact routes to a rate: the sum over all errors, and the transform *)
-ceBothRoutes = Function[expr, Table[Block[{$QECExactEnumerationLimit = l}, QECClearCache[]; expr], {l, {4^10, 1}}], HoldAll];
+ceBothRoutes = Function[expr, Table[Block[{$QECExactEnumerationLimit = First[l], $QECExactDetectorLimit = Last[l]}, QECClearCache[]; expr],
+    {l, {{4^10, 1}, {1, $QECExactDetectorLimit}}}], HoldAll];
 ceTag[f_] := If[FailureQ[f], First[f], f];
 
 (* dense Pauli products *)

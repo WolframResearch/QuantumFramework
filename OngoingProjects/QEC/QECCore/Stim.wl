@@ -226,7 +226,7 @@ QECCircuit::stim = "The Stim writer emits the bare-ancilla memory in both bases;
 memoryStimText[a_Association, opts : OptionsPattern[]] := With[
     {basis = OptionValue["Observable"]},
     Which[
-        ! MemberQ[{"X", "Z"}, basis],
+        ! choiceQ[{"X", "Z"}, basis],
             qecMessageFailure[QECCircuit::observable, basis],
         a["Extraction"] =!= "BareAncilla",
             qecMessageFailure[QECCircuit::stim, "\"Extraction\" -> \"" <> a["Extraction"] <> "\""],
@@ -245,13 +245,13 @@ memoryStimText[a_Association, opts : OptionsPattern[]] := With[
    rounds. *)
 QECCode[a_Association]["Stim"] := QECCode[a]["SyndromeCircuit"]["Stim"]
 QECCode[a_Association]["Stim", opts : OptionsPattern[]] := QECCode[a]["SyndromeCircuit"]["Stim", opts]
-QECCode[a_Association]["Stim", noise : Except[_ ? OptionQ], rounds : Repeated[Except[_ ? OptionQ], {0, 1}], opts : OptionsPattern[]] :=
+QECCode[a_Association]["Stim", noise_ ? noiseQ, rounds : Repeated[Except[_ ? OptionQ], {0, 1}], opts : OptionsPattern[]] :=
     Replace[QECCircuit[QECCode[a], noise, rounds, "Extraction" -> "BareAncilla", "Basis" -> All], circ_QECCircuit :> circ["Stim", opts]]
 
 (* A detector model is that of the memory with its code, noise and rounds, whose text it
    gives.  A model read from a circuit does not keep the text. *)
 QECDetectorModel[a_Association]["Stim", opts___] := If[demCodeFreeQ[a],
     Missing["NotApplicable"],
-    QECCircuit[QECCode[a["Code"]], QECNoiseModel[a["Noise"]], a["Rounds"],
+    QECCircuit[QECCode[a["Code"]], a["Noise"], a["Rounds"],
         "Extraction" -> Lookup[a, "Extraction", "BareAncilla"], "Basis" -> Lookup[a, "Basis", All]]["Stim", opts]
 ]

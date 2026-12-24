@@ -11,7 +11,6 @@ PackageScope[demDecoderTable]
 PackageScope[demSampledFailure]
 PackageScope[demExactFailure]
 PackageScope[demExactFailureFold]
-PackageScope[maximumLikelihoodSpecQ]
 PackageScope[demRate]
 PackageScope[demSampledReport]
 PackageScope[demTableFor]
@@ -279,16 +278,21 @@ demSampledWith[a_Association, count_Integer, table_] := With[
 sampledRate[wrong_List, _, count_Integer, 0] := N[Total[wrong] / count]
 sampledRate[wrong_List, heralds_List, count_Integer, _] := acceptedReport[Pick[wrong, heralds, 0], count]
 
-acceptedReport[{}, count_Integer] := (
-    Message[QECLogicalErrorRate::allrejected, count];
-    <|"Rate" -> Indeterminate, "Acceptance" -> 0., "Accepted" -> 0, "Shots" -> count|>
+acceptedReport[accepted_List, count_Integer] := (
+    If[accepted === {}, Message[QECLogicalErrorRate::allrejected, count]];
+    <|
+        "Rate" -> N[conditionalRate[Total[accepted], Length[accepted]]],
+        "Acceptance" -> N[Length[accepted] / count],
+        "Accepted" -> Length[accepted],
+        "Shots" -> count
+    |>
 )
-acceptedReport[accepted_List, count_Integer] := <|
-    "Rate" -> N[Total[accepted] / Length[accepted]],
-    "Acceptance" -> N[Length[accepted] / count],
-    "Accepted" -> Length[accepted],
-    "Shots" -> count
-|>
+
+(* THE LOGICAL ERROR RATE of a post-selected experiment is the failure probability given
+   acceptance, p_L = F/A, with F that of an accepted run that fails and A the acceptance.
+   Where nothing is accepted there is no rate. *)
+conditionalRate[_, acceptance_] /; TrueQ[PossibleZeroQ[acceptance]] := Indeterminate
+conditionalRate[failure_, acceptance_] := Together[failure / acceptance]
 
 
 (* ---- exact ---- *)
@@ -303,52 +307,32 @@ acceptedReport[accepted_List, count_Integer] := <|
    spaces up to $QECExactDetectorLimit = 2^24 rather than 2^16.  The fold is kept as
    the reference the transform is tested against, and as the fallback for the rare
    model whose rates are too varied to group. *)
-demExactFailure[a_Association, reach_Integer, dec_ : Automatic] := With[
-    {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
-    If[ 2^demBits[a] > $QECExactDetectorLimit,
-        qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, 2^demBits[a], $QECExactDetectorLimit],
-        Replace[If[dec === Automatic, demDecoderTable[a, reach], dec], table : Except[_ ? FailureQ] :> Replace[
-            demTransformFailure[a, table],
-            {_ ? FailureQ :> demExactFailureFold[a, reach, dec], r_List :> conditionalReport[r, nh]}
-        ]]
-    ]
+demExactFailure[a_Association, reach_Integer, dec_ : Automatic] := Replace[patternsRefusal[a], None :>
+    Replace[If[dec === Automatic, demDecoderTable[a, reach], dec], table : Except[_ ? FailureQ] :> Replace[
+        demTransformFailure[a, table],
+        {_ ? FailureQ :> demExactFailureFold[a, reach, dec], r_List :> conditionalReport[r, Lookup[a, "Heralds", 0]]}
+    ]]
 ]
 
-(* The failure, or with heralds {failure, acceptance} and the rate conditional on it.
-   Acceptance can be exactly zero -- a herald that fires with certainty -- and then
-   there is no conditional rate to report.  The guard has to come before the division
-   and not after it, because the Association is built eagerly: without it, asking for
-   "Acceptance" alone still evaluates "Rate" and emits Power::infy.  Reported rather
-   than silent, to match the sampled route's ::allrejected. *)
+(* The failure, or with heralds the failure, the acceptance and the rate conditional on it.
+   An acceptance of exactly zero, a herald that fires with certainty, is reported, as on the
+   sampled route. *)
 conditionalReport[{num_}, 0] := num
-conditionalReport[{num_, den_}, _] /; TrueQ[PossibleZeroQ[den]] := (
-    Message[QECLogicalErrorRate::noacceptance];
-    <|"Rate" -> Indeterminate, "Acceptance" -> den, "Failure" -> num|>
-)
-conditionalReport[{num_, den_}, _] := <|
-    "Rate" -> Together[num / den],
-    "Acceptance" -> den,
-    "Failure" -> num
-|>
+conditionalReport[{num_, den_}, _] := With[{rate = conditionalRate[num, den]},
+    If[rate === Indeterminate, Message[QECLogicalErrorRate::noacceptance]];
+    <|"Rate" -> rate, "Acceptance" -> den, "Failure" -> num|>
+]
 
 (* The fold: the distribution itself, one location at a time. *)
-demExactFailureFold[a_Association, reach_Integer, dec_ : Automatic] := With[
-    {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
-    If[ 2^demBits[a] > $QECExactDetectorLimit,
-        qecMessageFailure[QECLogicalErrorRate::detbig, nd, no + nh, 2^demBits[a], $QECExactDetectorLimit],
-        foldFailure[a, reach, dec, no, nh, 2^demBits[a]]
-    ]
-]
+demExactFailureFold[a_Association, reach_Integer, dec_ : Automatic] := Replace[patternsRefusal[a],
+    None :> foldFailure[a, reach, dec, a["Observables"], Lookup[a, "Heralds", 0], 2^demBits[a]]]
 
 foldFailure[a_Association, reach_Integer, dec_, no_Integer, nh_Integer, dim_Integer] := With[
     {sigs = demSignatures[a], idx = Range[0, dim - 1]},
     (* the distribution over every state, one location at a time *)
     {dist = Fold[
         Function[{d, rows},
-            Expand[
-                d (1 - Total[a["Probabilities"][[rows]]]) +
-                Sum[a["Probabilities"][[r]] d[[BitXor[idx, sigs[[r]]] + 1]], {r, rows}]
-            ]
+            With[{ps = a["Probabilities"][[rows]]}, Expand[convolutionStep[d, 1 - Total[ps], sigs[[rows]], ps]]]
         ],
         UnitVector[dim, 1],
         demGroups[a]
@@ -382,14 +366,7 @@ demTableFor[a_Association, t_Association] := With[
         qecMessageFailure[QECDetectorModel::table, nd, no]
     ]
 ]
-demTableFor[a_Association, QECDecoder[d_Association]] /; d["Method"] === "DetectorModel" := If[
-    demSameShapeQ[d["Model"], a],
-    demDecoderTable[d["Model"], d["Reach"]],
-    qecMessageFailure[QECDetectorModel::othermodel]
-]
-(* a model read from a circuit has no code, so its minimum-weight table covers single faults *)
-demTableFor[a_Association, spec_] := Replace[demDecoderFor[a, spec],
-    Automatic :> demDecoderTable[a, demReach[a]]]
+demTableFor[a_Association, spec_] := demDecoderFor[a, spec, Automatic]
 
 demPatternQ[k_Integer, bits_Integer] := 0 <= k < 2^bits
 demPatternQ[v_List, bits_Integer] := Length[v] === bits && VectorQ[v, MatchQ[0 | 1]]
@@ -401,28 +378,13 @@ demPatternKey[v_List] := FromDigits[v, 2]
 
 (* ---- the entry point for the two noisy levels ---- *)
 
-demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer] :=
-    demRate[a, noise, rounds, count, reach, "BareAncilla"]
-
-demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
-    mode_String] := demRate[a, noise, rounds, count, reach, mode, Automatic]
-
-(* The decoder at the two noisy levels: the detector model's own table
-   unless matching is asked for, by name or by a matching QECDecoder. *)
-demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
-    mode_String, spec_] := demRate[a, noise, rounds, count, reach, mode, spec, All]
-
-demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
-    mode_String, spec_, basis_] := Replace[
-    demRestrictBasis[codeDetectorModel[a, noise, rounds, mode], basis],
-    dem_Association :> Replace[
-        demDecoderFor[dem, spec],
-        dec : Except[_ ? FailureQ] :> Which[
-            count === None, demTableReport[dem, reach, dec, spec],
-            noiseSymbolicQ[noise], qecMessageFailure[QECLogicalErrorRate::symbolicshots],
-            True, demSampledFailure[dem, count, reach, dec]
-        ]
-    ]
+demRate[a_Association, noise_Association, rounds_Integer, count_, reachSpec_, mode_String, spec_, basis_] := With[
+    {dem = demRestrictBasis[codeDetectorModel[a, noise, rounds, mode], basis]},
+    Replace[demDecoderFor[dem, spec, reachSpec], table : Except[_ ? FailureQ] :> Which[
+        count === None, demTableReport[dem, table, spec],
+        noiseSymbolicQ[noise], qecMessageFailure[QECLogicalErrorRate::symbolicshots],
+        True, demSampledWith[dem, count, table]
+    ]]
 ]
 
 (* The sampled report for a model already built.  A sweep over the noise rate --
@@ -433,15 +395,22 @@ demRate[a_Association, noise_Association, rounds_Integer, count_, reach_Integer,
    whether or not anything was post-selected. *)
 demSampledReport[_Association, _Integer, _, reachSpec_] /; ! reachValidQ[reachSpec] := reachFailure[reachSpec]
 demSampledReport[dem_Association, count_Integer, spec_, reachSpec_] := Replace[
-    demDecoderFor[dem, spec],
-    dec : Except[_ ? FailureQ] :> rateReport[
-        demSampledFailure[dem, count,
-            If[matchingSpecQ[spec] || maximumLikelihoodSpecQ[spec], 1, decoderReachFor[dem["Code"], reachSpec]], dec],
-        count
-    ]
+    demDecoderFor[dem, spec, reachSpec],
+    table : Except[_ ? FailureQ] :> rateReport[demSampledWith[dem, count, table], count]
 ]
 
-demDecoderFor[dem_Association, "Matching"] := Replace[demMatching[dem], m_Association :> matchingLookup[m]]
+(* THE DECODER OF A DETECTOR MODEL, as pattern -> observable flip.  Maximum likelihood is over
+   the whole detector history, from the exact distribution (Transform.wl).  Automatic is the
+   model's own decoder: the lightest explanations up to the reach, and maximum likelihood for
+   a model read from a circuit, which has no code to say how far they reach. *)
+demDecoderFor[dem_Association, spec_, reachSpec_] := Replace[decoderChoice[spec], {
+    None :> decoderRefusal[spec],
+    {"Object", d_} :> demObjectDecoder[dem, d],
+    {"Matching", _} :> Replace[demMatching[dem], m_Association :> matchingLookup[m]],
+    {"MaximumLikelihood", ref_} :> demMaximumLikelihoodTable[dem, ref],
+    {Automatic, _} /; demCodeFreeQ[dem] :> demMaximumLikelihoodTable[dem, Automatic],
+    _ :> demDecoderTable[dem, demReach[dem, reachSpec]]
+}]
 
 (* A decoder object built from a detector model is a fixed rule, not a recipe: it
    decodes with the model it was built from, at that model's rates, and scores any
@@ -460,33 +429,16 @@ demSameShapeQ[m1_Association, m2_Association] := AllTrue[
     Lookup[m1, #, None] === Lookup[m2, #, None] &
 ]
 
-demDecoderFor[dem_Association, QECDecoder[d_Association]] /; ! KeyExistsQ[d, "Model"] && MemberQ[{"Matching", "MaximumLikelihood"}, d["Method"]] :=
-    qecMessageFailure[QECDecoder::level]
-demDecoderFor[dem_Association, QECDecoder[d_Association]] /; KeyExistsQ[d, "Model"] && ! demSameShapeQ[d["Model"], dem] :=
-    qecMessageFailure[QECDetectorModel::othermodel]
-demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "Matching" :=
-    Replace[demMatching[d["Model"]], m_Association :> matchingLookup[m]]
-demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "MaximumLikelihood" :=
-    demMaximumLikelihoodTable[d["Model"], Automatic]
-(* Maximum likelihood over the whole detector history, from the exact distribution
-   (Transform.wl): at the model's own rates, at $QECDecoderProbeRate when they are
-   symbolic, or at a reference point given as {"MaximumLikelihood", p0} or
-   {"MaximumLikelihood", rules}. *)
-maximumLikelihoodSpecQ["MaximumLikelihood" | {"MaximumLikelihood", _}] := True
-maximumLikelihoodSpecQ[_] := False
-
-demDecoderFor[dem_Association, "MaximumLikelihood"] := demMaximumLikelihoodTable[dem, Automatic]
-demDecoderFor[dem_Association, {"MaximumLikelihood", ref_}] := demMaximumLikelihoodTable[dem, ref]
-(* a model read from a circuit has maximum likelihood as its own decoder *)
-demDecoderFor[dem_Association ? demCodeFreeQ, Automatic] := demMaximumLikelihoodTable[dem, Automatic]
-demDecoderFor[_, Automatic | "MinimumWeight"] := Automatic
-(* a detector-model decoder carries its own reach, and the rate honours it *)
-demDecoderFor[dem_Association, dec : QECDecoder[d_Association]] /; d["Method"] === "DetectorModel" := demTableFor[dem, dec]
-demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" && ! TrueQ[QECCode[d["Code"]] == QECCode[dem["Code"]]] :=
-    qecMessageFailure[QECDecoder::othercode]
-(* a lookup decoder is rebuilt on the faults of this model, with its own reach *)
-demDecoderFor[dem_Association, QECDecoder[d_Association]] /; d["Method"] === "MinimumWeight" := demDecoderTable[dem, d["Reach"]]
-demDecoderFor[_, spec_] := (
-    qecMessageFailure[QECLogicalErrorRate::decoder, spec,
-        "Automatic, \"MinimumWeight\", \"Matching\", \"MaximumLikelihood\", {\"MaximumLikelihood\", p0}"]
-)
+demObjectDecoder[dem_Association, d_Association] := Which[
+    KeyExistsQ[d, "Model"] && ! demSameShapeQ[d["Model"], dem],
+        qecMessageFailure[QECDetectorModel::othermodel],
+    KeyExistsQ[d, "Model"],
+        demDecoderFor[d["Model"], Replace[d["Method"], "DetectorModel" -> "MinimumWeight"], Lookup[d, "Reach", Automatic]],
+    d["Method"] =!= "MinimumWeight",
+        If[d["Method"] === "Function", decoderRefusal[QECDecoder[d]], qecMessageFailure[QECDecoder::level]],
+    ! TrueQ[QECCode[d["Code"]] == QECCode[dem["Code"]]],
+        qecMessageFailure[QECDecoder::othercode],
+    (* a lookup decoder is rebuilt on the faults of this model, with its own reach *)
+    True,
+        demDecoderTable[dem, d["Reach"]]
+]

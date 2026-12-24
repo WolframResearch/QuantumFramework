@@ -293,8 +293,8 @@ stimLocation[{anchor_, channel_, qs_, n_, args_}, k_Integer, marker_, rate_] := 
         |>
     ] @@@ Switch[channel,
         "X_ERROR", {{{{1, 0}}, rate}},
-        "DEPOLARIZE1", {{#}, rate / 3} & /@ $oneQubitPaulis,
-        "DEPOLARIZE2", {#, rate / 15} & /@ $twoQubitPaulis
+        "DEPOLARIZE1", {{#}, depolarizingWeight[rate, 1]} & /@ $oneQubitPaulis,
+        "DEPOLARIZE2", {#, depolarizingWeight[rate, 2]} & /@ $twoQubitPaulis
     ]
 )
 
@@ -394,10 +394,10 @@ demJointLaw[a_Association, rules_] := With[
     ]
 ]
 
-jointLawExact[locs_List, n_Integer] := Module[{idx = Range[0, 2^n - 1], v = UnitVector[2^n, 1], den = 1},
+jointLawExact[locs_List, n_Integer] := Module[{v = UnitVector[2^n, 1], den = 1},
     Scan[
         Function[loc, With[{d = LCM @@ Denominator[Values[loc]]},
-            v = (d - d Total[Values[loc]]) v + Total[(d #[[2]]) v[[BitXor[idx, #[[1]]] + 1]] & /@ loc];
+            v = convolutionStep[v, d - d Total[Values[loc]], Keys[loc], d Values[loc]];
             den = den d
         ]],
         locs
@@ -405,12 +405,5 @@ jointLawExact[locs_List, n_Integer] := Module[{idx = Range[0, 2^n - 1], v = Unit
     v / den
 ]
 
-jointLawSymbolic[locs_List, n_Integer] := Module[{idx = Range[0, 2^n - 1], v = UnitVector[2^n, 1]},
-    Scan[
-        Function[loc,
-            v = Expand[(1 - Total[Values[loc]]) v + Total[#[[2]] v[[BitXor[idx, #[[1]]] + 1]] & /@ loc]]
-        ],
-        locs
-    ];
-    v
-]
+jointLawSymbolic[locs_List, n_Integer] := Fold[
+    Expand[convolutionStep[#1, 1 - Total[Values[#2]], Keys[#2], Values[#2]]] &, UnitVector[2^n, 1], locs]

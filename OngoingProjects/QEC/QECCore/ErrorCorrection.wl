@@ -15,6 +15,7 @@ PackageScope[preparationChecks]
 PackageScope[verifiedPlusPieces]
 PackageScope[hadamardIsLogicalQ]
 PackageScope[piecesHeraldChecks]
+PackageScope[joinHeraldChecks]
 PackageScope[cssZeroInstructions]
 PackageScope[cssPlusInstructions]
 PackageScope[verificationChecks]
@@ -369,14 +370,18 @@ piecesRegions[pieces_List] := With[{edges = Prepend[Accumulate[Length /@ pieces[
     ]
 ]
 
-piecesHeraldChecks[pieces_List] := With[
-    {counts = Count[#, {"MH", _}] & /@ pieces[[All, 2]]},
-    MapThread[heraldCheck, {Most[Prepend[Accumulate[counts], 0]], counts, pieces[[All, 3]]}]
+(* THE HERALD CHECKS OF PARTS PUT ONE AFTER ANOTHER.  Each part is {its instructions, its checks
+   as {positions among its own heralds, rows}}; the positions of a part move up by the number
+   of heralds before it. *)
+joinHeraldChecks[parts_List] := With[
+    {counts = Count[First[#], {"MH", _}] & /@ parts},
+    Catenate[MapThread[Function[{before, part}, {before + #[[1]], #[[2]]} & /@ Last[part]],
+        {Most[Prepend[Accumulate[counts], 0]], parts}]]
 ]
 
-(* A piece's heralds are the k after the first `before`; a piece with no checks has none. *)
-heraldCheck[_, _, None] := Nothing
-heraldCheck[before_Integer, k_Integer, checks_] := {Range[before + 1, before + k], checks}
+(* A piece's checks read all its heralds; a piece with no checks has none. *)
+piecesHeraldChecks[pieces_List] := joinHeraldChecks[
+    {#[[2]], If[#[[3]] === None, {}, {{Range[Count[#[[2]], {"MH", _}]], #[[3]]}}]} & /@ pieces]
 
 (* A run is kept when every herald check reads zero. *)
 acceptedQ[heralds_List, checks_List] := AllTrue[checks, Function[c, AllTrue[Mod[c[[2]] . heralds[[c[[1]]]], 2], # === 0 &]]]
@@ -461,9 +466,9 @@ buildErrorCorrection[code_QECCode, offset_Integer, opts : OptionsPattern[buildEr
     Which[
         ! codeCSSQ[a],
             qecMessageFailure[QECCircuit::steanecss],
-        ! MemberQ[{"BitFlipFirst", "PhaseFirst"}, order],
+        ! choiceQ[{"BitFlipFirst", "PhaseFirst"}, order],
             qecMessageFailure[QECCircuit::order, order],
-        ! MemberQ[$ancillaModes, mode],
+        ! choiceQ[$ancillaModes, mode],
             qecMessageFailure[QECCircuit::ancilla, mode, $ancillaModes],
         True,
             steaneGadget[a, offset, order, mode, steanePieces[a, offset, order, mode]]

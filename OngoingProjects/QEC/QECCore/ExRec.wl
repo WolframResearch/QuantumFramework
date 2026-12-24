@@ -169,17 +169,15 @@ exRecParts[___] := $Failed
    one EC of its own. *)
 exRecHeraldChecks[a_Association, parts_Association, ecBlocks_Integer, mode_String, order_String] := With[
     {pieces = steanePieces[a, a["Qubits"], order, mode]},
-    (* each part as {its checks, counted from its own first herald; its herald count} *)
-    {ec = {piecesHeraldChecks[pieces], Count[Catenate[pieces[[All, 2]]], {"MH", _}]}},
-    First @ Fold[appendHeraldChecks, {{}, 0}, Catenate @ Replace[Keys[parts], {
-        "Preparation" :> {{preparationChecks[a, mode], Count[parts["Preparation"], {"MH", _}]}},
+    (* each part as {its instructions; its checks, counted from its own first herald} *)
+    {ec = {Catenate[pieces[[All, 2]]], piecesHeraldChecks[pieces]}},
+    joinHeraldChecks[Catenate @ Replace[Keys[parts], {
+        "Preparation" :> {{parts["Preparation"], preparationChecks[a, mode]}},
         "LeadingEC" | "TrailingEC" :> ConstantArray[ec, ecBlocks],
         "MagicEC" -> {ec},
-        "MagicTest" :> {{magicTestHeraldChecks[a], Count[parts["MagicTest"], {"MH", _}]}},
+        "MagicTest" :> {{parts["MagicTest"], magicTestHeraldChecks[a]}},
         _ -> {}}, {1}]]
 ]
-
-appendHeraldChecks[{out_, h_}, {checks_, heralds_}] := {Join[out, {h + #[[1]], #[[2]]} & /@ checks], h + heralds}
 
 (* The locations of the exRec, each with the faults it can carry: the detector
    model's enumeration for the instructions, a single-qubit Pauli for each wait. *)
@@ -237,8 +235,8 @@ buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[buildExten
     {a = First[code], mode = OptionValue["Ancilla"], order = OptionValue["Order"]},
     Which[
         ! codeCSSQ[a] || codeLogicalQubits[a] =!= 1, qecMessageFailure[QECCircuit::rectanglecss],
-        ! MemberQ[$ancillaModes, mode], qecMessageFailure[QECCircuit::ancilla, mode, $ancillaModes],
-        ! MemberQ[{"BitFlipFirst", "PhaseFirst"}, order], qecMessageFailure[QECCircuit::order, order],
+        ! choiceQ[$ancillaModes, mode], qecMessageFailure[QECCircuit::ancilla, mode, $ancillaModes],
+        ! choiceQ[{"BitFlipFirst", "PhaseFirst"}, order], qecMessageFailure[QECCircuit::order, order],
         True, Replace[exRecLayout[a, location, mode, order], {
             _?FailureQ :> qecMessageFailure[QECCircuit::rectanglelocation, location],
             layout_ :> Join[layout, <|
@@ -320,11 +318,34 @@ withFaultTolerance[d_Association, bound_] := Replace[exRecFaultToleranceFailure[
 
 (* ---- the bound ---- *)
 
-(* Eq. 14.29 with eq. 14.33: every set of t + 1 locations, each at rate p, over
-   the acceptance of each post-selected ancilla, at least 1 - Q. *)
-exRecBadBound[d_Association, p_] := With[{A = Length[d["LocationList"]], t = d["Correctable"]},
-    probabilityBound[Binomial[A, t + 1] p^(t + 1), {{1 - d["PreparationLocations"] p, d["Verifications"]}, {magicFactor[d, p], 1}}]
-]
+(* THE BOUND ON A FAILING RECTANGLE.  Sets of w faults that count as fatal, c_w of them,
+   each at rate p in each of its locations, and each post-selected ancilla of Q locations
+   accepted with probability at least 1 - Q p:
+
+       eps(p) <= sum_w c_w p^w / prod_ancillas (1 - Q p)
+
+   (Got26 eq. 14.29 with 14.33, and 14.32 when the malignant sets are counted).  sets is
+   <|w -> c_w|> and ancillas is <|Q -> how many|>.  Everything below is this expression: the
+   bound at a rate, and the fixed point eps(p) = p of concatenation. *)
+failureBound[sets_Association, ancillas_Association, p_] := probabilityBound @@ boundParts[sets, ancillas, p]
+boundParts[sets_Association, ancillas_Association, p_] := {Total[KeyValueMap[#2 p^#1 &, sets]], KeyValueMap[{1 - #1 p, #2} &, ancillas]}
+
+(* A level-1 rectangle fails with probability at most eps(p), and the threshold is where
+   eps(p) = p: the smallest root between zero and the rate at which an acceptance may vanish.
+   Eq. 14.63 takes the CNOT rectangle's and finds 3.6 x 10^-6. *)
+boundFixedPoint[sets_Association, ancillas_Association] := smallestFixedPoint[
+    Function[p, With[{parts = boundParts[sets, ancillas, p]}, Cancel[First[parts] / p] == Times @@ Power @@@ Last[parts]]],
+    If[Max[0, Keys[ancillas]] > 0, 1 / Max[Keys[ancillas]], 1]]
+
+(* The post-selected ancillas of a rectangle: the encoded ones and the magic state.  One
+   without locations is always accepted. *)
+postSelected[d_Association] := KeyDrop[
+    Merge[{d["PreparationLocations"] -> d["Verifications"], Lookup[d, "MagicPreparationLocations", 0] -> 1}, Total], 0]
+
+(* Every set of t + 1 locations counted as fatal. *)
+badSets[d_Association] := With[{t = d["Correctable"]}, <|t + 1 -> Binomial[Length[d["LocationList"]], t + 1]|>]
+
+exRecBadBound[d_Association, p_] := failureBound[badSets[d], postSelected[d], p]
 
 (* A bound on a probability from a bound on the failures and, for each kind of post-selected
    ancilla, {least acceptance, how many}.  It is never above 1, and where an acceptance
@@ -334,17 +355,10 @@ probabilityBound[_ ? NumericQ, acceptances_List] /; ! AllTrue[acceptances[[All, 
 probabilityBound[failures_ ? NumericQ, acceptances_List] := Min[1, failures / Times @@ Power @@@ acceptances]
 probabilityBound[failures_, acceptances_List] := failures / Times @@ Power @@@ acceptances
 
-magicFactor[d_Association, p_] := With[{qm = Lookup[d, "MagicPreparationLocations", 0]}, If[qm > 0, 1 - qm p, 1]]
-
-(* The fixed point of a level of concatenation: a level-1 exRec fails with
-   probability at most eps(p), and the threshold is where eps(p) = p.  With
-   eps = C p^(t+1) / (1 - Q p)^k that is the smallest root of C p^t = (1 - Q p)^k
-   in (0, 1/Q); eq. 14.63 takes the CNOT exRec's and finds 3.6 x 10^-6. *)
-concatenationThreshold[{A_Integer, Q_Integer, k_Integer}, t_Integer] := concatenationThreshold[{A, Q, k, 0}, t]
-
-concatenationThreshold[{A_Integer, Q_Integer, k_Integer, Qm_Integer}, t_Integer] := smallestFixedPoint[
-    Binomial[A, t + 1] #^t == (1 - Q #)^k If[Qm > 0, 1 - Qm #, 1] &,
-    If[Max[Q, Qm] > 0, 1 / Max[Q, Qm], 1]]
+(* The same fixed point from the numbers of a rectangle: A locations, k ancillas of Q locations
+   each, and t errors corrected. *)
+concatenationThreshold[{A_Integer, Q_Integer, k_Integer}, t_Integer] :=
+    boundFixedPoint[<|t + 1 -> Binomial[A, t + 1]|>, KeyDrop[<|Q -> k|>, 0]]
 
 (* The smallest p in (0, upper) at which the equation eq[p] holds. *)
 smallestFixedPoint[eq_, upper_] := With[{roots = \[FormalP] /. Solve[eq[\[FormalP]] && 0 < \[FormalP] < upper, \[FormalP], Reals]},
@@ -359,19 +373,12 @@ nonCliffordQ[d_Association] := MemberQ[First /@ d["Instructions"], Alternatives 
 exRecMalignantBound[d_Association, p_] /; nonCliffordQ[d] := Missing["NonClifford", "A Pauli frame cannot follow a fault through a pi/8 gate."]
 malignantThreshold[d_Association] /; nonCliffordQ[d] := Missing["NonClifford", "A Pauli frame cannot follow a fault through a pi/8 gate."]
 
-exRecMalignantBound[d_Association, p_] := If[ d["Correctable"] =!= 1,
-    Missing["NotCounted", "Malignant sets are counted for t = 1 only."],
-    With[{A = Length[d["LocationList"]], m = exRecMalignantCounts[d]["Pairs"]},
-        probabilityBound[m p^2 + Binomial[A, 3] p^3, {{1 - d["PreparationLocations"] p, d["Verifications"]}}]
-    ]
-]
+(* The malignant pairs counted, and every triple still taken as fatal. *)
+malignantSets[d_Association] := <|2 -> exRecMalignantCounts[d]["Pairs"], 3 -> Binomial[Length[d["LocationList"]], 3]|>
+$notCounted = Missing["NotCounted", "Malignant sets are counted for t = 1 only."];
 
-malignantThreshold[d_Association] := If[ d["Correctable"] =!= 1,
-    Missing["NotCounted", "Malignant sets are counted for t = 1 only."],
-    With[{A = Length[d["LocationList"]], m = exRecMalignantCounts[d]["Pairs"], Q = d["PreparationLocations"], k = d["Verifications"]},
-        smallestFixedPoint[m # + Binomial[A, 3] #^2 == (1 - Q #)^k &, If[Q > 0, 1 / Q, 1]]
-    ]
-]
+exRecMalignantBound[d_Association, p_] := If[d["Correctable"] =!= 1, $notCounted, failureBound[malignantSets[d], postSelected[d], p]]
+malignantThreshold[d_Association] := If[d["Correctable"] =!= 1, $notCounted, boundFixedPoint[malignantSets[d], postSelected[d]]]
 
 
 (* ---- properties ---- *)
@@ -422,8 +429,7 @@ gadgetProperty["ExtendedRectangle", d_Association, "InjectionOutcome", word : {(
 ]
 gadgetProperty["ExtendedRectangle", d_Association, "FaultToleranceCheck"] := exRecFaultTolerance[d]
 
-exRecThresholdBound[d_Association] := concatenationThreshold[
-    {Length[d["LocationList"]], d["PreparationLocations"], d["Verifications"], Lookup[d, "MagicPreparationLocations", 0]}, d["Correctable"]]
+exRecThresholdBound[d_Association] := boundFixedPoint[badSets[d], postSelected[d]]
 
 (* A rectangle is the exRec without its leading EC gadgets: the unit FT(C) is cut
    into, and so the unit of overhead (sec. 14.7.5). *)

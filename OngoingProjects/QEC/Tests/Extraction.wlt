@@ -296,7 +296,7 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECDetectorModel[bitFlip, QECNoiseModel["Circuit"[1/1000]], 1, "Extraction" -> "Shor"]],
     True,
-    {QECDetectorModel::extraction},
+    {QECCircuit::extraction},
     TestID -> "QEC-Extraction-an-unknown-extraction-is-refused"
 ]
 
@@ -304,6 +304,40 @@ VerificationTest[
     FailureQ[QECLogicalErrorRate[bitFlip, QECNoiseModel["Circuit"[1/1000]], "Rounds" -> 1,
         "Extraction" -> "Knill"]],
     True,
-    {QECDetectorModel::extraction},
+    {QECCircuit::extraction},
     TestID -> "QEC-Extraction-the-rate-refuses-it-too"
+]
+
+
+(* ============================================================================
+   The reference value of a signed check
+   ============================================================================ *)
+
+(* A codeword of the group <-ZZI, IZZ> has ZZI = -1, so a perfect measurement of that check
+   reads 1.  The bits come from the projector on the code space; with them taken out, the
+   noiseless record is the zero syndrome, whatever number of bits a check is read from, and
+   fires no detector. *)
+VerificationTest[
+    With[{scope = Symbol[qecScope <> #] &, zz = KroneckerProduct[PauliMatrix[3], PauliMatrix[3]], one = IdentityMatrix[2], a = First[QECCode[{"-ZZI", "IZZ"}]]},
+        {checks = {KroneckerProduct[zz, one], KroneckerProduct[one, zz]}},
+        {projector = (IdentityMatrix[8] - First[checks]) . (IdentityMatrix[8] + Last[checks]) / 4},
+        {read = (1 - Tr[projector . #] / Tr[projector]) / 2 & /@ checks, reference = scope["referenceSyndrome"][a]},
+        {syndromes = qecSyndromes[Join[read, read], {1, 1}, 2, reference]},
+        {
+            read, reference, syndromes,
+            scope["recordDetectors"][syndromes, {0, 0}, 2, 2],
+            qecSyndromes[{0, 1, 1, 1}, {2, 2}, 1, reference],
+            qecSyndromes[{1, 1, 1, 1}, {2, 2}, 1, reference]
+        }
+    ],
+    {{1, 0}, {1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0}, {1, 0}},
+    TestID -> "QEC-Extraction-signed-check-reads-one-without-noise"
+]
+
+(* A minus sign moves the code space and changes neither what a fault does nor any rate. *)
+VerificationTest[
+    With[{plus = QECDetectorModel[QECCode[{"ZZI", "IZZ"}], "Circuit"[qecP], 2], minus = QECDetectorModel[QECCode[{"-ZZI", "IZZ"}], "Circuit"[qecP], 2]},
+        (plus[#] === minus[#]) & /@ {"DetectorMatrix", "ObservableMatrix", "Probabilities", "Locations"}],
+    {True, True, True, True},
+    TestID -> "QEC-Extraction-sign-changes-no-fault-effect"
 ]

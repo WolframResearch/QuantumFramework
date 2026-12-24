@@ -50,12 +50,21 @@ PackageScope[nearTieCount]
 
 PackageScope[demRate]                 (* Memory.wl *)
 PackageScope[demGroups]
+PackageScope[choiceQ]
+PackageScope[oddEvenStep]
+PackageScope[convolutionStep]
 PackageScope[demRowKeys]
 
 PackageScope[codeStimCircuit]         (* Stim.wl *)
 PackageScope[recordDetectors]
 
 PackageScope[noiseLevel]              (* Noise.wl *)
+PackageScope[noiseQ]
+PackageScope[noiseRecord]
+PackageScope[exactNoise]
+PackageScope[exactModel]
+PackageScope[exactRates]
+PackageScope[withNoise]
 PackageScope[noiseMeasurementError]
 PackageScope[noiseCircuitRates]
 PackageScope[$QECCircuitLocations]
@@ -75,6 +84,14 @@ PackageScope[exactLogicalErrorRate]
 PackageScope[sampledLogicalErrorRate]
 PackageScope[logicalErrorRate]
 PackageScope[exactEnumerableQ]
+PackageScope[likelihoodRefusal]
+PackageScope[decoderChoice]
+PackageScope[decoderRefusal]
+PackageScope[$decoderNames]
+PackageScope[capacityObjectDecoder]          (* Decoder.wl *)
+
+PackageScope[memoryRefusal]           (* QECCircuit.wl *)
+PackageScope[basisRefusal]
 
 
 (* ============================================================================ *)
@@ -128,6 +145,10 @@ qecFailure[tag_String, msg_MessageName, params___] := With[{ps = {params}},
 (* The same for every other refusal: the message's own tag names the failure, so
    QECCode[{"XX", "XZ"}] gives Failure["noncomm", ...] and says why. *)
 SetAttributes[qecMessageFailure, HoldAll]
+(* Whether what was given is one of the choices, compared literally: a pattern such as
+   "Matching" | "MinimumWeight" is not a choice, though it matches one. *)
+choiceQ[choices_List, given_] := AnyTrue[choices, # === given &]
+
 qecMessageFailure[msg : MessageName[_, tag_String], params___] := qecFailure[tag, msg, params]
 
 
@@ -277,14 +298,10 @@ QECCode[a_Association]["Decoder"] := codeDecoder[a]
 
    Weighing cosets means enumerating them, so this refuses rather than grinding on a
    code that cannot be enumerated; code["Decoder", w] is the cheap table for those. *)
-QECCode[a_Association]["Decoder", QECNoiseModel[noise_Association]] /; exactEnumerableQ[a] :=
-    If[referenceResolvedQ[noise], pauliString /@ codeCosetRepresentatives[a, noise], decoderReference[noise]]
+QECCode[a_Association]["Decoder", spec_ ? noiseQ] := withNoise[spec,
+    Function[noise, Replace[likelihoodRefusal[a, noise], None :> pauliString /@ codeCosetRepresentatives[a, noise]]]]
 
-QECCode[a_Association]["Decoder", _QECNoiseModel] :=
-    qecMessageFailure[QECLogicalErrorRate::mlneedsall, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit]
-
-QECCode[a_Association]["LogicalErrorRate", noise : _QECNoiseModel | _Wolfram`QuantumFramework`QuantumChannel, rest___] :=
-    QECLogicalErrorRate[QECCode[a], noise, rest]
+QECCode[a_Association]["LogicalErrorRate", spec_ ? noiseQ, rest___] := QECLogicalErrorRate[QECCode[a], spec, rest]
 QECCode[a_Association]["Decoder", maxWeight_Integer] := codeDecoderToWeight[a, maxWeight]
 QECCode[a_Association]["PerfectQ"] := codePerfectQ[a]
 QECCode[a_Association]["CSSQ"] := codeCSSQ[a]

@@ -305,8 +305,8 @@ demTableVector[a_Association, table_] := With[{keys = Range[0, 2^a["Detectors"] 
    machine arithmetic leaves an error of about 10^-16 however small the answer is.
    Decimal rates, of any precision, are therefore read as the fractions they stand for
    (exactModel), and only the result is made decimal, in the precision of the rates. *)
-demTransformFailure[a_Association, table_] /; ! FreeQ[modelRates[a], _Real] :=
-    N[demTransformFailure[exactModel[a], table], decimalPrecision[modelRates[a]]]
+demTransformFailure[a_Association, table_] /; decimalQ[modelRates[a]] :=
+    With[{digits = decimalPrecision[modelRates[a]]}, onCoefficients[N[#, digits] &, demTransformFailure[exactModel[a], table]]]
 
 (* The rates of a model with the Pauli probabilities its rows came from: the probability of
    no error has no row of its own, and may be the one that was given as a decimal. *)
@@ -406,9 +406,7 @@ demMixPlan[a_Association, rules_] := Module[{sigs = demSignatures[a], pr = a["Pr
    probability on the copy shifted by its key.  wt converts exact weights, red
    reduces (Mod for the modular arithmetic), each term before the sum, so that a sum of
    any length stays below 2^53. *)
-demMixVector[vec_, {keys_List, ps_List}, wt_, red_] := With[{r = Range[0, Length[vec] - 1]},
-    red[wt[1 - Total[ps]] vec + Total[MapThread[red[#2 vec[[BitXor[r, #1] + 1]]] &, {keys, wt[ps]}]]]
-]
+demMixVector[vec_, {keys_List, ps_List}, wt_, red_] := convolutionStep[vec, wt[1 - Total[ps]], keys, wt[ps], red]
 
 (* The distribution over the 2^n values of x, in the arithmetic {wt, red, post}: post
    is applied to every block product (Round and Mod for the modular arithmetic). *)
@@ -557,9 +555,7 @@ demMixCandidates[f_List, tol_] := With[{top = Max /@ Transpose[f]},
    route that wants the likelihood decoder -- exact, sampled, a sweep, the
    code-capacity transform -- comes through this function. *)
 demMaximumLikelihoodData[a_Association, ref_] /; ! referenceResolvedQ[a, ref] := decoderReference[a, ref]
-demMaximumLikelihoodData[a_Association, _] /; 2^demBits[a] > $QECExactDetectorLimit :=
-    qecMessageFailure[QECLogicalErrorRate::detbig, a["Detectors"], a["Observables"] + Lookup[a, "Heralds", 0],
-        2^demBits[a], $QECExactDetectorLimit]
+demMaximumLikelihoodData[a_Association, _] /; 2^demBits[a] > $QECExactDetectorLimit := patternsRefusal[a]
 
 demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihoodData[a, ref]] = Module[
     {exact, reference = exactRates[ref], rules, plan, n = demBits[a], shape, f, candidates, open, exactQ, values, best, nearTies,

@@ -200,14 +200,14 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECDetectorModel[surface3, QECNoiseModel["Circuit"[qecP]], 1, "Basis" -> "Y"]],
     True,
-    {QECDetectorModel::basis},
+    {QECCircuit::basis},
     TestID -> "QEC-Transform-one-basis-unknown-refused"
 ]
 
 VerificationTest[
     FailureQ[QECDetectorModel[QECCode[{"XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"}], QECNoiseModel["Circuit"[qecP]], 1, "Basis" -> "Z"]],
     True,
-    {QECDetectorModel::basiscss},
+    {QECCircuit::basiscss},
     TestID -> "QEC-Transform-one-basis-needs-css"
 ]
 
@@ -514,4 +514,50 @@ VerificationTest[
     }],
     {True, {0, 1}, {2, 2}},
     TestID -> "QEC-Transform-near-ties-of-the-decoder-that-was-used"
+]
+
+
+(* ============================================================================
+   The transform's fallback, and the two exact likelihood decoders
+   ============================================================================ *)
+
+(* Sixty-one faults with sixty-one different rates, each of which flips the readout: too many
+   distinct factors to group, so the rate comes from the direct convolution.  It is the
+   probability that an odd number of them happens. *)
+VerificationTest[
+    With[{rates = qecP / Range[61]},
+        {a = qecBareModel[ConstantArray[{0}, 61], ConstantArray[{1}, 61], rates], table = <|0 -> 0, 1 -> 0|>},
+        {FailureQ[Symbol[qecScope <> "demTransformFailure"][a, table]], Expand[qecExact[a, 1, table] - (1 - Times @@ (1 - 2 rates)) / 2]}],
+    {True, 0},
+    TestID -> "QEC-Transform-fallback-with-many-distinct-factors"
+]
+
+(* Maximum likelihood is computed exactly in two ways, by the sum over all errors and by the
+   transform's positive convolution.  They give the same decoder, and the same rate, at
+   biased noise, at exact ties, at differences below machine arithmetic, at irrational
+   rates, and for each readout on its own. *)
+VerificationTest[
+    Function[noise, Outer[
+        Function[{name, basis}, With[{a = First[QECCode[name]], n = Symbol[qecScope <> "noiseRecord"][noise]},
+            {both = Table[
+                QECClearCache[];
+                Block[{$QECExactEnumerationLimit = First[limit], $QECExactDetectorLimit = Last[limit]},
+                    {KeySort[Symbol[qecScope <> "codeMaximumLikelihoodDecoder"][a, n, Automatic, basis]], QECLogicalErrorRate[QECCode[a], noise, "Basis" -> basis]}],
+                {limit, {{4^10, 1}, {1, $QECExactDetectorLimit}}}]},
+            both[[1, 1]] === both[[2, 1]] && Simplify[both[[1, 2]] - both[[2, 2]]] === 0]],
+        {"BitFlipCode", "5QubitCode", {"XIIX", "ZYYY"}}, {All, "X", "Z"}, 1
+    ]] /@ {
+        <|"X" -> 1/100, "Y" -> 1/500, "Z" -> 1/20|>, <|"X" -> qecP/10, "Z" -> qecP|>,
+        {1/4, 1/4, 1/4, 1/4}, "BitFlip"[1/2], "BitFlip"[1/2 + 10^-20], "BitFlip"[1/(3 Sqrt[2])]},
+    ConstantArray[True, {6, 3, 3}],
+    TestID -> "QEC-Transform-two-exact-likelihood-decoders-agree"
+]
+
+(* Past the sum over all errors, the bit-flip rate of a repetition code is the probability
+   that more than half of its qubits flip. *)
+VerificationTest[
+    Expand[QECLogicalErrorRate[QECCode["Repetition"[11]], "BitFlip"[qecP], "Decoder" -> "MaximumLikelihood"] -
+        Sum[Binomial[11, j] qecP^j (1 - qecP)^(11 - j), {j, 6, 11}]],
+    0,
+    TestID -> "QEC-Transform-likelihood-past-the-enumeration-is-majority-vote"
 ]

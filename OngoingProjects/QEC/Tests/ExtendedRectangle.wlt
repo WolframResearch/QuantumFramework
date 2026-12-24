@@ -608,3 +608,26 @@ VerificationTest[
     {QECCircuit::rectanglelocation},
     TestID -> "QEC-ExRec-no-T-rectangle-when-the-CNOT-is-not-logical"
 ]
+
+
+(* The threshold is the point where the bound on a failing rectangle equals the rate itself,
+   for the count of all pairs and for the count of the malignant ones. *)
+VerificationTest[
+    With[{e = QECCircuit[QECCode["SteaneCode"], "ExtendedRectangle"["Measurement"]]},
+        {t = e["ThresholdBound"], m = e["MalignantThresholdBound"]},
+        {Simplify[(e["BadProbabilityBound", qecP] /. qecP -> t) - t] === 0, Simplify[(e["MalignantProbabilityBound", qecP] /. qecP -> m) - m] === 0, m > t > 0}],
+    {True, True, True},
+    TestID -> "QEC-ExRec-threshold-is-the-fixed-point-of-the-bound"
+]
+
+
+(* The bound and the threshold of the measurement rectangle against the count by hand: any two
+   of its 179 locations, and two verified ancillas of 58 locations, each accepted with
+   probability at least 1 - 58 p. *)
+VerificationTest[
+    With[{e = QECCircuit[QECCode["SteaneCode"], "ExtendedRectangle"["Measurement"]]},
+        {Simplify[e["BadProbabilityBound", qecP] - Binomial[179, 2] qecP^2 / (1 - 58 qecP)^2],
+         RootReduce[e["ThresholdBound"] - Min[x /. Solve[Binomial[179, 2] x == (1 - 58 x)^2, x]]]}],
+    {0, 0},
+    TestID -> "QEC-ExRec-the-bound-divides-by-the-acceptance"
+]

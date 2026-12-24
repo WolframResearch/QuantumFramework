@@ -65,103 +65,66 @@ decoderData[QECDecoder[d_Association]] := d
 
 (* ---- construction ---- *)
 
-(* A noise model that failed, as one made invalid by substitution, has said why;
-   the failure is passed on. *)
-QECDecoder[_QECCode, f_ ? FailureQ, ___] := f
-
 (* A decoder whose rates were made impossible by substitution is refused with the
    reason its model or its noise gives. *)
 QECDecoder[d_Association] /; AssociationQ[Lookup[d, "Model"]] && ! ratesValidQ[d["Model"]] := QECDetectorModel[d["Model"]]
 QECDecoder[d_Association] /; ! ratesValidQ[d] := ratesFailure[d]
 
-(* so is a reach that is not a number of errors *)
-QECDecoder[_QECCode | _QECDetectorModel, opts : OptionsPattern[]] /; ! reachValidQ[OptionValue[QECDecoder, {opts}, "DecoderReach"]] :=
-    reachFailure[OptionValue[QECDecoder, {opts}, "DecoderReach"]]
-QECDecoder[_QECCode, _QECNoiseModel, opts : OptionsPattern[]] /; ! reachValidQ[OptionValue[QECDecoder, {opts}, "DecoderReach"]] :=
-    reachFailure[OptionValue[QECDecoder, {opts}, "DecoderReach"]]
-
-QECDecoder[_QECCode, opts : OptionsPattern[]] /; ! decoderMethodQ[OptionValue[QECDecoder, {opts}, "Method"]] :=
-    qecMessageFailure[QECDecoder::method, OptionValue[QECDecoder, {opts}, "Method"]]
-
-QECDecoder[_QECCode, opts : OptionsPattern[]] /; MatchQ[OptionValue[QECDecoder, {opts}, "Method"], "MaximumLikelihood" | "Matching"] :=
-    qecMessageFailure[QECDecoder::neednoise, OptionValue[QECDecoder, {opts}, "Method"]]
-
-QECDecoder[QECCode[a_Association], opts : OptionsPattern[]] := With[
-    {reach = decoderReachFor[a, OptionValue[QECDecoder, {opts}, "DecoderReach"]]},
-    QECDecoder[<|"Method" -> "MinimumWeight", "Code" -> a, "Reach" -> reach|>]
-]
-
-(* The methods a decoder can be built with.  Anything else is refused before any
-   decoder is built, rather than replaced by a default. *)
-decoderMethodQ[m_] := MatchQ[m, Automatic | "MaximumLikelihood" | "Matching" | "MinimumWeight"]
-
-QECDecoder[_QECCode, _QECNoiseModel, opts : OptionsPattern[]] /; ! decoderMethodQ[OptionValue[QECDecoder, {opts}, "Method"]] :=
-    qecMessageFailure[QECDecoder::method, OptionValue[QECDecoder, {opts}, "Method"]]
-
-QECDecoder[_QECDetectorModel, opts : OptionsPattern[]] /; ! decoderMethodQ[OptionValue[QECDecoder, {opts}, "Method"]] :=
-    qecMessageFailure[QECDecoder::method, OptionValue[QECDecoder, {opts}, "Method"]]
-
-QECDecoder[QECCode[a_Association], QECNoiseModel[noise_Association], opts : OptionsPattern[]] := Which[
-    OptionValue[QECDecoder, {opts}, "Method"] === "Matching" && noiseLevel[noise] === "CodeCapacity",
-        Replace[codeMatching[a, noise], _Association :> QECDecoder[<|"Method" -> "Matching", "Code" -> a, "Noise" -> noise|>]],
-    OptionValue[QECDecoder, {opts}, "Method"] === "MinimumWeight" && noiseLevel[noise] === "CodeCapacity",
-        QECDecoder[QECCode[a], "DecoderReach" -> OptionValue[QECDecoder, {opts}, "DecoderReach"]],
-    noiseLevel[noise] =!= "CodeCapacity",
-        With[{r = OptionValue[QECDecoder, {opts}, "Rounds"], e = OptionValue[QECDecoder, {opts}, "Extraction"]},
-            QECDecoder[
-                (* Automatic rounds: the model's own default *)
-                QECDetectorModel[QECCode[a], QECNoiseModel[noise], Replace[r, Automatic -> Sequence[]], "Extraction" -> e],
-                "DecoderReach" -> OptionValue[QECDecoder, {opts}, "DecoderReach"],
-                "Method" -> OptionValue[QECDecoder, {opts}, "Method"]
-            ]
-        ],
-    ! exactEnumerableQ[a],
-        qecMessageFailure[QECLogicalErrorRate::mlneedsall, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
-    ! referenceResolvedQ[noise],
-        decoderReference[noise],
-    True,
-        QECDecoder[<|"Method" -> "MaximumLikelihood", "Code" -> a, "Noise" -> noise|>]
-]
-
-QECDecoder[code_QECCode, qc_Wolfram`QuantumFramework`QuantumChannel, opts : OptionsPattern[]] :=
-    Replace[QECNoiseModel[qc], {noise_QECNoiseModel :> QECDecoder[code, noise, opts], f_ ? FailureQ :> f, _ -> $Failed}]
-
-(* From a detector model the decoder is fixed at that model's rates: scored on an
-   experiment of the same shape at other rates it keeps its rule (see demDecoderFor). *)
-QECDecoder[QECDetectorModel[dem_Association ? demCodeFreeQ], opts : OptionsPattern[]] := With[
-    {method = OptionValue[QECDecoder, {opts}, "Method"], base = <|"Code" -> Missing["NotApplicable"], "Model" -> dem|>},
-    Switch[method,
-        (* the decoder dem["LogicalErrorRate"] scores *)
-        Automatic | "MaximumLikelihood",
-            If[ 2^demBits[dem] > $QECExactDetectorLimit,
-                qecMessageFailure[QECLogicalErrorRate::detbig, dem["Detectors"], dem["Observables"] + Lookup[dem, "Heralds", 0],
-                    2^demBits[dem], $QECExactDetectorLimit],
-                QECDecoder[Prepend[base, "Method" -> "MaximumLikelihood"]]
-            ],
-        "Matching",
-            Replace[demMatching[dem], _Association :> QECDecoder[Prepend[base, "Method" -> "Matching"]]],
-        _,
-            QECDecoder[Join[<|"Method" -> "DetectorModel"|>, base, <|"Reach" -> demReach[dem, OptionValue[QECDecoder, {opts}, "DecoderReach"]]|>]]
+(* WHAT A DECODER REFUSES of its options, whatever it is built from: a reach that is not a
+   number of errors, or a method that is not one, refused rather than replaced by a default. *)
+decoderOptionsRefusal[opts___] := With[
+    {reach = OptionValue[QECDecoder, {opts}, "DecoderReach"], method = OptionValue[QECDecoder, {opts}, "Method"]},
+    Which[
+        ! reachValidQ[reach], reachFailure[reach],
+        ! choiceQ[$decoderNames, method], qecMessageFailure[QECDecoder::method, method],
+        True, None
     ]
 ]
 
-QECDecoder[QECDetectorModel[dem_Association], opts : OptionsPattern[]] := Which[
-    OptionValue[QECDecoder, {opts}, "Method"] === "MaximumLikelihood" && 2^demBits[dem] > $QECExactDetectorLimit,
-        qecMessageFailure[QECLogicalErrorRate::detbig, dem["Detectors"], dem["Observables"] + Lookup[dem, "Heralds", 0],
-            2^demBits[dem], $QECExactDetectorLimit],
-    OptionValue[QECDecoder, {opts}, "Method"] === "MaximumLikelihood",
-        QECDecoder[<|"Method" -> "MaximumLikelihood", "Code" -> dem["Code"], "Model" -> dem|>],
-    OptionValue[QECDecoder, {opts}, "Method"] =!= "Matching",
-        With[{reach = decoderReachFor[dem["Code"], OptionValue[QECDecoder, {opts}, "DecoderReach"]]},
-            QECDecoder[<|"Method" -> "DetectorModel", "Code" -> dem["Code"], "Model" -> dem, "Reach" -> reach|>]
-        ],
-    codeGraphlikeQ[dem["Code"]],
-        QECDecoder[<|"Method" -> "Matching", "Code" -> dem["Code"], "Model" -> dem|>],
-    True,
-        notGraphlikeFailure[dem["Code"]]
+QECDecoder[QECCode[a_Association], opts : OptionsPattern[]] := Replace[decoderOptionsRefusal[opts], None :> With[
+    {method = OptionValue[QECDecoder, {opts}, "Method"]},
+    If[ MatchQ[method, "MaximumLikelihood" | "Matching"],
+        qecMessageFailure[QECDecoder::neednoise, method],
+        QECDecoder[<|"Method" -> "MinimumWeight", "Code" -> a, "Reach" -> decoderReachFor[a, OptionValue[QECDecoder, {opts}, "DecoderReach"]]|>]
+    ]
+]]
+
+QECDecoder[code_QECCode, spec_ ? noiseQ, opts : OptionsPattern[]] := withNoise[spec,
+    Function[noise, Replace[decoderOptionsRefusal[opts], None :> decoderOfNoise[code, noise, opts]]]]
+
+(* With noisy checks it is the decoder of the detector model, over the model's own number of
+   rounds unless told otherwise. *)
+decoderOfNoise[code_QECCode, noise_Association, opts___] /; noiseLevel[noise] =!= "CodeCapacity" := QECDecoder[
+    QECDetectorModel[code, noise, Replace[OptionValue[QECDecoder, {opts}, "Rounds"], Automatic -> Sequence[]],
+        "Extraction" -> OptionValue[QECDecoder, {opts}, "Extraction"]],
+    "DecoderReach" -> OptionValue[QECDecoder, {opts}, "DecoderReach"], "Method" -> OptionValue[QECDecoder, {opts}, "Method"]
 ]
 
-QECDecoder[QECCode[a_Association], f : Except[_QECNoiseModel | _Wolfram`QuantumFramework`QuantumChannel | _Rule | _RuleDelayed | _String | _Integer | _List]] :=
+decoderOfNoise[QECCode[a_Association], noise_Association, opts___] := Switch[OptionValue[QECDecoder, {opts}, "Method"],
+    "Matching",
+        Replace[codeMatching[a, noise], _Association :> QECDecoder[<|"Method" -> "Matching", "Code" -> a, "Noise" -> noise|>]],
+    "MinimumWeight",
+        QECDecoder[QECCode[a], "DecoderReach" -> OptionValue[QECDecoder, {opts}, "DecoderReach"]],
+    _,
+        Replace[likelihoodRefusal[a, noise], None :> QECDecoder[<|"Method" -> "MaximumLikelihood", "Code" -> a, "Noise" -> noise|>]]
+]
+
+(* From a detector model the decoder is fixed at that model's rates: scored on an
+   experiment of the same shape at other rates it keeps its rule (see demDecoderFor). *)
+QECDecoder[QECDetectorModel[dem_Association], opts : OptionsPattern[]] := Replace[decoderOptionsRefusal[opts], None :> With[
+    {method = OptionValue[QECDecoder, {opts}, "Method"], base = <|"Code" -> Lookup[dem, "Code", Missing["NotApplicable"]], "Model" -> dem|>},
+    Which[
+        method === "Matching",
+            Replace[demMatching[dem], _Association :> QECDecoder[Prepend[base, "Method" -> "Matching"]]],
+        (* the default is the decoder dem["LogicalErrorRate"] scores *)
+        method === "MaximumLikelihood" || method === Automatic && demCodeFreeQ[dem],
+            Replace[patternsRefusal[dem], None :> QECDecoder[Prepend[base, "Method" -> "MaximumLikelihood"]]],
+        True,
+            QECDecoder[Join[<|"Method" -> "DetectorModel"|>, base, <|"Reach" -> demReach[dem, OptionValue[QECDecoder, {opts}, "DecoderReach"]]|>]]
+    ]
+]]
+
+QECDecoder[QECCode[a_Association], f : Except[_Rule | _RuleDelayed | _String | _Integer | _List]] /; ! noiseQ[f] :=
     QECDecoder[<|"Method" -> "Function", "Code" -> a, "Function" -> f|>]
 
 
@@ -305,7 +268,7 @@ methodClassTable[_, d_] := With[{table = decoderTable[d]},
    maximum likelihood choose the correction from the group alone, so they are built
    again on the scored generators; a matching graph or a decoding function reads the
    generators themselves, and is refused. *)
-decoderFor[a_Association, noise_Association, QECDecoder[d_Association], reach_] := Which[
+capacityObjectDecoder[a_Association, d_Association] := Which[
     KeyExistsQ[d, "Model"],
         qecMessageFailure[QECDecoder::detector],
     d["Code"] === a,

@@ -222,7 +222,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {#[[1]], FailureQ[#]} & @ steane["LogicalChannel", "noise"],
+    {#[[1]], FailureQ[#]} & @ steane["LogicalChannel", 1/10],
     {"noisespec", True},
     {QECCode::noisespec},
     TestID -> "QEC-Style-a-bad-noise-is-a-failure"

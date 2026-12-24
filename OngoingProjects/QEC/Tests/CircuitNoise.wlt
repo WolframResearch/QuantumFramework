@@ -123,7 +123,7 @@ qecDem1 = QECDetectorModel[qecBF, QECNoiseModel["BitFlip"[qecP], "MeasurementErr
 VerificationTest[
     FailureQ[QECDetectorModel[qecBF, QECNoiseModel["BitFlip"[qecP]], 1]],
     True,
-    {QECDetectorModel::level},
+    {QECCircuit::level},
     TestID -> "QEC-CircuitNoise-dem-refuses-code-capacity"
 ]
 
@@ -385,4 +385,27 @@ VerificationTest[
     ],
     {{}, 0, <|"Rate" -> 0, "Acceptance" -> 1, "Failure" -> 0|>, 0.},
     TestID -> "QEC-CircuitNoise-zero-rate-circuit-has-rate-zero"
+]
+
+
+(* Each first-round detector sees two data flips and one readout error, each later one the
+   readout error alone: 3 r (1 - r)^2 + r^3 and r at the same small r, whether the readout rate
+   is a number from the start or put in at the end. *)
+VerificationTest[
+    With[{m = QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[1.*^-20], "MeasurementError" -> qecQ], 1]},
+        {m["DetectorRates"] /. qecQ -> 1.*^-20, (m /. qecQ -> 1.*^-20)["DetectorRates"]}],
+    {{3.*^-20, 3.*^-20, 1.*^-20, 1.*^-20}, {3.*^-20, 3.*^-20, 1.*^-20, 1.*^-20}},
+    SameTest -> (Max[Abs[#1 / #2 - 1]] < 10^-12 &),
+    TestID -> "QEC-CircuitNoise-small-detector-rates-after-substitution"
+]
+
+(* Beside a decimal, up to six different symbolic rates are added up by parity and more by the
+   product: the same polynomial. *)
+VerificationTest[
+    With[{parity = Symbol["Wolfram`QuantumFramework`QEC`DetectorModel`PackagePrivate`oddParityRate"]},
+        {rate = Function[k, With[{r = Prepend[Array[qecR, k], 0.25]},
+            Chop[Expand[parity[<|"Probabilities" -> r, "Locations" -> Range[k + 1]|>, ConstantArray[1, k + 1]] - (1 - Times @@ (1 - 2 r)) / 2]]]]},
+        rate /@ {1, 2, 6, 7}],
+    {0, 0, 0, 0},
+    TestID -> "QEC-CircuitNoise-symbolic-detector-rates-by-parity"
 ]

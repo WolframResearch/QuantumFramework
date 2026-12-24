@@ -570,14 +570,13 @@ VerificationTest[
     TestID -> "QEC-Decoder-explicit-ML-refused-above-the-limit"
 ]
 
-(* Between the two limits the exact rate goes through the transform: the 4^n
-   errors are summed as a convolution over the 2^(m + 2k) labels.  Pushing codes
-   that can be enumerated onto that route gives the same rate. *)
+(* The exact rate sums the 4^n errors as a convolution over the 2^(m + 2k) labels.  Summing
+   them one by one gives the same rate. *)
 VerificationTest[
     Function[c,
         With[{dep = QECNoiseModel["Depolarizing"[qecP]]},
             Expand[QECLogicalErrorRate[QECCode[c], dep] -
-                Block[{$QECExactEnumerationLimit = 4^5}, QECClearCache[]; QECLogicalErrorRate[QECCode[c], dep]]] //
+                Block[{$QECExactDetectorLimit = 1}, QECClearCache[]; QECLogicalErrorRate[QECCode[c], dep]]] //
                 (QECClearCache[]; #) &
         ]
     ] /@ {"SteaneCode", "Surface"[3], "ShorCode"},
@@ -1002,4 +1001,113 @@ VerificationTest[
     {True, True, True},
     {QECNoiseModel::circuitprob, QECNoiseModel::readout, QECNoiseModel::circuitprob},
     TestID -> "QEC-Noise-infinite-rate-refused-at-every-level"
+]
+
+
+(* ============================================================================
+   One reading of a noise description
+   ============================================================================ *)
+
+(* A description means the same wherever it is given: in the rate, the decoder, the detector
+   model, the circuit, the properties of a code and the pseudothreshold. *)
+VerificationTest[
+    With[{c = QECCode["BitFlipCode"], flip = QuantumChannel["BitFlip"[1/10]]}, {
+        SameQ @@ (QECLogicalErrorRate[c, #] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>, {9/10, 1/10, 0, 0}, flip}),
+        SameQ @@ (QECDecoder[c, #]["Table"] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>, {9/10, 1/10, 0, 0}, flip}),
+        SameQ @@ (c["Decoder", #] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>, flip}),
+        SameQ @@ (c["LogicalErrorRate", #] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>, flip}),
+        SameQ @@ (QECDetectorModel[c, {#, "MeasurementError" -> qecP}, 1]["LogicalErrorRate"] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>, flip}),
+        SameQ @@ (QECCircuit[c, {#, "MeasurementError" -> 1/50}, 1]["Stim"] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>}),
+        QECPseudothreshold[c, "BitFlip"[qecP]]["Value"],
+        QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP]]["Value"]
+    }],
+    {True, True, True, True, True, True, 1/2, 1/2},
+    TestID -> "QEC-Noise-one-reading-everywhere"
+]
+
+(* A description that is not a channel is refused with the same reason wherever it is given. *)
+VerificationTest[
+    With[{c = QECCode["BitFlipCode"], bad = "BitFlip"[2]},
+        FailureQ /@ {QECLogicalErrorRate[c, bad], QECDecoder[c, bad], c["Decoder", bad], c["LogicalErrorRate", bad], QECDetectorModel[c, bad, 1],
+            QECCircuit[c, bad, 1], QECPseudothreshold[c, bad], QECThreshold["Repetition"[{3, 5}], bad]}],
+    ConstantArray[True, 8],
+    {QECNoiseModel::rates, QECNoiseModel::rates, QECNoiseModel::rates, General::stop},
+    TestID -> "QEC-Noise-one-refusal-everywhere"
+]
+
+(* The weights of depolarizing noise, p over the number of Paulis other than the identity,
+   against its action on a density matrix: rho -> (1 - q) rho + q Id/d with q = p d^2/(d^2 - 1). *)
+VerificationTest[
+    Table[
+        With[{d = 2^n, w = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`depolarizingWeight"][qecP, n],
+              rho = DiagonalMatrix[UnitVector[2^n, 1]], paulis = Rest[Fold[KroneckerProduct, {{1}}, #] & /@ Tuples[PauliMatrix /@ {0, 1, 2, 3}, n]]},
+            Simplify[(1 - qecP) rho + w Total[# . rho . ConjugateTranspose[#] & /@ paulis] -
+                (1 - qecP d^2 / (d^2 - 1)) rho - qecP d^2 / (d^2 - 1) IdentityMatrix[d] / d] === ConstantArray[0, {d, d}]],
+        {n, 2}],
+    {True, True},
+    TestID -> "QEC-Noise-depolarizing-weights-against-the-channel"
+]
+
+
+(* One round of the bit-flip code with data error 1/10 and wrong check result q, by hand: the
+   run succeeds with no fault, or with one, on any of the three qubits or the two checks. *)
+VerificationTest[
+    With[{p = 1/10}, Expand[
+        QECLogicalErrorRate[QECCode["BitFlipCode"], {"BitFlip"[p], "MeasurementError" -> qecQ}, "Rounds" -> 1] -
+            (1 - (1 - p)^3 (1 - qecQ)^2 - 3 p (1 - p)^2 (1 - qecQ)^2 - 2 qecQ (1 - qecQ) (1 - p)^3)]],
+    0,
+    TestID -> "QEC-Noise-readout-error-by-hand"
+]
+
+(* No error on the data and wrong check results alone: two of them together are missed. *)
+VerificationTest[
+    {QECLogicalErrorRate[QECCode["BitFlipCode"], {<||>, "MeasurementError" -> 1/10}, "Rounds" -> 1], QECLogicalErrorRate[QECCode["BitFlipCode"], <||>]},
+    {1/100, 0},
+    TestID -> "QEC-Noise-readout-error-alone"
+]
+
+(* Circuit noise holds its own rate for a wrong reading, and gives no probability for an error
+   of the data by itself. *)
+VerificationTest[
+    First /@ {QECLogicalErrorRate[QECCode["BitFlipCode"], {"Circuit"[1/10], "MeasurementError" -> None}], QECCode["BitFlipCode"]["Decoder", "Circuit"[0]]},
+    {"InvalidArguments", "datanoise"},
+    {QECNoiseModel::circuitrates, QECCode::datanoise},
+    TestID -> "QEC-Noise-what-circuit-noise-does-not-take"
+]
+
+(* A choice is compared as it is written: a pattern that a method would match is not one. *)
+VerificationTest[
+    First /@ {
+        QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[9/10], "Decoder" -> ("Matching" | "MinimumWeight")],
+        QECDecoder[QECCode["BitFlipCode"], "BitFlip"[9/10], "Method" -> _],
+        QECCircuit[QECCode["SteaneCode"], "SteaneCorrection", "Order" -> _]},
+    {"decoder", "method", "order"},
+    {QECLogicalErrorRate::decoder, QECDecoder::method, QECCircuit::order},
+    TestID -> "QEC-Noise-a-pattern-is-not-a-choice"
+]
+
+(* Weak depolarizing noise, written as a rate or as its channel. *)
+VerificationTest[
+    Abs[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Depolarizing"[10.^-20]]["QuantumChannel"]] / (2 10^-20) - 1] < 10^-10,
+    True,
+    TestID -> "QEC-Noise-weak-depolarizing-channel"
+]
+
+
+(* The probabilities of a channel are numbers or expressions, not text. *)
+VerificationTest[
+    {QECNoiseModel[{9/10, "1/10", 0, 0}][[1]], QECLogicalErrorRate[QECCode["BitFlipCode"], {9/10, "1/10", 0, 0}][[1]]},
+    {"InvalidArguments", "InvalidArguments"},
+    {QECNoiseModel::rates, QECNoiseModel::rates},
+    TestID -> "QEC-Noise-text-is-not-a-probability"
+]
+
+(* The readout error may be given by a delayed rule, or in a list of options. *)
+VerificationTest[
+    {QECNoiseModel[{"BitFlip"[1/10], "MeasurementError" :> 1/5}]["MeasurementError"],
+     QECNoiseModel["BitFlip", {"MeasurementError" -> 1/10}] == QECNoiseModel["BitFlip"[1/100], "MeasurementError" -> 1/10],
+     QECLogicalErrorRate[QECCode["BitFlipCode"], {"BitFlip"[1/10], "MeasurementError" :> 1/5}, "Rounds" -> 1]
+        === QECLogicalErrorRate[QECCode["BitFlipCode"], {"BitFlip"[1/10], "MeasurementError" -> 1/5}, "Rounds" -> 1]},
+    {1/5, True, True},
+    TestID -> "QEC-Noise-ways-to-give-the-readout-error"
 ]

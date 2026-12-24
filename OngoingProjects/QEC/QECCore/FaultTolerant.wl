@@ -250,8 +250,7 @@ ftEmission[kind_String, location_, bs_List, instr_List, checks_List : {}] :=
    whole record of heralds. *)
 ftCollect[n_Integer, support_List, ems_List] := With[
     {instrs = Lookup[ems, "Instructions", {}]},
-    {recordsAfter = Accumulate[Count[#, {"M", _}] & /@ instrs],
-     heraldsBefore = Most[Prepend[Accumulate[Count[#, {"MH", _}] & /@ instrs], 0]]},
+    {recordsAfter = Accumulate[Count[#, {"M", _}] & /@ instrs]},
     <|
         "Instructions" -> Catenate[instrs],
         "Gadgets" -> (<|"Gadget" -> #["Gadget"], "Location" -> #["Location"], "Blocks" -> #["Blocks"],
@@ -262,10 +261,7 @@ ftCollect[n_Integer, support_List, ems_List] := With[
             {ems, recordsAfter}
         ],
         "Measurements" -> Last[recordsAfter, 0],
-        "HeraldChecks" -> Catenate @ MapThread[
-            Function[{e, before}, {before + #[[1]], #[[2]]} & /@ e["Checks"]],
-            {ems, heraldsBefore}
-        ]
+        "HeraldChecks" -> joinHeraldChecks[{#["Instructions"], #["Checks"]} & /@ ems]
     |>
 ]
 
@@ -297,8 +293,8 @@ faultTolerantCircuit[circuit_List, code_QECCode, opts : OptionsPattern[buildFaul
         ! codeCSSQ[a], qecMessageFailure[QECCircuit::ftcss],
         codeLogicalQubits[a] =!= 1, qecMessageFailure[QECCircuit::ftlogical, codeLogicalQubits[a]],
         blocks === 0, qecMessageFailure[QECCircuit::ftlocation, instructionRules[circuit]],
-        ! MemberQ[$ancillaModes, mode], qecMessageFailure[QECCircuit::ancilla, mode, $ancillaModes],
-        ! MemberQ[{"BitFlipFirst", "PhaseFirst"}, order], qecMessageFailure[QECCircuit::order, order],
+        ! choiceQ[$ancillaModes, mode], qecMessageFailure[QECCircuit::ancilla, mode, $ancillaModes],
+        ! choiceQ[{"BitFlipFirst", "PhaseFirst"}, order], qecMessageFailure[QECCircuit::order, order],
         True,
             Replace[ftAssemble[a, circuit, blocks, order, mode],
                 assembled_Association :> <|

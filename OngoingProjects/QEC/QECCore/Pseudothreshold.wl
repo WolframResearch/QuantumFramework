@@ -55,29 +55,26 @@ Options[QECPseudothreshold] = Options[QECLogicalErrorRate];
 
 (* ---- construction ---- *)
 
-QECPseudothreshold[_QECCode, f_ ? FailureQ, ___] := f
-
-QECPseudothreshold[code_QECCode, qc_Wolfram`QuantumFramework`QuantumChannel, opts : OptionsPattern[]] :=
-    Replace[QECNoiseModel[qc], {noise_QECNoiseModel :> QECPseudothreshold[code, noise, opts], f_ ? FailureQ :> f, _ -> $Failed}]
-
-QECPseudothreshold[_QECCode, _QECNoiseModel, opts : OptionsPattern[]] /; ! reachValidQ[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]] :=
-    reachFailure[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]]
-
-QECPseudothreshold[code : QECCode[a_Association], noise : QECNoiseModel[n_Association], opts : OptionsPattern[]] := Replace[
-    QECLogicalErrorRate[code, noise, All, opts],
-    {report_Association :> pseudothresholdFrom[a, n, report, opts], _ :> qecMessageFailure[QECPseudothreshold::rate]}
-]
+QECPseudothreshold[code : QECCode[a_Association], spec_ ? noiseQ, opts : OptionsPattern[]] := withNoise[spec, Function[n, Which[
+    ! reachValidQ[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]],
+        reachFailure[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]],
+    noChannelQ[n],
+        noChannelReport[a, n, opts],
+    True,
+        Replace[QECLogicalErrorRate[code, n, All, opts],
+            {report_Association :> pseudothresholdFrom[a, n, report, opts], _ :> qecMessageFailure[QECPseudothreshold::rate]}]
+]]]
 
 (* A noise model that is a channel at no positive value of its symbol has no rate to
    compare and no reference point for a decoder. *)
-QECPseudothreshold[code : QECCode[a_Association], QECNoiseModel[n_Association], opts : OptionsPattern[]] /; noChannelQ[n] := With[
-    {p = First[noiseVariables[n]], none = Missing["NoPhysicalRange"]},
+noChannelReport[a_Association, n_Association, opts___] := With[
+    {p = First[noiseVariables[n]], none = Missing["NoPhysicalRange"], basis = OptionValue[QECPseudothreshold, {opts}, "Basis"]},
     Message[QECPseudothreshold::nochannel, p];
     QECPseudothreshold[<|
         AssociationThread[{"Value", "Crossings", "CrossingDirections", "LowNoiseRatio", "PhysicalErrorRate", "LogicalErrorRate", "Acceptance"}, none],
-        "Parameter" -> p, "Reference" -> referenceRate[a, n, OptionValue["Basis"]], "ReferenceKind" -> referenceKind[noiseLevel[n]],
-        "Domain" -> False, "Code" -> a, "Noise" -> n, "Level" -> noiseLevel[n], "Decoder" -> OptionValue["Decoder"],
-        "Rounds" -> None, "Extraction" -> None, "Basis" -> OptionValue["Basis"], "PostSelectedQ" -> False
+        "Parameter" -> p, "Reference" -> referenceRate[a, n, basis], "ReferenceKind" -> referenceKind[noiseLevel[n]],
+        "Domain" -> False, "Code" -> a, "Noise" -> n, "Level" -> noiseLevel[n], "Decoder" -> OptionValue[QECPseudothreshold, {opts}, "Decoder"],
+        "Rounds" -> None, "Extraction" -> None, "Basis" -> basis, "PostSelectedQ" -> False
     |>]
 ]
 
@@ -140,15 +137,16 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
    2 p for "Circuit"[2 p], and is labelled as such; locations set to different rates
    share none, and the comparison falls back to the first free symbol. *)
 referenceRate[a_Association, n_Association, basis_] /; noiseLevel[n] === "CodeCapacity" :=
-    Together[1 - harmlessProbability[n["Probabilities"], basis] ^ codeLogicalQubits[a]]
+    With[{r = harmfulProbability[n["Probabilities"], basis]}, Together[r Sum[(1 - r)^j, {j, 0, codeLogicalQubits[a] - 1}]]]
 referenceRate[_Association, n_Association, _] /; noiseLevel[n] === "Circuit" :=
     Replace[DeleteDuplicates[DeleteCases[Values[n["Rates"]], _ ? zeroRateQ]], {{r_} :> r, _ :> First[n["Parameters"]]}]
-referenceRate[_Association, n_Association, basis_] := Together[1 - harmlessProbability[n["Probabilities"], basis]]
+referenceRate[_Association, n_Association, basis_] := Together[harmfulProbability[n["Probabilities"], basis]]
 
-(* The probability that one qubit's error leaves the scored readout right. *)
-harmlessProbability[{pI_, _, _, _}, All] := pI
-harmlessProbability[{pI_, _, _, pZ_}, "Z"] := pI + pZ
-harmlessProbability[{pI_, pX_, _, _}, "X"] := pI + pX
+(* The probability that one qubit's error spoils the scored readout.  At least one of k does
+   so with probability r + r (1 - r) + ... + r (1 - r)^(k - 1). *)
+harmfulProbability[{_, pX_, pY_, pZ_}, All] := pX + pY + pZ
+harmfulProbability[{_, pX_, pY_, _}, "Z"] := pX + pY
+harmfulProbability[{_, _, pY_, pZ_}, "X"] := pY + pZ
 
 referenceKind["CodeCapacity"] := "UnencodedErrorProbability"
 referenceKind["Phenomenological"] := "DataErrorProbability"

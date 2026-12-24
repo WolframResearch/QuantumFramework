@@ -357,3 +357,16 @@ VerificationTest[
     ConstantArray[{Legended, True, True}, 4],
     TestID -> "QEC-Pseudothreshold-plot-draws-both-curves"
 ]
+
+
+(* A bare qubit read in Z fails when X or Y happens, however rare it is beside Z.  The
+   majority vote fails at second order in it, and the physical range of p ends before the
+   crossing. *)
+VerificationTest[
+    With[{t = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel[<|"X" -> 10^-20 qecP, "Z" -> 0.1 qecP|>], "Basis" -> "Z"]},
+        {t["Reference"], t["LowNoiseRatio"], t["Value"]}],
+    {qecP/10^20, 0, Missing["NoCrossing"]},
+    {Reduce::ratnz},
+    SameTest -> (#1 == #2 &),
+    TestID -> "QEC-Pseudothreshold-a-rare-harmful-error-beside-a-harmless-one"
+]

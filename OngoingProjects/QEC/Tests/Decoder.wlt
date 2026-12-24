@@ -340,7 +340,7 @@ VerificationTest[
 VerificationTest[
     FailureQ[QECLogicalErrorRate[bitFlip, QECNoiseModel["PhaseFlip"[qecP]], "Basis" -> "nonsense"]],
     True,
-    {QECDetectorModel::basis},
+    {QECCircuit::basis},
     TestID -> "QEC-11-code-capacity-unknown-basis-refused"
 ]
 

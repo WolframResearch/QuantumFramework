@@ -13,7 +13,6 @@ PackageScope[demMatchingGraph]
 PackageScope[codeNonGraphlikeLetter]
 PackageScope[matchingDecodeIndices]
 PackageScope[matchingDecodeKey]
-PackageScope[matchingSpecQ]
 PackageScope[matchingFromMechanisms]
 
 
@@ -88,11 +87,12 @@ QECDecoder::notgraphlike = "Matching needs every single-qubit error to trip at m
 
 (* ---- building the graph ---- *)
 
-oddParity[p_, q_] := p + q - 2 p q
-
 edgeKeyFor[dets_List, boundary_Integer] := If[Length[dets] === 1, {First[dets], boundary}, Sort[dets]]
 
-edgeWeight[p_] := With[{q = Clip[N[p], {10^-300, 1/2 - 10^-12}]}, Log[(1 - q) / q]]
+(* the logarithm of the odds against an edge being flipped, from {even, odd}; an edge flipped
+   at least half of the time costs next to nothing *)
+edgeWeight[parity_] := edgeWeight @@ N[parity]
+edgeWeight[even_, odd_] := If[odd > 1/2 - 10^-12, Log[(1/2 + 10^-12) / (1/2 - 10^-12)], Log[even / Max[odd, 10^-300]]]
 
 (* mechanisms: {detector indices, observable key, probability, payload, location,
    outcome}.  The payload is what the edge contributes to a correction: a symplectic
@@ -110,9 +110,9 @@ matchingFromMechanisms[nd_Integer, mechs_List] := With[
     {merged = matchingEdges[Join[pieces, Catenate[MapThread[
         Function[{part, h}, If[FailureQ[part], {}, {#[[1]], #[[2]], h[[3]], 0, h[[5]], h[[6]]} & /@ part]],
         {parts, hyper}]]]]},
-    {graph = Graph[Range[boundary], UndirectedEdge @@@ Keys[merged], EdgeWeight -> (edgeWeight[#["Probability"]] & /@ Values[merged])]},
+    {graph = Graph[Range[boundary], UndirectedEdge @@@ Keys[merged], EdgeWeight -> (edgeWeight[#["Parity"]] & /@ Values[merged])]},
     <|
-        "Detectors" -> nd, "Boundary" -> boundary, "Graph" -> graph, "Edges" -> (KeyDrop[#, "Labels"] & /@ merged),
+        "Detectors" -> nd, "Boundary" -> boundary, "Graph" -> graph, "Edges" -> (MapAt[N, KeyDrop[#, {"Labels", "Parity"}], "Probability"] & /@ merged),
         "Distances" -> GraphDistanceMatrix[graph], "Paths" -> matchingPathCache[graph, merged],
         "DroppedMechanisms" -> Count[parts, $Failed],
         "AmbiguousEdges" -> Count[merged, e_ /; e["Labels"] > 1],
@@ -131,15 +131,19 @@ withLocation[mech_List, {i_Integer}] := If[Length[mech] >= 6, mech, Join[Take[me
 matchingEdges[pieces_List] := Map[
     Function[group,
         With[{byLabel = KeyValueMap[
-                {#1, Fold[oddParity, 0, Values[GroupBy[#2, #[[5]] &, Total[#[[All, 3]]] &]]], First[MaximalBy[#2, #[[3]] &]][[4]]} &,
+                {#1, Fold[oddEvenStep, {1, 0}, Values[GroupBy[#2, #[[5]] &, With[{s = Total[#[[All, 3]]]}, {1 - s, s}] &]]], likeliest[#2, #[[3]] &][[4]]} &,
                 GroupBy[group, #[[2]] &]]},
-            With[{best = First[MaximalBy[byLabel, #[[2]] &]]},
-                <|"Observable" -> best[[1]], "Probability" -> best[[2]], "Payload" -> best[[3]], "Labels" -> Length[byLabel]|>
+            With[{best = likeliest[byLabel, Last[#[[2]]] &]},
+                <|"Observable" -> best[[1]], "Probability" -> Last[best[[2]]], "Parity" -> best[[2]], "Payload" -> best[[3]], "Labels" -> Length[byLabel]|>
             ]
         ]
     ],
     GroupBy[outcomeParity[pieces], First]
 ]
+
+(* The first item whose probability f is the largest, by value and to the last digit given. *)
+likeliest[items_List, f_] := With[{values = f /@ items}, {top = Max[values]},
+    items[[First[FirstPosition[values, v_ /; TrueQ[v - top == 0], {1}, {1}, Heads -> False]]]]]
 
 (* The pieces of each outcome, reduced modulo two: an edge it puts down an even
    number of times is not flipped, and the observables of an odd number add. *)
@@ -266,16 +270,13 @@ decoderLookup[matchingLookup[m_Association], keys_List] :=
     DeleteMissing @ AssociationMap[matchingDecodeKey[m, #] &, DeleteDuplicates[keys]]
 
 
-matchingSpecQ["Matching"] := True
-matchingSpecQ[QECDecoder[d_Association]] := d["Method"] === "Matching"
-matchingSpecQ[_] := False
 
 
 (* ---- the two sources of a graph ---- *)
 
 numericProbabilities[noise_Association /; noiseSymbolicQ[noise]] :=
-    N[noise["Probabilities"] /. noiseProbeRules[noise]]
-numericProbabilities[noise_Association] := N[noise["Probabilities"]]
+    exactNoise[noise]["Probabilities"] /. noiseProbeRules[noise]
+numericProbabilities[noise_Association] := exactNoise[noise]["Probabilities"]
 
 (* The test comes first and is not memoised with the graph, so a refused code says
    why every time it is asked, not only the first. *)
@@ -349,8 +350,7 @@ splitByBasis[mech_List, zCheckQ_List, k_Integer] := With[
 ]
 
 demMatching[a_Association /; ! KeyExistsQ[a, "Code"]] /; ! KeyExistsQ[a, "PauliParts"] := qecMessageFailure[QECDecoder::matchcircuit]
-demMatching[a_Association /; ! KeyExistsQ[a, "Code"]] := demMatchingGraph[a]
-demMatching[a_Association /; codeGraphlikeQ[a["Code"]]] :=
+demMatching[a_Association /; ! KeyExistsQ[a, "Code"] || codeGraphlikeQ[a["Code"]]] :=
     If[referenceResolvedQ[a], demMatchingGraph[a], decoderReference[a]]
 demMatching[a_Association] := notGraphlikeFailure[a["Code"]]
 
@@ -361,8 +361,8 @@ demMatchingGraph[a_Association] := qecMemoKey[demMatchingGraph[a]] = With[
     matchingFromMechanisms[a["Detectors"], splitMechanisms[a, mechs]]
 ]
 
-(* numeric rates as they are; symbolic ones at $QECDecoderProbeRate *)
-probeProbabilities[a_Association] := N[a["Probabilities"] /. demProbeRules[a]]
+(* decimal rates read as fractions; symbolic ones at $QECDecoderProbeRate *)
+probeProbabilities[a_Association] := exactModel[a]["Probabilities"] /. demProbeRules[a]
 
 (* On a CSS code read in both bases every mechanism is split into its X and Z parts;
    detector (round, i) is check i, rounds major.  A model kept to one basis has one

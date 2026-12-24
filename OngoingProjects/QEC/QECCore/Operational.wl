@@ -84,7 +84,7 @@ $QECDenseQubitLimit = 10;
 
 QECCode::dense = "`1` materializes a dense object on `2` qubits, above $QECDenseQubitLimit = `3`. The logical channel, the Knill-Laflamme matrix and the detector model carry the same information without it; raise $QECDenseQubitLimit to force it.";
 QECCode::nolevel = "The logical channel is built from code-capacity noise, where it is exact. At the `1` level the rate, its acceptance and its failure are read from the detector model: QECDetectorModel[code, noise].";
-QECCode::noisespec = "`1` is not a noise model. Give a QECNoiseModel, or a single-qubit Pauli QuantumChannel.";
+QECCode::noisespec = "`1` is not a description of noise. Give a channel and its rate as \"Depolarizing\"[p], probabilities as <|\"X\" -> px, \"Z\" -> pz|>, noise at every place of the circuit as \"Circuit\"[p], or a single-qubit Pauli QuantumChannel.";
 QECCode::klerrors = "`1` is not an error set. Give a list of Pauli strings or rows on the code's qubits, or \"Weight\"[t] for every Pauli of weight at most t.";
 QECCode::zbarsign = "The encoding circuit's output is not an eigenstate of Zbar_`1`; the codewords cannot be put in the code's logical basis.";
 
@@ -258,23 +258,13 @@ klEntry[a_Association, ea_List, eb_List, prod_List] := Replace[codeStabilizerEle
 
 (* ---- the properties ---- *)
 
-(* The noise a property is given: a QECNoiseModel, or a single-qubit Pauli
-   QuantumChannel, which QECNoiseModel reads back into one (and refuses otherwise). *)
-operationalNoise[QECNoiseModel[noise_Association]] := noise
-operationalNoise[qc_Wolfram`QuantumFramework`QuantumChannel] := Replace[QECNoiseModel[qc], {
-    QECNoiseModel[noise_Association] :> noise,
-    f_ ? FailureQ :> f,
-    _ -> $Failed
-}]
-operationalNoise[spec_] := qecMessageFailure[QECCode::noisespec, spec]
-
 Options[codeOperationalChannel] = {"Decoder" -> Automatic, "DecoderReach" -> Automatic};
 
 (* The checks the exact rate makes on the enumeration route, in the same order and
    with the same messages.  The channel needs every error's coset, so it refuses a
    code past the enumeration limit even where the rate goes through the transform. *)
 operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperationalChannel]] := With[
-    {noise = operationalNoise[spec]},
+    {noise = noiseRecord[spec]},
     Which[
         FailureQ[noise], noise,
         codeLogicalQubits[a] === 0, qecMessageFailure[QECLogicalErrorRate::nological],
@@ -286,8 +276,7 @@ operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperation
             qecMessageFailure[QECLogicalErrorRate::toobig, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
         True,
             Replace[
-                decoderFor[a, noise, OptionValue[codeOperationalChannel, {opts}, "Decoder"],
-                    decoderReachFor[a, OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]]],
+                decoderFor[a, noise, OptionValue[codeOperationalChannel, {opts}, "Decoder"], OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]],
                 decoder : Except[_ ? FailureQ] :> {noise, decoderLookup[decoder, Keys[cosetProbabilities[a, noise]][[All, 1]]]}
             ]
     ]
