@@ -29,13 +29,16 @@ codeSyndromeVector[a_Association, v_List] := First[codeSyndromes[a, {v}]]
 
 QECCode::errsize = "The error must act on `1` qubits.";
 
-codeSyndrome[a_Association, err_] := With[{v = pauliVector[err]},
+(* an error as a row on the qubits of the code, or the refusal *)
+codeErrorVector[a_Association, err_] := With[{v = pauliVector[err]},
     Which[
         FailureQ[v], v,
-        Length[v] =!= 2 a["Qubits"] + 1, qecMessageFailure[QECCode::errsize, a["Qubits"]],
-        True, codeSyndromeVector[a, v]
+        ! codePauliQ[a, v], qecMessageFailure[QECCode::errsize, a["Qubits"]],
+        True, v
     ]
 ]
+
+codeSyndrome[a_Association, err_] := Replace[codeErrorVector[a, err], v_List :> codeSyndromeVector[a, v]]
 
 (* Syndromes of every weight-one error, keyed by the error. *)
 codeSyndromeTable[a_Association] := qecMemoKey[codeSyndromeTable[a]] = With[
@@ -97,23 +100,19 @@ codeDecode[a_Association, _List] := qecMessageFailure[QECCode::badsyn, codeStabi
    "Outcome": a decoder that returns the wrong coset is not the same failure as a
    syndrome it cannot decode at all, and the prototype's single Success boolean
    could not tell them apart. *)
-codeCorrectionCycle[a_Association, err_] := With[{v = pauliVector[err]},
-    If[ FailureQ[v] || Length[v] =!= 2 a["Qubits"] + 1,
-        qecMessageFailure[QECCode::errsize, a["Qubits"]],
-        With[{syn = codeSyndromeVector[a, v]},
-            Join[
-                <|"Error" -> pauliString[v], "Syndrome" -> syn|>,
-                Replace[Lookup[codeDecoder[a], Key[syn], Missing["UndecodableSyndrome", syn]], {
-                    corr_Missing :> <|"Correction" -> corr, "Residual" -> Missing["Undecodable"], "Outcome" -> "Undecodable", "Success" -> False|>,
-                    corr_ :> With[{residual = pauliProduct[v, corr]}, {ok = gf2MemberQ[codeBasis[a], symplecticPart[residual]]},
-                        <|"Correction" -> pauliString[corr], "Residual" -> pauliString[residual],
-                          "Outcome" -> If[ok, "Corrected", "LogicalError"], "Success" -> ok|>
-                    ]
-                }]
+codeCorrectionCycle[a_Association, err_] := Replace[codeErrorVector[a, err], v_List :> With[
+    {syn = codeSyndromeVector[a, v]},
+    Join[
+        <|"Error" -> pauliString[v], "Syndrome" -> syn|>,
+        Replace[Lookup[codeDecoder[a], Key[syn], Missing["UndecodableSyndrome", syn]], {
+            corr_Missing :> <|"Correction" -> corr, "Residual" -> Missing["Undecodable"], "Outcome" -> "Undecodable", "Success" -> False|>,
+            corr_ :> With[{residual = pauliProduct[v, corr]}, {ok = gf2MemberQ[codeBasis[a], symplecticPart[residual]]},
+                <|"Correction" -> pauliString[corr], "Residual" -> pauliString[residual],
+                  "Outcome" -> If[ok, "Corrected", "LogicalError"], "Success" -> ok|>
             ]
-        ]
+        }]
     ]
-]
+]]
 
 (* The same cycle run on an actual encoded state through the engine: the error and
    the correction are applied as gates and the stabilizers are compared with their
@@ -121,12 +120,14 @@ codeCorrectionCycle[a_Association, err_] := With[{v = pauliVector[err]},
    fixes it (a logical Z) counts as success here and as a
    logical error in the symplectic cycle above.  The two are meant to disagree
    there; the difference is the point of running both. *)
-codePhysicalCorrectionCycle[a_Association, err_] := With[
+codePhysicalCorrectionCycle[a_Association, err_] := Replace[codeErrorVector[a, err], v_List :> physicalCycle[a, v]]
+
+physicalCycle[a_Association, v_List] := With[
         {reference = Wolfram`QuantumFramework`PauliStabilizer[pauliString /@ codeCompletedGenerators[a]]},
-        {damaged = applyPauliVector[reference, pauliVector[err]]},
+        {damaged = applyPauliVector[reference, v]},
         {syn = (1 - (damaged["Expectation", #] & /@ (pauliString /@ codeVectors[a]))) / 2},
         Join[
-            <|"Error" -> pauliString[pauliVector[err]], "Syndrome" -> syn|>,
+            <|"Error" -> pauliString[v], "Syndrome" -> syn|>,
             Replace[Lookup[codeDecoder[a], Key[syn], Missing["UndecodableSyndrome", syn]], {
                 corr_Missing :> <|"Correction" -> corr, "Success" -> False|>,
                 corr_ :> <|"Correction" -> pauliString[corr],

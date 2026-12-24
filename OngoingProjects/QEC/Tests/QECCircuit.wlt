@@ -25,6 +25,9 @@ Get[FileNameJoin[{$qecProject, "QECCore", "QECCore.wl"}]];
 
 QECClearCache[];
 
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
 circScope[name_String] := Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> name];
 
 circStimFile = File[FileNameJoin[{$qecProject, "StimCrossCheck", "import", "memory-d3-r2.stim"}]];
@@ -49,7 +52,7 @@ VerificationTest[
 (* Its law is the detector model QECDetectorModel builds from the same code, noise
    and rounds. *)
 VerificationTest[
-    circMemory["DetectorModel"] === QECDetectorModel[circSteane, QECNoiseModel["Circuit"[circP]], 2],
+    circMemory["DetectorModel"] === QECDetectorModel[circSteane, "Circuit"[circP], 2],
     True,
     TestID -> "QEC-Circuit-memory-model-is-the-detector-model"
 ]
@@ -70,10 +73,12 @@ VerificationTest[
     TestID -> "QEC-Circuit-memory-is-the-syndrome-circuit"
 ]
 
-(* A description of the noise and the noise model it describes give the same circuit. *)
+(* The rate of a circuit is the rate of every place in it, given together or one by one, and
+   the circuit answers with the description it was given. *)
 VerificationTest[
-    circMemory === QECCircuit[circSteane, QECNoiseModel["Circuit"[circP]], 2],
-    True,
+    {circMemory === QECCircuit[circSteane, "Circuit"[<|"OneQubit" -> circP, "TwoQubit" -> circP, "Measurement" -> circP, "Reset" -> circP|>], 2],
+     circMemory["Rounds"], Length[circMemory["Instructions"]], circMemory["Noise"]},
+    {True, 2, 120, "Circuit"[circP]},
     TestID -> "QEC-Circuit-noise-description"
 ]
 
@@ -87,15 +92,15 @@ VerificationTest[
 (* The extraction and the basis reach the detector model. *)
 VerificationTest[
     {QECCircuit[circSteane, "Circuit"[circP], 1, "Extraction" -> "Transversal"]["DetectorModel"] ===
-        QECDetectorModel[circSteane, QECNoiseModel["Circuit"[circP]], 1, "Extraction" -> "Transversal"],
+        QECDetectorModel[circSteane, "Circuit"[circP], 1, "Extraction" -> "Transversal"],
      QECCircuit[circSteane, "Circuit"[circP], 2, "Basis" -> "Z"]["DetectorModel"] ===
-        QECDetectorModel[circSteane, QECNoiseModel["Circuit"[circP]], 2, "Basis" -> "Z"]},
+        QECDetectorModel[circSteane, "Circuit"[circP], 2, "Basis" -> "Z"]},
     {True, True},
     TestID -> "QEC-Circuit-memory-options"
 ]
 
 VerificationTest[
-    {circMemory["Code"] === circSteane, circMemory["Noise"] === QECNoiseModel["Circuit"[circP]]},
+    {circMemory["Code"] === circSteane, circMemory["Noise"] === "Circuit"[circP]},
     {True, True},
     TestID -> "QEC-Circuit-memory-code-and-noise"
 ]
@@ -273,7 +278,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{nm = QECNoiseModel[QuantumChannel["BitFlip"[circP]], "MeasurementError" -> circQ]},
+    With[{nm = qecNoise[{QuantumChannel["BitFlip"[circP]], "MeasurementError" -> circQ}]},
         QECCircuit[circSteane, nm, 2]["DetectorModel"] === QECDetectorModel[circSteane, nm, 2]
     ],
     True,
@@ -295,7 +300,7 @@ VerificationTest[
 
 VerificationTest[
     QECCircuit[QECCode["Repetition"[5]], "Circuit"[circP]]["DetectorModel"] ===
-        QECDetectorModel[QECCode["Repetition"[5]], QECNoiseModel["Circuit"[circP]]],
+        QECDetectorModel[QECCode["Repetition"[5]], "Circuit"[circP]],
     True,
     TestID -> "QEC-Circuit-default-rounds-match-detector-model"
 ]
@@ -346,14 +351,14 @@ VerificationTest[
 VerificationTest[
     FailureQ /@ {circMemory /. circP -> 2, circMemory["DetectorModel"] /. circP -> 2},
     {True, True},
-    {QECNoiseModel::circuitprob, QECNoiseModel::circuitprob},
+    {QECCode::circuitprob, QECCode::circuitprob},
     TestID -> "QEC-Circuit-impossible-rate-refused-after-substitution"
 ]
 
 VerificationTest[
     FailureQ[QECDecoder[circMemory["DetectorModel"], "Method" -> "MaximumLikelihood"] /. circP -> 2],
     True,
-    {QECNoiseModel::circuitprob},
+    {QECCode::circuitprob},
     TestID -> "QEC-Circuit-impossible-rate-refused-in-a-decoder"
 ]
 
@@ -403,7 +408,7 @@ VerificationTest[
 (* Options may come one by one or in a list; the texts without their comment lines, against
    stored ones. *)
 VerificationTest[
-    With[{c = QECCode["BitFlipCode"], n = QECNoiseModel["Circuit"[1/100]],
+    With[{c = QECCode["BitFlipCode"], n = qecNoise["Circuit"[1/100]],
         digest = Hash[StringDelete[#, StartOfLine ~~ "#" ~~ Shortest[___] ~~ "\n"], "SHA256", "HexString"] &},
         Map[digest, {
             {c["Stim", n, {"Observable" -> "X"}], c["Stim", n, "Observable" -> "X"]},
@@ -425,7 +430,7 @@ VerificationTest[
     WithCleanup[
         SetOptions[QECCircuit, "Extraction" -> "Transversal", "Basis" -> "Z"],
         With[{s = QECCode["BitFlipCode"]["SyndromeCircuit", 1]},
-            {s["Qubits"], s["Ancillas"], s["InstructionCount"], StringQ[QECCode["BitFlipCode"]["Stim", QECNoiseModel["Circuit"[1/100]], 1]]}],
+            {s["Qubits"], s["Ancillas"], s["InstructionCount"], StringQ[QECCode["BitFlipCode"]["Stim", "Circuit"[1/100], 1]]}],
         SetOptions[QECCircuit, "Extraction" -> "BareAncilla", "Basis" -> All]
     ],
     {5, 2, 8, True},

@@ -2,10 +2,8 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECNoiseModel]
 PackageExport[$QECNoiseNames]
 
-PackageScope[noiseProbabilities]
 PackageScope[noiseSymbolicQ]
 PackageScope[noiseVariables]
 PackageScope[noiseProbeRules]
@@ -20,6 +18,8 @@ PackageScope[zeroRateQ]
 PackageScope[noiseValidQ]
 PackageScope[noiseQ]
 PackageScope[noiseRecord]
+PackageScope[noiseDescription]
+PackageScope[harmfulProbability]
 PackageScope[atPoint]
 PackageScope[onCoefficients]
 PackageScope[decimalQ]
@@ -35,7 +35,7 @@ PackageScope[$channelPaulis]
 
 
 (* ============================================================================ *)
-(* The noise model.                                                             *)
+(* Noise.                                                                       *)
 (*                                                                              *)
 (* A code means nothing until you say what it is protecting against.  This is    *)
 (* the simplest honest answer, the one the roadmap calls code-capacity noise:    *)
@@ -62,18 +62,14 @@ PackageScope[$channelPaulis]
 (* ============================================================================ *)
 
 QECCode::datanoise = "Noise at the places of a circuit gives no probability for an error of the data by itself; `1` needs noise on the data qubits.";
-QECNoiseModel::usage = "QECNoiseModel[name[p]] represents independent identically distributed Pauli noise on each qubit: \"Depolarizing\"[p], \"BitFlip\"[p], \"PhaseFlip\"[p] or \"BitPhaseFlip\"[p], with perfect checks (code-capacity level). The bare name takes p = 1/100.\nQECNoiseModel[<|\"X\" -> px, \"Y\" -> py, \"Z\" -> pz|>] gives a general Pauli channel.\nQECNoiseModel[name[p], \"MeasurementError\" -> q] adds check outcomes that are misreported with probability q (phenomenological level).\nQECNoiseModel[\"Circuit\"[p]] puts depolarizing noise on every gate, measurement and reset of the syndrome-extraction circuit at rate p; QECNoiseModel[\"Circuit\"[<|\"OneQubit\" -> p1, ...|>]] sets the locations separately (circuit level).\nThe rates may be symbolic, in which case downstream quantities come back as exact expressions in them.\nnoise[prop] gives a property; noise[\"Properties\"] lists them; $QECNoiseNames lists the names.";
+$QECNoiseNames::usage = "$QECNoiseNames lists the names of noise.\nThe noise of a calculation is given by its description. \"Depolarizing\"[p], \"BitFlip\"[p], \"PhaseFlip\"[p] and \"BitPhaseFlip\"[p] are independent identical Pauli errors on the data qubits, with perfect checks (code-capacity level); a bare name takes p = 1/100.\n<|\"X\" -> px, \"Y\" -> py, \"Z\" -> pz|> gives the three probabilities, and a one-qubit Pauli QuantumChannel gives its own.\n{noise, \"MeasurementError\" -> q} adds check outcomes that are misreported with probability q (phenomenological level).\n\"Circuit\"[p] puts depolarizing noise on every gate, measurement and reset of the syndrome-extraction circuit at rate p; \"Circuit\"[<|\"OneQubit\" -> p1, ...|>] sets the locations separately (circuit level).\nThe rates may be symbolic, in which case the results are exact expressions in them.";
 
-QECNoiseModel::rates = "Pauli error probabilities must each lie between 0 and 1 and sum to 1; got `1`.";
-QECNoiseModel::readout = "The readout error `1` is not a probability between 0 and 1.";
-QECNoiseModel::circuitprob = "Circuit-level rates must lie between 0 and 1; got `1`.";
-QECNoiseModel::invalidName = "`1` is not a recognized QECNoiseModel constructor. The names are `2`.";
-QECNoiseModel::invalidArgs = "QECNoiseModel constructor `1` did not match any rule.";
-QECNoiseModel::oldform = "The rate goes inside the name: `1`, not `2`.";
-
-QECNoiseModel::level = "`1` is not a noise level. Available: `2`.";
-QECNoiseModel::circuitrates = "Circuit-level rates must be given as a number or an Association over `1`; got `2`.";
-QECNoiseModel::wronglevel = "This is a `1` noise model; `2` is only defined at the `3` level.";
+QECCode::rates = "Pauli error probabilities must each lie between 0 and 1 and sum to 1; got `1`.";
+QECCode::readout = "The readout error `1` is not a probability between 0 and 1.";
+QECCode::circuitprob = "Circuit-level rates must lie between 0 and 1; got `1`.";
+QECCode::noisename = "`1` is not a kind of noise. The names are `2`.";
+QECCode::noiseargs = "The noise `1` takes one argument, its rate.";
+QECCode::circuitrates = "Circuit-level rates must be given as a number or an Association over `1`; got `2`.";
 
 $QECNoiseNames = {"Depolarizing", "BitFlip", "PhaseFlip", "BitPhaseFlip", "Circuit"};
 
@@ -145,7 +141,7 @@ $QECCircuitLocations = {"OneQubit", "TwoQubit", "Measurement", "Reset", "Idle"};
    or a one-qubit Pauli QuantumChannel.  The same with wrong check results: {that,
    "MeasurementError" -> q}.  Noise at every place of the circuit: "Circuit"[p], or
    "Circuit"[<|"TwoQubit" -> p, ...|>].  A bare name takes the default rate. *)
-noiseQ[_QECNoiseModel | _Wolfram`QuantumFramework`QuantumChannel | _String | _String[___]] := True
+noiseQ[_Wolfram`QuantumFramework`QuantumChannel | _String | _String[___]] := True
 noiseQ[a_Association] := KeyExistsQ[a, "Level"] || ContainsOnly[Keys[a], {"I", "X", "Y", "Z"}]
 noiseQ[probabilities : {_, _, _, _}] := NoneTrue[probabilities, MatchQ[_Rule | _RuleDelayed | _List]]
 noiseQ[{spec_, (Rule | RuleDelayed)["MeasurementError", _]}] := noiseQ[spec]
@@ -155,11 +151,27 @@ noiseQ[f_] := FailureQ[f]
    says what is wrong with it.  A failure given in place of a description is passed on, and a
    record is checked again, since a value may have been put in for one of its symbols. *)
 noiseRecord[f_ ? FailureQ] := f
-noiseRecord[QECNoiseModel[a_Association]] := noiseRecord[a]
 noiseRecord[a_Association] /; KeyExistsQ[a, "Level"] := checkedNoise @
     If[KeyExistsQ[a, "Probabilities"], MapAt[roundedRates, a, "Probabilities"], a]
 noiseRecord[{spec : Except[_Rule | _RuleDelayed], (Rule | RuleDelayed)["MeasurementError", q_]}] := describedNoise[spec, q]
 noiseRecord[spec_] := describedNoise[spec, $noReadout]
+
+(* The description of a record, which reads back as the same noise: what the objects that
+   carry noise answer when asked for it.  A description without readout errors is of perfect
+   checks, so a repeated experiment whose readout error was set to zero gives its record. *)
+noiseDescription[a_Association] := Which[
+    noiseLevel[a] =!= "Phenomenological", describedAs[a],
+    zeroRateQ[noiseMeasurementError[a]], a,
+    True, {describedAs[a], "MeasurementError" -> noiseMeasurementError[a]}
+]
+
+describedAs[a_Association] /; noiseLevel[a] === "Circuit" := With[{rates = noiseCircuitRates[a]},
+    "Circuit"[If[AllTrue[Expand[Values[rates - uniformRates[rates["OneQubit"]]]], TrueQ[# == 0] &], rates["OneQubit"], rates]]]
+describedAs[KeyValuePattern[{"Name" -> name_, "Parameters" -> {p_}}]] /; KeyExistsQ[$namedNoiseRates, name] := name[p]
+describedAs[a_Association] := AssociationThread[{"I", "X", "Y", "Z"}, a["Probabilities"]]
+
+(* one rate at every place of the circuit, except waiting *)
+uniformRates[p_] := <|"OneQubit" -> p, "TwoQubit" -> p, "Measurement" -> p, "Reset" -> p, "Idle" -> 0|>
 
 (* A number given as a probability lies in [0, 1].  A symbolic one cannot be checked
    here and is taken on trust, which is the whole point of allowing it.  Infinity and
@@ -217,13 +229,15 @@ measurementLevel[_ ? zeroRateQ] := "CodeCapacity"
 measurementLevel[_] := "Phenomenological"
 
 (* what f makes of the record of a description, or the failure of the description *)
-withNoise[spec_, f_] := Replace[noiseRecord[spec], n_Association :> f[n]]
+withNoise[spec_, f_] := ofRecord[f, noiseRecord[spec]]
+ofRecord[f_, a_Association] := f[a]
+ofRecord[_, failure_] := failure
 
 (* The record of independent Pauli noise on each data qubit, with its readout error;
    $noReadout stands for a readout error that was not given. *)
 dataNoise[rates_List, name_, params_, $noReadout] := dataNoise[rates, name, params, 0]
 dataNoise[rates_List, name_, params_, measurementError_] := checkedNoise[<|
-    "Probabilities" -> rates,
+    "Probabilities" -> roundedRates[rates, numberRounding[1.]],
     "Name" -> name,
     "Parameters" -> params,
     "Level" -> measurementLevel[measurementError],
@@ -243,32 +257,37 @@ noiseValidQ[a_Association] := noiseFault[a] === None
 
 checkedNoise[a_Association] := Replace[noiseFault[a], {
     None :> a,
-    ("readout" -> x_) :> qecFailure["InvalidArguments", QECNoiseModel::readout, x],
-    ("rates" -> x_) :> qecFailure["InvalidArguments", QECNoiseModel::rates, x],
-    ("circuitprob" -> x_) :> qecFailure["InvalidArguments", QECNoiseModel::circuitprob, x]
+    ("readout" -> x_) :> qecFailure["InvalidArguments", QECCode::readout, x],
+    ("rates" -> x_) :> qecFailure["InvalidArguments", QECCode::rates, x],
+    ("circuitprob" -> x_) :> qecFailure["InvalidArguments", QECCode::circuitprob, x]
 }]
 
 (* Decimal rates beyond 0 or 1 by the rounding of the terms they come from, such as the
    -2.8 10^-17 that 1 - 0.63 q - 0.37 q may give at q = 1, are 0 or 1: a probability can be
    nothing else there.  And when the four, each worked out by itself, add up to one only to
-   $channelRounding, the largest of the decimal ones is one minus the others.  A small rate, which is positive,
-   stays what it is, and exact rates are never touched. *)
-roundedRates[rates_] := If[
-    MatchQ[rates, {Repeated[_ ? NumericQ, {4}]}] && ! FreeQ[rates, _Real] && ! validRatesQ[rates] &&
-        AllTrue[rates, Im[#] == 0 && (0 <= # <= 1 || InexactNumberQ[#] && - $channelRounding <= # <= 1 + $channelRounding) &] &&
-        Abs[Total[rates] - 1] <= $channelRounding,
-    With[{clipped = Replace[rates, {r_ /; r < 0 -> 0., r_ /; r > 1 -> 1.}, {1}]},
-        {k = First[MaximalBy[Flatten[Position[clipped, _Real, {1}, Heads -> False]], clipped[[#]] &, 1]]},
-        {summed = ReplacePart[clipped, k -> 1 - Total[Delete[clipped, k]]]},
-        If[validRatesQ[summed], summed, rates]],
+   their rounding, the largest of the decimal ones is one minus the others.  A small rate,
+   which is positive, stays what it is, and exact rates are never touched.  A decimal given
+   to a stated number of digits is off by no more than those say.  A machine number does not
+   tell what it was worked out from: the rounding allowed it is that of a sum of terms up to
+   one, or, in a record, $channelRounding, since it may come from a channel. *)
+roundedRates[rates_] := roundedRates[rates, $channelRounding]
+roundedRates[rates_, machineRounding_] := If[
+    MatchQ[rates, {Repeated[_ ? NumericQ, {4}]}] && ! FreeQ[rates, _Real] && ! validRatesQ[rates],
+    With[{roundings = If[MachineNumberQ[#], machineRounding, numberRounding[#]] & /@ rates},
+        If[ AllTrue[Transpose[{rates, roundings}], Im[First[#]] == 0 && - Last[#] <= First[#] <= 1 + Last[#] &] &&
+                Abs[Total[rates] - 1] <= Total[roundings],
+            clippedRates[rates],
+            rates
+        ]
+    ],
     rates
 ]
 
-(* A model is checked again whenever it is evaluated, so one whose rates were made
-   invalid by substitution, as "BitFlip"[p] /. p -> 2, is refused before it is used. *)
-QECNoiseModel[a_Association] /; KeyExistsQ[a, "Level"] && noiseRecordChangedQ[a] :=
-    Replace[noiseRecord[a], b_Association :> QECNoiseModel[b]]
-noiseRecordChangedQ[a_Association] := ! noiseValidQ[a] || KeyExistsQ[a, "Probabilities"] && roundedRates[a["Probabilities"]] =!= a["Probabilities"]
+clippedRates[rates_] := With[{clipped = Replace[rates, {r_ /; r < 0 -> 0., r_ /; r > 1 -> 1.}, {1}]},
+    {k = First[MaximalBy[Flatten[Position[clipped, _Real, {1}, Heads -> False]], clipped[[#]] &, 1]]},
+    {summed = ReplacePart[clipped, k -> 1 - Total[Delete[clipped, k]]]},
+    If[validRatesQ[summed], summed, rates]
+]
 
 (* DEPOLARIZING NOISE of strength p on n qubits: each of the 4^n - 1 Paulis other than the
    identity with the same probability, p/3 on one qubit and p/15 on two. *)
@@ -294,20 +313,20 @@ describedNoise[name_String[p_], q_] /; KeyExistsQ[$namedNoiseRates, name] := dat
    readout noise alone does.  The rate of a wrong reading is one of the locations, so a
    circuit takes no separate readout error. *)
 describedNoise["Circuit"[p_], $noReadout] /; ! AssociationQ[p] && (NumericQ[p] || ! FreeQ[p, _Symbol]) :=
-    describedNoise["Circuit"[<|"OneQubit" -> p, "TwoQubit" -> p, "Measurement" -> p, "Reset" -> p, "Idle" -> 0|>], $noReadout]
+    describedNoise["Circuit"[uniformRates[p]], $noReadout]
 describedNoise["Circuit"[rates_Association], $noReadout] /; ContainsOnly[Keys[rates], $QECCircuitLocations] := checkedNoise[<|
     "Name" -> "Circuit",
     "Level" -> "Circuit",
     "Rates" -> AssociationMap[Lookup[rates, #, 0] &, $QECCircuitLocations],
     "Parameters" -> freeSymbols[Values[rates]]
 |>]
-describedNoise["Circuit"[spec___], _] := qecFailure["InvalidArguments", QECNoiseModel::circuitrates, $QECCircuitLocations, {spec}]
+describedNoise["Circuit"[spec___], _] := qecFailure["InvalidArguments", QECCode::circuitrates, $QECCircuitLocations, {spec}]
 
 describedNoise[name_String[args___], _] := If[MemberQ[$QECNoiseNames, name],
-    qecFailure["InvalidArguments", QECNoiseModel::invalidArgs, Defer[name[args]]],
-    qecFailure["InvalidName", QECNoiseModel::invalidName, Defer[name[args]], StringRiffle[$QECNoiseNames, ", "]]
+    qecFailure["InvalidArguments", QECCode::noiseargs, Defer[name[args]]],
+    qecFailure["InvalidName", QECCode::noisename, Defer[name[args]], StringRiffle[$QECNoiseNames, ", "]]
 ]
-describedNoise[name_String, _] := qecFailure["InvalidName", QECNoiseModel::invalidName, name, StringRiffle[$QECNoiseNames, ", "]]
+describedNoise[name_String, _] := qecFailure["InvalidName", QECCode::noisename, name, StringRiffle[$QECNoiseNames, ", "]]
 
 describedNoise[rates_Association, q_] /; ContainsOnly[Keys[rates], {"I", "X", "Y", "Z"}] :=
     With[{px = Lookup[rates, "X", 0], py = Lookup[rates, "Y", 0], pz = Lookup[rates, "Z", 0]},
@@ -316,28 +335,10 @@ describedNoise[rates_Association, q_] /; ContainsOnly[Keys[rates], {"I", "X", "Y
 describedNoise[rates : {_, _, _, _}, q_] := dataNoise[rates, "Pauli", freeSymbols[rates], q]
 
 describedNoise[qc_Wolfram`QuantumFramework`QuantumChannel, q_] := If[roughKrausQ[channelKraus[qc]],
-    qecMessageFailure[QECNoiseModel::digits, qc],
-    Replace[channelPauliProbabilities[qc], {rates_List :> describedNoise[rates, q], _ :> qecMessageFailure[QECNoiseModel::notpauli, qc]}]
+    qecMessageFailure[QECCode::digits, qc],
+    Replace[channelPauliProbabilities[qc], {rates_List :> describedNoise[rates, q], _ :> qecMessageFailure[QECCode::notpauli, qc]}]
 ]
 describedNoise[spec_, _] := qecMessageFailure[QECCode::noisespec, spec]
-
-
-(* ---- the record as an object ---- *)
-
-Options[QECNoiseModel] = {"MeasurementError" -> 0};
-
-(* The old form, the rate after the name, says where it goes now. *)
-QECNoiseModel[name_String, rate : Except[_Rule | _RuleDelayed | {(_Rule | _RuleDelayed) ...}], rest___] /; MemberQ[$QECNoiseNames, name] := qecFailure[
-    "InvalidArguments", QECNoiseModel::oldform,
-    "QECNoiseModel[" <> StringRiffle[Prepend[ToString[#, InputForm] & /@ {rest}, ToString[name[rate], InputForm]], ", "] <> "]",
-    "QECNoiseModel[" <> StringRiffle[ToString[#, InputForm] & /@ {name, rate, rest}, ", "] <> "]"
-]
-QECNoiseModel[spec_, opts : OptionsPattern[]] /; noiseQ[spec] && ! (AssociationQ[spec] && KeyExistsQ[spec, "Level"]) := Replace[
-    noiseRecord[If[{opts} === {} && MatchQ[spec, "Circuit" | "Circuit"[___] | {_, _Rule | _RuleDelayed}], spec, {spec, "MeasurementError" -> OptionValue["MeasurementError"]}]],
-    a_Association :> QECNoiseModel[a]
-]
-QECNoiseModel[first : _Association | _String | _String[___], rest___] /; ! MatchQ[{first, rest}, {KeyValuePattern["Level" -> _]}] :=
-    qecFailure["InvalidArguments", QECCode::noisespec, {first, rest}]
 
 
 (* ---- a Pauli channel read from its operators ---- *)
@@ -354,9 +355,9 @@ QECNoiseModel[first : _Association | _String | _String[___], rest___] /; ! Match
    trace-preserving channel the two agree, and the difference is only in how they
    look: the trace of a symbolic Kraus operator comes back as Abs[1 - u - w] where the
    complement stays a polynomial. *)
-QECNoiseModel::digits = "An entry of the Kraus operators of `1` is known to fewer than about 12 decimal places, too few to tell a weak error or a coherence from rounding. Give the entries exactly or with more digits.";
+QECCode::digits = "An entry of the Kraus operators of `1` is known to fewer than about 12 decimal places, too few to tell a weak error or a coherence from rounding. Give the entries exactly or with more digits.";
 
-QECNoiseModel::notpauli = "`1` is not a one-qubit Pauli channel; only Pauli noise has a description on a stabilizer code. Twirl it first if its Pauli approximation is what you want.";
+QECCode::notpauli = "`1` is not a one-qubit Pauli channel; only Pauli noise has a description on a stabilizer code. Twirl it first if its Pauli approximation is what you want.";
 
 $channelPaulis = {PauliMatrix[0], PauliMatrix[1], PauliMatrix[2], PauliMatrix[3]};
 
@@ -956,29 +957,14 @@ resolvedAmplitude[terms_List] := Function[part, With[{c = Total[part]},
     If[Abs[Total[storedNumber /@ part]] <= Total[numberRounding /@ part], 0, c]]] /@ {Re[terms], Im[terms]}
 
 
-(* ---- equality ---- *)
+(* ---- accessors ---- *)
 
-(* Two noise models are equal when they put the same probabilities on the same
-   locations, whatever they are called: a depolarizing model and the Pauli rates it
-   stands for are the same noise. *)
 (* The numbers that define a model: its rates, per location at the circuit level and
    per Pauli below it, then the readout error (0 when the model has none). *)
 noiseRateValues[a_Association] /; a["Level"] === "Circuit" := Values[a["Rates"]]
 noiseRateValues[a_Association] := a["Probabilities"]
 
 noiseNumbers[a_Association] := Append[noiseRateValues[a], noiseMeasurementError[a]]
-
-noiseEqualQ[n1_Association, n2_Association] := n1 === n2 ||
-    (n1["Level"] === n2["Level"] && AllTrue[noiseNumbers[n1] - noiseNumbers[n2], PossibleZeroQ])
-
-QECNoiseModel /: Equal[n1_QECNoiseModel, n2_QECNoiseModel] := noiseEqualQ[First[n1], First[n2]]
-QECNoiseModel /: Unequal[n1_QECNoiseModel, n2_QECNoiseModel] := ! Equal[n1, n2]
-
-
-(* ---- accessors ---- *)
-
-noiseProbabilities[QECNoiseModel[a_Association]] := noiseProbabilities[a]
-noiseProbabilities[a_Association] := a["Probabilities"]
 
 (* The readout error counts: numeric data noise with a symbolic readout is symbolic. *)
 noiseSymbolicQ[a_Association] := ! AllTrue[noiseNumbers[a], NumericQ]
@@ -989,8 +975,14 @@ noiseVariables[a_Association] := freeSymbols[noiseNumbers[a]]
 
 (* The physical error rates of the model: the probability that a qubit suffers any
    Pauli error and the readout error, or the rate of each circuit location. *)
+(* The probability that one qubit has an error, or one that spoils the readout of a basis: Z is
+   spoiled by X and Y, X by Y and Z. *)
+harmfulProbability[{_, pX_, pY_, pZ_}, All] := pX + pY + pZ
+harmfulProbability[{_, pX_, pY_, _}, "Z"] := pX + pY
+harmfulProbability[{_, _, pY_, pZ_}, "X"] := pY + pZ
+
 noisePhysicalRates[a_Association] /; a["Level"] === "Circuit" := Values[a["Rates"]]
-noisePhysicalRates[a_Association] := {Total[Rest[exactNoise[a]["Probabilities"]]], noiseMeasurementError[a]}
+noisePhysicalRates[a_Association] := {harmfulProbability[exactNoise[a]["Probabilities"], All], noiseMeasurementError[a]}
 
 (* Where a symbolic model is read when a decoder has to be fixed: every free symbol
    set to one value t, the smallest t > 0 at which some physical error rate equals
@@ -1014,7 +1006,6 @@ rateProbeRules[rates_List, vars_List, r_] := Module[{t},
     ]]
 ]
 
-noiseLevel[QECNoiseModel[a_Association]] := noiseLevel[a]
 noiseLevel[a_Association] := Lookup[a, "Level", "CodeCapacity"]
 
 noiseMeasurementError[a_Association] := Lookup[a, "MeasurementError", 0]
@@ -1049,37 +1040,23 @@ noiseSampleRows[a_Association, n_Integer, count_Integer] := With[
 ]
 
 
-(* ---- properties ---- *)
+(* ---- what a code says about noise on its qubits ---- *)
 
-$noiseProperties = {
-    "Probabilities", "Name", "Parameters", "Level", "MeasurementError", "Rates",
-    "SymbolicQ", "MeanWeight", "ErrorProbability", "RandomError", "RandomErrors",
-    "QuantumChannel", "Properties"
-};
+(* f of the record of noise that acts on the data qubits; noise at the places of a circuit
+   has no probability of a data error to give. *)
+withDataNoise[prop_String, spec_, f_] := withNoise[spec, Function[n,
+    If[noiseLevel[n] === "Circuit", qecMessageFailure[QECCode::datanoise, prop], f[n]]]]
 
-QECNoiseModel[_Association]["Properties"] := $noiseProperties
+(* the probability of one error, signs apart *)
+QECCode[a_Association]["ErrorProbability", spec_, pauli_] := withDataNoise["ErrorProbability", spec, Function[n,
+    Replace[codeErrorVector[a, pauli], v_List :> noiseErrorProbability[n, v]]]]
 
-QECNoiseModel[a_Association]["Probabilities"] := Lookup[a, "Probabilities",
-    Message[QECNoiseModel::wronglevel, "Circuit", "Probabilities", "code-capacity or phenomenological"];
-    Missing["NotAvailable", "Probabilities"]
-]
-QECNoiseModel[a_Association]["Name"] := a["Name"]
-QECNoiseModel[a_Association]["Parameters"] := a["Parameters"]
-QECNoiseModel[a_Association]["SymbolicQ"] := noiseSymbolicQ[a]
-QECNoiseModel[a_Association]["Level"] := noiseLevel[a]
-QECNoiseModel[a_Association]["MeasurementError"] := noiseMeasurementError[a]
-QECNoiseModel[a_Association]["Rates"] := noiseCircuitRates[a]
+(* the expected number of errors on a qubit, p_X + p_Y + p_Z *)
+QECCode[_Association]["MeanWeight", spec_] := withDataNoise["MeanWeight", spec, harmfulProbability[#["Probabilities"], All] &]
 
-(* Expected number of qubits hit, per qubit. *)
-QECNoiseModel[a_Association]["MeanWeight"] := Total[Rest[a["Probabilities"]]]
-
-QECNoiseModel[a_Association]["ErrorProbability", pauli_] := noiseErrorProbability[a, pauli]
-
-QECNoiseModel[a_Association]["RandomError", n_Integer] :=
-    pauliString[First[noiseSampleRows[a, n, 1]]]
-
-QECNoiseModel[a_Association]["RandomErrors", n_Integer, count_Integer] :=
-    pauliString /@ noiseSampleRows[a, n, count]
+QECCode[a_Association]["RandomError", spec_] := Replace[QECCode[a]["RandomErrors", spec, 1], {error_} :> error]
+QECCode[a_Association]["RandomErrors", spec_, count_Integer ? NonNegative] := withDataNoise["RandomErrors", spec,
+    pauliString /@ noiseSampleRows[#, a["Qubits"], count] &]
 
 (* The engine's own channel, for the qubits given: this is how the model reaches
    PauliStabilizer states, where qc[ps] returns the {probability, state} mixture.
@@ -1110,57 +1087,10 @@ noiseGeneralChannel[p_List, qubits_List] := With[
     krausChannel[Fold[KroneckerProduct, #] & /@ Tuples[one, Length[qubits]], qubits]
 ]
 
-QECNoiseModel[a_Association]["QuantumChannel", qubits_ : {1}] := Replace[
-    noiseChannelName[a["Name"], a["Probabilities"]], {
-        _Missing :> noiseGeneralChannel[a["Probabilities"], Flatten[{qubits}]],
-        spec_ :> Wolfram`QuantumFramework`QuantumChannel[spec, qubits]
+(* the noise of one qubit, or of the qubits given *)
+QECCode[_Association]["QuantumChannel", spec_, qubits_ : {1}] := withDataNoise["QuantumChannel", spec, Function[n, Replace[
+    noiseChannelName[n["Name"], n["Probabilities"]], {
+        _Missing :> noiseGeneralChannel[n["Probabilities"], Flatten[{qubits}]],
+        named_ :> Wolfram`QuantumFramework`QuantumChannel[named, qubits]
     }
-]
-
-
-
-(* ---- formatting ---- *)
-
-QECNoiseModel /: MakeBoxes[obj : QECNoiseModel[a_Association] /; KeyExistsQ[a, "Probabilities"], form : (StandardForm | TraditionalForm)] :=
-    BoxForm`ArrangeSummaryBox[
-        QECNoiseModel,
-        obj,
-        BarChart[Replace[Rest[a["Probabilities"]], _Symbol -> 0.3, {1}], ChartLabels -> {"X", "Y", "Z"},
-            ImageSize -> {Automatic, 34}, Axes -> False, ChartStyle -> RGBColor[0.15, 0.5, 0.65]],
-        {
-            BoxForm`SummaryItem[{"Model: ", a["Name"]}],
-            BoxForm`SummaryItem[{"Level: ", noiseLevel[a]}],
-            BoxForm`SummaryItem[{"Symbolic: ", noiseSymbolicQ[a]}]
-        },
-        {
-            BoxForm`SummaryItem[{"P(I): ", a["Probabilities"][[1]]}],
-            BoxForm`SummaryItem[{"P(X): ", a["Probabilities"][[2]]}],
-            BoxForm`SummaryItem[{"P(Y): ", a["Probabilities"][[3]]}],
-            BoxForm`SummaryItem[{"P(Z): ", a["Probabilities"][[4]]}],
-            If[noiseLevel[a] === "CodeCapacity", Nothing,
-                BoxForm`SummaryItem[{"Readout error: ", noiseMeasurementError[a]}]]
-        },
-        form,
-        "Interpretable" -> False
-    ]
-
-(* Replace at level 1, not ReplaceAll.  A symbolic rate has to be swapped for a number
-   before BarChart sees it, but ReplaceAll rewrites heads too and List is itself a
-   Symbol, so {p, 0, 0} /. _Symbol -> 0.3 gives 0.3[0.3, 0, 0] and the chart fails to
-   render.  The numbers listed under the chart are always the real ones. *)
-
-QECNoiseModel /: MakeBoxes[obj : QECNoiseModel[a_Association] /; KeyExistsQ[a, "Rates"], form : (StandardForm | TraditionalForm)] :=
-    BoxForm`ArrangeSummaryBox[
-        QECNoiseModel,
-        obj,
-        BarChart[Replace[Values[a["Rates"]], _Symbol -> 0.3, {1}], ChartLabels -> Keys[a["Rates"]],
-            ImageSize -> {Automatic, 34}, Axes -> False, ChartStyle -> RGBColor[0.15, 0.5, 0.65]],
-        {
-            BoxForm`SummaryItem[{"Model: ", a["Name"]}],
-            BoxForm`SummaryItem[{"Level: ", "Circuit"}],
-            BoxForm`SummaryItem[{"Symbolic: ", noiseSymbolicQ[a]}]
-        },
-        KeyValueMap[BoxForm`SummaryItem[{# <> ": ", #2}] &, a["Rates"]],
-        form,
-        "Interpretable" -> False
-    ]
+]]]

@@ -4,7 +4,6 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageScope[gadgetCircuitGates]
 PackageScope[gadgetCircuitOperator]
-PackageScope[gadgetDiagram]
 PackageScope[gadgetDepth]
 PackageScope[gadgetGateCounts]
 PackageScope[gadgetMeasurements]
@@ -131,7 +130,7 @@ oldInstructionQ[x_] := MatchQ[x, {_String, __Integer} | (("R" | "M" | "MH" | "Sd
 (* ---- the counts, written once ---- *)
 
 acceptEitherSpelling[gadgetDepth, gadgetGateCounts, gadgetMeasurements, gadgetHeralds,
-    gadgetLocations, gadgetCircuitGates, gadgetCircuitOperator, gadgetDiagram]
+    gadgetLocations, gadgetCircuitGates, gadgetCircuitOperator]
 
 
 gadgetDepth[instr_List, nq_Integer, after_Association : <||>] := Length[circuitSchedule[instr, nq, after]]
@@ -164,6 +163,7 @@ gadgetCircuitGates[instr_List] := Replace[instr, {
 gadgetCircuitOperator[instr_List] :=
     Wolfram`QuantumFramework`QuantumCircuitOperator[gadgetCircuitGates[instr]]
 
-(* The drawing is the circuit object's own; options pass through, so a caller can
-   ask for a different size or ordering without this file knowing about it. *)
-gadgetDiagram[instr_List, opts___] := gadgetCircuitOperator[instr]["Diagram", opts]
+(* on n qubits, the ones no instruction acts on included: each has an identity *)
+gadgetCircuitOperator[instr_List, n_Integer] :=
+    gadgetCircuitOperator[Join[instr, {"I", #} & /@ Complement[Range[n], Cases[instr, _Integer, {2}]]]]
+

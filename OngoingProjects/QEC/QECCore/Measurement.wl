@@ -204,14 +204,14 @@ buildPauliMeasurement[code_QECCode, p_, opts : OptionsPattern[buildPauliMeasurem
 
 buildPauliMeasurement[code_QECCode, p_, reps_, opts : OptionsPattern[buildPauliMeasurement]] := With[
     {n = code["Qubits"], ec = OptionValue["ErrorCorrection"],
-     (* QECPauliQ is the message-free guard the Pauli layer provides for exactly this
+     (* pauliQ is the message-free guard the Pauli layer provides for exactly this
         question, so asking it is what the house rule wants instead of silencing
         pauliVector's complaint.  The size and phase conditions are separate because
         they are different refusals: a Pauli on the wrong number of qubits, and a Pauli
         carrying a phase, whose Hermitian representative is what this gadget measures. *)
-     v = If[QECPauliQ[p], pauliVector[p], $Failed]},
+     v = If[pauliQ[p], pauliVector[p], $Failed]},
     Which[
-        FailureQ[v] || Length[v] =!= 2 n + 1 || Last[v] =!= 0,
+        ! codePauliQ[First[code], v] || Last[v] =!= 0,
             qecMessageFailure[QECCircuit::pauli, p, n],
         ! (IntegerQ[reps] && reps > 0),
             qecMessageFailure[QECCircuit::repetitions, reps],

@@ -29,6 +29,9 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 qecDetectorData = Symbol[qecScope <> "detectorData"];
 
@@ -36,7 +39,7 @@ surface = QECCode["Surface"[3]];
 bitFlip = QECCode["BitFlipCode"];
 
 (* the deck's noise: CNOT faults, readout faults and waiting-qubit faults, each at its own rate *)
-deckNoise = QECNoiseModel["Circuit"[<|"OneQubit" -> 0, "TwoQubit" -> pC, "Measurement" -> pM, "Reset" -> 0, "Idle" -> pI|>]];
+deckNoise = "Circuit"[<|"OneQubit" -> 0, "TwoQubit" -> pC, "Measurement" -> pM, "Reset" -> 0, "Idle" -> pI|>];
 equalRates = {pC -> p, pM -> p, pI -> p};
 
 surfaceZ = QECDetectorModel[surface, deckNoise, 1, "Basis" -> "Z"];
@@ -174,8 +177,8 @@ VerificationTest[
    every one of the C(8, 2) = 28 pairs, and exactly when two or more readings are
    wrong. *)
 VerificationTest[
-    Module[{dem = QECDetectorModel[surface, QECNoiseModel["Circuit"[<|"OneQubit" -> 0, "TwoQubit" -> 0,
-            "Measurement" -> pM, "Reset" -> 0, "Idle" -> 0|>]], 1], one, two},
+    Module[{dem = QECDetectorModel[surface, "Circuit"[<|"OneQubit" -> 0, "TwoQubit" -> 0,
+            "Measurement" -> pM, "Reset" -> 0, "Idle" -> 0|>], 1], one, two},
         one = dem["LogicalErrorRate", QECDecoder[dem, "DecoderReach" -> 1]];
         two = dem["LogicalErrorRate", QECDecoder[dem, "DecoderReach" -> 2]];
         {Expand[one - (1 - (1 - pM)^8 - 8 pM (1 - pM)^7)], Exponent[Expand[two], pM, Min],
@@ -192,7 +195,7 @@ VerificationTest[
    the lighter side: the p coefficient is the weight of single faults outside the
    heaviest flip of their pattern, and nothing smaller is possible. *)
 VerificationTest[
-    Module[{dem = QECDetectorModel[QECCode["5QubitCode"], QECNoiseModel["Circuit"[p]], 1]},
+    Module[{dem = QECDetectorModel[QECCode["5QubitCode"], "Circuit"[p], 1]},
         lowOrder[dem["LogicalErrorRate"], 1][[2]] ===
             misdecodedWeight[mostProbable[configurations[dem, 1]], configurations[dem, 1]]
     ],
@@ -277,7 +280,7 @@ VerificationTest[
    correcting nothing. *)
 VerificationTest[
     Block[{$QECDecoderSubsetLimit = 10},
-        With[{dem = QECDetectorModel[bitFlip, QECNoiseModel["Circuit"[1/100]], 1]},
+        With[{dem = QECDetectorModel[bitFlip, "Circuit"[1/100], 1]},
             {QECDecoder[dem]["Table"] === <|ConstantArray[0, dem["Detectors"]] -> ConstantArray[0, dem["Observables"]]|>,
              dem["LogicalErrorRate"] === dem["LogicalErrorRate", <|0 -> 0|>]}
         ]
@@ -296,7 +299,7 @@ VerificationTest[
 (* A table the limit cut short is not remembered as the deeper one: once the limit
    is lifted, the same request gives the full table. *)
 VerificationTest[
-    With[{dem = QECDetectorModel[bitFlip, QECNoiseModel["Circuit"[1/100]], 1]},
+    With[{dem = QECDetectorModel[bitFlip, "Circuit"[1/100], 1]},
         Block[{$QECDecoderSubsetLimit = 10}, QECDecoder[dem, "DecoderReach" -> 2]["Table"]];
         Length[QECDecoder[dem, "DecoderReach" -> 2]["Table"]] > Length[QECDecoder[dem, "DecoderReach" -> 1]["Table"]]
     ],
@@ -307,7 +310,7 @@ VerificationTest[
 
 (* Nor is the model's own rate computed from such a table. *)
 VerificationTest[
-    With[{dem = QECDetectorModel[bitFlip, QECNoiseModel["Circuit"[1/50]], 1]},
+    With[{dem = QECDetectorModel[bitFlip, "Circuit"[1/50], 1]},
         Block[{$QECDecoderSubsetLimit = 1}, dem["LogicalErrorRate"]];
         dem["LogicalErrorRate"] === dem["LogicalErrorRate", QECDecoder[dem]]
     ],
@@ -381,7 +384,7 @@ VerificationTest[
    failing with the same probability, so the pair decoder must make the same
    choices and give the same exact rate.  The readout rate is nonlinear in the
    symbol so that the reference point is not a simple rescaling. *)
-qecRewrite[z_] := QECNoiseModel["Circuit"[<|"TwoQubit" -> z, "Measurement" -> 1000 z^2|>]];
+qecRewrite[z_] := qecNoise["Circuit"[<|"TwoQubit" -> z, "Measurement" -> 1000 z^2|>]];
 
 VerificationTest[
     Table[
@@ -406,15 +409,15 @@ VerificationTest[
 VerificationTest[
     With[{code = QECCode["BitFlipCode"]},
         Expand[QECLogicalErrorRate[code, qecRewrite[qecP], "Rounds" -> 1, "DecoderReach" -> 2] -
-            QECLogicalErrorRate[code, QECNoiseModel["Circuit"[<|"TwoQubit" -> qecP, "Measurement" -> 10 qecP^2|>]], "Rounds" -> 1, "DecoderReach" -> 2]] =!= 0],
+            QECLogicalErrorRate[code, "Circuit"[<|"TwoQubit" -> qecP, "Measurement" -> 10 qecP^2|>], "Rounds" -> 1, "DecoderReach" -> 2]] =!= 0],
     True,
     TestID -> "QEC-09-changed-circuit-changes-rate"
 ]
 
 (* The decoder says at which rates its weights were taken. *)
 VerificationTest[
-    {QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]], 1]]["ReferenceRates"],
-     QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/100]], 1]]["ReferenceRates"],
+    {QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[qecP], 1]]["ReferenceRates"],
+     QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[1/100], 1]]["ReferenceRates"],
      QECDecoder[QECCode["BitFlipCode"]]["ReferenceRates"]},
     {{qecP -> 1/1000}, {}, Missing["NotApplicable"]},
     TestID -> "QEC-09-decoder-reports-reference-rates"

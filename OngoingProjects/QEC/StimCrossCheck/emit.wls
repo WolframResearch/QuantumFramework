@@ -17,18 +17,18 @@ out = Replace[$ScriptCommandLine[[2 ;;]], {{d_String, ___} :> d, _ -> FileNameJo
 If[! DirectoryQ[out], CreateDirectory[out, CreateIntermediateDirectories -> True]];
 
 cases = {
-    {"bf-circ",     QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/200]], 2},
-    {"bf-phen",     QECCode["BitFlipCode"], QECNoiseModel["Depolarizing"[1/100], "MeasurementError" -> 1/50], 2},
-    {"steane-circ", QECCode["SteaneCode"],  QECNoiseModel["Circuit"[1/500]], 2},
-    {"shor-phen",   QECCode["ShorCode"],    QECNoiseModel["Depolarizing"[1/50], "MeasurementError" -> 1/100], 1},
-    {"5q-circ",     QECCode["5QubitCode"],  QECNoiseModel["Circuit"[1/500]], 2},
-    {"surface3-circ", QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/500]], 3},
-    {"toric3-phen",   QECCode["Toric"[3]],   QECNoiseModel["Depolarizing"[1/100], "MeasurementError" -> 1/100], 2},
+    {"bf-circ",     QECCode["BitFlipCode"], "Circuit"[1/200], 2},
+    {"bf-phen",     QECCode["BitFlipCode"], {"Depolarizing"[1/100], "MeasurementError" -> 1/50}, 2},
+    {"steane-circ", QECCode["SteaneCode"],  "Circuit"[1/500], 2},
+    {"shor-phen",   QECCode["ShorCode"],    {"Depolarizing"[1/50], "MeasurementError" -> 1/100}, 1},
+    {"5q-circ",     QECCode["5QubitCode"],  "Circuit"[1/500], 2},
+    {"surface3-circ", QECCode["Surface"[3]], "Circuit"[1/500], 3},
+    {"toric3-phen",   QECCode["Toric"[3]],   {"Depolarizing"[1/100], "MeasurementError" -> 1/100}, 2},
     (* the X-basis memory, a rate small enough to need an exponent, and no noise *)
-    {"surface3-circ-x", QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/500]], 2, "X"},
-    {"steane-circ-x",   QECCode["SteaneCode"], QECNoiseModel["Circuit"[1/500]], 2, "X"},
-    {"surface3-tiny",   QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/10^8]], 2},
-    {"surface3-zero",   QECCode["Surface"[3]], QECNoiseModel["Circuit"[0]], 2}
+    {"surface3-circ-x", QECCode["Surface"[3]], "Circuit"[1/500], 2, "X"},
+    {"steane-circ-x",   QECCode["SteaneCode"], "Circuit"[1/500], 2, "X"},
+    {"surface3-tiny",   QECCode["Surface"[3]], "Circuit"[1/10^8], 2},
+    {"surface3-zero",   QECCode["Surface"[3]], "Circuit"[0], 2}
 };
 
 Do[

@@ -31,7 +31,7 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecPauliString = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliString"];
 qecPauliProduct = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliProduct"];
@@ -130,7 +130,7 @@ VerificationTest[
 
 (* Eq. 11.18-11.19: the transversal Hadamard is the logical Hadamard. *)
 VerificationTest[
-    With[{g = QECTransversalGate[steane, "H"]},
+    With[{g = steane["TransversalGate", "H"]},
         {g["TransversalQ"], g["LogicalGate"], Values[g["LogicalAction"]]}
     ],
     {True, "H", {"Z", "X"}},
@@ -141,7 +141,7 @@ VerificationTest[
    S^dagger, not of S: the transversal S performs the INVERSE of the gate it is
    made of.  A conjugation that dropped signs would report "S" here. *)
 VerificationTest[
-    With[{g = QECTransversalGate[steane, "S"]},
+    With[{g = steane["TransversalGate", "S"]},
         {g["TransversalQ"], g["LogicalGate"], Values[g["LogicalAction"]]}
     ],
     {True, "Sdg", {"-Y", "Z"}},
@@ -152,7 +152,7 @@ VerificationTest[
    stabilizer WITH ITS SIGN, or the gate takes the state out of the code space.
    All six do, because every element of this stabilizer has weight 4. *)
 VerificationTest[
-    With[{g = QECTransversalGate[steane, "S"]},
+    With[{g = steane["TransversalGate", "S"]},
         Normal[g["StabilizerImages"][All, "StabilizerQ"]]
     ],
     ConstantArray[True, 6],
@@ -162,7 +162,7 @@ VerificationTest[
 (* Sec. 11.3's conclusion: U^7 is a gadget for EVERY one-qubit Clifford, all
    twenty-four of them, which is what makes this code the chapter's favourite. *)
 VerificationTest[
-    Length[QECTransversalGate[steane, All]],
+    Length[steane["TransversalGate", All]],
     24,
     TestID -> "QEC-Transversal-the-7-qubit-code-admits-every-one-qubit-Clifford"
 ]
@@ -174,7 +174,7 @@ VerificationTest[
     AllTrue[
         {"I", "X", "Y", "Z", "H", "S", "Sdg", "V", "Vdg"},
         qecSamePhaseQ[
-            qecMatrix[QECTransversalGate[steane, #]["LogicalGate"]],
+            qecMatrix[steane["TransversalGate", #]["LogicalGate"]],
             Conjugate[qecMatrix[#]]
         ] &
     ],
@@ -184,7 +184,7 @@ VerificationTest[
 
 (* Eq. 11.23-11.26, now with the signs the phase-blind version could not see. *)
 VerificationTest[
-    With[{g = QECTransversalGate[steane, "CNOT"]},
+    With[{g = steane["TransversalGate", "CNOT"]},
         {g["TransversalQ"], g["LogicalGate"], Values[g["LogicalAction"]]}
     ],
     {True, "CNOT", {"XX", "IX", "ZI", "ZZ"}},
@@ -193,8 +193,8 @@ VerificationTest[
 
 (* And the other two two-block gates, which come free with the same symmetry. *)
 VerificationTest[
-    {QECTransversalGate[steane, "CZ"]["LogicalGate"],
-     QECTransversalGate[steane, "SWAP"]["LogicalGate"]},
+    {steane["TransversalGate", "CZ"]["LogicalGate"],
+     steane["TransversalGate", "SWAP"]["LogicalGate"]},
     {"CZ", "SWAP"},
     TestID -> "QEC-Transversal-CZ-and-SWAP-are-also-transversal-on-the-7-qubit-code"
 ]
@@ -207,7 +207,7 @@ VerificationTest[
     Module[{data = qecCodeData[steane], state},
         state = qecApplyGates[
             qecApplyGates[PauliStabilizer[7], qecEncoding[data]],
-            qecEngineGates[QECTransversalGate[steane, "H"]["Instructions"]]
+            qecEngineGates[steane["TransversalGate", "H"]["Instructions"]]
         ];
         {AllTrue[steane["Generators"], state["Expectation", #] === 1 &],
          state["Expectation", First[steane["LogicalOperators"]["X"]]] === 1}
@@ -224,7 +224,7 @@ VerificationTest[
 (* Neither H nor S is a gadget here, and a gate that is not one has no logical
    action to report -- the images are still there to look at. *)
 VerificationTest[
-    With[{g = QECTransversalGate[five, "H"]},
+    With[{g = five["TransversalGate", "H"]},
         {g["TransversalQ"], g["LogicalAction"], g["LogicalGate"]}
     ],
     {False, Missing["NotTransversal"], Missing["NotTransversal"]},
@@ -235,7 +235,7 @@ VerificationTest[
    Z-only, which is what it means to be CSS.  Register.wl found this modulo sign;
    this is the same conclusion with the phases carried. *)
 VerificationTest[
-    {QECTransversalGate[five, "CNOT"]["TransversalQ"], five["CSSQ"]},
+    {five["TransversalGate", "CNOT"]["TransversalQ"], five["CSSQ"]},
     {False, False},
     TestID -> "QEC-Transversal-CNOT-needs-a-CSS-code"
 ]
@@ -243,8 +243,8 @@ VerificationTest[
 (* And yet the code is not gateless: the cyclic Clifford X -> Y -> Z -> X is
    transversal on it, and exactly half the one-qubit Cliffords are. *)
 VerificationTest[
-    With[{scan = QECTransversalGate[five, All]},
-        {QECTransversalGate[five, {"S", "H"}]["TransversalQ"],
+    With[{scan = five["TransversalGate", All]},
+        {five["TransversalGate", {"S", "H"}]["TransversalQ"],
          Length[scan],
          SubsetQ[Keys[scan], {"I", "X", "Y", "Z"}]}
     ],
@@ -261,7 +261,7 @@ VerificationTest[
    qubits at once -- it is a Hadamard on each followed by a swap of the two -- so
    there is no one-qubit gate to name it with, and the action is the answer. *)
 VerificationTest[
-    With[{g = QECTransversalGate[four, "H"]},
+    With[{g = four["TransversalGate", "H"]},
         {g["TransversalQ"], Values[g["LogicalAction"]], g["LogicalGate"]}
     ],
     {True, {"IZ", "ZI", "IX", "XI"}, Missing["NotNamed"]},
@@ -276,7 +276,7 @@ VerificationTest[
 (* Qubit by qubit, which is the definition; a sequence is gate-major, so its depth
    is the length of the sequence and not the number of qubits. *)
 VerificationTest[
-    With[{g = QECTransversalGate[steane, {"H", "S"}]},
+    With[{g = steane["TransversalGate", {"H", "S"}]},
         {Take[g["Instructions"], 2], Length[g["Instructions"]], g["Depth"], g["Qubits"]}
     ],
     {{"H" -> 1, "H" -> 2}, 14, 2, 7},
@@ -286,8 +286,8 @@ VerificationTest[
 (* A two-block gate is emitted on the register layout of Register.wl: qubit q of
    block 1 with qubit q of block 2. *)
 VerificationTest[
-    {QECTransversalGate[steane, "CNOT"]["Instructions"],
-     QECTransversalGate[steane, "I"]["Instructions"]},
+    {steane["TransversalGate", "CNOT"]["Instructions"],
+     steane["TransversalGate", "I"]["Instructions"]},
     {Table["CNOT" -> {q, q + 7}, {q, 7}], {}},
     TestID -> "QEC-Transversal-two-block-instructions-use-the-register-layout"
 ]
@@ -307,16 +307,16 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    FailureQ[QECTransversalGate[steane, "T"]],
+    FailureQ[steane["TransversalGate", "T"]],
     True,
-    {QECTransversalGate::gate},
+    {QECCircuit::transversal},
     TestID -> "QEC-Transversal-refuses-a-gate-it-cannot-build"
 ]
 
 VerificationTest[
-    MatchQ[QECTransversalGate[steane, "H"]["Nonsense"], _[_]["Nonsense"]],
+    MatchQ[steane["TransversalGate", "H"]["Nonsense"], _[_]["Nonsense"]],
     True,
-    {QECTransversalGate::undefprop},
+    {QECCircuit::undefprop},
     TestID -> "QEC-Transversal-unknown-property-is-refused"
 ]
 
@@ -326,7 +326,7 @@ VerificationTest[
 (* H takes XXXX to ZZZZ with no sign, so it keeps the code space when both checks carry
    the same sign and not when they differ. *)
 VerificationTest[
-    Function[gens, With[{g = QECTransversalGate[QECCode[gens], "H"]}, {#["Image"], #["StabilizerQ"]} & /@ Normal[g["StabilizerImages"]]]] /@
+    Function[gens, With[{g = QECCode[gens]["TransversalGate", "H"]}, {#["Image"], #["StabilizerQ"]} & /@ Normal[g["StabilizerImages"]]]] /@
         {{"-XXXX", "-ZZZZ"}, {"-XXXX", "ZZZZ"}},
     {{{"-ZZZZ", True}, {"-XXXX", True}}, {{"-ZZZZ", False}, {"XXXX", False}}},
     TestID -> "QEC-Transversal-images-carry-their-sign"
@@ -336,7 +336,7 @@ VerificationTest[
    first block to -XXXXXXXX, but the product of the two checks -XXXX is +XXXXXXXX, so
    with that sign CNOT does not keep the code space of the pair. *)
 VerificationTest[
-    Function[gens, With[{g = QECTransversalGate[QECCode[gens], "CNOT"]}, {#["Generator"], #["Image"], #["StabilizerQ"]} & /@ Normal[g["StabilizerImages"]]]] /@
+    Function[gens, With[{g = QECCode[gens]["TransversalGate", "CNOT"]}, {#["Generator"], #["Image"], #["StabilizerQ"]} & /@ Normal[g["StabilizerImages"]]]] /@
         {{"XXXX", "ZZZZ"}, {"-XXXX", "ZZZZ"}},
     {
         {{"XXXXIIII", "XXXXXXXX", True}, {"ZZZZIIII", "ZZZZIIII", True}, {"IIIIXXXX", "IIIIXXXX", True}, {"IIIIZZZZ", "ZZZZZZZZ", True}},
@@ -356,7 +356,7 @@ VerificationTest[
         sym = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> #] &,
         h = {{1, 1}, {1, -1}} / Sqrt[2], s = DiagonalMatrix[{1, I}],
         paulis = Append[#, 0] & /@ Rest[Tuples[{0, 1}, 4]],
-        matrix = Normal[QECPauli[#]["Matrix"]] &,
+        matrix = Normal[Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliRowMatrix"][#]] &,
         frame = Function[row, DeleteCases[{{0, 1, row[[{1, 3}]]}, {0, 2, row[[{2, 4}]]}}, {_, _, {0, 0}}]]},
         {conj = sym["transversalConjugate"], prop = sym["framePropagate"], rows = Symbol["Wolfram`QuantumFramework`QEC`Encoder`PackagePrivate`gateRows"], apply = sym["applyGates"],
          string = sym["pauliString"], commuteQ = Function[{u, v}, EvenQ[u[[{1, 2}]] . v[[{3, 4}]] + u[[{3, 4}]] . v[[{1, 2}]]]]},
@@ -388,4 +388,71 @@ VerificationTest[
     ],
     ConstantArray[True, {5, 4}],
     TestID -> "QEC-Transversal-four-gate-rules-against-the-matrices"
+]
+
+
+(* ---- a gate is a circuit like the others, and the code answers for its action ---- *)
+
+(* "CNOT" -> {3, 1} runs from the third block to the first: the pairs of qubits, and the
+   images of the logical operators of those two blocks, X copied from the third to the
+   first and Z from the first to the third. *)
+VerificationTest[
+    With[{g = QECCircuit[QECCode[{"ZZ"}], "TransversalGate"["CNOT" -> {3, 1}]]},
+        {g["Instructions"], g["Blocks"], g["Qubits"], g["LogicalQubits"], g["LogicalOperatorImages"]}],
+    {{"CNOT" -> {5, 1}, "CNOT" -> {6, 2}}, 3, 6, 3,
+     <|{"X", 3, 1} -> "XXIIXX", {"X", 1, 1} -> "XXIIII", {"Z", 3, 1} -> "IIIIIZ", {"Z", 1, 1} -> "IZIIIZ"|>},
+    TestID -> "QEC-Transversal-gate-on-chosen-blocks"
+]
+
+(* The action asked of the code, for one gate and for every one-qubit Clifford gate that is
+   transversal; nothing is done to the logical operators outside the code space. *)
+VerificationTest[
+    {steane["LogicalAction", "S"], five["LogicalAction", "H"], Length[steane["LogicalAction", All]], steane["TransversalGate", All] === steane["LogicalAction", All]},
+    {<|{"X", 1} -> "-Y", {"Z", 1} -> "Z"|>, Missing["NotTransversal"], 24, True},
+    TestID -> "QEC-Transversal-logical-action-of-a-code"
+]
+
+
+(* A CNOT from the second block to the first: X of the first block, the target, stays, its Z
+   spreads to the control, and the check ZZ of the target spreads with it.  The blocks are
+   counted in the order of the circuit. *)
+VerificationTest[
+    With[{g = QECCode[{"ZZ"}]["TransversalGate", "CNOT" -> {2, 1}]},
+        {Values[g["LogicalAction"]], #["Image"] & /@ Normal[g["StabilizerImages"]], g["LogicalGate"]}],
+    {{"XI", "XX", "ZZ", "IZ"}, {"ZZZZ", "IIZZ"}, "CNOT"},
+    TestID -> "QEC-Transversal-the-direction-of-a-gate-between-blocks"
+]
+
+(* A third block that the gate leaves alone. *)
+VerificationTest[
+    With[{g = QECCode[{"ZZ"}]["TransversalGate", "CNOT" -> {1, 2}, "Blocks" -> 3]},
+        {g["Blocks"], g["Qubits"], g["LogicalQubits"], g["LogicalOperatorImages"][{"X", 1, 1}], Values[g["LogicalAction"]]}],
+    {3, 6, 3, "XXXXII", {"XXI", "IXI", "IIX", "ZII", "ZZI", "IIZ"}},
+    TestID -> "QEC-Transversal-a-block-left-alone"
+]
+
+VerificationTest[
+    First /@ {QECCode[{"ZZ"}]["TransversalGate", "CNOT", "Blocks" -> 1], QECCode[{"ZZ"}]["TransversalGate", "H" -> 3, "Blocks" -> 2]},
+    {"blockcount", "blockcount"},
+    {QECCircuit::blockcount, QECCircuit::blockcount},
+    TestID -> "QEC-Transversal-too-few-blocks"
+]
+
+
+(* The circuit of a gate on two of three blocks acts on all six qubits, and the idle block
+   stays in the state it had. *)
+VerificationTest[
+    With[{u = QECCode[{"ZZ"}]["TransversalGate", "CNOT" -> {1, 2}, "Blocks" -> 3]["QuantumCircuitOperator"]},
+        {u["InputQudits"], u["OutputQudits"], Sort[u[Method -> "Stabilizer"]["Stabilizers"]]}],
+    {6, 6, Sort[{"ZIIIII", "IZIIII", "ZIZIII", "IZIZII", "IIIIZI", "IIIIIZ"}]},
+    TestID -> "QEC-Transversal-the-circuit-holds-the-idle-block"
+]
+
+
+(* The drawing has the wires of the circuit, the idle block's included. *)
+VerificationTest[
+    With[{g = QECCode[{"ZZ"}]["TransversalGate", "CNOT" -> {1, 2}, "Blocks" -> 3]},
+        Union[Cases[g["Diagram"], Text[Style[j_Integer, ___], ___] :> j, Infinity]]],
+    Range[6],
+    TestID -> "QEC-Transversal-the-drawing-holds-the-idle-block"
 ]

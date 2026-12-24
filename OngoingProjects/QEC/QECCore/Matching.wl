@@ -290,7 +290,7 @@ codeMatchingGraph[a_Association, noise_Association] := qecMemoKey[codeMatchingGr
         With[{row = ReplacePart[pauliIdentity[n], If[letter === "X", q, n + q] -> 1]},
             {Flatten @ Position[codeSyndromeVector[a, row], 1],
              First[Last[codeLabelKeys[a, {row}]]],
-             If[letter === "X", p[[2]] + p[[3]], p[[4]] + p[[3]]],
+             harmfulProbability[p, If[letter === "X", "Z", "X"]],
              Most[row]}
         ],
         {q, n}, {letter, {"X", "Z"}}

@@ -32,7 +32,7 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecPauliVector = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliVector"];
 
@@ -246,7 +246,7 @@ VerificationTest[
    Refusals
    ============================================================================ *)
 
-(* The input guard is QECPauliQ -- the message-free question the Pauli layer exists to
+(* The input guard is pauliQ -- the message-free question the Pauli layer exists to
    answer -- rather than a silenced parse.  Three different things are refused by the same
    message: something that is not a Pauli at all, a Pauli on the wrong number of qubits,
    and a Pauli carrying a phase, whose Hermitian representative is what would be measured. *)

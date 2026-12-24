@@ -67,8 +67,9 @@ decoderData[QECDecoder[d_Association]] := d
 
 (* A decoder whose rates were made impossible by substitution is refused with the
    reason its model or its noise gives. *)
-QECDecoder[d_Association] /; AssociationQ[Lookup[d, "Model"]] && ! ratesValidQ[d["Model"]] := QECDetectorModel[d["Model"]]
-QECDecoder[d_Association] /; ! ratesValidQ[d] := ratesFailure[d]
+QECDecoder[d_Association] /; AssociationQ[Lookup[d, "Model"]] && ! ratesValidQ[d["Model"]] :=
+    Replace[QECDetectorModel[d["Model"]], QECDetectorModel[m_Association] :> QECDecoder[Append[d, "Model" -> m]]]
+QECDecoder[d_Association] /; ! ratesValidQ[d] := ratesChecked[QECDecoder, d]
 
 (* WHAT A DECODER REFUSES of its options, whatever it is built from: a reach that is not a
    number of errors, or a method that is not one, refused rather than replaced by a default. *)
@@ -186,11 +187,11 @@ decodeWith["Matching", d_, syn_] := With[
     ]
 ]
 
-decodeWith["Function", d_, syn_] := With[{n = d["Code"]["Qubits"], out = d["Function"][syn]},
+decodeWith["Function", d_, syn_] := With[{out = d["Function"][syn]},
     Which[
         MissingQ[out], out,
-        ! (QECPauliQ[out] && pauliQubits[pauliVector[out]] === n),
-            qecMessageFailure[QECDecoder::badcorr, out, syn, n],
+        ! (pauliQ[out] && codePauliQ[d["Code"], pauliVector[out]]),
+            qecMessageFailure[QECDecoder::badcorr, out, syn, d["Code"]["Qubits"]],
         (* a code-capacity correction must undo the syndrome it was asked about;
            otherwise the state is left outside the code space and no logical class
            describes the outcome *)
@@ -290,7 +291,7 @@ QECDecoder[_Association]["Properties"] := $decoderProperties
 QECDecoder[d_Association]["Method"] := d["Method"]
 QECDecoder[d_Association]["Code"] := Replace[d["Code"], c_Association :> QECCode[c]]
 QECDecoder[d_Association]["Reach"] := Lookup[d, "Reach", Missing["NotApplicable"]]
-QECDecoder[d_Association]["Noise"] := Replace[Lookup[d, "Noise", Missing["NotApplicable"]], n_Association :> QECNoiseModel[n]]
+QECDecoder[d_Association]["Noise"] := Replace[Lookup[d, "Noise", Missing["NotApplicable"]], n_Association :> noiseDescription[n]]
 QECDecoder[d_Association]["DetectorModel"] := Replace[Lookup[d, "Model", Missing["NotApplicable"]], m_Association :> QECDetectorModel[m]]
 (* The rates at which the decoder's weights were taken: a symbolic model's parameters
    set to the reference point, and nothing to set for numeric rates. *)

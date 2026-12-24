@@ -43,7 +43,7 @@ gadgets = {
     QECCircuit["CatState"[4]],
     QECCircuit[five, "PauliMeasurement"["XZZXI"]],
     QECCircuit[steane, "SteaneCorrection"],
-    QECTransversalGate[steane, "S"],
+    steane["TransversalGate", "S"],
     QECCircuit[steane, "FaultTolerant"[{"Reset" -> 1, "H" -> 1, "Measurement" -> 1}]]
 };
 
@@ -101,7 +101,7 @@ VerificationTest[
    is right for the engine and wrong for a picture -- and since sec. 11.3, telling
    S from S-dagger is a thing this layer does for a living. *)
 VerificationTest[
-    With[{ops = QECTransversalGate[steane, "Sdg"]["QuantumCircuitOperator"]["Operators"]},
+    With[{ops = steane["TransversalGate", "Sdg"]["QuantumCircuitOperator"]["Operators"]},
         {Length[ops], DeleteDuplicates[#["Label"] & /@ ops],
          Normal[First[ops]["MatrixRepresentation"]]}
     ],

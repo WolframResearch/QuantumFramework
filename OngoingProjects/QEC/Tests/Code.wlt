@@ -25,7 +25,11 @@ Get[FileNameJoin[{
    read, so the tests would silently check the old package. *)
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+qecPauliProduct = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliProduct"];
+
+qecPauliString = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliString"];
+
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecPauliVector = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliVector"];
 
@@ -159,7 +163,7 @@ VerificationTest[
 
 (* the Pauli layer keeps the full four-phase algebra: X Z = -i Y *)
 VerificationTest[
-    {(QECPauli[qecPauliVector["X"]] ** QECPauli[qecPauliVector["Z"]])["String"], QECPauli[qecPauliVector["iZZ"]]["HermitianQ"]},
+    {qecPauliString[qecPauliProduct["X", "Z"]], EvenQ[Last[qecPauliVector["iZZ"]]]},
     {"-iY", False},
     TestID -> "QEC-Code-pauli-layer-keeps-odd-phases"
 ]

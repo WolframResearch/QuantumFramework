@@ -45,7 +45,7 @@ $QECMemoisedFunctions := {
     cosetProbabilities, codeMinimumWeightDecoder, codeLogicalWires, codeCapacityModel,
     transversalAction, blockCode, blockLogicals,
     transversalCliffordWords, transversalGateNames, transversalPatterns,
-    ftGateWord, codeExtraction, magicWire, magicGate, registerLabelMatrix,
+    ftGateWord, codeExtraction, magicWire, magicGate,
     codeEncoderMatrix, codeSyndromeProjectors, codeLogicalClassPaulis, demExactReport,
     codeStabilizerGroup, hierarchyPaulis, codeMatchingGraph, demMatchingGraph, codeNonGraphlikeLetter,
     exRecMalignantCounts, exRecMalignantSingles, blockTables, cssCorrectionTable, correctionResidualWeights, hadamardIsLogicalQ,

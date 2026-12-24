@@ -34,7 +34,7 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecPauliVector = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliVector"];
 qecPauliString = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliString"];
@@ -68,9 +68,10 @@ qecGadgetInstructions[obj_, kinds_List] := obj["GadgetInstructions", kinds]
 qecFinalState[instr_, nq_] :=
     qecApplyGates[PauliStabilizer[nq], qecEngineGates[instr]]
 
-reg = QECRegister[steane, 2];
-xbar = qecPauliString /@ reg["LogicalVectors"]["X"];
-zbar = qecPauliString /@ reg["LogicalVectors"]["Z"];
+(* the logical operators of two blocks, on the qubits of both *)
+logicals = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`blockLogicals"][First[steane], 2];
+xbar = qecPauliString /@ logicals["X"];
+zbar = qecPauliString /@ logicals["Z"];
 
 (* Ybar = i Xbar Zbar, Hermitian, on the first block of a 14-qubit register. *)
 ybar = qecPauliString @ MapAt[Mod[# + 1, 4] &, qecPauliProduct[xbar[[1]], zbar[[1]]], -1];

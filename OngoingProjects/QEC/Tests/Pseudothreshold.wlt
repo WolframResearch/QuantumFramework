@@ -27,11 +27,11 @@ QECClearCache[];
 steane = QECCode["SteaneCode"];
 rep3 = QECCode["Repetition"[3]];
 
-steanePs = QECPseudothreshold[steane, QECNoiseModel["Depolarizing"[qecP]], All];
+steanePs = QECPseudothreshold[steane, "Depolarizing"[qecP], All];
 
 
 VerificationTest[
-    QECPseudothreshold[rep3, QECNoiseModel["BitFlip"[qecP]]],
+    QECPseudothreshold[rep3, "BitFlip"[qecP]],
     1/2,
     TestID -> "QEC-Pseudothreshold-repetition-code-crosses-at-one-half"
 ]
@@ -51,13 +51,13 @@ VerificationTest[
 ]
 
 VerificationTest[
-    Simplify[steanePs["LogicalErrorRate"] - QECLogicalErrorRate[steane, QECNoiseModel["Depolarizing"[qecP]]]],
+    Simplify[steanePs["LogicalErrorRate"] - QECLogicalErrorRate[steane, "Depolarizing"[qecP]]],
     0,
     TestID -> "QEC-Pseudothreshold-carries-the-rate-it-came-from"
 ]
 
 VerificationTest[
-    QECPseudothreshold[rep3, QECNoiseModel["PhaseFlip"[qecP]]],
+    QECPseudothreshold[rep3, "PhaseFlip"[qecP]],
     Missing["EncodingDoesNotHelp"],
     TestID -> "QEC-Pseudothreshold-no-value-when-encoding-does-not-help"
 ]
@@ -66,7 +66,7 @@ VerificationTest[
    noise.  The polynomial does cross p, further up -- that is reported as a
    crossing, not as the pseudothreshold. *)
 VerificationTest[
-    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]], All, "Rounds" -> 1]},
+    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], "Circuit"[qecP], All, "Rounds" -> 1]},
         {ps["Value"], ps["LowNoiseRatio"], Length[ps["Crossings"]], ps["Rounds"], ps["Extraction"]}
     ],
     {Missing["EncodingDoesNotHelp"], 32/15, 1, 1, "BareAncilla"},
@@ -81,7 +81,7 @@ VerificationTest[
 
 VerificationTest[
     {steanePs["Level"], steanePs["Rounds"], steanePs["Parameter"], Head[steanePs["Code"]], Head[steanePs["Noise"]]},
-    {"CodeCapacity", None, qecP, QECCode, QECNoiseModel},
+    {"CodeCapacity", None, qecP, QECCode, "Depolarizing"},
     TestID -> "QEC-Pseudothreshold-carries-its-context"
 ]
 
@@ -92,7 +92,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECPseudothreshold[steane, QECNoiseModel["Depolarizing"[1/10]]]],
+    FailureQ[QECPseudothreshold[steane, "Depolarizing"[1/10]]],
     True,
     {QECPseudothreshold::params},
     TestID -> "QEC-Pseudothreshold-needs-a-symbolic-rate"
@@ -108,7 +108,7 @@ VerificationTest[
    Comparing with p put the crossing at 0.0495 and added a root at 0.948 where the
    identity probability is negative; comparing with 6p/5 on the physical domain gives
    0.0640, where encoding stops helping, and 0.4654, where it starts again. *)
-qecBias = QECNoiseModel[<|"X" -> qecP/10, "Y" -> qecP/10, "Z" -> qecP|>];
+qecBias = <|"X" -> qecP/10, "Y" -> qecP/10, "Z" -> qecP|>;
 qecBiasPs = QECPseudothreshold[steane, qecBias, All, "Decoder" -> "MaximumLikelihood"];
 
 VerificationTest[
@@ -148,8 +148,8 @@ VerificationTest[
 
 (* for channels whose total error is the parameter itself, nothing changes *)
 VerificationTest[
-    {QECPseudothreshold[rep3, QECNoiseModel["BitFlip"[qecP]], All]["Reference"], steanePs["Reference"],
-     QECPseudothreshold[rep3, QECNoiseModel["BitFlip"[qecP]], All]["CrossingDirections"]},
+    {QECPseudothreshold[rep3, "BitFlip"[qecP], All]["Reference"], steanePs["Reference"],
+     QECPseudothreshold[rep3, "BitFlip"[qecP], All]["CrossingDirections"]},
     {qecP, qecP, {"LossOfAdvantage"}},
     TestID -> "QEC-Pseudothreshold-reference-is-p-when-total-error-is-p"
 ]
@@ -157,7 +157,7 @@ VerificationTest[
 (* a circuit has no single unencoded error probability: the parameter comparison is
    kept, and labelled *)
 VerificationTest[
-    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]], All, "Rounds" -> 1]},
+    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], "Circuit"[qecP], All, "Rounds" -> 1]},
         {ps["ReferenceKind"], ps["Reference"], AnyTrue[ps["Caveats"], StringContainsQ[#, "noise parameter"] &]}
     ],
     {"Parameter", qecP, True},
@@ -193,7 +193,7 @@ VerificationTest[
    end of the range as a crossing, a negative ratio of probabilities, or the same
    root twice. *)
 VerificationTest[
-    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[(qecP - 2)^2]], All]},
+    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[(qecP - 2)^2], All]},
         {MissingQ[ps["Value"]], MissingQ[ps["LowNoiseRatio"]], ps["Crossings"]}],
     {True, True, {}},
     {QECPseudothreshold::zeronoise},
@@ -204,8 +204,8 @@ VerificationTest[
    Majority decoding of the bit-flip code stops helping at p = 1/2, and at
    "BitFlip"[p^2] at p = 1/Sqrt[2], the same physical point. *)
 VerificationTest[
-    {QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecP]]],
-     QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecP^2]], "Decoder" -> "MinimumWeight"]},
+    {QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[qecP]],
+     QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[qecP^2], "Decoder" -> "MinimumWeight"]},
     {1/2, 1/Sqrt[2]},
     TestID -> "QEC-12-zero-noise-at-the-low-end-kept"
 ]
@@ -222,14 +222,14 @@ VerificationTest[
 (* A periodic rate has a physical range whose low end is not found in closed form;
    it is reported as unresolved, not as noise that fails to vanish. *)
 VerificationTest[
-    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]]]] // Head,
+    QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Sin[qecP]]] // Head,
     Missing,
     {QECPseudothreshold::domain},
     TestID -> "QEC-12-unresolved-range-reported"
 ]
 
 VerificationTest[
-    MatchQ[QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]]]], Missing["UnresolvedDomain", _]],
+    MatchQ[QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Sin[qecP]]], Missing["UnresolvedDomain", _]],
     True,
     {QECPseudothreshold::domain},
     TestID -> "QEC-12-unresolved-range-tag"
@@ -239,8 +239,8 @@ VerificationTest[
    "BitFlip"[Sin[p]^2] reaches the physical rate 1/2, where majority decoding stops
    helping, at p = Pi/4, and "BitFlip"[(1 - Cos[p])/2] at p = Pi/2. *)
 VerificationTest[
-    {QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]^2]]],
-     QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[(1 - Cos[qecP])/2]]]},
+    {QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Sin[qecP]^2]],
+     QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[(1 - Cos[qecP])/2]]},
     {Pi/4, Pi/2},
     TestID -> "QEC-12-periodic-rate-followed-to-its-maximum"
 ]
@@ -249,7 +249,7 @@ VerificationTest[
    "BitFlip"[p - p^2] peaks at 1/4, below the physical rate 1/2 at which the
    bit-flip code stops helping, so encoding helps on the whole rising piece. *)
 VerificationTest[
-    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecP - qecP^2]]],
+    QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[qecP - qecP^2]],
     Missing["NoCrossing"],
     TestID -> "QEC-12-no-crossing-past-the-maximum"
 ]
@@ -257,7 +257,7 @@ VerificationTest[
 (* Noise that dips and rises again is not followed from one maximum:
    2 p^3 - 9/5 p^2 + 12/25 p peaks at p = 1/5, dips, and later passes 1/2. *)
 VerificationTest[
-    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[2 qecP^3 - 9/5 qecP^2 + 12/25 qecP]]],
+    QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[2 qecP^3 - 9/5 qecP^2 + 12/25 qecP]],
     Missing["NonMonotoneNoise", 1/5],
     {QECPseudothreshold::nonmonotone},
     TestID -> "QEC-12-noise-that-rises-again-refused"
@@ -266,7 +266,7 @@ VerificationTest[
 (* A periodic rate whose range is all p > 0 has its low end at 0: Sin[p]^2/3 never
    reaches the physical rate 1/2, so encoding helps on the whole rising piece. *)
 VerificationTest[
-    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]^2/3]]],
+    QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Sin[qecP]^2/3]],
     Missing["NoCrossing"],
     TestID -> "QEC-12-periodic-range-low-end-found"
 ]
@@ -276,7 +276,7 @@ VerificationTest[
    periodic and a decaying factor, and neither the crossings nor the decoder's
    probe point are put to the solver. *)
 VerificationTest[
-    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[Sin[qecP]^2 Exp[-qecP]]]],
+    QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Sin[qecP]^2 Exp[-qecP]]],
     Missing["UnresolvedCrossings"],
     {QECPseudothreshold::roots},
     TestID -> "QEC-12-unresolved-crossings-report-only-their-own-message"
@@ -284,7 +284,7 @@ VerificationTest[
 
 (* A model that is a channel at no value of p has no physical range. *)
 VerificationTest[
-    QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[-qecP]]],
+    QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[-qecP]],
     Missing["NoPhysicalRange"],
     {QECPseudothreshold::nochannel},
     TestID -> "QEC-12-no-physical-range"
@@ -298,7 +298,7 @@ VerificationTest[
 (* Under depolarizing noise a bare Z readout is wrong with probability q = 2p/3, an X or
    a Y.  Majority vote on the bit-flip code gives 3 q^2 - 2 q^3, which meets q at q = 1/2. *)
 VerificationTest[
-    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Depolarizing"[pstP]], All, "Basis" -> "Z"]},
+    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], "Depolarizing"[pstP], All, "Basis" -> "Z"]},
         {ps["Value"], ps["PhysicalErrorRate"], ps["Reference"], ps["Basis"],
          Expand[ps["LogicalErrorRate"] - (3 q^2 - 2 q^3 /. q -> 2 pstP/3)]}],
     {3/4, 1/2, 2 pstP/3, "Z", 0},
@@ -307,7 +307,7 @@ VerificationTest[
 
 (* The X readout of that code is worse than a bare one: any of three phase flips breaks it. *)
 VerificationTest[
-    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel[<|"X" -> 2 pstP, "Y" -> pstP, "Z" -> 3 pstP|>], All, "Basis" -> "X"]},
+    With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], <|"X" -> 2 pstP, "Y" -> pstP, "Z" -> 3 pstP|>, All, "Basis" -> "X"]},
         {ps["Value"], Expand[ps["Reference"]], ps["LowNoiseRatio"]}],
     {Missing["EncodingDoesNotHelp"], 4 pstP, 3},
     TestID -> "QEC-Pseudothreshold-X-readout-reference"
@@ -315,14 +315,14 @@ VerificationTest[
 
 (* Two logical qubits: either of two bare Z readouts wrong, 1 - (1 - 2p/3)^2. *)
 VerificationTest[
-    Expand[QECPseudothreshold[QECCode[{"XXXX", "ZZZZ"}], QECNoiseModel["Depolarizing"[pstP]], All, "Basis" -> "Z"]["Reference"] - (1 - (1 - 2 pstP/3)^2)],
+    Expand[QECPseudothreshold[QECCode[{"XXXX", "ZZZZ"}], "Depolarizing"[pstP], All, "Basis" -> "Z"]["Reference"] - (1 - (1 - 2 pstP/3)^2)],
     0,
     TestID -> "QEC-Pseudothreshold-readout-reference-two-logical-qubits"
 ]
 
 (* Scoring every logical class keeps the total error probability. *)
 VerificationTest[
-    With[{ps = QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[pstP]], All]}, {ps["Reference"], ps["Basis"]}],
+    With[{ps = QECPseudothreshold[QECCode["SteaneCode"], "Depolarizing"[pstP], All]}, {ps["Reference"], ps["Basis"]}],
     {pstP, All},
     TestID -> "QEC-Pseudothreshold-all-classes-reference"
 ]
@@ -331,7 +331,7 @@ VerificationTest[
    and Y errors of rate 2 p - 8 p^3, with only the X readout scored: the code fails with
    probability 2 p (1 - p) and a bare qubit with 2 p - 8 p^3.  Both start as 2 p, and their
    difference 2 p^2 (4 p - 1) is negative up to p = 1/4, so the code helps up to there. *)
-pstEqual = QECPseudothreshold[QECCode[{"ZX"}], QECNoiseModel[<|"X" -> pstP, "Y" -> 2 pstP - 8 pstP^3|>], All, "Basis" -> "X"];
+pstEqual = QECPseudothreshold[QECCode[{"ZX"}], <|"X" -> pstP, "Y" -> 2 pstP - 8 pstP^3|>, All, "Basis" -> "X"];
 
 VerificationTest[
     {pstEqual["Value"], pstEqual["LowNoiseRatio"], pstEqual["PhysicalErrorRate"],
@@ -343,7 +343,7 @@ VerificationTest[
 (* The same equal start with the next order the other way.  Against a bare 2 p the code,
    at 2 p (1 - p), helps at every p; against 2 p - 8 p^2 it is worse at every p. *)
 VerificationTest[
-    With[{ps = QECPseudothreshold[QECCode[{"ZX"}], QECNoiseModel[<|"X" -> pstP, "Y" -> #|>], All, "Basis" -> "X"]},
+    With[{ps = QECPseudothreshold[QECCode[{"ZX"}], <|"X" -> pstP, "Y" -> #|>, All, "Basis" -> "X"]},
         {ps["Value"], ps["LowNoiseRatio"], ps["Crossings"]}] & /@ {2 pstP, 2 pstP - 8 pstP^2},
     {{Missing["NoCrossing"], 1, {}}, {Missing["EncodingDoesNotHelp"], 1, {}}},
     TestID -> "QEC-Pseudothreshold-equal-slopes-without-a-crossing"
@@ -353,7 +353,7 @@ VerificationTest[
    there is a crossing to mark, and evaluates without a message. *)
 VerificationTest[
     With[{plot = #["Plot"]}, {Head[plot], FreeQ[plot, _QECPseudothreshold], Length[Cases[plot, _Line, Infinity]] >= 2}] & /@ {steanePs, pstEqual,
-        QECPseudothreshold[rep3, QECNoiseModel["PhaseFlip"[qecP]], All], QECPseudothreshold[rep3, QECNoiseModel["BitFlip"[10^5 qecP]], All]},
+        QECPseudothreshold[rep3, "PhaseFlip"[qecP], All], QECPseudothreshold[rep3, "BitFlip"[10^5 qecP], All]},
     ConstantArray[{Legended, True, True}, 4],
     TestID -> "QEC-Pseudothreshold-plot-draws-both-curves"
 ]
@@ -363,7 +363,7 @@ VerificationTest[
    majority vote fails at second order in it, and the physical range of p ends before the
    crossing. *)
 VerificationTest[
-    With[{t = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel[<|"X" -> 10^-20 qecP, "Z" -> 0.1 qecP|>], All, "Basis" -> "Z"]},
+    With[{t = QECPseudothreshold[QECCode["BitFlipCode"], <|"X" -> 10^-20 qecP, "Z" -> 0.1 qecP|>, All, "Basis" -> "Z"]},
         {t["Reference"], t["LowNoiseRatio"], t["Value"]}],
     {qecP/10^20, 0, Missing["NoCrossing"]},
     {Reduce::ratnz},

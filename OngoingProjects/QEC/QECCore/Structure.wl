@@ -46,16 +46,19 @@ codeStabilizerElement[a_Association, v_List] := With[{m = codeStabilizerCount[a]
     ]
 ]
 
+(* THE ONE TEST that a row is a Pauli on the qubits of the code; a failure is not. *)
+codePauliQ[a_Association, v_] := ListQ[v] && pauliQubits[v] === a["Qubits"]
+
 (* Membership in the stabilizer group proper: the symplectic part must be in the
    span AND the phase must agree.  -M for a stabilizer M is in N(S) but not in S. *)
 codeStabilizerMemberQ[a_Association, p_] := With[{v = pauliVector[p]},
-    Replace[codeStabilizerElement[a, v], {_Missing -> False, el_ :> phasePart[el] === phasePart[v]}]
+    codePauliQ[a, v] && Replace[codeStabilizerElement[a, v], {_Missing -> False, el_ :> phasePart[el] === phasePart[v]}]
 ]
 
 (* In the normaliser but not the stabilizer group: a logical operator.  Sign is
    irrelevant here -- P and -P are logical together -- so this compares spans. *)
 codeLogicalPauliQ[a_Association, p_] := With[{v = pauliVector[p]},
-    Length[v] === 2 a["Qubits"] + 1 &&
+    codePauliQ[a, v] &&
     FreeQ[codeSyndromeVector[a, v], 1] &&
     MissingQ[codeStabilizerElement[a, v]]
 ]

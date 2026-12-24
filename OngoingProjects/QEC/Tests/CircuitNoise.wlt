@@ -37,19 +37,23 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+qecSymbolicQ = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseSymbolicQ"];
+
 
 (* ============================================================================
    Levels of the noise model
    ============================================================================ *)
 
 VerificationTest[
-    QECNoiseModel["Depolarizing"[qecP]]["Level"],
+    qecNoise["Depolarizing"[qecP]]["Level"],
     "CodeCapacity",
     TestID -> "QEC-CircuitNoise-level-default"
 ]
 
 VerificationTest[
-    QECNoiseModel["Depolarizing"[qecP], "MeasurementError" -> qecQ]["Level"],
+    qecNoise[{"Depolarizing"[qecP], "MeasurementError" -> qecQ}]["Level"],
     "Phenomenological",
     TestID -> "QEC-CircuitNoise-level-phenomenological"
 ]
@@ -57,19 +61,19 @@ VerificationTest[
 (* Readout error zero is code capacity, not a degenerate phenomenological model:
    the two are the same object and should report the same level. *)
 VerificationTest[
-    QECNoiseModel["BitFlip"[qecP], "MeasurementError" -> 0]["Level"],
+    qecNoise[{"BitFlip"[qecP], "MeasurementError" -> 0}]["Level"],
     "CodeCapacity",
     TestID -> "QEC-CircuitNoise-level-zero-readout"
 ]
 
 VerificationTest[
-    QECNoiseModel["Circuit"[qecP]]["Level"],
+    qecNoise["Circuit"[qecP]]["Level"],
     "Circuit",
     TestID -> "QEC-CircuitNoise-level-circuit"
 ]
 
 VerificationTest[
-    QECNoiseModel["Depolarizing"[qecP], "MeasurementError" -> qecQ]["MeasurementError"],
+    qecNoise[{"Depolarizing"[qecP], "MeasurementError" -> qecQ}]["MeasurementError"],
     qecQ,
     TestID -> "QEC-CircuitNoise-readout-rate"
 ]
@@ -77,32 +81,32 @@ VerificationTest[
 (* A single number spreads over every location but idling, which has no parallel
    layer to sit in yet. *)
 VerificationTest[
-    QECNoiseModel["Circuit"[qecP]]["Rates"],
+    qecNoise["Circuit"[qecP]]["Rates"],
     <|"OneQubit" -> qecP, "TwoQubit" -> qecP, "Measurement" -> qecP, "Reset" -> qecP, "Idle" -> 0|>,
     TestID -> "QEC-CircuitNoise-uniform-rates"
 ]
 
 VerificationTest[
-    QECNoiseModel["Circuit"[<|"Measurement" -> qecQ|>]]["Rates"],
+    qecNoise["Circuit"[<|"Measurement" -> qecQ|>]]["Rates"],
     <|"OneQubit" -> 0, "TwoQubit" -> 0, "Measurement" -> qecQ, "Reset" -> 0, "Idle" -> 0|>,
     TestID -> "QEC-CircuitNoise-partial-rates"
 ]
 
 VerificationTest[
-    FailureQ[QECNoiseModel["Circuit"[<|"Typo" -> 1/10|>]]],
+    FailureQ[qecNoise["Circuit"[<|"Typo" -> 1/10|>]]],
     True,
-    {QECNoiseModel::circuitrates},
+    {QECCode::circuitrates},
     TestID -> "QEC-CircuitNoise-bad-rate-key"
 ]
 
 VerificationTest[
-    QECNoiseModel["Circuit"[qecP]]["SymbolicQ"],
+    qecSymbolicQ[qecNoise["Circuit"[qecP]]],
     True,
     TestID -> "QEC-CircuitNoise-symbolic-circuit"
 ]
 
 VerificationTest[
-    QECNoiseModel["Circuit"[1/1000]]["SymbolicQ"],
+    qecSymbolicQ[qecNoise["Circuit"[1/1000]]],
     False,
     TestID -> "QEC-CircuitNoise-numeric-circuit"
 ]
@@ -118,10 +122,10 @@ VerificationTest[
 
 qecBF = QECCode["BitFlipCode"];
 
-qecDem1 = QECDetectorModel[qecBF, QECNoiseModel["BitFlip"[qecP], "MeasurementError" -> qecQ], 1];
+qecDem1 = QECDetectorModel[qecBF, {"BitFlip"[qecP], "MeasurementError" -> qecQ}, 1];
 
 VerificationTest[
-    FailureQ[QECDetectorModel[qecBF, QECNoiseModel["BitFlip"[qecP]], 1]],
+    FailureQ[QECDetectorModel[qecBF, "BitFlip"[qecP], 1]],
     True,
     {QECCircuit::level},
     TestID -> "QEC-CircuitNoise-dem-refuses-code-capacity"
@@ -202,7 +206,7 @@ VerificationTest[
    circuit-level statement of "this code has no phase protection". *)
 VerificationTest[
     Length @ QECDetectorModel[qecBF,
-        QECNoiseModel["Depolarizing"[qecP], "MeasurementError" -> qecQ], 1]["UndetectableFaults"],
+        {"Depolarizing"[qecP], "MeasurementError" -> qecQ}, 1]["UndetectableFaults"],
     3,
     TestID -> "QEC-CircuitNoise-dem-undetectable-z"
 ]
@@ -211,7 +215,7 @@ VerificationTest[
    when its own readout lies. *)
 VerificationTest[
     Simplify @ QECDetectorModel[qecBF,
-        QECNoiseModel["BitFlip"[0], "MeasurementError" -> qecQ], 1]["DetectorRates"],
+        {"BitFlip"[0], "MeasurementError" -> qecQ}, 1]["DetectorRates"],
     {qecQ, qecQ, qecQ, qecQ},
     TestID -> "QEC-CircuitNoise-dem-detector-rates"
 ]
@@ -226,8 +230,8 @@ VerificationTest[
 
 VerificationTest[
     Simplify[
-        QECLogicalErrorRate[qecBF, QECNoiseModel["BitFlip"[qecP], "MeasurementError" -> 0], "Rounds" -> 1] ==
-        QECLogicalErrorRate[qecBF, QECNoiseModel["BitFlip"[qecP]]]
+        QECLogicalErrorRate[qecBF, {"BitFlip"[qecP], "MeasurementError" -> 0}, "Rounds" -> 1] ==
+        QECLogicalErrorRate[qecBF, "BitFlip"[qecP]]
     ],
     True,
     TestID -> "QEC-CircuitNoise-perfect-readout-is-code-capacity-bitflip"
@@ -236,7 +240,7 @@ VerificationTest[
 VerificationTest[
     Simplify[
         QECLogicalErrorRate[qecBF,
-            QECNoiseModel["BitFlip"[qecP], "MeasurementError" -> 0], "Rounds" -> 1] ==
+            {"BitFlip"[qecP], "MeasurementError" -> 0}, "Rounds" -> 1] ==
         3 qecP^2 - 2 qecP^3
     ],
     True,
@@ -249,9 +253,9 @@ VerificationTest[
 VerificationTest[
     Simplify[
         QECLogicalErrorRate[QECCode["5QubitCode"],
-            QECNoiseModel["Depolarizing"[qecP], "MeasurementError" -> 0], "Rounds" -> 1] ==
+            {"Depolarizing"[qecP], "MeasurementError" -> 0}, "Rounds" -> 1] ==
         QECLogicalErrorRate[QECCode["5QubitCode"],
-            QECNoiseModel["Depolarizing"[qecP]], "Decoder" -> "MinimumWeight"]
+            "Depolarizing"[qecP], "Decoder" -> "MinimumWeight"]
     ],
     True,
     TestID -> "QEC-CircuitNoise-perfect-readout-is-code-capacity-5qubit"
@@ -261,7 +265,7 @@ VerificationTest[
    signature and corrected, so failure needs two of them. *)
 VerificationTest[
     Simplify @ QECLogicalErrorRate[qecBF,
-        QECNoiseModel["BitFlip"[0], "MeasurementError" -> qecQ], "Rounds" -> 1],
+        {"BitFlip"[0], "MeasurementError" -> qecQ}, "Rounds" -> 1],
     qecQ^2,
     TestID -> "QEC-CircuitNoise-readout-only-rate"
 ]
@@ -269,8 +273,8 @@ VerificationTest[
 (* Sampling and the exact sum are two routes to the same number. *)
 VerificationTest[
     With[
-        {exact = N @ QECLogicalErrorRate[qecBF, QECNoiseModel["Circuit"[1/200]], "Rounds" -> 2],
-         sampled = QECLogicalErrorRate[qecBF, QECNoiseModel["Circuit"[1/200]], 200000, "Rounds" -> 2]},
+        {exact = N @ QECLogicalErrorRate[qecBF, "Circuit"[1/200], "Rounds" -> 2],
+         sampled = QECLogicalErrorRate[qecBF, "Circuit"[1/200], 200000, "Rounds" -> 2]},
         Abs[exact - sampled] < 5 Sqrt[exact (1 - exact) / 200000]
     ],
     True,
@@ -278,7 +282,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECLogicalErrorRate[qecBF, QECNoiseModel["Circuit"[qecP]], 1000, "Rounds" -> 1]],
+    FailureQ[QECLogicalErrorRate[qecBF, "Circuit"[qecP], 1000, "Rounds" -> 1]],
     True,
     {QECLogicalErrorRate::symbolicshots},
     TestID -> "QEC-CircuitNoise-symbolic-shots-refused"
@@ -288,7 +292,7 @@ VerificationTest[
    so rather than trying. *)
 VerificationTest[
     FailureQ[QECLogicalErrorRate[QECCode["SteaneCode"],
-        QECNoiseModel["Depolarizing"[1/100], "MeasurementError" -> 1/100], "Rounds" -> 3]],
+        {"Depolarizing"[1/100], "MeasurementError" -> 1/100}, "Rounds" -> 3]],
     True,
     {QECLogicalErrorRate::detbig},
     TestID -> "QEC-CircuitNoise-exact-limit"
@@ -299,7 +303,7 @@ VerificationTest[
    The Stim export
    ============================================================================ *)
 
-qecStim = QECCircuit[qecBF, QECNoiseModel["Circuit"[1/200]], 2]["Stim"];
+qecStim = QECCircuit[qecBF, "Circuit"[1/200], 2]["Stim"];
 
 VerificationTest[
     StringQ[qecStim],
@@ -345,21 +349,21 @@ VerificationTest[
 
 VerificationTest[
     StringContainsQ[
-        QECCircuit[qecBF, QECNoiseModel["Depolarizing"[1/100], "MeasurementError" -> 1/50], 1]["Stim"],
+        QECCircuit[qecBF, {"Depolarizing"[1/100], "MeasurementError" -> 1/50}, 1]["Stim"],
         "PAULI_CHANNEL_1"],
     True,
     TestID -> "QEC-CircuitNoise-stim-phenomenological-channel"
 ]
 
 VerificationTest[
-    FailureQ[QECCircuit[qecBF, QECNoiseModel["Depolarizing"[1/100]], 1]],
+    FailureQ[QECCircuit[qecBF, "Depolarizing"[1/100], 1]],
     True,
     {QECCircuit::level},
     TestID -> "QEC-CircuitNoise-stim-refuses-code-capacity"
 ]
 
 VerificationTest[
-    FailureQ[QECCircuit[qecBF, QECNoiseModel["Circuit"[1/200]], 1]["Stim", "Observable" -> "Q"]],
+    FailureQ[QECCircuit[qecBF, "Circuit"[1/200], 1]["Stim", "Observable" -> "Q"]],
     True,
     {QECCircuit::observable},
     TestID -> "QEC-CircuitNoise-stim-bad-observable"
@@ -367,7 +371,7 @@ VerificationTest[
 
 (* The Y-generator path reaches Stim as its sqrt(X). *)
 VerificationTest[
-    StringContainsQ[QECCircuit[QECCode[{"YYI", "IYY"}], QECNoiseModel["Circuit"[1/500]], 1]["Stim"], "SQRT_X"],
+    StringContainsQ[QECCircuit[QECCode[{"YYI", "IYY"}], "Circuit"[1/500], 1]["Stim"], "SQRT_X"],
     True,
     TestID -> "QEC-CircuitNoise-stim-sqrt-x"
 ]
@@ -377,7 +381,7 @@ VerificationTest[
    rate is exactly zero on every route -- exact, post-selected, sampled -- rather than a
    cascade of messages from tables built over no rows. *)
 VerificationTest[
-    With[{zero = QECNoiseModel["Circuit"[0]]},
+    With[{zero = qecNoise["Circuit"[0]]},
         {QECDetectorModel[qecBF, zero, 1]["Probabilities"],
          QECLogicalErrorRate[qecBF, zero, "Rounds" -> 1],
          QECLogicalErrorRate[QECCode["SteaneCode"], zero, All, "Rounds" -> 1, "Extraction" -> "Transversal"],
@@ -392,7 +396,7 @@ VerificationTest[
    readout error alone: 3 r (1 - r)^2 + r^3 and r at the same small r, whether the readout rate
    is a number from the start or put in at the end. *)
 VerificationTest[
-    With[{m = QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[1.*^-20], "MeasurementError" -> qecQ], 1]},
+    With[{m = QECDetectorModel[QECCode["BitFlipCode"], {"BitFlip"[1.*^-20], "MeasurementError" -> qecQ}, 1]},
         {m["DetectorRates"] /. qecQ -> 1.*^-20, (m /. qecQ -> 1.*^-20)["DetectorRates"]}],
     {{3.*^-20, 3.*^-20, 1.*^-20, 1.*^-20}, {3.*^-20, 3.*^-20, 1.*^-20, 1.*^-20}},
     SameTest -> (Max[Abs[#1 / #2 - 1]] < 10^-12 &),

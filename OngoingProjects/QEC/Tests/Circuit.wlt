@@ -31,7 +31,7 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecPauliVector = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliVector"];
 qecPauliString = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliString"];
@@ -388,7 +388,7 @@ VerificationTest[
 
 (* Rates are written as decimals Stim reads, 1.e-8 rather than 1.*^-8. *)
 VerificationTest[
-    With[{s = QECCircuit[QECCode["Surface"[3]], QECNoiseModel["Circuit"[1/10^8]], 1]["Stim"]},
+    With[{s = QECCircuit[QECCode["Surface"[3]], "Circuit"[1/10^8], 1]["Stim"]},
         {StringContainsQ[s, "*^"], StringContainsQ[s, "(1.e-8)"]}],
     {False, True},
     TestID -> "QEC-13-small-rate-written-as-a-decimal"
@@ -396,9 +396,9 @@ VerificationTest[
 
 (* A failed noise model is passed on by the Stim writer. *)
 VerificationTest[
-    FailureQ[QECCircuit[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]] /. qecP -> 2, 1]],
+    FailureQ[QECCircuit[QECCode["BitFlipCode"], "Circuit"[qecP] /. qecP -> 2, 1]],
     True,
-    {QECNoiseModel::circuitprob},
+    {QECCode::circuitprob},
     TestID -> "QEC-10-stim-passes-on-a-failed-model"
 ]
 

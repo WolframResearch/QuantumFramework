@@ -34,12 +34,15 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 qecCodeDetectorModel = Symbol[qecScope <> "codeDetectorModel"];
 qecDemSampledReport = Symbol[qecScope <> "demSampledReport"];
 
-bitFlip = QECNoiseModel["BitFlip"[qecP]];
-phenomenological = QECNoiseModel["BitFlip"[qecP], "MeasurementError" -> qecP];
+bitFlip = "BitFlip"[qecP];
+phenomenological = {"BitFlip"[qecP], "MeasurementError" -> qecP};
 
 exactRepetition = QECThreshold["Repetition"[{3, 5, 7}], bitFlip, All];
 
@@ -122,10 +125,10 @@ VerificationTest[
 (* Building the model once with p symbolic and substituting gives the very samples
    that building it at the point gives. *)
 VerificationTest[
-    With[{r5 = QECCode["Repetition"[5]], noise = QECNoiseModel["BitFlip"[1/20], "MeasurementError" -> 1/20]},
+    With[{r5 = QECCode["Repetition"[5]], noise = qecNoise[{"BitFlip"[1/20], "MeasurementError" -> 1/20}]},
         {BlockRandom[SeedRandom[5]; QECLogicalErrorRate[r5, noise, 3000, "Rounds" -> 5, "Decoder" -> "Matching"]],
          BlockRandom[SeedRandom[5];
-            qecDemSampledReport[qecCodeDetectorModel[First[r5], First[phenomenological], 5, "BareAncilla"] /. qecP -> 1/20,
+            qecDemSampledReport[qecCodeDetectorModel[First[r5], qecNoise[phenomenological], 5, "BareAncilla"] /. qecP -> 1/20,
                 3000, "Matching", Automatic]["Rate"]]}
     ] // Apply[Equal],
     True,
@@ -140,7 +143,7 @@ VerificationTest[
 VerificationTest[
     {exactRepetition["Parameter"], exactRepetition["Level"], Head[exactRepetition["Noise"]],
      Head /@ exactRepetition["Codes"], Length[exactRepetition["Caveats"]] >= 3, Head[exactRepetition["Plot"]]},
-    {qecP, "CodeCapacity", QECNoiseModel, {QECCode, QECCode, QECCode}, True, Legended},
+    {qecP, "CodeCapacity", "BitFlip", {QECCode, QECCode, QECCode}, True, Legended},
     TestID -> "QEC-Threshold-carries-its-context"
 ]
 
@@ -163,7 +166,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP], "MeasurementError" -> qecQ]]],
+    FailureQ[QECThreshold["Repetition"[{3, 5}], {"BitFlip"[qecP], "MeasurementError" -> qecQ}]],
     True,
     {QECThreshold::params},
     TestID -> "QEC-Threshold-needs-one-symbolic-rate"
@@ -199,7 +202,7 @@ VerificationTest[
    before any shot is drawn. *)
 VerificationTest[
     BlockRandom[SeedRandom[321];
-        FailureQ[QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[2 qecP]], "Decoder" -> "MaximumLikelihood",
+        FailureQ[QECThreshold["Repetition"[{3, 5}], "BitFlip"[2 qecP], "Decoder" -> "MaximumLikelihood",
             "Shots" -> 1000, "Range" -> {1/4, 3/4}, "Points" -> 5]]],
     True,
     {QECThreshold::grid},
@@ -211,9 +214,9 @@ VerificationTest[
    p; the sampled route builds it again at every grid point.  The two can disagree
    where the decoder's choice depends on p, so each result says which it used. *)
 VerificationTest[
-    {QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]], All]["DecoderCalibration"],
+    {QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All]["DecoderCalibration"],
      BlockRandom[SeedRandom[1];
-        QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]], All, "Shots" -> 200, "Range" -> {1/10, 2/5}, "Points" -> 3]["DecoderCalibration"]]},
+        QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All, "Shots" -> 200, "Range" -> {1/10, 2/5}, "Points" -> 3]["DecoderCalibration"]]},
     {"FixedAtReference", "Pointwise"},
     TestID -> "QEC-12-threshold-reports-decoder-calibration"
 ]
@@ -222,7 +225,7 @@ VerificationTest[
 (* The exact route follows the noise up from zero too: noise that vanishes inside its
    range, not at its low end, has no threshold to report. *)
 VerificationTest[
-    MissingQ[QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[(qecP - 2)^2]]]],
+    MissingQ[QECThreshold["Repetition"[{3, 5}], "BitFlip"[(qecP - 2)^2]]],
     True,
     {QECThreshold::zeronoise},
     TestID -> "QEC-12-exact-threshold-needs-zero-noise-at-low-end"
@@ -230,7 +233,7 @@ VerificationTest[
 
 (* A periodic rate whose range has no closed-form low end is reported as unresolved. *)
 VerificationTest[
-    MatchQ[QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[Sin[qecP]]]], Missing["UnresolvedDomain", _]],
+    MatchQ[QECThreshold["Repetition"[{3, 5}], "BitFlip"[Sin[qecP]]], Missing["UnresolvedDomain", _]],
     True,
     {QECThreshold::domain},
     TestID -> "QEC-12-exact-threshold-unresolved-range"
@@ -240,13 +243,13 @@ VerificationTest[
    repetition codes cross at the physical rate 1/2, which "BitFlip"[Sin[p]^2]
    reaches at p = Pi/4. *)
 VerificationTest[
-    QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[Sin[qecP]^2]]],
+    QECThreshold["Repetition"[{3, 5}], "BitFlip"[Sin[qecP]^2]],
     Pi/4,
     TestID -> "QEC-12-exact-threshold-periodic-rate"
 ]
 
 VerificationTest[
-    QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[2 qecP^3 - 9/5 qecP^2 + 12/25 qecP]]],
+    QECThreshold["Repetition"[{3, 5}], "BitFlip"[2 qecP^3 - 9/5 qecP^2 + 12/25 qecP]],
     Missing["NonMonotoneNoise", 1/5],
     {QECThreshold::nonmonotone},
     TestID -> "QEC-12-exact-threshold-noise-that-rises-again-refused"
@@ -254,8 +257,8 @@ VerificationTest[
 
 (* The exact route records the rates its decoder was fixed at. *)
 VerificationTest[
-    {QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]], All]["DecoderReference"],
-     QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]], All, "Decoder" -> {"MaximumLikelihood", 1/5}]["DecoderReference"]},
+    {QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All]["DecoderReference"],
+     QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All, "Decoder" -> {"MaximumLikelihood", 1/5}]["DecoderReference"]},
     {{qecP -> 1/1000}, {qecP -> 1/5}},
     TestID -> "QEC-12-threshold-records-decoder-reference"
 ]
@@ -263,7 +266,7 @@ VerificationTest[
 (* A sweep whose decoder would pass the table limit returns the refusal itself. *)
 VerificationTest[
     Block[{$QECExactDetectorLimit = 4},
-        BlockRandom[SeedRandom[1]; QECThreshold["Repetition"[{3, 5}], QECNoiseModel["Circuit"[qecP]], All,
+        BlockRandom[SeedRandom[1]; QECThreshold["Repetition"[{3, 5}], "Circuit"[qecP], All,
             "Decoder" -> "MaximumLikelihood", "Shots" -> 200, "Points" -> 3, "Range" -> {1/100, 1/10}]]] // Head,
     Failure,
     {QECLogicalErrorRate::detbig},

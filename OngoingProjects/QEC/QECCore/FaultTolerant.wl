@@ -36,7 +36,7 @@ PackageScope[$ftGadgetKinds]
 (* 7-qubit code is the transversal S^dagger, because the transversal S performs  *)
 (* the logical S^dagger (sec. 11.3, eq. 11.22): Y^7 = -Ybar.  So the assembler   *)
 (* never emits "the transversal version of the gate it was asked for" -- it asks *)
-(* QECTransversalGate which word has the requested LOGICAL action, and emits     *)
+(* the code which word has the requested LOGICAL action, and emits               *)
 (* that.  A protocol assembled by name would silently compute the conjugate      *)
 (* circuit.                                                                      *)
 (*                                                                              *)
@@ -78,7 +78,7 @@ QECCircuit::ftcss = "The fault-tolerant protocol assembled here uses Steane erro
 QECCircuit::ftlogical = "This protocol encodes one logical qubit per block; the code given carries `1`.";
 QECCircuit::ftlocation = "`1` is not a location this protocol has a gadget for. Locations are \"Reset\" -> j, \"Measurement\" -> j, a one-qubit Clifford g -> j, or a two-qubit gate g -> {j, l}.";
 QECCircuit::oldform = "Gates are written as for QuantumCircuitOperator, gate -> qubits: `1`, not `2`.";
-QECCircuit::ftgate = "The code has no transversal gadget for a logical `1`. Transversal gates are limited to the Clifford group, and to the Cliffords this code's symmetry admits; QECTransversalGate[code, All] lists them.";
+QECCircuit::ftgate = "The code has no transversal gadget for a logical `1`. Transversal gates are limited to the Clifford group, and to the Cliffords this code's symmetry admits; code[\"TransversalGate\", All] lists them.";
 QECCircuit::ftqubit = "`1` is not a logical qubit of a circuit on `2`.";
 QECCircuit::unprepared = "Logical qubit `1` is used before it is prepared. Start the circuit with \"Reset\" -> `1`.";
 QECCircuit::measured = "Logical qubit `1` is used after it has been measured.";

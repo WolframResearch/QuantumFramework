@@ -38,7 +38,7 @@ PackageScope[closedFormRoots]
 (*                                                                              *)
 (* A THRESHOLD SURFACE, in this layer's terms, is the same question asked along *)
 (* rays: give the noise as a direction with one free parameter                  *)
-(* (QECNoiseModel["Circuit"[<|"TwoQubit" -> p, "OneQubit" -> c p|>]]) and map    *)
+(* ("Circuit"[<|"TwoQubit" -> p, "OneQubit" -> c p|>]) and map                  *)
 (* over c.  Each ray is one root.  It is a pseudothreshold surface -- one level *)
 (* against none -- and is reported as one.                                      *)
 (*                                                                              *)
@@ -143,17 +143,12 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
    A circuit is compared with the rate its locations share,
    2 p for "Circuit"[2 p], and is labelled as such; locations set to different rates
    share none, and the comparison falls back to the first free symbol. *)
+(* at least one of k unencoded qubits fails with probability r + r (1 - r) + ... + r (1 - r)^(k - 1) *)
 referenceRate[a_Association, n_Association, basis_] /; noiseLevel[n] === "CodeCapacity" :=
     With[{r = harmfulProbability[n["Probabilities"], basis]}, Together[r Sum[(1 - r)^j, {j, 0, codeLogicalQubits[a] - 1}]]]
 referenceRate[_Association, n_Association, _] /; noiseLevel[n] === "Circuit" :=
     Replace[DeleteDuplicates[DeleteCases[Values[n["Rates"]], _ ? zeroRateQ]], {{r_} :> r, _ :> First[n["Parameters"]]}]
 referenceRate[_Association, n_Association, basis_] := Together[harmfulProbability[n["Probabilities"], basis]]
-
-(* The probability that one qubit's error spoils the scored readout.  At least one of k does
-   so with probability r + r (1 - r) + ... + r (1 - r)^(k - 1). *)
-harmfulProbability[{_, pX_, pY_, pZ_}, All] := pX + pY + pZ
-harmfulProbability[{_, pX_, pY_, _}, "Z"] := pX + pY
-harmfulProbability[{_, _, pY_, pZ_}, "X"] := pY + pZ
 
 referenceKind["CodeCapacity"] := "UnencodedErrorProbability"
 referenceKind["Phenomenological"] := "DataErrorProbability"
@@ -376,7 +371,7 @@ QECPseudothreshold[d_Association][prop : "Value" | "Crossings" | "CrossingDirect
     "PhysicalErrorRate" | "Domain" | "LogicalErrorRate" | "Acceptance" |
     "Level" | "Decoder" | "Rounds" | "Extraction" | "Basis" | "PostSelectedQ"] := d[prop]
 QECPseudothreshold[d_Association]["Code"] := QECCode[d["Code"]]
-QECPseudothreshold[d_Association]["Noise"] := QECNoiseModel[d["Noise"]]
+QECPseudothreshold[d_Association]["Noise"] := noiseDescription[d["Noise"]]
 QECPseudothreshold[d_Association]["Caveats"] := pseudothresholdCaveats[d]
 
 (* The logical rate and its reference on log axes, over the physical domain, with the

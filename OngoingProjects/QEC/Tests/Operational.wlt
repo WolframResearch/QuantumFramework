@@ -32,7 +32,10 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecPauliVector = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliVector"];
 
@@ -157,27 +160,27 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    Simplify /@ bitFlip["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[qecP]]],
+    Simplify /@ bitFlip["LogicalPauliProbabilities", "BitFlip"[qecP]],
     <|"I" -> Simplify[(1 - qecP)^2 (1 + 2 qecP)], "X" -> Simplify[(3 - 2 qecP) qecP^2], "Y" -> 0, "Z" -> 0|>,
     TestID -> "QEC-Operational-bit-flip-logical-channel-is-exact"
 ]
 
 VerificationTest[
-    Simplify[1 - steane["LogicalPauliProbabilities", QECNoiseModel["Depolarizing"[qecP]]]["I"] -
-        QECLogicalErrorRate[steane, QECNoiseModel["Depolarizing"[qecP]]]],
+    Simplify[1 - steane["LogicalPauliProbabilities", "Depolarizing"[qecP]]["I"] -
+        QECLogicalErrorRate[steane, "Depolarizing"[qecP]]],
     0,
     TestID -> "QEC-Operational-logical-channel-agrees-with-the-rate"
 ]
 
 VerificationTest[
-    Simplify[Total[five["LogicalPauliProbabilities", QECNoiseModel["Depolarizing"[qecP]]]]],
+    Simplify[Total[five["LogicalPauliProbabilities", "Depolarizing"[qecP]]]],
     1,
     TestID -> "QEC-Operational-logical-probabilities-sum-to-one"
 ]
 
 VerificationTest[
-    With[{ch = steane["LogicalChannel", QECNoiseModel["Depolarizing"[1/10]]],
-          q = steane["LogicalPauliProbabilities", QECNoiseModel["Depolarizing"[1/10]]]},
+    With[{ch = steane["LogicalChannel", "Depolarizing"[1/10]],
+          q = steane["LogicalPauliProbabilities", "Depolarizing"[1/10]]},
         zeroQ[Normal[ch[QuantumState["0"]]["DensityMatrix"]] - DiagonalMatrix[{q["I"] + q["Z"], q["X"] + q["Y"]}]]
     ],
     True,
@@ -187,7 +190,7 @@ VerificationTest[
 (* Noise that only ever produces the identity leaves one Kraus operator; the channel
    must still act on the logical wire, not on an environment in its place. *)
 VerificationTest[
-    bitFlip["LogicalChannel", QECNoiseModel["BitFlip"[0]]]["Order"],
+    bitFlip["LogicalChannel", "BitFlip"[0]]["Order"],
     {{1}, {1}},
     TestID -> "QEC-Operational-noiseless-logical-channel-is-the-identity-on-its-wire"
 ]
@@ -199,7 +202,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    steane["LogicalChannel", QECNoiseModel["Circuit"[1/100]]],
+    steane["LogicalChannel", "Circuit"[1/100]],
     Missing["NotAvailable", "Circuit"],
     {QECCode::nolevel},
     TestID -> "QEC-Operational-logical-channel-is-code-capacity-only"
@@ -210,8 +213,8 @@ VerificationTest[
    than putting its weight on the identity. *)
 VerificationTest[
     With[{wrong = QECDecoder[bitFlip, Function[s, "III"]]},
-        FailureQ /@ {bitFlip["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[qecP]], "Decoder" -> wrong],
-            bitFlip["LogicalChannel", QECNoiseModel["BitFlip"[1/10]], "Decoder" -> wrong]}
+        FailureQ /@ {bitFlip["LogicalPauliProbabilities", "BitFlip"[qecP], "Decoder" -> wrong],
+            bitFlip["LogicalChannel", "BitFlip"[1/10], "Decoder" -> wrong]}
     ],
     {True, True},
     {QECDecoder::wrongsyn, QECDecoder::wrongsyn},
@@ -221,8 +224,8 @@ VerificationTest[
 (* a valid callback, the lightest correction for each syndrome, gives the built-in channel *)
 VerificationTest[
     With[{good = QECDecoder[bitFlip, Function[s, Lookup[<|{0, 0} -> "III", {1, 0} -> "XII", {1, 1} -> "IXI", {0, 1} -> "IIX"|>, Key[s]]]]},
-        Simplify[Values[bitFlip["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[qecP]], "Decoder" -> good]] -
-            Values[bitFlip["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[qecP]]]]]
+        Simplify[Values[bitFlip["LogicalPauliProbabilities", "BitFlip"[qecP], "Decoder" -> good]] -
+            Values[bitFlip["LogicalPauliProbabilities", "BitFlip"[qecP]]]]
     ],
     {0, 0, 0, 0},
     TestID -> "QEC-Operational-valid-callback-matches-built-in-channel"
@@ -279,34 +282,34 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    QECNoiseModel[QuantumChannel["Depolarizing"[qecQ]]]["Probabilities"],
+    qecNoise[QuantumChannel["Depolarizing"[qecQ]]]["Probabilities"],
     {1 - 3 qecQ / 4, qecQ / 4, qecQ / 4, qecQ / 4},
     TestID -> "QEC-Operational-noise-from-a-named-channel"
 ]
 
 VerificationTest[
-    QECNoiseModel[QuantumChannel[{Sqrt[1 - qecU - qecW] IdentityMatrix[2], Sqrt[qecU] PauliMatrix[1], Sqrt[qecW] PauliMatrix[3]}]]["Probabilities"],
+    qecNoise[QuantumChannel[{Sqrt[1 - qecU - qecW] IdentityMatrix[2], Sqrt[qecU] PauliMatrix[1], Sqrt[qecW] PauliMatrix[3]}]]["Probabilities"],
     {1 - qecU - qecW, qecU, 0, qecW},
     TestID -> "QEC-Operational-noise-from-Kraus-operators"
 ]
 
 VerificationTest[
-    FailureQ[QECNoiseModel[QuantumChannel["AmplitudeDamping"[qecG]]]],
+    FailureQ[qecNoise[QuantumChannel["AmplitudeDamping"[qecG]]]],
     True,
-    {QECNoiseModel::notpauli},
+    {QECCode::notpauli},
     TestID -> "QEC-Operational-non-Pauli-channel-is-refused"
 ]
 
 (* A general Pauli model had no channel before; now it does, and it reads back. *)
 VerificationTest[
-    QECNoiseModel[QECNoiseModel[<|"X" -> qecU, "Z" -> qecW|>]["QuantumChannel"]]["Probabilities"],
+    qecNoise[QECCode["BitFlipCode"]["QuantumChannel", <|"X" -> qecU, "Z" -> qecW|>]]["Probabilities"],
     {1 - qecU - qecW, qecU, 0, qecW},
     TestID -> "QEC-Operational-general-Pauli-noise-round-trips-through-a-channel"
 ]
 
 VerificationTest[
     Simplify[QECLogicalErrorRate[bitFlip, QuantumChannel["BitFlip"[qecP]]] -
-        QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]]]],
+        QECLogicalErrorRate[bitFlip, "BitFlip"[qecP]]],
     0,
     TestID -> "QEC-Operational-rate-accepts-a-QuantumChannel"
 ]

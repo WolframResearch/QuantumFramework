@@ -5,9 +5,6 @@ Package["Wolfram`QuantumFramework`QEC`"]
 PackageExport[QECCodeQ]
 PackageExport[QECDecoderQ]
 PackageExport[QECDetectorModelQ]
-PackageExport[QECNoiseModelQ]
-PackageExport[QECRegisterQ]
-PackageExport[QECTransversalGateQ]
 PackageExport[QECCircuitQ]
 
 PackageScope[$QECObjectHeads]
@@ -38,15 +35,12 @@ $qecObjects = {
     QECCode -> {QECCodeQ, {"CheckMatrix", "Phases", "Qubits"}},
     QECDecoder -> {QECDecoderQ, {"Code", "Method"}},
     QECDetectorModel -> {QECDetectorModelQ, {"DetectorMatrix", "ObservableMatrix", "Probabilities"}},
-    QECNoiseModel -> {QECNoiseModelQ, {"Level", "Name", "Parameters"}},
-    QECRegister -> {QECRegisterQ, {"Blocks", "Code"}},
     QECThreshold -> {QECThresholdQ, {"Method", "Value"}},
     QECPseudothreshold -> {QECPseudothresholdQ, {"Value", "Code", "Noise"}},
-    QECTransversalGate -> {QECTransversalGateQ, {"Code", "Gate"}},
     QECCircuit -> {QECCircuitQ, {"Kind", "Instructions", "Qubits"}}
 };
 
-$QECObjectHeads = Append[Keys[$qecObjects], QECPauli];
+$QECObjectHeads = Keys[$qecObjects];
 
 SetAttributes[qecObjectDataQ, HoldFirst];
 qecObjectDataQ[_[a_Association ? AssociationQ], keys_List] := AllTrue[keys, KeyExistsQ[a, #] &]
@@ -87,13 +81,6 @@ Scan[
     ]],
     $qecObjects
 ];
-
-(* QECPauli keeps its own predicate, QECPauliQ, which also accepts a Pauli string or row. *)
-QECPauli[v_List]["ValidQ"] := QECPauliQ[QECPauli[v]]
-QECPauli[v_List]["AllProperties"] := Union[QECPauli[v]["Properties"], {"Properties", "AllProperties", "ValidQ"}]
-QECPauli::undefprop = StringReplace[$undefpropTemplate, "`2`" -> "QECPauli"];
-QECPauli::propargs = StringReplace[$propargsTemplate, "HEAD" -> "QECPauli"];
-QECPauli[v_List][prop_String, args___] /; (qecPropertyMessage[QECPauli, QECPauli[v], prop, {args}]; False) := Null
 
 (* A rule whose property is a pattern is not always placed after the named ones, and the
    catch-all would then speak before a named property is tried.  Moving it to the end of

@@ -36,6 +36,9 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 qecDemMatching = Symbol[qecScope <> "demMatching"];
 qecDemRowKeys = Symbol[qecScope <> "demRowKeys"];
@@ -47,10 +50,10 @@ qecPauliString = Symbol[qecScope <> "pauliString"];
 
 rep5 = QECCode["Repetition"[5]];
 surface3 = QECCode["Surface"[3]];
-bitFlip = QECNoiseModel["BitFlip"[qecP]];
-circuit500 = QECNoiseModel["Circuit"[1/500]];
+bitFlip = "BitFlip"[qecP];
+circuit500 = "Circuit"[1/500];
 
-surfaceDecoder = QECDecoder[surface3, QECNoiseModel["Depolarizing"[1/100]], "Method" -> "Matching"];
+surfaceDecoder = QECDecoder[surface3, "Depolarizing"[1/100], "Method" -> "Matching"];
 surfaceModel = QECDetectorModel[surface3, circuit500, 3];
 
 (* Sample a detector model the way demSampledFailure does, decode with matching,
@@ -186,14 +189,14 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    FailureQ[QECDecoder[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[1/100]], "Method" -> "Matching"]],
+    FailureQ[QECDecoder[QECCode["SteaneCode"], "Depolarizing"[1/100], "Method" -> "Matching"]],
     True,
     {QECDecoder::notgraphlike},
     TestID -> "QEC-Matching-refuses-Steane-at-code-capacity"
 ]
 
 VerificationTest[
-    FailureQ[QECLogicalErrorRate[QECCode["SteaneCode"], QECNoiseModel["Circuit"[1/500]], 1000, "Rounds" -> 2, "Decoder" -> "Matching"]],
+    FailureQ[QECLogicalErrorRate[QECCode["SteaneCode"], "Circuit"[1/500], 1000, "Rounds" -> 2, "Decoder" -> "Matching"]],
     True,
     {QECDecoder::notgraphlike},
     TestID -> "QEC-Matching-refuses-Steane-at-circuit-level"
@@ -201,7 +204,7 @@ VerificationTest[
 
 (* Its X's and Z's trip two checks each; its Y's trip three. *)
 VerificationTest[
-    FailureQ[QECDecoder[QECCode["5QubitCode"], QECNoiseModel["Depolarizing"[1/100]], "Method" -> "Matching"]],
+    FailureQ[QECDecoder[QECCode["5QubitCode"], "Depolarizing"[1/100], "Method" -> "Matching"]],
     True,
     {QECDecoder::notgraphlike},
     TestID -> "QEC-Matching-refuses-the-5-qubit-code-for-its-Y"
@@ -217,7 +220,7 @@ VerificationTest[
 VerificationTest[
     BlockRandom[SeedRandom[13];
         Table[
-            Less @@ Table[QECLogicalErrorRate[QECCode["Surface"[d]], QECNoiseModel["BitFlip"[p]], 20000, "Decoder" -> "Matching"], {d, {5, 3}}],
+            Less @@ Table[QECLogicalErrorRate[QECCode["Surface"[d]], "BitFlip"[p], 20000, "Decoder" -> "Matching"], {d, {5, 3}}],
             {p, {1/25, 4/25}}
         ]
     ],
@@ -239,8 +242,8 @@ VerificationTest[
    decisions and failure rates must agree. *)
 qecMatchingFromMechanisms = Symbol[qecScope <> "matchingFromMechanisms"];
 qecZModels = QECDetectorModel[QECCode["BitFlipCode"], #, 2, "Basis" -> "Z"] & /@ {
-    QECNoiseModel["BitFlip"[1/50], "MeasurementError" -> 199/10000],
-    QECNoiseModel["Depolarizing"[3/100], "MeasurementError" -> 199/10000]};
+    qecNoise[{"BitFlip"[1/50], "MeasurementError" -> 199/10000}],
+    qecNoise[{"Depolarizing"[3/100], "MeasurementError" -> 199/10000}]};
 qecEdgeProbabilities[dem_Association] := #["Probability"] & /@ qecDemMatching[dem]["Edges"];
 
 VerificationTest[
@@ -259,7 +262,7 @@ VerificationTest[
 VerificationTest[
     {SameQ @@ (QECDecoder[#, "Method" -> "Matching"][{1, 0, 0, 1, 0, 0}] & /@ qecZModels),
      Abs[Subtract @@ (QECLogicalErrorRate[QECCode["BitFlipCode"], #, "Rounds" -> 2, "Basis" -> "Z", "Decoder" -> "Matching"] & /@
-        {QECNoiseModel["BitFlip"[1/50], "MeasurementError" -> 199/10000], QECNoiseModel["Depolarizing"[3/100], "MeasurementError" -> 199/10000]})] < 10^-12},
+        {qecNoise[{"BitFlip"[1/50], "MeasurementError" -> 199/10000}], qecNoise[{"Depolarizing"[3/100], "MeasurementError" -> 199/10000}]})] < 10^-12},
     {True, True},
     TestID -> "QEC-08-equivalent-models-same-decisions-and-rate"
 ]
@@ -304,7 +307,7 @@ VerificationTest[
    bit-flip code every check is a Z check, so the edges are those of the Z
    experiment, X and Y of one location still adding. *)
 VerificationTest[
-    With[{both = First[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Depolarizing"[3/100], "MeasurementError" -> 199/10000], 2]]},
+    With[{both = First[QECDetectorModel[QECCode["BitFlipCode"], {"Depolarizing"[3/100], "MeasurementError" -> 199/10000}, 2]]},
         qecDemMatching[both]["Edges"][{1, 7}]["Probability"]
     ],
     0.02,
@@ -351,8 +354,8 @@ VerificationTest[
    decides the correction, so that IZ is put right and XI is not. *)
 VerificationTest[
     With[{c = QECCode[{"ZX"}]},
-        {d = QECDecoder[c, QECNoiseModel[<|"X" -> 1/100, "Y" -> 1/50, "Z" -> 1/100 + 3/10^18|>], "Method" -> "Matching"]},
-        {d[{1}], QECLogicalErrorRate[c, QECNoiseModel["PhaseFlip"[1/2]], "Decoder" -> d]}],
+        {d = QECDecoder[c, <|"X" -> 1/100, "Y" -> 1/50, "Z" -> 1/100 + 3/10^18|>, "Method" -> "Matching"]},
+        {d[{1}], QECLogicalErrorRate[c, "PhaseFlip"[1/2], "Decoder" -> d]}],
     {"IZ", 1/2},
     TestID -> "QEC-Matching-the-larger-probability-to-the-last-digit"
 ]
@@ -360,7 +363,18 @@ VerificationTest[
 
 (* A Y error that never happens, written 0 or 0., leaves Z the likelier error. *)
 VerificationTest[
-    QECDecoder[QECCode[{"ZX"}], QECNoiseModel[<|"X" -> 1/100, "Y" -> #, "Z" -> 1/100 + 10^-20|>], "Method" -> "Matching"][{1}] & /@ {0, 0.},
+    QECDecoder[QECCode[{"ZX"}], <|"X" -> 1/100, "Y" -> #, "Z" -> 1/100 + 10^-20|>, "Method" -> "Matching"][{1}] & /@ {0, 0.},
     {"IZ", "IZ"},
     TestID -> "QEC-Matching-a-decimal-zero-hides-nothing"
+]
+
+
+(* X and Y spoil a Z readout, Y and Z an X readout: the weight of an edge is the log odds of
+   that error on one qubit, 3 p against 5 p here. *)
+VerificationTest[
+    With[{n = <|"X" -> 1/100, "Y" -> 2/100, "Z" -> 3/100|>},
+        Union[Round[PropertyValue[QECDecoder[QECCode[#], n, "Method" -> "Matching"]["Graph"], EdgeWeight], 10.^-8]] & /@ {"BitFlipCode", "PhaseFlipCode"}],
+    {{Log[97/3]}, {Log[95/5]}},
+    SameTest -> (Max[Abs[#1 - #2]] < 10^-7 &),
+    TestID -> "QEC-Matching-the-error-that-spoils-the-readout"
 ]

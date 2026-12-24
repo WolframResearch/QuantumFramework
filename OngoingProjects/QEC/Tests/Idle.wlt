@@ -26,6 +26,9 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 
 qecSchedule   = Symbol[qecScope <> "circuitSchedule"];
@@ -182,7 +185,7 @@ VerificationTest[
 
 VerificationTest[
     With[{c = QECCode["BitFlipCode"]},
-        Length[qecMechanisms[qecCodeData[c], First[QECNoiseModel["Circuit"[p]]], 1]]
+        Length[qecMechanisms[qecCodeData[c], qecNoise["Circuit"[p]], 1]]
     ],
     64,
     TestID -> "QEC-Idle-default-mechanism-count-unchanged"
@@ -285,10 +288,10 @@ VerificationTest[
     With[
         {c = QECCode["BitFlipCode"]},
         With[
-            {without = Length[qecMechanisms[qecCodeData[c], First[QECNoiseModel["Circuit"[p]]], 1]],
+            {without = Length[qecMechanisms[qecCodeData[c], qecNoise["Circuit"[p]], 1]],
              with = Length[qecMechanisms[qecCodeData[c],
-                 First[QECNoiseModel["Circuit"[<|"OneQubit" -> p, "TwoQubit" -> p,
-                     "Measurement" -> p, "Reset" -> p, "Idle" -> p|>]]], 1]]},
+                 qecNoise["Circuit"[<|"OneQubit" -> p, "TwoQubit" -> p,
+                     "Measurement" -> p, "Reset" -> p, "Idle" -> p|>]], 1]]},
             with - without ===
                 Length[qecIdleMech[qecInstr[c], qecNq[c], <|"Idle" -> p|>]]
         ]
@@ -376,11 +379,11 @@ VerificationTest[
 VerificationTest[
     With[
         {c = QECCode["BitFlipCode"],
-         noise = QECNoiseModel["Circuit"[<|"OneQubit" -> 1/1000, "TwoQubit" -> 1/1000,
+         noise = qecNoise["Circuit"[<|"OneQubit" -> 1/1000, "TwoQubit" -> 1/1000,
              "Measurement" -> 1/1000, "Reset" -> 1/1000, "Idle" -> 1/500|>]]},
         With[
             {slots = Length[qecSlots[qecInstr[c, 2], qecNq[c]]],
-             dem = Length[Select[qecMechanisms[qecCodeData[c], First[noise], 2],
+             dem = Length[Select[qecMechanisms[qecCodeData[c], noise, 2],
                  First[#["Location"]] === "Idle" &]],
              stim = StringCount[QECCircuit[c, noise, 2]["Stim"], "DEPOLARIZE1(0.002)"]},
             {dem === 3 slots, stim === slots}
@@ -396,7 +399,7 @@ VerificationTest[
    mean idle noise leaked into a circuit that did not ask for it. *)
 VerificationTest[
     StringCount[
-        QECCircuit[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 2]["Stim"],
+        QECCircuit[QECCode["BitFlipCode"], "Circuit"[1/1000], 2]["Stim"],
         "DEPOLARIZE1"],
     0,
     TestID -> "QEC-Idle-stim-clean-when-rate-is-zero"
@@ -406,8 +409,8 @@ VerificationTest[
    residual it is supposed to reveal would be corrupted by the act of revealing it. *)
 VerificationTest[
     With[
-        {src = QECCircuit[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[<|"OneQubit" -> 1/1000, "TwoQubit" -> 1/1000,
-                "Measurement" -> 1/1000, "Reset" -> 1/1000, "Idle" -> 1/500|>]], 2]["Stim"]},
+        {src = QECCircuit[QECCode["BitFlipCode"], "Circuit"[<|"OneQubit" -> 1/1000, "TwoQubit" -> 1/1000,
+                "Measurement" -> 1/1000, "Reset" -> 1/1000, "Idle" -> 1/500|>], 2]["Stim"]},
         StringFreeQ[Last[StringSplit[src, "# --- final noiseless round ---"]], "DEPOLARIZE"]
     ],
     True,

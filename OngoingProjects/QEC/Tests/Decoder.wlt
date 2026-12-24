@@ -24,7 +24,10 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecPauliString = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliString"];
 
@@ -35,8 +38,8 @@ qecDemTable = Symbol[qecScope <> "demDecoderTable"];
 bitFlip = QECCode["BitFlipCode"];
 five = QECCode["5QubitCode"];
 steane = QECCode["SteaneCode"];
-dep = QECNoiseModel["Depolarizing"[qecP]];
-circuit = QECNoiseModel["Circuit"[1/1000]];
+dep = "Depolarizing"[qecP];
+circuit = "Circuit"[1/1000];
 
 bitFlipDem = QECDetectorModel[bitFlip, circuit, 1];
 fiveTransversal = QECDetectorModel[five, circuit, 1, "Extraction" -> "Transversal"];
@@ -47,7 +50,7 @@ fiveTransversal = QECDetectorModel[five, circuit, 1, "Extraction" -> "Transversa
    ============================================================================ *)
 
 VerificationTest[
-    {Head[QECLogicalErrorRate[steane, QECNoiseModel["Depolarizing"[1/10]]]],
+    {Head[QECLogicalErrorRate[steane, "Depolarizing"[1/10]]],
      Head[QECLogicalErrorRate[bitFlip, circuit, "Rounds" -> 1]]},
     {Rational, Rational},
     TestID -> "QEC-Decoder-rate-is-a-number-at-every-level"
@@ -68,7 +71,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    Keys[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[1/10]], 1000, All]],
+    Keys[QECLogicalErrorRate[bitFlip, "BitFlip"[1/10], 1000, All]],
     {"Rate", "Acceptance", "Accepted", "Shots"},
     TestID -> "QEC-Decoder-sampled-report-keys"
 ]
@@ -105,7 +108,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECDetectorModel[bitFlip, QECNoiseModel["Circuit"[qecP]], 1]["LogicalErrorRate", 100]],
+    FailureQ[QECDetectorModel[bitFlip, "Circuit"[qecP], 1]["LogicalErrorRate", 100]],
     True,
     {QECLogicalErrorRate::symbolicshots},
     TestID -> "QEC-Decoder-detector-model-refuses-symbolic-shots"
@@ -125,7 +128,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{noise = QECNoiseModel["Depolarizing"[1/10]]},
+    With[{noise = qecNoise["Depolarizing"[1/10]]},
         Values[QECDecoder[five, noise]["Table"]] === Values[five["Decoder", noise]]
     ],
     True,
@@ -186,7 +189,7 @@ VerificationTest[
 (* The trivial decoder corrects nothing, so its bit-flip rate is the probability that
    anything happened on the logical class: every odd number of flips reaches it. *)
 VerificationTest[
-    Simplify[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]],
+    Simplify[QECLogicalErrorRate[bitFlip, "BitFlip"[qecP],
         "Decoder" -> QECDecoder[bitFlip, Function[s, If[s === {0, 0}, "III", Missing[]]]]]],
     Simplify[1 - (1 - qecP)^3],
     TestID -> "QEC-Decoder-undecoded-syndromes-count-as-failures"
@@ -214,7 +217,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {FailureQ[qecWrongDecoder["Table"]], FailureQ[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Decoder" -> qecWrongDecoder]]},
+    {FailureQ[qecWrongDecoder["Table"]], FailureQ[QECLogicalErrorRate[bitFlip, "BitFlip"[qecP], "Decoder" -> qecWrongDecoder]]},
     {True, True},
     {QECDecoder::wrongsyn, QECDecoder::wrongsyn},
     TestID -> "QEC-Decoder-wrong-syndrome-correction-refused-by-exact-rate"
@@ -222,7 +225,7 @@ VerificationTest[
 
 (* refused before any sample is drawn: the random state is untouched *)
 VerificationTest[
-    {FailureQ[SeedRandom[7]; QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[1/10]], 2000, "Decoder" -> qecWrongDecoder]],
+    {FailureQ[SeedRandom[7]; QECLogicalErrorRate[bitFlip, "BitFlip"[1/10], 2000, "Decoder" -> qecWrongDecoder]],
      RandomReal[] === (SeedRandom[7]; RandomReal[])},
     {True, True},
     {QECDecoder::wrongsyn},
@@ -234,7 +237,7 @@ VerificationTest[
    the lightest correction IIX by the logical XXX. *)
 VerificationTest[
     With[{dec = QECDecoder[bitFlip, Function[s, Lookup[<|{0, 0} -> "III", {1, 0} -> "XII", {1, 1} -> "IXI", {0, 1} -> "XXI"|>, Key[s]]]]},
-        {dec[{0, 1}], Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Decoder" -> dec]]}
+        {dec[{0, 1}], Expand[QECLogicalErrorRate[bitFlip, "BitFlip"[qecP], "Decoder" -> dec]]}
     ],
     {"XXI", Expand[1 - (1 - qecP)^3 - 2 qecP (1 - qecP)^2 - qecP^2 (1 - qecP)]},
     TestID -> "QEC-Decoder-valid-syndrome-wrong-class-is-a-logical-failure"
@@ -242,7 +245,7 @@ VerificationTest[
 
 (* the deliberate Missing stays an unanswered syndrome, counted as failure, exactly *)
 VerificationTest[
-    Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]],
+    Expand[QECLogicalErrorRate[bitFlip, "BitFlip"[qecP],
         "Decoder" -> QECDecoder[bitFlip, Function[s, If[s === {0, 0}, "III", Missing[]]]]]],
     3 qecP - 3 qecP^2 + qecP^3,
     TestID -> "QEC-Decoder-partial-callback-polynomial-is-exact"
@@ -280,7 +283,7 @@ VerificationTest[
 
 (* A method or a decoder that does not exist is refused, not replaced. *)
 VerificationTest[
-    {FailureQ[QECDecoder[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Method" -> "NoSuchMethod"]],
+    {FailureQ[QECDecoder[bitFlip, "BitFlip"[qecP], "Method" -> "NoSuchMethod"]],
      FailureQ[QECDecoder[bitFlipDem, "Method" -> "NoSuchMethod"]]},
     {True, True},
     {QECDecoder::method, QECDecoder::method},
@@ -288,7 +291,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Decoder" -> "NoSuchDecoder"]],
+    FailureQ[QECLogicalErrorRate[bitFlip, "BitFlip"[qecP], "Decoder" -> "NoSuchDecoder"]],
     True,
     {QECLogicalErrorRate::decoder},
     TestID -> "QEC-11-unknown-decoder-refused-at-code-capacity"
@@ -296,7 +299,7 @@ VerificationTest[
 
 (* Minimum weight asked of a code and noise is minimum weight. *)
 VerificationTest[
-    QECDecoder[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Method" -> "MinimumWeight"]["Method"],
+    QECDecoder[bitFlip, "BitFlip"[qecP], "Method" -> "MinimumWeight"]["Method"],
     "MinimumWeight",
     TestID -> "QEC-11-minimum-weight-method-kept"
 ]
@@ -307,7 +310,7 @@ VerificationTest[
    shape rather than being rebuilt for it. *)
 VerificationTest[
     With[{dec = QECDecoder[QECDetectorModel[bitFlip, circuit, 1], "DecoderReach" -> 2],
-            other = QECNoiseModel["Circuit"[<|"TwoQubit" -> 1/100, "Measurement" -> 1/1000|>]]},
+            other = qecNoise["Circuit"[<|"TwoQubit" -> 1/100, "Measurement" -> 1/1000|>]]},
         QECLogicalErrorRate[bitFlip, other, "Rounds" -> 1, "Decoder" -> dec] ==
             QECDetectorModel[bitFlip, other, 1]["LogicalErrorRate", dec["Table"]]],
     True,
@@ -326,19 +329,19 @@ VerificationTest[
    flips on the bit-flip code never change its Z readout, and change its X readout
    whenever an odd number of qubits flips. *)
 VerificationTest[
-    Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["PhaseFlip"[qecP]], "Basis" -> #] & /@ {All, "X", "Z"}],
+    Expand[QECLogicalErrorRate[bitFlip, "PhaseFlip"[qecP], "Basis" -> #] & /@ {All, "X", "Z"}],
     {3 qecP - 6 qecP^2 + 4 qecP^3, 3 qecP - 6 qecP^2 + 4 qecP^3, 0},
     TestID -> "QEC-11-code-capacity-basis-phase-flips"
 ]
 
 VerificationTest[
-    Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Basis" -> #] & /@ {All, "X", "Z"}],
+    Expand[QECLogicalErrorRate[bitFlip, "BitFlip"[qecP], "Basis" -> #] & /@ {All, "X", "Z"}],
     {3 qecP^2 - 2 qecP^3, 0, 3 qecP^2 - 2 qecP^3},
     TestID -> "QEC-11-code-capacity-basis-bit-flips"
 ]
 
 VerificationTest[
-    FailureQ[QECLogicalErrorRate[bitFlip, QECNoiseModel["PhaseFlip"[qecP]], "Basis" -> "nonsense"]],
+    FailureQ[QECLogicalErrorRate[bitFlip, "PhaseFlip"[qecP], "Basis" -> "nonsense"]],
     True,
     {QECCircuit::basis},
     TestID -> "QEC-11-code-capacity-unknown-basis-refused"
@@ -349,8 +352,8 @@ VerificationTest[
    function of p is 1 - 3 p^2 + 2 p^3; at p = 4/5 that is 13/125, the rate of the
    decoder recalibrated at that point. *)
 VerificationTest[
-    {Expand[QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[qecP]], "Decoder" -> {"MaximumLikelihood", 4/5}]],
-     QECLogicalErrorRate[bitFlip, QECNoiseModel["BitFlip"[4/5]], "Decoder" -> "MaximumLikelihood"]},
+    {Expand[QECLogicalErrorRate[bitFlip, "BitFlip"[qecP], "Decoder" -> {"MaximumLikelihood", 4/5}]],
+     QECLogicalErrorRate[bitFlip, "BitFlip"[4/5], "Decoder" -> "MaximumLikelihood"]},
     {1 - 3 qecP^2 + 2 qecP^3, 13/125},
     TestID -> "QEC-11-code-capacity-reference-point-honoured"
 ]
@@ -370,8 +373,8 @@ VerificationTest[
 (* A reference rate fixes the decoder of noise written in a symbolic rate; numeric
    noise has no rate to set, so the request is refused rather than ignored. *)
 VerificationTest[
-    {FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[1/10]], "Decoder" -> {"MaximumLikelihood", 4/5}]],
-     QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[1/10]], "Decoder" -> {"MaximumLikelihood", Automatic}]},
+    {FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[1/10], "Decoder" -> {"MaximumLikelihood", 4/5}]],
+     QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[1/10], "Decoder" -> {"MaximumLikelihood", Automatic}]},
     {True, 7/250},
     {QECLogicalErrorRate::decoderref},
     TestID -> "QEC-11-reference-rate-needs-symbolic-noise"
@@ -381,7 +384,7 @@ VerificationTest[
    never hands back an unevaluated lookup. *)
 VerificationTest[
     Block[{$QECExactDetectorLimit = 4},
-        FailureQ[QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 1], "Method" -> "MaximumLikelihood"]]],
+        FailureQ[QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[1/1000], 1], "Method" -> "MaximumLikelihood"]]],
     True,
     {QECLogicalErrorRate::detbig},
     TestID -> "QEC-14-likelihood-decoder-object-refused-past-limit"
@@ -389,7 +392,7 @@ VerificationTest[
 
 (* A minimum-weight decoder of another code is refused in a noisy experiment. *)
 VerificationTest[
-    FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/100]], "Rounds" -> 1,
+    FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], "Circuit"[1/100], "Rounds" -> 1,
         "Decoder" -> QECDecoder[QECCode["Surface"[3]]]]],
     True,
     {QECDecoder::othercode},
@@ -409,8 +412,8 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QECLogicalErrorRate[steane, QECNoiseModel["Circuit"[1/100]], "Rounds" -> 1, "Decoder" -> QECDecoder[qecSteaneAsCSS]] ===
-        QECLogicalErrorRate[steane, QECNoiseModel["Circuit"[1/100]], "Rounds" -> 1, "Decoder" -> QECDecoder[steane]],
+    QECLogicalErrorRate[steane, "Circuit"[1/100], "Rounds" -> 1, "Decoder" -> QECDecoder[qecSteaneAsCSS]] ===
+        QECLogicalErrorRate[steane, "Circuit"[1/100], "Rounds" -> 1, "Decoder" -> QECDecoder[steane]],
     True,
     TestID -> "QEC-11-equal-code-minimum-weight-decoder-accepted-circuit"
 ]
@@ -432,15 +435,15 @@ VerificationTest[
 (* A decoder is chosen at a rate a channel can have.  Any other reference is refused, for
    data noise and for circuit noise, and by the threshold built on the same rates. *)
 VerificationTest[
-    FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[qecP]], "Decoder" -> {"MaximumLikelihood", #}]] & /@ {2, {qecP -> 3}},
+    FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[qecP], "Decoder" -> {"MaximumLikelihood", #}]] & /@ {2, {qecP -> 3}},
     {True, True},
     {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
     TestID -> "QEC-Decoder-impossible-reference-refused"
 ]
 
 VerificationTest[
-    {FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]], "Rounds" -> 1, "Decoder" -> {"MaximumLikelihood", 0}]],
-     FailureQ[QECThreshold["Repetition"[{3, 5}], QECNoiseModel["BitFlip"[qecP]], "Decoder" -> {"MaximumLikelihood", 2}]]},
+    {FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], "Circuit"[qecP], "Rounds" -> 1, "Decoder" -> {"MaximumLikelihood", 0}]],
+     FailureQ[QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], "Decoder" -> {"MaximumLikelihood", 2}]]},
     {True, True},
     {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
     TestID -> "QEC-Decoder-impossible-reference-refused-by-circuit-and-threshold"
@@ -449,7 +452,7 @@ VerificationTest[
 (* On either side of 1/2 the bit-flip code's best correction changes, and it changes there
    exactly: the failure rate is the smaller of the two codings' however close to 1/2. *)
 VerificationTest[
-    QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[#]]] - Min[3 #^2 - 2 #^3, 1 - 3 #^2 + 2 #^3] & /@
+    QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[#]] - Min[3 #^2 - 2 #^3, 1 - 3 #^2 + 2 #^3] & /@
         {1/2 + 10^-20, 1/2 - 10^-20, 1/2, 1/10},
     {0, 0, 0, 0},
     TestID -> "QEC-Decoder-maximum-likelihood-exact-next-to-one-half"
@@ -458,7 +461,7 @@ VerificationTest[
 (* At a reference p > 1 every outcome of circuit noise can still have a rate below 1, but
    the outcomes of one location cannot add up to more than 1. *)
 VerificationTest[
-    With[{m = QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[qecP]], 1]},
+    With[{m = QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[qecP], 1]},
         FailureQ[m["LogicalErrorRate", {"MaximumLikelihood", qecP -> #}]] & /@ {2, 5/4, 1/1000}],
     {True, True, False},
     {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
@@ -470,7 +473,7 @@ VerificationTest[
 VerificationTest[
     With[{circuit = "R 0 1\nX_ERROR(0.1) 0\nM 0 1\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-2]"},
         Function[f, SameQ @@ f /@ {1/2, 0.5}] /@ {
-            Function[r, QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[7 qecP/10]], "Decoder" -> {"MaximumLikelihood", r}]],
+            Function[r, QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[7 qecP/10], "Decoder" -> {"MaximumLikelihood", r}]],
             Function[r, QECCircuit[circuit, 1/10 -> 5 qecP/12]["DetectorModel"]["LogicalErrorRate", {"MaximumLikelihood", r}]],
             Function[r, QECCircuit[circuit, 1/10 -> qecP^2]["DetectorModel"]["LogicalErrorRate", {"MaximumLikelihood", r}, All]]
         }],

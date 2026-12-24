@@ -27,11 +27,13 @@ PackageScope[codeDistance]
 PackageScope[codeMinimumWeightLogical]
 PackageScope[codeLogicalPauliQ]
 PackageScope[codeStabilizerMemberQ]
+PackageScope[codePauliQ]
 PackageScope[codeCompletedGenerators]
 PackageScope[codeCSSQ]
 
 PackageScope[codeSyndrome]            (* Syndrome.wl *)
 PackageScope[codeSyndromeVector]
+PackageScope[codeErrorVector]
 PackageScope[codeSyndromeTable]
 PackageScope[codeDecoder]
 PackageScope[codeDecode]
@@ -68,6 +70,8 @@ PackageScope[withNoise]
 PackageScope[noiseMeasurementError]
 PackageScope[noiseCircuitRates]
 PackageScope[$QECCircuitLocations]
+
+PackageScope[transversalScan]         (* Transversal.wl *)
 
 PackageScope[codeCircuitInstructions] (* Circuit.wl *)
 PackageScope[generatorInstructions]
@@ -112,7 +116,7 @@ PackageScope[basisRefusal]
 (* CodeDistance, and again inside every summary-box redraw.                      *)
 (* ============================================================================ *)
 
-QECCode::usage = "QECCode[{gen1, gen2, ...}] represents a stabilizer code with the given Pauli string generators.\nQECCode[name] builds a named code, such as \"SteaneCode\" or \"5QubitCode\", or a code family at its default size.\nQECCode[name[params]] builds a member of a code family, such as QECCode[\"Surface\"[3]], QECCode[\"Repetition\"[5]] or QECCode[\"CSS\"[hx, hz]].\nQECCode[\"Concatenated\"[outer, inner]] encodes every qubit of the outer code again with the inner code, which has one logical qubit.\nQECCode[\"Pasted\"[code1, code2, s1, s2]] puts two codes side by side: the first s1 generators of code1 and the first s2 of code2 act alone, and the rest are multiplied in pairs.\nQECCode[\"QubitRemoved\"[code, q]] removes qubit q, which uses up two generators; without q, the last qubit that can be removed.\nQECCode[ps] converts a Wolfram`QuantumFramework`PauliStabilizer into a code.\ncode[prop] gives a property; code[\"Properties\"] lists them; $QECCodeNames lists the names.";
+QECCode::usage = "QECCode[{gen1, gen2, ...}] represents a stabilizer code with the given Pauli string generators.\nQECCode[name] builds a named code, such as \"SteaneCode\" or \"5QubitCode\", or a code family at its default size.\nQECCode[name[params]] builds a member of a code family, such as QECCode[\"Surface\"[3]], QECCode[\"Repetition\"[5]] or QECCode[\"CSS\"[hx, hz]].\nQECCode[\"Concatenated\"[outer, inner]] encodes every qubit of the outer code again with the inner code, which has one logical qubit.\nQECCode[\"Pasted\"[code1, code2, s1, s2]] puts two codes side by side: the first s1 generators of code1 and the first s2 of code2 act alone, and the rest are multiplied in pairs.\nQECCode[\"QubitRemoved\"[code, q]] removes qubit q, which uses up two generators; without q, the last qubit that can be removed.\nQECCode[ps] converts a Wolfram`QuantumFramework`PauliStabilizer into a code.\ncode[\"TransversalGate\", g] gives the circuit that applies the gate g to every qubit of a block, and code[\"LogicalAction\", g] what it does to the logical qubits; with All in place of g, every one-qubit Clifford gate that keeps the code space.\ncode[\"ErrorProbability\", noise, pauli], code[\"MeanWeight\", noise], code[\"RandomErrors\", noise, count] and code[\"QuantumChannel\", noise, qubits] describe noise on its qubits; $QECNoiseNames says how noise is written.\ncode[prop] gives a property; code[\"Properties\"] lists them; $QECCodeNames lists the names.";
 
 
 (* ---- equality ---- *)
@@ -208,7 +212,7 @@ anticommutingPair[mat_] := FirstPosition[
     rowProducts[mat, swapHalves[mat]], 1, Missing["None"], {2}
 ]
 
-fromVectors[vecs : {__List}] /; ! (AllTrue[vecs, QECPauliQ] && SameQ @@ (Length /@ vecs)) :=
+fromVectors[vecs : {__List}] /; ! (AllTrue[vecs, pauliQ] && SameQ @@ (Length /@ vecs)) :=
     qecMessageFailure[QECCode::gens]
 
 (* A generator with odd phase e has eigenvalues +-i, so its +1 eigenspace is empty and
@@ -234,7 +238,7 @@ fromVectors[vecs : {__List}] := With[{mat = symplecticPart /@ vecs},
     }]
 ]
 
-QECCode[gens : {__String ? QECPauliQ}] := fromVectors[pauliVector /@ gens]
+QECCode[gens : {__String ? pauliQ}] := fromVectors[pauliVector /@ gens]
 
 QECCode[gens : {__String}] := qecMessageFailure[QECCode::gens]
 
@@ -262,7 +266,8 @@ $codeParametrizedProperties = {
     "Syndrome", "Decode", "Decoder", "LogicalErrorRate", "CorrectionCycle", "PhysicalCorrectionCycle",
     "LogicalPauliQ", "StabilizerMemberQ",
     "Recovery", "LogicalChannel", "LogicalPauliProbabilities", "KnillLaflammeMatrix", "CorrectableQ",
-    "Stim", "CodespaceProbability"
+    "Stim", "CodespaceProbability", "TransversalGate", "LogicalAction",
+    "ErrorProbability", "MeanWeight", "RandomError", "RandomErrors", "QuantumChannel"
 };
 
 
@@ -328,14 +333,18 @@ QECCode[a_Association]["State"] := QECCode[a]["PauliStabilizer"]["State"]
 
 QECCode[a_Association]["Syndrome", err_] := codeSyndrome[a, err]
 
-(* A code applied to a Pauli gives its syndrome: code[QECPauli["XIIIIII"]].  A bare
-   string cannot be the argument, since code["..."] already asks for a property. *)
-QECCode[a_Association][p_QECPauli] := codeSyndrome[a, pauliVector[p]]
 QECCode[a_Association]["Decode", syn_] := codeDecode[a, syn]
 QECCode[a_Association]["CorrectionCycle", err_] := codeCorrectionCycle[a, err]
 QECCode[a_Association]["PhysicalCorrectionCycle", err_] := codePhysicalCorrectionCycle[a, err]
 QECCode[a_Association]["LogicalPauliQ", p_] := codeLogicalPauliQ[a, p]
 QECCode[a_Association]["StabilizerMemberQ", p_] := codeStabilizerMemberQ[a, p]
+
+(* A gate applied qubit by qubit, as a circuit; with All, the one-qubit Clifford gates that
+   keep the code space, each with its action on the logical qubits. *)
+QECCode[a_Association]["TransversalGate" | "LogicalAction", All] := transversalScan[a]
+QECCode[a_Association]["TransversalGate", gate_, opts : OptionsPattern[]] := QECCircuit[QECCode[a], "TransversalGate"[gate], opts]
+QECCode[a_Association]["LogicalAction", gate_, opts : OptionsPattern[]] :=
+    Replace[QECCode[a]["TransversalGate", gate, opts], circ_QECCircuit :> circ["LogicalAction"]]
 
 
 

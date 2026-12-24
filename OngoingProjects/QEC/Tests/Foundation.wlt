@@ -32,6 +32,9 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
 fndSym[name_String] := Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> name];
 
 
@@ -88,7 +91,7 @@ fndFailure[law_List, syndromes_Integer, at_] := Expand[1 - Total[
 
 (* The package's model of data errors, with its rates replaced by the given ones. *)
 fndModel[code_, rates_List] := QECDetectorModel[Append[
-    KeyDrop[fndSym["codeCapacityModel"][First[code], First[QECNoiseModel["Depolarizing"[p]]]], "Noise"],
+    KeyDrop[fndSym["codeCapacityModel"][First[code], qecNoise["Depolarizing"[p]]], "Noise"],
     "Probabilities" -> Flatten[rates]
 ]]
 fndPackageLaw[QECDetectorModel[a_Association]] := Expand[fndSym["demJointLaw"][a, {}]]
@@ -168,7 +171,7 @@ fndTransversal[code_, g_String] := With[
 VerificationTest[
     With[{gates = {"H", "S", "Sdg", "V", "X", "Y", "Z"}},
         Table[With[{ref = fndTransversal[code, #] & /@ gates},
-            {Lookup[QECTransversalGate[code, All], gates, None] === ref, Count[ref, None]}],
+            {Lookup[code["TransversalGate", All], gates, None] === ref, Count[ref, None]}],
             {code, {fndSmall[[1]], fndSmall[[2]], fndSmall[[4]], fndSteane, QECCode[fndNegate[fndSteane["Generators"], {1}]]}}]
     ],
     {{True, 2}, {True, 2}, {True, 3}, {True, 0}, {True, 2}},
@@ -180,7 +183,7 @@ VerificationTest[
    one. *)
 VerificationTest[
     Table[With[{code = QECCode[gens]}, With[
-        {n = code["Qubits"], u = fndBlockCNOT[code["Qubits"]], act = QECRegister[code, 2]["LogicalAction", 1, 2],
+        {n = code["Qubits"], u = fndBlockCNOT[code["Qubits"]], act = code["TransversalGate", "CNOT"]["LogicalOperatorImages"],
          pair = KroneckerProduct[fndProjector[gens], fndProjector[gens]]},
         With[{logicalQ = fndSameQ[u . pair . ConjugateTranspose[u], pair]},
             {logicalQ, If[ logicalQ,
@@ -246,7 +249,7 @@ VerificationTest[
                 fndAnti[#, fndAt[3, qubit, "X"]] & /@ logicals]}}, {round, 2}, {qubit, 3}], 1],
             Flatten[Table[{{q, Join[Flatten[Table[Boole[(t === round || t === round + 1) && g === check], {t, 3}, {g, 2}]], {0, 0}]}},
                 {round, 2}, {check, 2}], 1]]},
-        {ref = fndLaw[locs, 8], pkg = fndPackageLaw[QECDetectorModel[fndBitFlip, QECNoiseModel["BitFlip"[p], "MeasurementError" -> q], 2]]},
+        {ref = fndLaw[locs, 8], pkg = fndPackageLaw[QECDetectorModel[fndBitFlip, {"BitFlip"[p], "MeasurementError" -> q}, 2]]},
         {pkg === ref, Expand[Total[ref]]}],
     {True, 1},
     TestID -> "QEC-Foundation-law-of-repeated-noisy-measurement"
@@ -278,7 +281,7 @@ VerificationTest[
 (* Majority vote fails on two or three flips. *)
 VerificationTest[
     {Expand[fndModel[#, fndThree]["LogicalErrorRate", {"MaximumLikelihood", {p1 -> 1/1000, p2 -> 1/1000, p3 -> 1/1000}}]] & /@ fndSmall[[;; 3]],
-     QECLogicalErrorRate[fndBitFlip, QECNoiseModel["BitFlip"[p]]]},
+     QECLogicalErrorRate[fndBitFlip, "BitFlip"[p]]},
     {ConstantArray[p1 p2 + p1 p3 + p2 p3 - 2 p1 p2 p3, 3], 3 p^2 - 2 p^3},
     TestID -> "QEC-Foundation-majority-vote-rate"
 ]
@@ -287,8 +290,8 @@ VerificationTest[
    corrected.  At p = 1 every qubit is known to be flipped, and the most probable
    correction never fails. *)
 VerificationTest[
-    {QECLogicalErrorRate[fndBitFlip, QECNoiseModel["BitFlip"[p]]] /. {{p -> 0}, {p -> 1/2}, {p -> 1}},
-     Table[QECLogicalErrorRate[fndBitFlip, QECNoiseModel["BitFlip"[rate]], "Decoder" -> d],
+    {QECLogicalErrorRate[fndBitFlip, "BitFlip"[p]] /. {{p -> 0}, {p -> 1/2}, {p -> 1}},
+     Table[QECLogicalErrorRate[fndBitFlip, "BitFlip"[rate], "Decoder" -> d],
         {d, {"MinimumWeight", "MaximumLikelihood"}}, {rate, {0, 1/2, 1}}]},
     {{0, 1/2, 1}, {{0, 1/2, 1}, {0, 1/2, 0}}},
     TestID -> "QEC-Foundation-rate-at-zero-half-one"
@@ -310,7 +313,7 @@ fndCycle[code_, l_String] := With[
 ]
 
 VerificationTest[
-    Table[With[{q = code["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[p]]], u = 1 - 2 p},
+    Table[With[{q = code["LogicalPauliProbabilities", "BitFlip"[p]], u = 1 - 2 p},
         {factor = Table[Expand[Total[KeyValueMap[(-1)^fndAnti[#1, l] #2 &, q]]], {l, {"X", "Y", "Z"}}]},
         {factor === Expand[{1, (3 u - u^3) / 2, (3 u - u^3) / 2}],
          And @@ MapThread[fndSameQ[fndCycle[code, #1], #2 fndLetter[#1]] &, {{"X", "Y", "Z"}, factor}]}],
@@ -324,7 +327,7 @@ VerificationTest[
 VerificationTest[
     Table[With[{n = code["Qubits"], d = Length[code["Generators"]]},
         {ref = fndFailure[fndLaw[fndDataLocations[code, ConstantArray[rates, n]], d + 2], d, p -> 1/1000]},
-        {Expand[ref - QECLogicalErrorRate[code, QECNoiseModel[AssociationThread[{"X", "Y", "Z"} -> rates]],
+        {Expand[ref - QECLogicalErrorRate[code, AssociationThread[{"X", "Y", "Z"} -> rates],
             "Decoder" -> {"MaximumLikelihood", {p -> 1/1000}}]], ref /. p -> 0, Coefficient[ref, p]}],
         {code, {fndFive, fndSteane}}, {rates, {{p, p, p} / 3, {p / 10, p / 70, p / 2}}}],
     ConstantArray[{0, 0, 0}, {2, 2}],

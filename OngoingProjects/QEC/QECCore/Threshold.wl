@@ -295,7 +295,7 @@ thresholdRoute[m_Association, n_Association, p_, opts : OptionsPattern[QECThresh
 exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern[QECThreshold]] := Module[
     {rates, lower},
     (* the crossings are sought upward from the rate at which the noise vanishes *)
-    lower = zeroNoiseLowEnd[physicalDomain[n, 1, p], Total[Rest[n["Probabilities"]]], p];
+    lower = zeroNoiseLowEnd[physicalDomain[n, 1, p], harmfulProbability[n["Probabilities"], All], p];
     Replace[lower, {
         Missing["NoPhysicalRange"] :> Message[QECThreshold::nochannel, p],
         Missing["UnsupportedDomain", lo_] :> Message[QECThreshold::zeronoise, lo, p],
@@ -351,7 +351,7 @@ exactCrossing[_, _, _, _, lower_Missing, _] := lower
 
 exactCrossing[small_, large_, n_Association, p_, lower_, sizes_] := With[
     {diff = Together[large - small], domain = physicalDomain[n, 1, p]},
-    {upper = If[TrueQ[Simplify[diff] == 0], Missing["IdenticalCurves"], risingEnd[Total[Rest[n["Probabilities"]]], p, lower, componentUpperBound[domain, p, lower]]]},
+    {upper = If[TrueQ[Simplify[diff] == 0], Missing["IdenticalCurves"], risingEnd[harmfulProbability[n["Probabilities"], All], p, lower, componentUpperBound[domain, p, lower]]]},
     {roots = If[MissingQ[upper], upper, closedFormRoots[diff == 0 && domain && lower < p && If[upper === Infinity, True, p < upper], p, upper]]},
     Which[
         MatchQ[upper, Missing["NonMonotoneNoise", _]],
@@ -650,7 +650,7 @@ QECThreshold[d_Association][prop : "Value" | "Crossings" | "Evidence" | "Rates" 
     "FaultTolerance" | "OpenAssumptions"] :=
     Lookup[d, prop, Missing["NotApplicable"]]
 QECThreshold[d_Association]["Codes"] := QECCode /@ d["Codes"]
-QECThreshold[d_Association]["Noise"] := If[AssociationQ[d["Noise"]], QECNoiseModel[d["Noise"]], Missing["NotApplicable"]]
+QECThreshold[d_Association]["Noise"] := If[AssociationQ[d["Noise"]], noiseDescription[d["Noise"]], Missing["NotApplicable"]]
 QECThreshold[d_Association]["Caveats"] := thresholdCaveats[d]
 
 (* The curves on log axes, the threshold marked by a dashed line. *)

@@ -27,7 +27,12 @@ Get[FileNameJoin[{
    read, so the tests would silently check the old package. *)
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+qecPauliWeight = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliWeight"];
+
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecHammingMatrix = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`classicalHammingMatrix"];
 
@@ -227,7 +232,7 @@ VerificationTest[
 
 (* (d - 1)^2 weight-four checks in the bulk, 2 (d - 1) weight-two on the boundary. *)
 VerificationTest[
-    Table[Sort[Counts[QECPauli[#]["Weight"] & /@ QECCode["Surface"[d]]["Generators"]]], {d, 3, 5}],
+    Table[Sort[Counts[qecPauliWeight[#] & /@ QECCode["Surface"[d]]["Generators"]]], {d, 3, 5}],
     {<|2 -> 4, 4 -> 4|>, <|2 -> 6, 4 -> 9|>, <|2 -> 8, 4 -> 16|>},
     TestID -> "QEC-Topological-surface-check-weights"
 ]
@@ -242,7 +247,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {surface3["CSSQ"], QECPauli[First[surface3["LogicalX"]]]["Weight"], QECPauli[First[surface3["LogicalZ"]]]["Weight"]},
+    {surface3["CSSQ"], qecPauliWeight[First[surface3["LogicalX"]]], qecPauliWeight[First[surface3["LogicalZ"]]]},
     {True, 3, 3},
     TestID -> "QEC-Topological-surface-is-CSS-with-weight-d-logicals"
 ]
@@ -267,7 +272,7 @@ VerificationTest[
 (* The exact rate is a polynomial whose leading order is p^2, as a distance-3 code
    owes; and the exact route agrees with the sampled one. *)
 VerificationTest[
-    With[{rate = QECLogicalErrorRate[surface3, QECNoiseModel["BitFlip"[qecP]]]},
+    With[{rate = QECLogicalErrorRate[surface3, "BitFlip"[qecP]]},
         {Coefficient[Expand[rate], qecP, 1], Coefficient[Expand[rate], qecP, 2]}
     ],
     {0, 18},
@@ -276,7 +281,7 @@ VerificationTest[
 
 VerificationTest[
     BlockRandom[SeedRandom[7];
-        With[{noise = QECNoiseModel["Depolarizing"[1/20]]},
+        With[{noise = qecNoise["Depolarizing"[1/20]]},
             Abs[N[QECLogicalErrorRate[surface3, noise]] - QECLogicalErrorRate[surface3, noise, 200000]]
         ]
     ] < 0.002,
@@ -285,19 +290,19 @@ VerificationTest[
 ]
 
 VerificationTest[
-    0.097 < N[QECPseudothreshold[surface3, QECNoiseModel["Depolarizing"[qecP]]]] < 0.098,
+    0.097 < N[QECPseudothreshold[surface3, "Depolarizing"[qecP]]] < 0.098,
     True,
     TestID -> "QEC-Topological-surface-pseudothreshold"
 ]
 
 VerificationTest[
-    QECDetectorModel[surface3, QECNoiseModel["Circuit"[1/500]], 3]["Detectors"],
+    QECDetectorModel[surface3, "Circuit"[1/500], 3]["Detectors"],
     32,
     TestID -> "QEC-Topological-surface-detector-count-as-Stim-reports"
 ]
 
 VerificationTest[
-    StringQ[QECCircuit[surface3, QECNoiseModel["Circuit"[1/500]], 3]["Stim"]],
+    StringQ[QECCircuit[surface3, "Circuit"[1/500], 3]["Stim"]],
     True,
     TestID -> "QEC-Topological-surface-exports-to-Stim"
 ]
@@ -325,13 +330,13 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {toric3["CSSQ"], Length[toric3["LogicalX"]], QECPauli[toric3["MinimumWeightLogical"]]["Weight"]},
+    {toric3["CSSQ"], Length[toric3["LogicalX"]], qecPauliWeight[toric3["MinimumWeightLogical"]]},
     {True, 2, 3},
     TestID -> "QEC-Topological-toric-two-logical-qubits-of-weight-L"
 ]
 
 VerificationTest[
-    QECDetectorModel[toric3, QECNoiseModel["Depolarizing"[1/100], "MeasurementError" -> 1/100], 2]["Detectors"],
+    QECDetectorModel[toric3, {"Depolarizing"[1/100], "MeasurementError" -> 1/100}, 2]["Detectors"],
     48,
     TestID -> "QEC-Topological-toric-detector-count-as-Stim-reports"
 ]

@@ -12,7 +12,7 @@ PackageScope[codeDetectorModel]
 PackageScope[demReach]
 PackageScope[patternsRefusal]
 PackageScope[ratesValidQ]
-PackageScope[ratesFailure]
+PackageScope[ratesChecked]
 PackageScope[demCodeFreeQ]
 PackageScope[demRestrictBasis]
 PackageScope[circuitFaultMechanisms]
@@ -348,16 +348,20 @@ Options[QECDetectorModel] = {"Extraction" -> "BareAncilla", "Basis" -> All};
    impossible by substitution, as dem /. p -> 2, is refused with the reason its noise
    gives.  The noise record is what is checked, not the rows: outcomes that do nothing
    are not among the rows, yet they count towards what a location can add up to. *)
-QECDetectorModel[a_Association] /; ! ratesValidQ[a] := ratesFailure[a]
+QECDetectorModel[a_Association] /; ! ratesValidQ[a] := ratesChecked[modelAgain, a]
+
+(* the same experiment with the noise the record now holds, its faults worked out afresh *)
+modelAgain[a_Association] := QECDetectorModel[QECCode[a["Code"]], a["Noise"], a["Rounds"],
+    "Extraction" -> a["Extraction"], "Basis" -> Lookup[a, "Basis", All]]
 
 (* The rates of any record that carries a noise model ("Noise") or the one rate of a
-   circuit read from Stim ("Rate"): whether they are possible, and the refusal when
-   they are not. *)
+   circuit read from Stim ("Rate"): whether they are possible, and when they are not, the
+   object with the rounding of its noise taken out, or the refusal. *)
 ratesValidQ[a_Association] :=
     (! AssociationQ[Lookup[a, "Noise"]] || noiseValidQ[a["Noise"]]) && probabilityQ[Lookup[a, "Rate", 0]]
 
-ratesFailure[a_Association] := If[probabilityQ[Lookup[a, "Rate", 0]],
-    noiseRecord[a["Noise"]],
+ratesChecked[head_, a_Association] := If[probabilityQ[Lookup[a, "Rate", 0]],
+    Replace[noiseRecord[a["Noise"]], n_Association :> head[Append[a, "Noise" -> n]]],
     qecMessageFailure[QECCircuit::rate, a["Rate"]]
 ]
 
@@ -488,7 +492,7 @@ QECDetectorModel[a_Association]["Basis"] := Lookup[a, "Basis", All]
 QECDetectorModel[a_Association]["Faults"] := Length[a["Probabilities"]]
 (* a model read from a circuit has no code and no noise model of its own *)
 QECDetectorModel[a_Association]["Code"] := Replace[Lookup[a, "Code", Missing["NotApplicable"]], c_Association :> QECCode[c]]
-QECDetectorModel[a_Association]["Noise"] := Replace[Lookup[a, "Noise", Missing["NotApplicable"]], n_Association :> QECNoiseModel[n]]
+QECDetectorModel[a_Association]["Noise"] := Replace[Lookup[a, "Noise", Missing["NotApplicable"]], n_Association :> noiseDescription[n]]
 QECDetectorModel[a_Association]["LocationCounts"] := Counts[First /@ a["Locations"]]
 QECDetectorModel[a_Association]["DetectorRates"] := detectorFiringRates[a]
 QECDetectorModel[a_Association]["ObservableRates"] := observableFlipRates[a]

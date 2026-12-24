@@ -35,6 +35,9 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 qecFold = Symbol[qecScope <> "demExactFailureFold"];
 qecExact = Symbol[qecScope <> "demExactFailure"];
@@ -52,7 +55,7 @@ sameAsFold[dem_QECDetectorModel] := With[{a = First[dem]},
 leading[expr_, order_] := Expand[Normal[Series[expr /. {pC -> t pC, pM -> t pM}, {t, 0, order}]] /. t -> 1]
 
 surface3 = QECCode["Surface"[3]];
-nbNoise = QECNoiseModel["Circuit"[<|"TwoQubit" -> pC, "Measurement" -> pM|>]];
+nbNoise = "Circuit"[<|"TwoQubit" -> pC, "Measurement" -> pM|>];
 
 
 (* ============================================================================
@@ -60,25 +63,25 @@ nbNoise = QECNoiseModel["Circuit"[<|"TwoQubit" -> pC, "Measurement" -> pM|>]];
    ============================================================================ *)
 
 VerificationTest[
-    sameAsFold[QECDetectorModel[QECCode["Repetition"[3]], QECNoiseModel["Circuit"[qecP]], 2]],
+    sameAsFold[QECDetectorModel[QECCode["Repetition"[3]], "Circuit"[qecP], 2]],
     True,
     TestID -> "QEC-Transform-equals-fold-repetition-circuit"
 ]
 
 VerificationTest[
-    sameAsFold[QECDetectorModel[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[qecP], "MeasurementError" -> qecQ], 1]],
+    sameAsFold[QECDetectorModel[QECCode["SteaneCode"], {"Depolarizing"[qecP], "MeasurementError" -> qecQ}, 1]],
     True,
     TestID -> "QEC-Transform-equals-fold-steane-phenomenological"
 ]
 
 VerificationTest[
-    sameAsFold[QECDetectorModel[surface3, QECNoiseModel["Circuit"[qecP]], 1, "Basis" -> "Z"]],
+    sameAsFold[QECDetectorModel[surface3, "Circuit"[qecP], 1, "Basis" -> "Z"]],
     True,
     TestID -> "QEC-Transform-equals-fold-surface-one-basis"
 ]
 
 VerificationTest[
-    sameAsFold[QECDetectorModel[QECCode["Repetition"[3]], QECNoiseModel["Circuit"[1/100]], 2]],
+    sameAsFold[QECDetectorModel[QECCode["Repetition"[3]], "Circuit"[1/100], 2]],
     True,
     TestID -> "QEC-Transform-equals-fold-exact-numeric-rates"
 ]
@@ -86,7 +89,7 @@ VerificationTest[
 (* Heralds: the cat checks of the transversal extraction post-select, and both the
    joint failure and the acceptance must come out the same. *)
 VerificationTest[
-    sameAsFold[QECDetectorModel[QECCode["ShorCode"], QECNoiseModel["Circuit"[<|"TwoQubit" -> qecP, "Measurement" -> qecP|>]], 1,
+    sameAsFold[QECDetectorModel[QECCode["ShorCode"], "Circuit"[<|"TwoQubit" -> qecP, "Measurement" -> qecP|>], 1,
         "Extraction" -> "Transversal", "Basis" -> "X"]],
     True,
     TestID -> "QEC-Transform-equals-fold-with-heralds"
@@ -145,7 +148,7 @@ VerificationTest[
 
 (* No decoder of the same model beats it, at the rate its table is built for. *)
 VerificationTest[
-    With[{n = QECNoiseModel["Circuit"[1/200]]},
+    With[{n = qecNoise["Circuit"[1/200]]},
         Module[{ml, mw, mt},
             ml = QECLogicalErrorRate[surface3, n, "Rounds" -> 2, "Basis" -> "Z", "Decoder" -> "MaximumLikelihood"];
             mw = QECLogicalErrorRate[surface3, n, "Rounds" -> 2, "Basis" -> "Z"];
@@ -159,7 +162,7 @@ VerificationTest[
 
 (* The same table decodes sampled shots. *)
 VerificationTest[
-    With[{n = QECNoiseModel["Circuit"[1/50]]},
+    With[{n = qecNoise["Circuit"[1/50]]},
         Abs[QECLogicalErrorRate[surface3, n, 20000, "Rounds" -> 1, "Basis" -> "Z", "Decoder" -> "MaximumLikelihood"] -
             QECLogicalErrorRate[surface3, n, "Rounds" -> 1, "Basis" -> "Z", "Decoder" -> "MaximumLikelihood"]] < 0.01
     ],
@@ -180,7 +183,7 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    With[{m = QECDetectorModel[surface3, QECNoiseModel["Circuit"[qecP]], 3, "Basis" -> "Z"]},
+    With[{m = QECDetectorModel[surface3, "Circuit"[qecP], 3, "Basis" -> "Z"]},
         {m["Basis"], m["Detectors"], m["Observables"]}
     ],
     {"Z", 16, 1},
@@ -190,7 +193,7 @@ VerificationTest[
 (* Both one-basis models of the d = 3 surface code have distance 3: no linear term. *)
 VerificationTest[
     Table[
-        Coefficient[QECLogicalErrorRate[surface3, QECNoiseModel["Circuit"[qecP]], "Rounds" -> 2, "Basis" -> b], qecP, 1],
+        Coefficient[QECLogicalErrorRate[surface3, "Circuit"[qecP], "Rounds" -> 2, "Basis" -> b], qecP, 1],
         {b, {"X", "Z"}}
     ],
     {0, 0},
@@ -198,21 +201,21 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECDetectorModel[surface3, QECNoiseModel["Circuit"[qecP]], 1, "Basis" -> "Y"]],
+    FailureQ[QECDetectorModel[surface3, "Circuit"[qecP], 1, "Basis" -> "Y"]],
     True,
     {QECCircuit::basis},
     TestID -> "QEC-Transform-one-basis-unknown-refused"
 ]
 
 VerificationTest[
-    FailureQ[QECDetectorModel[QECCode[{"XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"}], QECNoiseModel["Circuit"[qecP]], 1, "Basis" -> "Z"]],
+    FailureQ[QECDetectorModel[QECCode[{"XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"}], "Circuit"[qecP], 1, "Basis" -> "Z"]],
     True,
     {QECCircuit::basiscss},
     TestID -> "QEC-Transform-one-basis-needs-css"
 ]
 
 VerificationTest[
-    FailureQ[QECDetectorModel[surface3, QECNoiseModel["Circuit"[qecP]], 1, "Basis" -> "Z"]["Stim"]],
+    FailureQ[QECDetectorModel[surface3, "Circuit"[qecP], 1, "Basis" -> "Z"]["Stim"]],
     True,
     {QECCircuit::stim},
     TestID -> "QEC-Transform-one-basis-no-stim"
@@ -361,7 +364,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    KeyTake[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 1]["LogicalErrorRate", "MaximumLikelihood", All], "NearTies"],
+    KeyTake[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[1/1000], 1]["LogicalErrorRate", "MaximumLikelihood", All], "NearTies"],
     <|"NearTies" -> 0|>,
     TestID -> "QEC-Transform-ML-report-counts-near-ties"
 ]
@@ -376,7 +379,7 @@ VerificationTest[
     QECClearCache[];
     With[{before = Length[DownValues[Evaluate[qecMLData]]]},
         {FailureQ[Block[{$QECExactDetectorLimit = 4},
-            QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]]],
+            QECLogicalErrorRate[QECCode["BitFlipCode"], "Circuit"[1/1000], "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]]],
          Length[DownValues[Evaluate[qecMLData]]] - before}],
     {True, 0},
     {QECLogicalErrorRate::detbig},
@@ -386,7 +389,7 @@ VerificationTest[
 VerificationTest[
     QECClearCache[];
     With[{before = Length[DownValues[Evaluate[qecMLData]]],
-            dem = First[QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], 1]]},
+            dem = First[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[1/1000], 1]]},
         {FailureQ[Block[{$QECExactDetectorLimit = 4}, qecMLData[dem, Automatic]]],
          Length[DownValues[Evaluate[qecMLData]]] - before}],
     {True, 0},
@@ -398,7 +401,7 @@ VerificationTest[
 VerificationTest[
     QECClearCache[];
     With[{before = Length[DownValues[Evaluate[qecMLData]]]},
-        {NumericQ[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/1000]], "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]],
+        {NumericQ[QECLogicalErrorRate[QECCode["BitFlipCode"], "Circuit"[1/1000], "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]],
          Length[DownValues[Evaluate[qecMLData]]] - before}],
     {True, 1},
     TestID -> "QEC-14-likelihood-table-built-within-limit"
@@ -411,10 +414,10 @@ VerificationTest[
 VerificationTest[
     With[{code = QECCode["BitFlipCode"]},
         {rate = Function[noise, QECLogicalErrorRate[code, noise, "Rounds" -> 1]]},
-        {circuit = rate[QECNoiseModel["Circuit"[p]]], readout = rate[QECNoiseModel["BitFlip"[1/10], "MeasurementError" -> q]]},
-        {Table[rate[QECNoiseModel["Circuit"[r]]] === (circuit /. p -> r), {r, {1/2, 15/16}}],
-         rate[QECNoiseModel["BitFlip"[1/10], "MeasurementError" -> 1/2]] === (readout /. q -> 1/2),
-         Chop[rate[QECNoiseModel["Circuit"[0.5]]] - (circuit /. p -> 1/2)]}
+        {circuit = rate[qecNoise["Circuit"[p]]], readout = rate[qecNoise[{"BitFlip"[1/10], "MeasurementError" -> q}]]},
+        {Table[rate[qecNoise["Circuit"[r]]] === (circuit /. p -> r), {r, {1/2, 15/16}}],
+         rate[qecNoise[{"BitFlip"[1/10], "MeasurementError" -> 1/2}]] === (readout /. q -> 1/2),
+         Chop[rate[qecNoise["Circuit"[0.5]]] - (circuit /. p -> 1/2)]}
     ],
     {{True, True}, True, 0},
     TestID -> "QEC-Transform-rate-at-a-vanishing-factor"
@@ -434,14 +437,14 @@ VerificationTest[
 VerificationTest[
     With[{tail = Function[r, Sum[Binomial[13, j] r^j (1 - r)^(13 - j), {j, 7, 13}]]},
         AllTrue[{1/1000, 1/2000},
-            Abs[QECLogicalErrorRate[QECCode["Repetition"[13]], QECNoiseModel["BitFlip"[N[#]]]] / tail[#] - 1] < 10^-12 &]
+            Abs[QECLogicalErrorRate[QECCode["Repetition"[13]], "BitFlip"[N[#]]] / tail[#] - 1] < 10^-12 &]
     ],
     True,
     TestID -> "QEC-Transform-rare-failure-at-decimal-rate"
 ]
 
 VerificationTest[
-    With[{rate = Function[r, QECLogicalErrorRate[QECCode["Repetition"[5]], QECNoiseModel["Circuit"[r]], "Rounds" -> 1]]},
+    With[{rate = Function[r, QECLogicalErrorRate[QECCode["Repetition"[5]], "Circuit"[r], "Rounds" -> 1]]},
         Abs[rate[1.*^-9] / rate[10^-9] - 1] < 10^-12
     ],
     True,
@@ -474,7 +477,7 @@ VerificationTest[
 (* A second qubit whose two classes differ by 2 10^-20 is a near tie at each of the four
    patterns of the first; every exact report of the likelihood decoder says so. *)
 VerificationTest[
-    With[{c = QECCode[{"ZI"}], n = QECNoiseModel["BitFlip"[1/2 + 10^-20], "MeasurementError" -> 1/4]},
+    With[{c = QECCode[{"ZI"}], n = qecNoise[{"BitFlip"[1/2 + 10^-20], "MeasurementError" -> 1/4}]},
         {m = QECDetectorModel[c, n, 1]}, {
         QECLogicalErrorRate[c, n, All, "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"],
         m["LogicalErrorRate", "MaximumLikelihood", All],
@@ -489,7 +492,7 @@ VerificationTest[
    repetition code equal to machine arithmetic, and the odd length keeps them different: every
    syndrome is a near tie, by enumeration and by the transform. *)
 VerificationTest[
-    With[{n = QECNoiseModel["BitFlip"[1/2 + 10^-20]]}, {
+    With[{n = qecNoise["BitFlip"[1/2 + 10^-20]]}, {
         QECLogicalErrorRate[QECCode["Repetition"[#]], n, All, "Decoder" -> "MaximumLikelihood"]["NearTies"] & /@ {3, 5, 11},
         QECLogicalErrorRate[QECCode["Repetition"[5]], n, All]["NearTies"],
         KeyExistsQ[QECLogicalErrorRate[QECCode["Repetition"[5]], n, All, "Decoder" -> "MinimumWeight"], "NearTies"]
@@ -505,12 +508,12 @@ VerificationTest[
    errors does not need. *)
 VerificationTest[
     With[{c = QECCode[{"ZI"}], e = 10^-20}, {
-        With[{n = QECNoiseModel[<|"X" -> 3/10 + e, "Y" -> 1/5, "Z" -> 1/10 - e|>]},
+        With[{n = qecNoise[<|"X" -> 3/10 + e, "Y" -> 1/5, "Z" -> 1/10 - e|>]},
             KeyTake[QECLogicalErrorRate[c, n, All, "Decoder" -> QECDecoder[c, n], "Basis" -> "Z"], {"Rate", "NearTies"}] === <|"Rate" -> 1/2 + e, "NearTies" -> 0|>],
         Module[{i = 0},
-            {QECLogicalErrorRate[c, QECNoiseModel["BitFlip"[qecP]], All, "Decoder" :> {"MaximumLikelihood", If[++i == 1, 1/10, 1/2 + e]}]["NearTies"], i}],
+            {QECLogicalErrorRate[c, "BitFlip"[qecP], All, "Decoder" :> {"MaximumLikelihood", If[++i == 1, 1/10, 1/2 + e]}]["NearTies"], i}],
         Block[{$QECExactDetectorLimit = 4},
-            QECLogicalErrorRate[c, QECNoiseModel["BitFlip"[1/2 + e]], All, "Decoder" -> "MaximumLikelihood", "Basis" -> #]["NearTies"] & /@ {"Z", All}]
+            QECLogicalErrorRate[c, "BitFlip"[1/2 + e], All, "Decoder" -> "MaximumLikelihood", "Basis" -> #]["NearTies"] & /@ {"Z", All}]
     }],
     {True, {0, 1}, {2, 2}},
     TestID -> "QEC-Transform-near-ties-of-the-decoder-that-was-used"

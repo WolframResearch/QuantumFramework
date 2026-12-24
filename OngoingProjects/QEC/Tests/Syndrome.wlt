@@ -29,7 +29,7 @@ Get[FileNameJoin[{
    read, so the tests would silently check the old package. *)
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecPauliVector = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliVector"];
 qecPauliString = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliString"];
@@ -366,4 +366,29 @@ VerificationTest[
     QECCode[{StringRepeat["X", 8], StringRepeat["Z", 8]}]["PerfectQ"],
     False,
     TestID -> "QEC-Perfect-distance-two"
+]
+
+
+(* An error on another number of qubits is refused, and what is not a Pauli string is told so,
+   wherever an error of the code is taken. *)
+VerificationTest[
+    With[{c = QECCode["BitFlipCode"]},
+        First /@ {c["Syndrome", "XX"], c["CorrectionCycle", "XXII"]}],
+    {"errsize", "errsize"},
+    {QECCode::errsize, QECCode::errsize},
+    TestID -> "QEC-Syndrome-an-error-of-the-wrong-size"
+]
+
+VerificationTest[
+    With[{c = QECCode["BitFlipCode"]}, First /@ {c["Syndrome", "XQI"], c["CorrectionCycle", "XQI"]}],
+    {"pauli", "pauli"},
+    {QECCode::pauli, QECCode::pauli},
+    TestID -> "QEC-Syndrome-an-error-that-is-no-Pauli-string"
+]
+
+VerificationTest[
+    First[QECCode["BitFlipCode"]["PhysicalCorrectionCycle", "XX"]],
+    "errsize",
+    {QECCode::errsize},
+    TestID -> "QEC-Syndrome-the-wrong-size-on-the-encoded-state"
 ]

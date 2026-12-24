@@ -231,7 +231,7 @@ knillLaflammeErrors[a_Association, "Weight"[t_Integer ? NonNegative]] :=
     Catenate[weightKVectors[a["Qubits"], #] & /@ Range[0, Min[t, a["Qubits"]]]]
 
 knillLaflammeErrors[a_Association, errs_List] := Replace[pauliVector /@ errs,
-    rows_ /; AnyTrue[rows, FailureQ] || ! AllTrue[rows, Length[#] === 2 a["Qubits"] + 1 &] :> $Failed
+    rows_ /; ! AllTrue[rows, codePauliQ[a, #] &] :> $Failed
 ]
 
 knillLaflammeErrors[_, _] := $Failed

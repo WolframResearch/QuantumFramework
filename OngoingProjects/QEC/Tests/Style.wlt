@@ -7,7 +7,7 @@
    - Circuits the layer hands out are circuits QuantumCircuitOperator accepts as they
      are: "Reset" -> q, "Measurement" -> q, SuperDagger["S"] -> q, and a verification
      readout as a QuantumMeasurementOperator labelled "Herald".
-   - Objects applied to what they act on: dec[syndrome], code[QECPauli[...]].
+   - Objects applied to what they act on: dec[syndrome].
    - Equal compares what an object represents, not how it was written.
    - QuantumTensorProduct joins codes, as it joins every other framework object.
    - The framework's PauliStabilizer names for the textbook codes are accepted.
@@ -28,6 +28,9 @@ Get[FileNameJoin[{
 
 QECClearCache[];
 
+(* the noise a description stands for, as the calculations read it *)
+qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
+
 steane = QECCode["SteaneCode"];
 surface3 = QECCode["Surface"[3]];
 
@@ -43,7 +46,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QECTransversalGate[steane, SuperDagger["S"]]["Instructions"][[1]],
+    steane["TransversalGate", SuperDagger["S"]]["Instructions"][[1]],
     SuperDagger["S"] -> 1,
     TestID -> "QEC-Style-dagger-in-and-out"
 ]
@@ -80,19 +83,12 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    With[{dec = QECDecoder[surface3, QECNoiseModel["Depolarizing"[1/100]], "Method" -> "Matching"]},
+    With[{dec = QECDecoder[surface3, "Depolarizing"[1/100], "Method" -> "Matching"]},
         dec[{0, 0, 0, 0, 1, 0, 0, 0}] === dec["Decode", {0, 0, 0, 0, 1, 0, 0, 0}]
     ],
     True,
     TestID -> "QEC-Style-decoder-applied-to-a-syndrome"
 ]
-
-VerificationTest[
-    steane[QECPauli["XIIIIII"]] === steane["Syndrome", "XIIIIII"],
-    True,
-    TestID -> "QEC-Style-code-applied-to-a-Pauli"
-]
-
 
 (* ============================================================================
    Equality
@@ -109,11 +105,10 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {QECNoiseModel["Depolarizing"[p]] == QECNoiseModel[<|"X" -> p/3, "Y" -> p/3, "Z" -> p/3|>],
-     QECNoiseModel["BitFlip"[p]] == QECNoiseModel["PhaseFlip"[p]],
-     QECPauli["XZ"] == QECPauli[{1, 0, 0, 1, 0}]},
-    {True, False, True},
-    TestID -> "QEC-Style-noise-and-paulis-equal-by-content"
+    {qecNoise["Depolarizing"[p]]["Probabilities"] === qecNoise[<|"X" -> p/3, "Y" -> p/3, "Z" -> p/3|>]["Probabilities"],
+     qecNoise["BitFlip"[p]]["Probabilities"] === qecNoise["PhaseFlip"[p]]["Probabilities"]},
+    {True, False},
+    TestID -> "QEC-Style-noise-equal-by-content"
 ]
 
 
@@ -135,7 +130,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{dem = QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/100]], 1]},
+    With[{dem = QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[1/100], 1]},
         StringQ[dem["Stim"]]
     ],
     True,
@@ -149,9 +144,9 @@ VerificationTest[
 
 VerificationTest[
     {QECCodeQ[steane], QECCodeQ[QECCode[<|"Qubits" -> 3|>]], QECCodeQ[3],
-     QECNoiseModelQ[QECNoiseModel["Depolarizing"[p]]], QECDecoderQ[QECDecoder[steane]],
+     QECDecoderQ[QECDecoder[steane]],
      QECCircuitQ[QECCircuit["CatState"[4]]], steane["ValidQ"]},
-    {True, False, False, True, True, True, True},
+    {True, False, False, True, True, True},
     TestID -> "QEC-Style-predicates"
 ]
 
@@ -162,37 +157,30 @@ VerificationTest[
 ]
 
 VerificationTest[
-    MatchQ[QECNoiseModel["Depolarizing"[p]]["Nonsense"], _QECNoiseModel["Nonsense"]],
+    MatchQ[QECDecoder[steane]["Nonsense"], _QECDecoder["Nonsense"]],
     True,
-    {QECNoiseModel::undefprop},
+    {QECDecoder::undefprop},
     TestID -> "QEC-Style-unknown-property-left-unevaluated"
 ]
 
 VerificationTest[
-    MatchQ[QECNoiseModel["Depolarizing"[p]]["Name", 1], _QECNoiseModel["Name", 1]],
+    MatchQ[QECDecoder[steane]["Method", 1], _QECDecoder["Method", 1]],
     True,
-    {QECNoiseModel::propargs},
+    {QECDecoder::propargs},
     TestID -> "QEC-Style-known-property-with-extra-arguments-left-unevaluated"
 ]
 
 VerificationTest[
-    MatchQ[QECNoiseModel["Depolarizing"[p]]["Nonsense", 1], _QECNoiseModel["Nonsense", 1]],
+    MatchQ[QECDecoder[steane]["Nonsense", 1], _QECDecoder["Nonsense", 1]],
     True,
-    {QECNoiseModel::undefprop},
+    {QECDecoder::undefprop},
     TestID -> "QEC-Style-unknown-property-with-arguments-is-undefprop"
 ]
 
 VerificationTest[
-    MatchQ[QECPauli["XZ"]["Weight", 1], _QECPauli["Weight", 1]],
+    MatchQ[QECDecoder[steane]["Properties", 1], _QECDecoder["Properties", 1]],
     True,
-    {QECPauli::propargs},
-    TestID -> "QEC-Style-pauli-known-property-with-extra-arguments"
-]
-
-VerificationTest[
-    MatchQ[QECNoiseModel["Depolarizing"[p]]["Properties", 1], _QECNoiseModel["Properties", 1]],
-    True,
-    {QECNoiseModel::propargs},
+    {QECDecoder::propargs},
     TestID -> "QEC-Style-properties-with-extra-arguments"
 ]
 
@@ -215,7 +203,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {#[[1]], FailureQ[#]} & @ QECDecoder[steane, QECNoiseModel["Depolarizing"[1/100]], "Method" -> "Matching"],
+    {#[[1]], FailureQ[#]} & @ QECDecoder[steane, "Depolarizing"[1/100], "Method" -> "Matching"],
     {"notgraphlike", True},
     {QECDecoder::notgraphlike},
     TestID -> "QEC-Style-matching-refusal-is-a-failure"

@@ -32,7 +32,9 @@ Get[FileNameJoin[{
    read, so the tests would silently check the old package. *)
 QECClearCache[];
 
-(* The row functions and helpers that the public QECPauli and QECCode["CSS"[...]]
+qecPauliQ = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliQ"];
+
+(* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)
 qecPauliVector = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliVector"];
 qecPauliString = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliString"];
@@ -130,15 +132,15 @@ VerificationTest[
     TestID -> "QEC-Pauli-roundtrip-phases"
 ]
 
-VerificationTest[QECPauliQ["XYZ"], True, TestID -> "QEC-Pauli-Q-string"]
+VerificationTest[qecPauliQ["XYZ"], True, TestID -> "QEC-Pauli-Q-string"]
 
-VerificationTest[QECPauliQ["XQZ"], False, TestID -> "QEC-Pauli-Q-bad"]
+VerificationTest[qecPauliQ["XQZ"], False, TestID -> "QEC-Pauli-Q-bad"]
 
-VerificationTest[QECPauliQ[{1, 0, 1, 0, 0}], True, TestID -> "QEC-Pauli-Q-row"]
+VerificationTest[qecPauliQ[{1, 0, 1, 0, 0}], True, TestID -> "QEC-Pauli-Q-row"]
 
-VerificationTest[QECPauliQ[{1, 0, 1, 0}], False, TestID -> "QEC-Pauli-Q-even-row"]
+VerificationTest[qecPauliQ[{1, 0, 1, 0}], False, TestID -> "QEC-Pauli-Q-even-row"]
 
-VerificationTest[QECPauliQ[3], False, TestID -> "QEC-Pauli-Q-nonsense"]
+VerificationTest[qecPauliQ[3], False, TestID -> "QEC-Pauli-Q-nonsense"]
 
 VerificationTest[qecPauliPhase["-XZ"], 2, TestID -> "QEC-Pauli-phase-minus"]
 
