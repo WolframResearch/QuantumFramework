@@ -87,3 +87,6 @@ QuantumFramework/Documentation/English/SearchIndex/
 
 # Research behind the symbol-domains work stays local
 /OngoingProjects/SymbolicForQuantum/
+
+# Built from ExactSICs.md by build_docs.wls
+/QuantumFramework/Documentation/English/Tutorials/ExactSICs.nb

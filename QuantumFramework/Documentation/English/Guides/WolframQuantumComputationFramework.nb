@@ -527,7 +527,12 @@ Cell[TextData[ButtonBox["17. An IBM Quantum Error Map",
 Cell[TextData[ButtonBox["18. Optical Networks with QuantumInterferometer",
  BaseStyle->"Link",
  ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/QuantumInterferometer"]], "GuideTutorial",
- CellID->700100018,ExpressionUUID->"ac2c4c7d-2fc8-457b-8957-7604ed0df1a7"]
+ CellID->700100018,ExpressionUUID->"ac2c4c7d-2fc8-457b-8957-7604ed0df1a7"],
+
+Cell[TextData[ButtonBox["19. Exact SIC Measurements",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/ExactSICs"]], "GuideTutorial",
+ CellID->700100019,ExpressionUUID->"2af329d2-48f2-4e16-9fd8-3087047bbb0c"]
 }, Open  ]],
 
 Cell["Related Links", "GuideRelatedLinksSection",

@@ -7,7 +7,7 @@ PacletObject[
     "Creator" -> "Wolfram Research, Quantum Computation Framework team",
     "License" -> "MIT",
     "PublisherID" -> "Wolfram",
-    "Version" -> "2.1.8",
+    "Version" -> "2.1.9",
     "WolframVersion" -> "14.3+",
     "PrimaryContext" -> "Wolfram`QuantumFramework`",
     "Extensions" -> {
@@ -59,6 +59,7 @@ PacletObject[
       {"AutoCompletionData", "Root" -> "AutoCompletionData"},
       {"FrontEnd"},
       {"Asset", "Root" -> "Assets", "Assets" -> {
+        {"SICProofs", "SICProofs.wxf"},
         {"IBMQuantumPlatform.paclet", "IBMQuantumPlatform-0.0.6.paclet"}
       }}
     }
