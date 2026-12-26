@@ -1,5 +1,5 @@
-(* Standalone replay for "An exact Weyl-Heisenberg SIC in dimension 58".
-   Specialization of the cyclotomic checker shared with PureMath 7d6e8e633.
+(* Standalone replay of the nine cyclotomic grids in Sections 3-10.
+   Usage: wolframscript -f verify58.wls [dimension] [witness.json.gz]
    The witness and the Wolfram kernel are the only inputs. All arrays of
    polynomial coefficients are in ascending order. *)
 (* Exact displacement labels. The period is d in odd dimensions and 2d in even dimensions. *)
@@ -221,6 +221,8 @@ sicPhysical[d_, rad_, q_, c_, lower_, {uStart_, numerator_}] := Module[
 	Print["Floor of 10^6 times the u and w bracket endpoints = ",
 		Floor[den {{u - width, u + width}, {w - width, w + width}}/s]];
 	Print["Signs of G at x endpoints = ", endpoint /@ xs];
+	(* Section 8 additionally checks uniqueness in the d = 58 bracket. *)
+	If[d != 58, Return[True]];
 	(* Taylor expansion of G' on the full x interval, with the same error
 	   allowance for the r,u,w box. Prove the constant term dominates. *)
 	Module[{matrix, center, error},
@@ -232,6 +234,20 @@ sicPhysical[d_, rad_, q_, c_, lower_, {uStart_, numerator_}] := Module[
 	]
 ]
 
+
+(* Section 10. Prime, exponent, denominator multiplier, Newton start for u,
+   lower endpoint numerator for x (denominator 10^6). *)
+sicCases = <|
+	58 -> {119178401, 134, 1, -338, -30675468},
+	60 -> {133831921, 119, 3, -60, -31181155},
+	64 -> {122645249, 119, 1, -915, -32184542},
+	66 -> {173225977, 127, 3, -215, -32677758},
+	68 -> {120992401, 123, 1, -396, -33161275},
+	69 -> {106078669, 120, 3, -138, -31601972},
+	70 -> {102790801, 128, 1, -392, -33666670},
+	72 -> {102941569, 134, 3, -7, -34131904},
+	75 -> {116866801, 143, 3, -223, -33125972}
+|>;
 
 (* Apply the two Lagrange transforms in blocks. Keep only the largest
    absolute coefficient for each power of x after accounting for the base. *)
@@ -280,17 +296,18 @@ sicVerifyCyclotomic[d_, data_] := Module[
 		cols, bounds, lim, lo, size, block},
 	{m, q, c} = data[[{3, 5, 6}]];
 	{rad, units, buckets, phases, records, shift, f} = sicFieldData[d, data, labels];
-	scale = 1;
-	sicRequire[{Length[labels], Length[units], Length[records], Length[buckets], Length[First[f]]} ===
-		{561, 420, 8, 14, 30}, "Grid dimensions"];
-	Print["8 frames, 112 fibres, 30 roots per fibre, 561 label representatives"];
-	sicPhysical[d, rad, q, c, f, {-338, -30675468}];
+	scale = sicCases[d][[3]];
+	n = Length[First[f]];
+	sicRequire[Length[labels] == (d^2 + 2 GCD[3, d] + GCD[2, d]^2 - 4)/6 &&
+		Length[units] == n Length[buckets], "Grid dimensions"];
+	Print[Length[records], " frames, ", Length[records] Length[buckets], " fibres, ",
+		n, " roots per fibre, ", Length[labels], " label representatives"];
+	sicPhysical[d, rad, q, c, f, Take[sicCases[d], -2]];
 	x = sicMonic[rad, q, c, f, scale];
 	Print["Uniform bound on |x| = ", x];
-	n = Length[First[f]];
 	weights = sicEstimates[d, rad, q, c, f, x, scale, None];
 	ab = ConstantArray[0, {2, n}];
-	size = 10;
+	size = If[Length[records] > 10, 5, 10];
 	Do[
 		hi = Min[Length[labels], lo + size - 1];
 		block = Transpose[labels[[lo ;; hi]]];
@@ -308,18 +325,26 @@ sicVerifyCyclotomic[d_, data_] := Module[
 	True
 ]
 
-If[Length[$ScriptCommandLine] > 2, Exit[2]];
-witness = If[Length[$ScriptCommandLine] == 2, Last[$ScriptCommandLine],
-	FileNameJoin[{DirectoryName[$InputFileName], "frames58.json.gz"}]];
+args = Rest[$ScriptCommandLine];
+dimension = 58;
+If[args =!= {} && StringMatchQ[First[args], DigitCharacter ..],
+	dimension = FromDigits[First[args]];
+	args = Rest[args]
+];
+If[Length[args] > 1 || ! KeyExistsQ[sicCases, dimension],
+	Print["Supported cyclotomic dimensions ", Keys[sicCases]]; Exit[2]];
+witness = If[args =!= {}, First[args],
+	FileNameJoin[{DirectoryName[$InputFileName], "frames" <> IntegerString[dimension] <> ".json.gz"}]];
+{prime, exponent} = Take[sicCases[dimension], 2];
 result = MemoryConstrained[Block[{$AllowInternet = False}, Check[Catch[
 	sicRequire[FileExistsQ[witness], "File"];
 	data = Import[witness, {"GZIP", "RawJSON"}];
-	sicRequire[MatchQ[data, {58, 119178401, _Integer, _Integer, {{_Integer, _Integer} ..},
-		{__Integer}, {{_Integer, _Integer, {__Integer}} ..}}] && data[[3]] == 119178401^134, "Input"];
+	sicRequire[MatchQ[data, {dimension, prime, _Integer, _Integer, {{_Integer, _Integer} ..},
+		{__Integer}, {{_Integer, _Integer, {__Integer}} ..}}] && data[[3]] == prime^exponent, "Input"];
 	Print["SHA-256 = ", FileHash[witness, "SHA256", "HexString"]];
-	sicVerifyCyclotomic[58, data],
+	sicVerifyCyclotomic[dimension, data],
 	sicFailure, Function[{v, tag}, Print["Failed check: ", v["MessageParameters"]]; False]
 ], False]], 1300000000, $Failed];
 If[! TrueQ[result], Exit[1]];
-Print["PASS verify58"];
+Print["PASS verify", dimension];
 Exit[0]

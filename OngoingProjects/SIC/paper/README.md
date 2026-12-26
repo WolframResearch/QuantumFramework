@@ -13,7 +13,7 @@ The paper works through dimension 58 in detail and compares ten exact computatio
 | 15 | Purities for coprime cuts and exact entanglement negativities at 54, 58, 66 and 70 |
 | 16–17 | Replay instructions, smaller examples and scope of the Lean proofs |
 
-QuantumFramework supplies the two standalone replays for 54 and 58. The [full set of ten](../README.md#larger-dimensions) uses the separate PureMath checkout. The paper makes no claim of publication priority or orbit inequivalence.
+[All ten witnesses and standalone checkers](../README.md#larger-dimensions) are available here, together with the [TypeTheory replay](../README.md#typetheory-proofs). The paper makes no claim of publication priority or orbit inequivalence.
 
 [From a ghost to a quantum measurement](companion54.tex) retains the dimension-four example, quadratic reconstruction and the separate dimension-54 proof. Its appendix supplies the equation numbers used in the [field calculation](../classfield/README.md).
 

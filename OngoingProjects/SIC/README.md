@@ -4,6 +4,57 @@
 
 The direct search takes a dimension and uses no downloadable vectors. The output describes one orbit, which may differ from the orbit chosen in a numerical catalog. These experiments test a construction in individual dimensions. They do not prove that the algorithm works in every dimension.
 
+## Larger dimensions
+
+All ten witnesses from [Section 10](paper/ghost-to-sic.pdf#page=10) are available here. Each link downloads one gzip-compressed JSON array. Use arbitrary-precision integers when decoding it. The data specify one exact SIC per dimension through modular reconstruction. They are not lists of decimal amplitudes.
+
+| Dimension | Integer witness | Frames | Label representatives | Modulus |
+|---:|---|---:|---:|---:|
+| 54 | [frames54.json.gz](frames54.json.gz) | 8 | 487 | 5191129^64 |
+| 58 | [frames58.json.gz](frames58.json.gz) | 8 | 561 | 119178401^134 |
+| 60 | [frames60.json.gz](frames60.json.gz) | 8 | 601 | 133831921^119 |
+| 64 | [frames64.json.gz](frames64.json.gz) | 8 | 683 | 122645249^119 |
+| 66 | [frames66.json.gz](frames66.json.gz) | 12 | 727 | 173225977^127 |
+| 68 | [frames68.json.gz](frames68.json.gz) | 8 | 771 | 120992401^123 |
+| 69 | [frames69.json.gz](frames69.json.gz) | 16 | 794 | 106078669^120 |
+| 70 | [frames70.json.gz](frames70.json.gz) | 10 | 817 | 102790801^128 |
+| 72 | [frames72.json.gz](frames72.json.gz) | 8 | 865 | 102941569^134 |
+| 75 | [frames75.json.gz](frames75.json.gz) | 16 | 938 | 116866801^143 |
+
+### Replay from this directory
+
+Check the [SHA-256 manifest](SHA256SUMS) for file integrity. For an exact mathematical check, run the Wolfram Language scripts. No paclet or external algebra library is required. For example, run `wolframscript -f verify58.wls 60` for dimension 60. To check the entire set sequentially in a POSIX shell, run
+
+```sh
+shasum -a 256 -c SHA256SUMS || exit 1
+wolframscript -f verify54.wls || exit 1
+for d in 58 60 64 66 68 69 70 72 75; do
+    wolframscript -f verify58.wls "$d" || exit 1
+done
+```
+
+Require exit code zero and a final `PASS verify` followed by the dimension for each run. The nine cyclotomic cases use [verify58.wls](verify58.wls), which defaults to 58. An optional path after the dimension checks a different gzip file against the selected case. Dimension 54 uses [verify54.wls](verify54.wls) and [frames54.wl](frames54.wl). These replays can take several minutes per witness.
+
+### Implementing an independent reader
+
+For the nine cyclotomic cases the array is `[d, p, M, lambda, Q, C, frames]`. Here `M` is the full power of `p`, and `lambda` has order `d` for odd dimensions or `2d` for even dimensions. Coefficients are in ascending order. Each pair `[a,b]` in `Q` encodes $(a+b r)/2$, where $r^2$ is the squarefree part of $(d-3)(d+1)$. Each frame is `[r, u, residues]` at a modular root of the class polynomial. For each nonzero orbit under rotation $(a,b) \mapsto ((d-1)a-b,a)$ and negation, take the lexicographically least pair modulo $d$. Sort these representatives lexicographically to obtain the residue order. Preserve the displacement signs when reducing even-dimensional labels. Sections 2–10 give the reconstruction and the exact lifting bound.
+
+Dimension 54 instead stores `[M, lambda, frames]`. Each frame contains a place, a phase exponent and all 2,916 residues in row-major order, starting with the identity. Section 11 and the [companion appendix](paper/companion54.tex) describe its product grid.
+
+### TypeTheory proofs
+
+The [Lean source](formal/SIC.lean) proves the 81 squared Gram entries of the unnormalized Hesse vectors, the one-row reduction under covariance and separation, and the final norm contradiction under the stated divisibility, faithfulness and height hypotheses. The ten large replays are exact computer-assisted checks. The formal proofs do not establish all their input hypotheses.
+
+With Lean 4.37.0, Wolfram/LeanLink 1.4.0 and WolframInstitute/TypeTheory 0.99.0, run
+
+```sh
+cd formal
+lake build
+wolframscript -f check.wls
+```
+
+The [audit](formal/check.wls) imports the proofs, checks for holes and verifies the axiom dependencies. Only the norm lemma uses `propext`. Append an output path ending in `.wxf` to export the environment and recheck it with `"Check" -> True`.
+
 ## Dimension 58
 
 The [integer witness](frames58.json.gz) and [standalone checker](verify58.wls) specify one fiducial projector. The calculation uses no external paclet or numerical seed. From the repository root, run
@@ -14,7 +65,7 @@ memcap --cap-gb 1.65 --timeout 1500 -- wolframscript -f OngoingProjects/SIC/veri
 
 Check for a zero exit code, the final line `PASS verify58` and SHA-256 `2262f4ae63958f46c2e6fe21abc7ef7770672e1fcf1eca21efe7f6fb180571c2` for the supplied archive. The checker accepts an alternate gzip witness as its only argument. It checks all 561 label representatives over 112 groups of 30 roots, verifies the physical branch and compares a 711-digit upper bound with a 1,083-digit modulus. Incrementing the first overlap in the first frame by one fails the modular projector check.
 
-The [paper](paper/ghost-to-sic.pdf) gives the reconstruction in Sections 1–8 and compares all ten witnesses in Section 10. Sections 13–15 derive the stabilizer entropies, a strict Wigner negativity bound in odd dimensions and the entanglement negativity across qubit cuts. [Other verified dimensions](#larger-dimensions) use the general cyclotomic checker in PureMath.
+The [paper](paper/ghost-to-sic.pdf) gives the reconstruction in Sections 1–8 and compares all ten witnesses in Section 10. Sections 13–15 derive the stabilizer entropies, a strict Wigner negativity bound in odd dimensions and the entanglement negativity across qubit cuts. [Other verified dimensions](#larger-dimensions) use the same standalone cyclotomic checker.
 
 ## Reproduce the direct search
 
@@ -94,10 +145,6 @@ The checker reads the compressed witness by default. To check another file, supp
 ### Analytic starting values
 
 The four periods are $(53),(11,5),(19,2,2),(5,5,2,2)$. The script [seeds54.wls](seeds54.wls) takes an output path and uses the local QuantumFramework sources to compute the four starting vectors and their aligned label matrices. These are inputs to a search. The earlier degree-972 discovery calculation and the product grid may select different physical vectors. Only the product grid is certified here.
-
-## Larger dimensions
-
-The separate WolframInstitute/PureMath implementation at commit `7d6e8e633` contains the exact cyclotomic witnesses for 58, 60, 64, 66, 68, 69, 70, 72 and 75, along with the same product-grid witness for 54. See `docs/notes/SIC.md` there for the lifting argument. With that checkout, run `wolframscript -f scripts/sic/verify.wls 60` from its root under a suitable resource guard. Omitting the dimension replays all ten cases. These computations check individual witnesses and leave general existence open.
 
 ## Original single-class results on the shared Mac
 

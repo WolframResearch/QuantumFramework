@@ -11,7 +11,7 @@
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\sffamily\small\color{sea}\textbf{QuantumFramework}\quad\color{muted} Research notes}
 \fancyhead[R]{\sffamily\small\color{muted} Exact SICs, magic and negativity}
-\fancyfoot[L]{\sffamily\small\color{muted} Working paper\quad / \quad 19 December 2026}
+\fancyfoot[L]{\sffamily\small\color{muted} Working paper\quad / \quad 26 December 2026}
 \fancyfoot[R]{\sffamily\bfseries\color{sea}\thepage}
 \renewcommand{\headrulewidth}{.35pt}
 \titleformat{\section}{\sffamily\LARGE\bfseries\color{ink}}{\color{sea}\thesection}{.55em}{}
@@ -534,11 +534,12 @@ Decimal digits in $\mathcal H$ and $M$ & $711$ and $1083$\\
 \end{center}
 For a negative control, add one to the first nonzero label residue in a copy of the first frame and supply the modified gzip file as the sole argument. The checker prints its digest and rejects this change at the modular projector test.\par
 \subsection*{The ten witnesses}
-The general checker is in the separate local PureMath checkout at revision \texttt{7d6e8e633}. Its \texttt{PureMath/Assets/SIC/v1/} directory contains the ten compressed integer archives and \texttt{SHA256SUMS}. Section 10 uses the prime powers in the archive headers. From the PureMath root run
+The \href{https://github.com/WolframResearch/QuantumFramework/tree/main/OngoingProjects/SIC}{QuantumFramework data directory} contains all ten gzip archives, \texttt{SHA256SUMS} and both checkers. From that directory verify the digests, then pass the desired cyclotomic dimension to the same program. For example, to check dimension 60 run
 \begin{quote}
-\texttt{wolframscript -f scripts/sic/verify.wls}
+\texttt{shasum -a 256 -c SHA256SUMS}\\
+\texttt{wolframscript -f verify58.wls 60}
 \end{quote}
-The program checks each digest on access and reconstructs each example in turn. Require ten \texttt{True} results and exit code zero. Append dimensions to restrict the run. QuantumFramework separately includes \texttt{verify54.wls} and its data. The other eight archives require the PureMath checkout.
+Repeat for 58, 64, 66, 68, 69, 70, 72 and 75. For the product grid run \texttt{wolframscript -f verify54.wls} with \texttt{frames54.wl} alongside. Require exit code zero and \texttt{PASS verify} followed by the dimension in each case.
 
 \nextsec{Smaller examples and scope of the proofs}
 \subsection*{Computations that start from a dimension}
@@ -564,7 +565,7 @@ For the combined calculation, align labels from different ideal classes before i
 At a simple root of $R_i$ shared with no other factor, $U/F'=T_i/R_i'$. This explains why pooling can reduce the base degree while increasing the fibre degree. At $d=9$ the degrees change from $(4,9)$ to $(2,18)$. The tests compare the transformed coefficients exactly. A repeated coordinate or a failed recognition step can still stop the search.
 
 \subsection*{What has been formalized}
-The PureMath Lean module \texttt{PureMathProofs/SIC.lean} checks all 81 squared Gram entries for the Hesse example over the Eisenstein integers. It also proves the reduction to one row given covariance and separation, and the norm contradiction given faithfulness, divisibility and the height estimates. The large calculations rely on the Wolfram Language checkers and the arguments here. The link from the archives to all hypotheses has yet to be verified in a proof assistant.
+The \href{https://github.com/WolframResearch/QuantumFramework/tree/main/OngoingProjects/SIC/formal}{Lean module and TypeTheory replay} in \texttt{formal/} check all 81 squared Gram entries for the Hesse example over the Eisenstein integers. They also prove the reduction to one row given covariance and separation, and the norm contradiction given faithfulness, divisibility and the height estimates. The large calculations rely on the Wolfram Language checkers and the arguments here. The link from the archives to all hypotheses has yet to be verified in a proof assistant.
 
 \begingroup\small
 \titleformat{\section}{\sffamily\large\bfseries\color{sea}}{}{0pt}{}

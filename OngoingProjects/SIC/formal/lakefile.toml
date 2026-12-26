@@ -1,0 +1,6 @@
+name = "SIC"
+version = "0.1.0"
+defaultTargets = ["SIC"]
+
+[[lean_lib]]
+name = "SIC"
