@@ -1480,3 +1480,32 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+BeginTestSection["BosonicExpOrder - products of two Gaussians"]
+
+(* a product of two general quadratic exponentials is one wing, one number middle and one wing in either order, and its
+   low Fock elements are those of the truncated matrices; :e^(c + k ad a): is e^c (1 + k)^n on |n>, and the antinormal
+   e^(c + k a ad) is e^c (1 - k)^-(n + 1) *)
+VerificationTest[
+    With[{a = \[FormalA], ad = SuperDagger[\[FormalA]], sq = GeneralizedPower[NonCommutativeMultiply, #, 2] &, dim = 60,
+            g1 = {1/10, -I/9, 1/7 - I/3}, g2 = {1/8 + I/9, 1/10, -1/5}},
+        With[{am = N @ DiagonalMatrix[Sqrt[Range[dim - 1]], 1], n = N @ Range[0, dim - 1]},
+            With[{am2 = am . am, exact = Dot @@ (MatrixExp[N[#1] Transpose[am . am] + N[#2] am . am + N[#3] DiagonalMatrix[n]] & @@@ {g1, g2}),
+                    middle = Function[{body, word, sg}, With[{r = N[body /. word -> 0], k = N[D[body /. word -> z, z] / body /. {word -> 0, z -> 0}]},
+                        r DiagonalMatrix[If[sg > 0, (1 + k)^n, (1 - k)^-(n + 1)]]]]},
+                Function[ord,
+                    Replace[BosonicExpOrder[NonCommutativeMultiply @@ (Exp[#1 sq[ad] + #2 sq[a] + #3 ad ** a] & @@@ {g1, g2}), $vA, "Ordering" -> ord], {
+                        s_. Exp[x_] ** NormalOrdered[m_, _] ** Exp[y_] :>
+                            Max[Abs[(N[s] MatrixExp[N[Coefficient[x, sq[ad]]] Transpose[am2]] . middle[m, ad ** a, 1] . MatrixExp[N[Coefficient[y, sq[a]]] am2] - exact)[[;; 4, ;; 4]]]] < 10^-10,
+                        s_. Exp[x_] ** AntinormalOrdered[m_, _] ** Exp[y_] :>
+                            Max[Abs[(N[s] MatrixExp[N[Coefficient[x, sq[a]]] am2] . middle[m, a ** ad, -1] . MatrixExp[N[Coefficient[y, sq[ad]]] Transpose[am2]] - exact)[[;; 4, ;; 4]]]] < 10^-10
+                    }]
+                ] /@ {"Normal", "Antinormal"}
+            ]
+        ]
+    ],
+    {True, True},
+    TestID -> "GaussianTimesGaussian"
+]
+
+EndTestSection[]

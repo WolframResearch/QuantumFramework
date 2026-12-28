@@ -467,7 +467,11 @@ wingThrough[p_, s_, ops_, j_] :=
 middleScale[e_, lv_, sg_] := Replace[middleMatrix[e, lv], {kk_, _} :> IdentityMatrix[Length[kk]] + sg If[sg > 0, kk, Transpose[kk]]]
 
 numberWingRules[lv_, head_] :=
-    With[{sg = If[head === NormalOrdered, 1, -1]}, {ops = If[sg > 0, Identity, Reverse] @ ladderVars[lv]}, {g = Alternatives @@ Flatten[ops]}, {
+    With[{sg = If[head === NormalOrdered, 1, -1]}, {ops = If[sg > 0, Identity, Reverse] @ ladderVars[lv]}, {g = Alternatives @@ Flatten[ops], ns = Alternatives @@ MapThread[NonCommutativeMultiply, ops]}, {
+        Exp[p_] ** Exp[c_ + k_. (n : ns)] /; FreeQ[{c, k}, g] && ladderRank[lv][p] === 2 + sg :>
+            Exp[p] ** head[Exp[c + sg (E^(sg k) - 1) n], ladderVars[lv]],
+        Exp[c_ + k_. (n : ns)] ** Exp[p_] /; FreeQ[{c, k}, g] && ladderRank[lv][p] === 2 - sg :>
+            head[Exp[c + sg (E^(sg k) - 1) n], ladderVars[lv]] ** Exp[p],
         Exp[p_] ** head[k_. Exp[e_], vv_] :> With[{w = wingThrough[p, middleScale[e, lv, sg], ops, 2]},
             ncJoin[head[k Exp[e], vv], Exp[w]] /; w =!= $Failed],
         head[k_. Exp[e_], vv_] ** Exp[p_] :> With[{w = wingThrough[p, Replace[middleScale[e, lv, sg], m_?MatrixQ :> Transpose[m]], ops, 1]},

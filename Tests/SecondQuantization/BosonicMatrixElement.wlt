@@ -735,6 +735,29 @@ VerificationTest[
     TestID -> "BME-Position-TwoModes"
 ]
 
+(* e^(-i t H), H = (2 q^2 + 3 p^2 + (q p + p q)/2)/2, on e^(i g x^2/2): the width moves by the linear-fractional map
+   (C + D g)/(A + B g) of the classical flow and the amplitude is (A + B g)^(-1/2), the root continued from t = 0;
+   at t = 2 it is past the principal branch *)
+VerificationTest[
+    With[{g = 1/2 + 2 I, sq = GeneralizedPower[NonCommutativeMultiply, #, 2] &},
+        With[{w = (1 + I g)/(1 - I g), h = Expand[(5/2 (adv ** av + 1/2) - (1/4 + I/4) sq[av] - (1/4 - I/4) sq[adv])],
+                flow = MatrixExp[N[#] {{1/2, 3}, {-2, -1/2}}] &},
+            Function[t,
+                With[{ker = BosonicMatrixElement[{x, y}, Exp[-I t h] ** Exp[w sq[adv]/2] ** NormalOrdered[Exp[-adv ** av], $v], $v,
+                            "Basis" -> "Position", Assumptions -> Element[{x, y}, Reals]],
+                        path = (flow[#][[1]] . {1, N[g]}) & /@ Subdivide[0, t, 200], f = flow[t]},
+                    With[{phase = Total[Arg[Rest[path] / Most[path]]], k0 = N[ker /. {x -> 0, y -> 0}], k1 = N[ker /. {x -> 1, y -> 0}]},
+                        {Abs[Sqrt[Pi] Sqrt[1 + w] k0 - Abs[Last[path]]^(-1/2) Exp[-I phase/2]] < 10^-10,
+                         Abs[k1/k0 - Exp[I (f[[2]] . {1, g})/(2 Last[path])]] < 10^-10}
+                    ]
+                ]
+            ] /@ {1/3, 2}
+        ]
+    ],
+    {{True, True}, {True, True}},
+    TestID -> "BME-Position-GaussianPropagation"
+]
+
 (* the identity has the kernel DiracDelta[x - y]: no closed form, so a message and $Failed *)
 VerificationTest[
     BosonicMatrixElement[{x, y}, 1 + 0 adv ** av, $v, "Basis" -> "Position"],
