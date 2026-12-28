@@ -31,7 +31,10 @@ QECClearCache[];
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 
 qecExact  = Symbol[qecScope <> "demExactFailure"];
-qecSamp   = Symbol[qecScope <> "demSampledFailure"];
+(* drawn runs, corrected by a table *)
+qecSamp = Symbol[qecScope <> "demSampledWith"];
+(* the table that never flips the observable, which is right for both patterns of the toy *)
+toyTable = <|0 -> 0, 1 -> 0|>;
 qecKeys   = Symbol[qecScope <> "demRowKeys"];
 (* what one set of faults does *)
 qecEffect[a_, instr_, nq_, m_, rounds_, faults_, blocks_ : Automatic] := First @
@@ -63,7 +66,7 @@ toyN = <|toy, "Probabilities" -> {0.05, 0.02, 0.30}|>;
 (* THE REGRESSION.  Both routes still return a bare number, and the numbers are the
    ones they always were, so the rest of the suite is untouched by this file. *)
 VerificationTest[
-    Expand[QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[p]]],
+    Expand[Refine[QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[p]], 0 < p < 1/2]],
     3 p^2 - 2 p^3,
     TestID -> "QEC-Herald-code-capacity-unchanged"
 ]
@@ -119,7 +122,7 @@ VerificationTest[
    the conditional rate is just pl: post-selection here is independent of the logical
    fault, so conditioning divides it back out. *)
 VerificationTest[
-    With[{ex = qecExact[toy, 1]},
+    With[{ex = qecExact[toy, toyTable]},
         Simplify[{ex["Rate"], ex["Acceptance"], ex["Failure"]} == {pl, 1 - ph, pl (1 - ph)}]
     ],
     True,
@@ -129,13 +132,13 @@ VerificationTest[
 (* And it comes back as an association, not a number: a conditional rate must carry
    its acceptance or it cannot be read. *)
 VerificationTest[
-    Sort[Keys[qecExact[toy, 1]]],
+    Sort[Keys[qecExact[toy, toyTable]]],
     {"Acceptance", "Failure", "Rate"},
     TestID -> "QEC-Herald-exact-returns-rate-with-acceptance"
 ]
 
 VerificationTest[
-    Sort[Keys[qecSamp[toyN, 2000, 1]]],
+    Sort[Keys[qecSamp[toyN, 2000, toyTable]]],
     {"Acceptance", "Accepted", "Rate", "Shots"},
     TestID -> "QEC-Herald-sampled-returns-rate-with-acceptance"
 ]
@@ -144,7 +147,7 @@ VerificationTest[
    estimator and not about luck. *)
 VerificationTest[
     Block[{}, SeedRandom[20260909];
-        With[{s = qecSamp[toyN, 200000, 1], e = qecExact[toyN, 1]},
+        With[{s = qecSamp[toyN, 200000, toyTable], e = qecExact[toyN, toyTable]},
             {Abs[s["Rate"] - e["Rate"]] < 0.003,
              Abs[s["Acceptance"] - e["Acceptance"]] < 0.01}
         ]
@@ -155,7 +158,7 @@ VerificationTest[
 
 (* Acceptance is the probability the heralds all read zero, and nothing else. *)
 VerificationTest[
-    Simplify[qecExact[<|toy, "Probabilities" -> {pd, pl, 0}|>, 1]["Acceptance"]],
+    Simplify[qecExact[<|toy, "Probabilities" -> {pd, pl, 0}|>, toyTable]["Acceptance"]],
     1,
     TestID -> "QEC-Herald-no-rejection-means-full-acceptance"
 ]
@@ -163,7 +166,7 @@ VerificationTest[
 (* A herald that fires with certainty rejects everything, and the exact route says so
    rather than dividing by zero. *)
 VerificationTest[
-    qecExact[<|toy, "Probabilities" -> {0, 0, 1}|>, 1],
+    qecExact[<|toy, "Probabilities" -> {0, 0, 1}|>, toyTable],
     <|"Rate" -> Indeterminate, "Acceptance" -> 0, "Failure" -> 0|>,
     {QECLogicalErrorRate::noacceptance},
     TestID -> "QEC-Herald-certain-rejection-gives-zero-acceptance"
@@ -172,7 +175,7 @@ VerificationTest[
 (* The sampler refuses honestly when every shot was thrown away, instead of returning
    a rate computed from nothing. *)
 VerificationTest[
-    qecSamp[<|toy, "Probabilities" -> {0., 0., 1.}|>, 1000, 1],
+    qecSamp[<|toy, "Probabilities" -> {0., 0., 1.}|>, 1000, toyTable],
     <|"Rate" -> Indeterminate, "Acceptance" -> 0., "Accepted" -> 0, "Shots" -> 1000|>,
     {QECLogicalErrorRate::allrejected},
     TestID -> "QEC-Herald-all-rejected-is-reported"
@@ -183,29 +186,25 @@ VerificationTest[
    counts them. *)
 VerificationTest[
     FailureQ[Block[{$QECExactDetectorLimit = 4},
-        qecExact[toy, 1]
+        qecExact[toy, toyTable]
     ]],
     True,
     {QECLogicalErrorRate::detbig},
     TestID -> "QEC-Herald-heralds-count-toward-the-exact-limit"
 ]
 
-(* The decoder never sees heralds.  It reads detectors only, so its table is the same
-   with and without the herald column -- which is the point: post-selection is not
-   information the decoder gets to use. *)
+(* The decoder reads detectors only.  Here the herald is tripped by a fault of its own, which
+   says nothing about the observable, so the best table is the same with and without it. *)
 VerificationTest[
-    With[{withH = Symbol[qecScope <> "demDecoderTable"][toy, 1],
-          withoutH = Symbol[qecScope <> "demDecoderTable"][
-              <|toy, "HeraldMatrix" -> {{}, {}, {}}, "Heralds" -> 0|>, 1]},
-        Normal[withH] === Normal[withoutH]
+    With[{table = First[Symbol[qecScope <> "demMaximumLikelihoodTable"][#]] &},
+        {table[toy], table[<|toy, "HeraldMatrix" -> {{}, {}, {}}, "Heralds" -> 0|>]}
     ],
-    True,
+    {{0, 0}, {0, 0}},
     TestID -> "QEC-Herald-decoder-does-not-see-heralds"
 ]
 
-(* Sampling does not avoid the likelihood decoder's cost: the decoder itself needs
-   the whole distribution, so a sampled request past the limit is refused before
-   any table is stored or any shot is drawn. *)
+(* A sampled request past the limit makes no table of all records; where the calculation
+   run by run is too large as well, it is refused. *)
 VerificationTest[
     QECClearCache[];
     With[{ml = Symbol[qecScope <> "demMaximumLikelihoodData"]},
@@ -214,7 +213,7 @@ VerificationTest[
                 QECLogicalErrorRate[QECCode["BitFlipCode"], "Circuit"[1/1000], 10, "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]]],
              Length[DownValues[Evaluate[ml]]] - before}]],
     {True, 0},
-    {QECLogicalErrorRate::detbig},
+    {QECLogicalErrorRate::carried},
     TestID -> "QEC-14-sampled-likelihood-refused-before-table"
 ]
 

@@ -8,6 +8,7 @@ Get[FileNameJoin[{Directory[], "OngoingProjects", "QEC", "QECCore", "QECCore.wl"
 Needs["Wolfram`QuantumFramework`QEC`"];
 
 ps[name_String] := Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> name];
+mix[name_String] := Symbol["Wolfram`QuantumFramework`QEC`Transform`PackagePrivate`" <> name];
 here = FileNameJoin[{Directory[], "OngoingProjects", "QEC", "StimCrossCheck", "import"}];
 out = FileNameJoin[{here, "out"}];
 say[x___] := WriteString[$Output, x, "\n"];
@@ -65,7 +66,7 @@ Do[
 (* ---- 3. numerical joint laws, the package's own routine ---- *)
 
 Do[
-    {t, law} = AbsoluteTiming[ps["demDistribution"][models[r], {p -> ToExpression[x]}]];
+    {t, law} = AbsoluteTiming[mix["demMixDistribution"][mix["demMixPlan"][models[r], {p -> ToExpression[x]}], ps["demBits"][models[r]], mix["demMixArithmetic"]["Real"]]];
     BinaryWrite[FileNameJoin[{out, "package-law-r" <> ToString[r] <> "-" <> x <> ".f64"}], law, "Real64", ByteOrdering -> -1];
     Close[FileNameJoin[{out, "package-law-r" <> ToString[r] <> "-" <> x <> ".f64"}]];
     say["r = ", r, ", p = ", x, ": numerical law in ", t, " s"],
@@ -86,7 +87,7 @@ project[a_Association, keep_List] := With[
 
 (* The maximum-likelihood table frozen at p0, and its exact failure polynomial. *)
 frozen[a_Association, p0_] := With[{table = ps["demMaximumLikelihoodTable"][a, p0]},
-    {table, ps["demExactFailure"][a, 1, table]}
+    {table, ps["demExactFailure"][a, table]}
 ];
 
 (* The optimum straight from the exact law: the smaller of the two classes, summed. *)

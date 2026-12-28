@@ -272,7 +272,7 @@ VerificationTest[
 (* The exact rate is a polynomial whose leading order is p^2, as a distance-3 code
    owes; and the exact route agrees with the sampled one. *)
 VerificationTest[
-    With[{rate = QECLogicalErrorRate[surface3, "BitFlip"[qecP]]},
+    With[{rate = Refine[QECLogicalErrorRate[surface3, "BitFlip"[qecP]], 0 < qecP < 1/2]},
         {Coefficient[Expand[rate], qecP, 1], Coefficient[Expand[rate], qecP, 2]}
     ],
     {0, 18},

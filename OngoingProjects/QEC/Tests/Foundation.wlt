@@ -281,8 +281,8 @@ VerificationTest[
 (* Majority vote fails on two or three flips. *)
 VerificationTest[
     {Expand[fndModel[#, fndThree]["LogicalErrorRate", {"MaximumLikelihood", {p1 -> 1/1000, p2 -> 1/1000, p3 -> 1/1000}}]] & /@ fndSmall[[;; 3]],
-     QECLogicalErrorRate[fndBitFlip, "BitFlip"[p]]},
-    {ConstantArray[p1 p2 + p1 p3 + p2 p3 - 2 p1 p2 p3, 3], 3 p^2 - 2 p^3},
+     Simplify[QECLogicalErrorRate[fndBitFlip, "BitFlip"[p]] - (3 q^2 - 2 q^3 /. q -> Min[p, 1 - p]), 0 <= p <= 1]},
+    {ConstantArray[p1 p2 + p1 p3 + p2 p3 - 2 p1 p2 p3, 3], 0},
     TestID -> "QEC-Foundation-majority-vote-rate"
 ]
 
@@ -293,7 +293,7 @@ VerificationTest[
     {QECLogicalErrorRate[fndBitFlip, "BitFlip"[p]] /. {{p -> 0}, {p -> 1/2}, {p -> 1}},
      Table[QECLogicalErrorRate[fndBitFlip, "BitFlip"[rate], "Decoder" -> d],
         {d, {"MinimumWeight", "MaximumLikelihood"}}, {rate, {0, 1/2, 1}}]},
-    {{0, 1/2, 1}, {{0, 1/2, 1}, {0, 1/2, 0}}},
+    {{0, 1/2, 0}, {{0, 1/2, 1}, {0, 1/2, 0}}},
     TestID -> "QEC-Foundation-rate-at-zero-half-one"
 ]
 
@@ -473,7 +473,7 @@ fndKeptModel[x_] := QECDetectorModel[<|"DetectorMatrix" -> {{0}, {0}}, "Observab
 
 VerificationTest[
     With[{report = fndKeptModel[p]["LogicalErrorRate", All], kept = Function[x, Min[x^2, (1 - x)^2] / (x^2 + (1 - x)^2)]},
-        {Expand[report["Failure"] - p^2], Expand[report["Acceptance"] - (1 - 2 p + 2 p^2)],
+        {Simplify[report["Failure"] - Min[p^2, (1 - p)^2], 0 <= p <= 1], Expand[report["Acceptance"] - (1 - 2 p + 2 p^2)],
          fndKeptModel[#]["LogicalErrorRate"] - kept[#] & /@ {1/4, 1/2, 3/4}, kept[3/4]}],
     {0, 0, {0, 0, 0}, 1/10},
     TestID -> "QEC-Foundation-decoder-switches-among-kept-runs"

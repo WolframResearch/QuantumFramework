@@ -6,6 +6,8 @@ PackageExport[$QECNoiseNames]
 
 PackageScope[noiseSymbolicQ]
 PackageScope[noiseVariables]
+PackageScope[indexedVariableQ]
+PackageScope[exactDecimals]
 PackageScope[noiseProbeRules]
 PackageScope[rateProbeRules]
 PackageScope[freeSymbols]

@@ -167,7 +167,7 @@ VerificationTest[
 
 VerificationTest[
     Simplify[1 - steane["LogicalPauliProbabilities", "Depolarizing"[qecP]]["I"] -
-        QECLogicalErrorRate[steane, "Depolarizing"[qecP]]],
+        QECLogicalErrorRate[steane, "Depolarizing"[qecP], "Decoder" -> {"MaximumLikelihood", 1/1000}]],
     0,
     TestID -> "QEC-Operational-logical-channel-agrees-with-the-rate"
 ]

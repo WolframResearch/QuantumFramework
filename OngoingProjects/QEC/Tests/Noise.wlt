@@ -341,25 +341,25 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    Simplify[QECLogicalErrorRate[QECCode["Repetition"[3]], "BitFlip"[qecP]] == qecBinomialTail[3, qecP]],
+    Simplify[QECLogicalErrorRate[QECCode["Repetition"[3]], "BitFlip"[qecP]] == qecBinomialTail[3, qecP], 0 < qecP < 1/2],
     True,
     TestID -> "QEC-Rate-repetition-3-vs-binomial"
 ]
 
 VerificationTest[
-    Simplify[QECLogicalErrorRate[QECCode["Repetition"[5]], "BitFlip"[qecP]] == qecBinomialTail[5, qecP]],
+    Simplify[QECLogicalErrorRate[QECCode["Repetition"[5]], "BitFlip"[qecP]] == qecBinomialTail[5, qecP], 0 < qecP < 1/2],
     True,
     TestID -> "QEC-Rate-repetition-5-vs-binomial"
 ]
 
 VerificationTest[
-    Simplify[QECLogicalErrorRate[QECCode["Repetition"[7]], "BitFlip"[qecP]] == qecBinomialTail[7, qecP]],
+    Simplify[QECLogicalErrorRate[QECCode["Repetition"[7]], "BitFlip"[qecP]] == qecBinomialTail[7, qecP], 0 < qecP < 1/2],
     True,
     TestID -> "QEC-Rate-repetition-7-vs-binomial"
 ]
 
 VerificationTest[
-    Simplify[QECLogicalErrorRate[QECCode["PhaseRepetition"[5]], "PhaseFlip"[qecP]] == qecBinomialTail[5, qecP]],
+    Simplify[QECLogicalErrorRate[QECCode["PhaseRepetition"[5]], "PhaseFlip"[qecP]] == qecBinomialTail[5, qecP], 0 < qecP < 1/2],
     True,
     TestID -> "QEC-Rate-phase-repetition-dual"
 ]
@@ -516,8 +516,8 @@ VerificationTest[
    p = 1/2 exactly. *)
 VerificationTest[
     Module[{r3, r5},
-        r3 = QECLogicalErrorRate[QECCode["Repetition"[3]], "BitFlip"[qecP]];
-        r5 = QECLogicalErrorRate[QECCode["Repetition"[5]], "BitFlip"[qecP]];
+        r3 = QECLogicalErrorRate[QECCode["Repetition"[3]], "BitFlip"[qecP], "Decoder" -> {"MaximumLikelihood", 1/1000}];
+        r5 = QECLogicalErrorRate[QECCode["Repetition"[5]], "BitFlip"[qecP], "Decoder" -> {"MaximumLikelihood", 1/1000}];
         {N[(r5 - r3) /. qecP -> 1/10] < 0, N[(r5 - r3) /. qecP -> 9/10] > 0,
          Simplify[(r5 - r3) /. qecP -> 1/2]}
     ],
@@ -548,21 +548,21 @@ VerificationTest[
     Module[{r},
         SeedRandom[21];
         r = TimeConstrained[
-            Quiet[QECLogicalErrorRate[QECCode["DistanceTwo"[24]], "Depolarizing"[1/50], 20000]],
+            QECLogicalErrorRate[QECCode["DistanceTwo"[24]], "Depolarizing"[1/50], 20000, "Decoder" -> "MinimumWeight"],
             30, $Aborted];
         {NumericQ[r], 0 < r < 1}
     ],
     {True, True},
+    {QECLogicalErrorRate::reachone},
     TestID -> "QEC-Decoder-sampled-works-above-the-limit"
 ]
 
 (* And it says which decoder the number describes rather than switching quietly. *)
 VerificationTest[
-    Quiet[Check[
-        QECLogicalErrorRate[QECCode["DistanceTwo"[24]], "Depolarizing"[1/50], 500],
-        "fired", QECLogicalErrorRate::mwdecoder]],
-    "fired",
-    TestID -> "QEC-Decoder-announces-the-fallback"
+    FailureQ[QECLogicalErrorRate[QECCode["DistanceTwo"[24]], "Depolarizing"[1/50], 500]],
+    True,
+    {QECLogicalErrorRate::carried},
+    TestID -> "QEC-Decoder-too-large-is-refused-not-replaced"
 ]
 
 (* Asking for maximum likelihood on a code that cannot supply it is refused, not
@@ -574,26 +574,12 @@ VerificationTest[
     TestID -> "QEC-Decoder-explicit-ML-refused-above-the-limit"
 ]
 
-(* The exact rate sums the 4^n errors as a convolution over the 2^(m + 2k) labels.  Summing
-   them one by one gives the same rate. *)
-VerificationTest[
-    Function[c,
-        With[{dep = qecNoise["Depolarizing"[qecP]]},
-            Expand[QECLogicalErrorRate[QECCode[c], dep] -
-                Block[{$QECExactDetectorLimit = 1}, QECClearCache[]; QECLogicalErrorRate[QECCode[c], dep]]] //
-                (QECClearCache[]; #) &
-        ]
-    ] /@ {"SteaneCode", "Surface"[3], "ShorCode"},
-    {0, 0, 0},
-    TestID -> "QEC-Rate-transform-route-matches-enumeration"
-]
-
 (* A distance-4 surface code (16 qubits) and a [[12,10,2]] code, both past the
    enumeration limit, get exact rates: zero at zero noise, and starting at p^2 for
    distance 4 and at p for distance 2. *)
 VerificationTest[
     Function[c,
-        With[{r = QECLogicalErrorRate[QECCode[c], "Depolarizing"[qecP]]},
+        With[{r = QECLogicalErrorRate[QECCode[c], "Depolarizing"[qecP], "Decoder" -> {"MaximumLikelihood", 1/1000}]},
             {r /. qecP -> 0, Exponent[r, qecP, Min]}
         ]
     ] /@ {"Surface"[4], "DistanceTwo"[12]},
@@ -641,7 +627,7 @@ VerificationTest[
         table = Association @ KeyValueMap[#1 -> First[SortBy[#2, {StringCount[#, Except["I"]] &, -StringCount[#, "Z"] &}]] &,
             GroupBy[StringJoin /@ Tuples[{"I", "X", "Y", "Z"}, 7], code["Syndrome", #] &]];
         dec = QECDecoder[code, Function[s, table[s]]];
-        Expand[QECLogicalErrorRate[code, biased, "Decoder" -> dec] - QECLogicalErrorRate[code, biased, "Decoder" -> "MaximumLikelihood"]]
+        Expand[QECLogicalErrorRate[code, biased, "Decoder" -> dec] - QECLogicalErrorRate[code, biased, "Decoder" -> {"MaximumLikelihood", 1/1000}]]
     ],
     0,
     TestID -> "QEC-Decoder-complete-table-with-Z-ties-matches-likelihood-under-bias"
@@ -671,10 +657,10 @@ VerificationTest[
         noise = "Depolarizing"[qecP];
         lead[e_] := Coefficient[Normal[Series[e, {qecP, 0, 2}]], qecP, 2];
         full = QECLogicalErrorRate[code, noise, "Decoder" -> "MinimumWeight", "DecoderReach" -> 3];
-        {lead[QECLogicalErrorRate[code, noise, "Decoder" -> "MaximumLikelihood"]],
+        {lead[QECLogicalErrorRate[code, noise, "Decoder" -> {"MaximumLikelihood", 1/1000}]],
          lead[QECLogicalErrorRate[code, noise, "Decoder" -> "MinimumWeight"]],
          Length[QECDecoder[code]["Table"]],
-         Expand[full - QECLogicalErrorRate[code, noise, "Decoder" -> "MaximumLikelihood"]]}
+         Expand[full - QECLogicalErrorRate[code, noise, "Decoder" -> {"MaximumLikelihood", 1/1000}]]}
     ],
     {13, 31, 22, 0},
     TestID -> "QEC-Decoder-shallow-table-coverage-separates-them-on-shor"
@@ -688,7 +674,7 @@ VerificationTest[
 VerificationTest[
     Module[{noise = qecNoise["Depolarizing"[qecP]], row},
         row[code_] := With[
-            {rates = QECLogicalErrorRate[code, noise, "Decoder" -> #] & /@ {QECDecoder[code], QECDecoder[code, "DecoderReach" -> 3], "MaximumLikelihood"}},
+            {rates = QECLogicalErrorRate[code, noise, "Decoder" -> #] & /@ {QECDecoder[code], QECDecoder[code, "DecoderReach" -> 3], {"MaximumLikelihood", 1/1000}}},
             {Length[QECDecoder[code]["Table"]], Length[QECDecoder[code, "DecoderReach" -> 3]["Table"]],
              Coefficient[Normal[Series[#, {qecP, 0, 2}]], qecP, 2] & /@ rates, Expand[rates[[2]] - rates[[3]]]}
         ];
@@ -1053,20 +1039,23 @@ VerificationTest[
 ]
 
 
-(* One round of the bit-flip code with data error 1/10 and wrong check result q, by hand: the
-   run succeeds with no fault, or with one, on any of the three qubits or the two checks. *)
+(* One round of the bit-flip code with data error 1/10 and wrong check result q, by hand, for the
+   table that undoes no fault and each single one, on any of the three qubits or the two checks:
+   the run succeeds with no fault or with one.  The detectors are the two readings and the two
+   changes after them; the class is that of the first qubit, for a flip of all three. *)
 VerificationTest[
-    With[{p = 1/10}, Expand[
-        QECLogicalErrorRate[QECCode["BitFlipCode"], {"BitFlip"[p], "MeasurementError" -> qecQ}, "Rounds" -> 1] -
-            (1 - (1 - p)^3 (1 - qecQ)^2 - 3 p (1 - p)^2 (1 - qecQ)^2 - 2 qecQ (1 - qecQ) (1 - p)^3)]],
-    0,
+    With[{p = 1/10, dem = QECDetectorModel[QECCode["BitFlipCode"], {"BitFlip"[1/10], "MeasurementError" -> qecQ}, 1]},
+        {single = Append[AssociationThread[dem["DetectorMatrix"], dem["ObservableMatrix"]], {0, 0, 0, 0} -> {0, 0}]},
+        {Length[single], Expand[dem["LogicalErrorRate", single] -
+            (1 - (1 - p)^3 (1 - qecQ)^2 - 3 p (1 - p)^2 (1 - qecQ)^2 - 2 qecQ (1 - qecQ) (1 - p)^3)]}],
+    {6, 0},
     TestID -> "QEC-Noise-readout-error-by-hand"
 ]
 
-(* No error on the data and wrong check results alone: two of them together are missed. *)
+(* No error on the data and wrong check results alone: the data are never touched. *)
 VerificationTest[
-    {QECLogicalErrorRate[QECCode["BitFlipCode"], {<||>, "MeasurementError" -> 1/10}, "Rounds" -> 1], QECLogicalErrorRate[QECCode["BitFlipCode"], <||>]},
-    {1/100, 0},
+    {QECLogicalErrorRate[QECCode["BitFlipCode"], {<||>, "MeasurementError" -> 1/10}, "Rounds" -> 1, "Decoder" -> "Matching"], QECLogicalErrorRate[QECCode["BitFlipCode"], <||>]},
+    {0, 0},
     TestID -> "QEC-Noise-readout-error-alone"
 ]
 
@@ -1216,12 +1205,16 @@ VerificationTest[
 
 
 (* A fault that cannot happen helps no decoder: rates of X and Y put in as 0.9 and 0.1 leave
-   the identity to a rounding of zero, and the failure probability is the one worked out by
-   hand from single errors and readouts, whether the numbers come before or after. *)
+   the identity to a rounding of zero, and the failure probability of the table of single errors
+   and readouts is the one worked out by hand, whether the numbers come before or after. *)
 VerificationTest[
     With[{c = QECCode[{"XXYI", "ZIXX", "IZZZ"}], s = {qecP -> 0.9, qecQ -> 0.1}, n = {{qecP, qecQ, 1 - qecP - qecQ, 0}, "MeasurementError" -> 1/100}},
-        {d = QECDetectorModel[c, n, 1] /. s},
-        {d["LogicalErrorRate"], QECDetectorModel[c, n /. s, 1]["LogicalErrorRate"], QECDecoder[c, n, "Rounds" -> 1] /. s // Head}],
+        {d = QECDetectorModel[c, n, 1] /. s, m = QECDetectorModel[c, n /. {qecP -> 9/10, qecQ -> 1/10}, 1]},
+        (* the most probable flip that one possible fault gives *)
+        {rows = Select[Transpose[{m["DetectorMatrix"], m["ObservableMatrix"], m["Probabilities"]}], Last[#] > 0 &]},
+        {table = Append[GroupBy[rows, First -> Rest, With[{mass = GroupBy[#, First -> Last, Total]}, First[Sort[MaximalBy[Keys[mass], mass]]]] &],
+            ConstantArray[0, m["Detectors"]] -> ConstantArray[0, m["Observables"]]]},
+        {d["LogicalErrorRate", table], QECDetectorModel[c, n /. s, 1]["LogicalErrorRate", table], QECDecoder[c, n, "Rounds" -> 1] /. s // Head}],
     {263782253/2000000000, 263782253/2000000000, QECDecoder},
     SameTest -> (Max[Abs[Most[#1] - Most[#2]]] < 10^-12 && Last[#1] === Last[#2] &),
     TestID -> "QEC-Noise-no-decoding-by-impossible-faults"

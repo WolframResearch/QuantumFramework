@@ -56,7 +56,7 @@ circuit500 = "Circuit"[1/500];
 surfaceDecoder = QECDecoder[surface3, "Depolarizing"[1/100], "Method" -> "Matching"];
 surfaceModel = QECDetectorModel[surface3, circuit500, 3];
 
-(* Sample a detector model the way demSampledFailure does, decode with matching,
+(* Sample a detector model the way the sampled rate does, decode with matching,
    and give the failure rate of each observable bit separately: bit 0 is the Zbar
    product (flipped by X errors, what a memory-Z experiment reads), bit 1 the Xbar
    one. *)
@@ -104,7 +104,8 @@ VerificationTest[
 VerificationTest[
     Simplify[
         QECLogicalErrorRate[surface3, bitFlip, "Decoder" -> "Matching"] -
-            QECLogicalErrorRate[surface3, bitFlip]
+            QECLogicalErrorRate[surface3, bitFlip],
+        0 < qecP < 1/2
     ],
     0,
     TestID -> "QEC-Matching-surface-bit-flip-equals-maximum-likelihood"
@@ -343,7 +344,7 @@ VerificationTest[
 (* A rate that is no probability at the reference point is refused on an imported circuit too. *)
 VerificationTest[
     First[QECCircuit["R 0\nX_ERROR(0.1) 0\nM 0\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/10 -> -qecT]["DetectorModel"]["LogicalErrorRate", #]] & /@
-        {"Matching", "MaximumLikelihood"},
+        {"Matching", {"MaximumLikelihood", 1/1000}},
     {"refrate", "refrate"},
     {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
     TestID -> "QEC-Matching-impossible-reference-of-an-imported-circuit"

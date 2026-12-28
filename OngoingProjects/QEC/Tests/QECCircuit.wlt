@@ -151,14 +151,14 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    {QECLogicalErrorRate[circStim] === circStim["DetectorModel"]["LogicalErrorRate"],
-     QECLogicalErrorRate[circMemory, All] === circMemory["DetectorModel"]["LogicalErrorRate", All]},
+    {QECLogicalErrorRate[circStim, "Matching"] === circStim["DetectorModel"]["LogicalErrorRate", "Matching"],
+     QECLogicalErrorRate[circMemory, {"MaximumLikelihood", 1/1000}, All] === circMemory["DetectorModel"]["LogicalErrorRate", {"MaximumLikelihood", 1/1000}, All]},
     {True, True},
     TestID -> "QEC-Circuit-rate-is-the-model-rate"
 ]
 
 VerificationTest[
-    QECLogicalErrorRate[circStim, "MaximumLikelihood", All] === circStim["DetectorModel"]["LogicalErrorRate", "MaximumLikelihood", All],
+    QECLogicalErrorRate[circStim, {"MaximumLikelihood", 1/1000}, All] === circStim["DetectorModel"]["LogicalErrorRate", {"MaximumLikelihood", 1/1000}, All],
     True,
     TestID -> "QEC-Circuit-rate-with-decoder"
 ]
@@ -209,11 +209,12 @@ VerificationTest[
     TestID -> "QEC-Circuit-refuses-unknown-basis"
 ]
 
+(* One readout of any code can be scored, since the decision uses all checks. *)
 VerificationTest[
-    FailureQ[QECCircuit[QECCode["5QubitCode"], "Circuit"[circP], 2, "Basis" -> "Z"]],
-    True,
-    {QECCircuit::basiscss},
-    TestID -> "QEC-Circuit-refuses-one-basis-on-non-css"
+    With[{dem = QECCircuit[QECCode["5QubitCode"], "Circuit"[circP], 2, "Basis" -> "Z"]["DetectorModel"]},
+        dem /@ {"Detectors", "Observables", "Results"}],
+    {12, 1, "AllChecks"},
+    TestID -> "QEC-Circuit-one-readout-of-a-code-that-is-not-css"
 ]
 
 VerificationTest[

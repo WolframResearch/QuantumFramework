@@ -87,9 +87,9 @@ sym[n_String] := Symbol[qec <> n];
     sym /@ {"codeDetectorModel", "circuitFaultMechanisms", "faultEffect",
             "recordDetectors", "roundLength", "defaultRounds"};
 
-{demRowKeys, demGroups, demDecoderTable, demExactFailure, demSampled, demRate} =
-    sym /@ {"demRowKeys", "demGroups", "demDecoderTable", "demExactFailure",
-            "demSampledFailure", "demRate"};
+{demRowKeys, demGroups, demMaximumLikelihoodTable, demExactFailure, demSampled, demRate} =
+    sym /@ {"demRowKeys", "demGroups", "demMaximumLikelihoodTable", "demExactFailure",
+            "demSampledWith", "demRate"};
 
 {noiseLevel, noiseCircRates, noiseMeasErr, noiseSymbolicQ, noiseLevels, circLocations} =
     sym /@ {"noiseLevel", "noiseCircuitRates", "noiseMeasurementError",
@@ -734,20 +734,20 @@ First, faults that fire no detector *and* flip no observable — the ones a rese
 reach anything. Keeping them only inflates the subset search a decoder has to do.
 
 Second, faults the channel cannot actually produce, meaning probability literally zero: bit-flip
-noise never makes a $Y$ or a $Z$. These matter more than they look, because the minimum-weight
-decoder does not read probabilities. A zero-probability row left in the table can claim a detector
-pattern that a real fault should have had, and quietly make the decoder worse than the noise
-deserves. A symbolic rate is never dropped, since nothing can be concluded about it.
+noise never makes a $Y$ or a $Z$. Such a row adds nothing to any
+probability and is dropped. A symbolic rate is never dropped, since nothing can be concluded about it.
 
 ## Memory.wl — the memory experiment
 
 Prepare a codeword, run $r$ rounds of noisy syndrome extraction, read the data out perfectly at
 the end, decode the whole detector history, and ask whether the logical qubit survived.
 
-Two limits bound the two routes:
+Two limits bound the two routes. The first is the number of results and classes of a full table,
+the second the number of probabilities that are carried at once for the best decision of one
+sampled run:
 
 ```wl
-{$QECExactDetectorLimit, $QECDecoderSubsetLimit}
+{$QECExactDetectorLimit, $QECRunLimit}
 ```
 
 ### Packing and grouping
@@ -772,31 +772,25 @@ that grouping.
 
 ### The decoder
 
-Detector pattern to the observable flip implied by the lightest fault set that explains it. Because
-subsets are enumerated by increasing weight, the first set to produce a key claims it — which is
-what makes the table minimum-weight.
+For each detector pattern, the most probable observable flip among the runs that are kept. The table
+is the list of these flips, one for each pattern. With symbolic rates the probabilities are compared
+at a chosen physical rate, here one part in a thousand:
 
 ```wl
-t1 = demDecoderTable[a, 1];
-{Length[t1], Take[Normal[t1], UpTo[6]]}
+t1 = demMaximumLikelihoodTable[a, 1/1000];
+First[t1]
 ```
 
 ---
 
-A larger reach explains more patterns. A pattern the table never reaches is undecodable and counts
-as a failure:
+When the full table would be too large, `demMaximumLikelihoodTable` gives a rule instead, and the
+decision is calculated for each run that was sampled ([Posterior.wl](#posteriorwl--the-best-decision-of-one-run)).
 
-```wl
-{Length[demDecoderTable[a, 1]], Length[demDecoderTable[a, 2]]}
-```
-
-This is a different kind of decoder from the book's, not a variant of it. Gottesman's uses the
-repetitions only as a certificate: find the last run of $t+1$ agreeing syndromes, conclude one of
-them was taken with no faults, discard everything else, and look that single syndrome up. What
-happens here is an optimisation over the whole spacetime history: nothing is discarded, all rounds
-are used jointly, and the answer is the lightest fault configuration consistent with every
-detector. It inherits none of that section's guarantees — what is exact here is the error rate of
-a stated protocol, not a fault-tolerance proof.
+This is a different kind of decoder from the book's. Gottesman's uses the repetitions only as a
+certificate: find the last run of $t+1$ agreeing syndromes, conclude one of them was taken with no
+faults, discard everything else, and look that single syndrome up. Here nothing is discarded, and all
+rounds are used together. It inherits none of that section's guarantees: what is exact here is the
+error rate of a stated protocol, not a fault-tolerance proof.
 
 ### The exact route
 
@@ -820,13 +814,13 @@ Cost is (locations) $\times$ (state space), not $2^{\#\text{faults}}$, and with 
 answer is a circuit-level logical error rate in closed form:
 
 ```wl
-Simplify[demExactFailure[a, 2]]
+Simplify[demExactFailure[a, t1]]
 ```
 
 This is the move a sampling simulator structurally cannot make. Since November 2026 the fold is no longer what
 `demExactFailure` runs: [Transform.wl](#transformwl--the-exact-route-through-the-walshhadamard-transform)
-computes the same sum through the Walsh–Hadamard transform, and the fold stays as
-`demExactFailureFold`, the reference it is tested against.
+computes the same sum through the Walsh-Hadamard transform. The fold is now `jointLaw`, which gives
+the whole distribution and is used where nearly every fault has its own rate.
 
 ### The sampled route
 
@@ -836,7 +830,8 @@ leftover, which is why the weights still add up.
 
 ```wl
 aN = codeDetModel[bfData, First[QECNoiseModel["Circuit"[0.01]]], 1];
-{demSampled[aN, 200000, 2], N[Simplify[demExactFailure[aN, 2]]]}
+tN = demMaximumLikelihoodTable[aN];
+{demSampled[aN, 200000, tN], demExactFailure[aN, tN]}
 ```
 
 The same experiment by two routes; the sampled one should sit within a few standard errors of the
@@ -853,8 +848,9 @@ exact one.
 
 ## The public entry point
 
-`QECLogicalErrorRate` dispatches on the noise level: code capacity keeps the original route
-(exact enumeration over cosets), and the two noisy levels are routed to `Memory.wl`.
+`QECLogicalErrorRate` dispatches on the noise level: with perfect checks the qubits
+are the locations of a small detector model (`codeCapacityModel`), and with noisy checks the gates are
+(`codeDetectorModel`). Both then go through `demRateOf` in `Memory.wl`.
 
 ```wl
 Options[QECLogicalErrorRate]
@@ -1378,16 +1374,12 @@ Module[{a, ex, instr, nq, blocks, eff, faults, pairs},
 
 ---
 
-One change was needed on the decoder side before any of this showed up in a rate, and it is the
-kind of bug that hides behind a plausible number. `demDecoderTable` built its hypothesis space from
-every row of the model. But the decoder only ever runs on a shot that was **accepted**, so a fault
-that trips a verification check cannot have happened in it; offering that fault as an explanation
-lets the lightest-set rule claim a detector pattern on behalf of something the experiment already
-threw away, and since the rule is first-come, the claim displaces the real explanation.
-
-Before the fix the transversal extraction measured an exponent of 1.73 and looked like it had a
-residual linear term. It did not. The table now drops the herald-tripping rows, and the same
-condition is visible in the model itself:
+One point on the decoder side is needed before any of this shows up in a rate. The decoder only
+decides runs that were **accepted**. A single fault that trips a verification check cannot explain
+such a run, so the probabilities are those of the results together with silent checks. A decoder that
+offers the tripping faults as explanations measured an exponent of 1.73 for the transversal
+extraction, which looked like a residual linear term and is none. The condition is visible in the
+model itself:
 
 ```wl
 Module[{dem, d, o, h, keep, grouped},
@@ -1677,9 +1669,9 @@ face, not of engine; three decisions carry it.
 
 **The logical channel is built from the coset engine, never by composing channels.** For Pauli noise
 the cycle's residue $R_s E$ lies in the normalizer, so its effect is a logical Pauli, and the channel
-is the $4^k$ probabilities of the residue class. `cosetProbabilities` already holds
-$P(\text{syndrome}, \text{class})$ exactly; the decoder maps a syndrome to a class $d$; labels are
-linear, so an error of class $c$ leaves the residue $c \oplus d$. `codeLogicalClassPaulis` names each
+is the $4^k$ probabilities of the residue class. The decoder maps a syndrome to a class $d$; labels are
+linear, so an error of class $c$ leaves the residue $c \oplus d$, and `leftSums` adds up
+$P(\text{syndrome}, \text{class})$ for each residue, with the same transform that gives the rate. `codeLogicalClassPaulis` names each
 class key by labelling a representative of every logical Pauli with the same `codeLabelKeys` the rate
 uses, so the naming cannot drift from the decoding. A syndrome the decoder does not cover is kept
 apart as `"Undecoded"` — exactly the part the rate counts as failure on top of the wrong-class part —
@@ -1716,21 +1708,20 @@ $q_\sigma = \sum_k |\mathrm{Tr}(\sigma K_k)|^2/4$, takes $q_I$ as the complement
 back as `Abs[1 - u - w]` for symbolic weights, the complement stays a polynomial), and accepts only if
 the Pauli mixture has the channel's own superoperator.
 
-## Decoder.wl — three decoders that already existed, given one head
+## Decoder.wl: a decision as an object
 
 `QECDecoder` adds no decoding of its own except matching, which has its own file below. The other
-four methods delegate: `"MinimumWeight"` to
-`codeDecoderToWeight`, `"MaximumLikelihood"` to `codeCosetRepresentatives` and
-`codeMaximumLikelihoodDecoder`, `"DetectorModel"` to `demDecoderTable`, and `"Function"` to whatever
-was passed. The rate consumes decoders as syndrome-key → class-key tables; `decoderClassTable` builds
-that table for the object, from the engine's own table for the built-ins and by labelling the
-function's corrections with `codeLabelKeys` for the seam, and `decoderFor` accepts the object as its
-`spec`.
+methods delegate: `"MinimumWeight"` to `codeDecoderToWeight`, `"MaximumLikelihood"` to
+`codeCosetRepresentatives` and `demMaximumLikelihoodTable`, and `"Function"` to whatever was passed.
+For the rate, `decisionTable` turns every choice, a name or an object, for perfect or noisy checks,
+into what it answers to each pattern of results. The corrections of a function are labelled with
+`codeLabelKeys` first.
 
-Because every method delegates, the herald filter in `demDecoderTable` — rows a verification check
-rejects are not offered as explanations — is inherited rather than re-implemented, and the test
-asserts it at the table level twice: the object's table is the engine's, and that table differs from
-the one built with the heralds ignored.
+The lightest error is a decision about one syndrome, so `"MinimumWeight"` is for perfect checks. With
+noisy checks there is a syndrome after every round, and a decoder that was made from a code alone
+does not say how to use them together. Both are refused there. The decoder of a detector model names
+the most probable flip among the runs that are kept, and a test compares it with the table made
+with the heralds ignored.
 
 The rate itself lost its second return type in the same step. `rateReport` normalizes whatever the
 engine returns (a number without heralds, an association with) into one report shape, `rateValue`
@@ -1740,7 +1731,7 @@ was passed. The detector model's `demExactReport` is memoised, so `"LogicalError
 
 ## Matching.wl — pairing defects
 
-The fifth method, `"Matching"`, is the first decoder in the layer that does not enumerate.
+The method `"Matching"`, is the first decoder in the layer that does not enumerate.
 `matchingFromMechanisms` turns a list of mechanisms — detectors tripped, observable flipped,
 probability — into a weighted graph: one node per detector plus a boundary node, parallel edges
 merged ($p + q - 2pq$ for the same observable, the likelier kept across different ones), weights
@@ -1782,10 +1773,32 @@ the Z checks' hooks lay along logical Z and cost $\bar{X}$ a distance. Every con
 instruction list — the frame propagator, the detector model, the Stim writer — goes through
 `codeCircuitInstructions`, so all of them follow the order at once.
 
+## Posterior.wl: the best decision of one run
+
+A full table of the most probable class needs the probability of every pattern of results. A sampled
+rate needs the decision only for the patterns that were drawn, and for one pattern $r$ the
+probabilities $w(r, c)$ of its classes are a much smaller sum, because every parity has a known
+value. The parities are finished one after the other: the locations that touch the parity and are not
+counted yet are added, and then only the part that agrees with the observed value is kept. A herald is
+observed as 0. What is carried on is the joint probability of the class and of the parities that are
+touched and not finished. The next parity is the carried one that adds the fewest new ones.
+
+The number of bits carried together sets the cost. For a memory experiment it is about the number of
+checks of one round, however many rounds there are. Patterns with the same beginning share the work
+up to where they differ. `$QECRunLimit` bounds the numbers that are carried, and past it the choice
+is refused with the names of other decisions.
+
+The sum is first done in machine numbers. Only non-negative numbers are added, so the relative error
+of each class has a simple bound, and what is lost when numbers become too small for the machine is
+bounded as well. Where more than one class can still be the largest, that pattern is calculated again
+in whole numbers, with nothing rounded, and a tie goes to the lowest class. An irrational rate is
+replaced there by a fraction that agrees with it to 100 digits, and classes that agree to 90 digits
+count as tied.
+
 ## Transform.wl — the exact route through the Walsh–Hadamard transform
 
-`demExactFailure` no longer folds. It hands the model and the decoder table to
-`demTransformFailure`, which works on the other side of Parseval's identity:
+`demExactFailure` no longer folds. It hands the model and the weights of the failing
+outcomes to `keptSums`, which works on the other side of Parseval's identity:
 
 $$\sum_x W(x)\,P(x) \;=\; 2^{-N}\sum_k \widehat{W}(k)\,\widehat{P}(k),\qquad
 \widehat{P}(k) = \prod_{\text{locations}}\Bigl(1 - 2\!\!\sum_{r\,:\,k\cdot\sigma_r\ \text{odd}}\!\! p_r\Bigr).$$
@@ -1808,13 +1821,13 @@ Four pieces make it fast.
   distinct factor (a mixed-radix integer). $\widehat{W}$ is summed per key with a `SparseArray`
   whose repeated entries add, and the polynomial is one monomial per key.
 
-The fold is kept as `demExactFailureFold`. It is the reference the transform is tested against,
-and the fallback for a model whose rates are so varied that the keys would not fit in a machine
-integer:
+The distribution itself, `demJointLaw`, gives the same sum. It is also the fallback for a model
+whose rates are so varied that the keys would not fit in a machine integer:
 
 ```wl
-{fold, transform} = Symbol[qec <> #] & /@ {"demExactFailureFold", "demExactFailure"};
-Simplify[fold[a, 2] - transform[a, 2]]
+With[{d = Symbol[qec <> "demTableVector"][a, t1], law = Symbol[qec <> "demJointLaw"][a, {}]},
+    Simplify[Flatten[Symbol[qec <> "failureWeights"][d, a["Observables"]]] . law - demExactFailure[a, t1]]
+]
 ```
 
 <!-- => 0 -->
@@ -1835,7 +1848,7 @@ With[{s = First @ QECDetectorModel[QECCode["Surface"[3]],
 
 ---
 
-`demDistribution` gives the probability of every pattern at numeric rates, but not through an
+`demMixDistribution` gives the probability of every pattern at numeric rates, but not through an
 inverse transform: that step subtracts large numbers to reach small ones, so its error is about
 $10^{-16}$ of the largest probability and a rare syndrome keeps no correct digit. Instead each
 location mixes the distribution with copies of itself shifted by its effects. On the few bits a

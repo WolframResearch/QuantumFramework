@@ -19,7 +19,7 @@ qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
 VerificationTest[
     With[{x = QECLogicalErrorRate[QECCode["SteaneCode"], "Depolarizing"[qecP], "Basis" -> "X"],
           z = QECLogicalErrorRate[QECCode["SteaneCode"], "Depolarizing"[qecP], "Basis" -> "Z"]},
-        {Expand[x - z], Coefficient[z, qecP, 2]}],
+        {Expand[x - z], Coefficient[Refine[z, 0 < qecP < 1/2], qecP, 2]}],
     {0, 28/3},
     TestID -> "QEC-11-single-readout-likelihood-is-symmetric"
 ]
@@ -42,7 +42,6 @@ VerificationTest[
     With[{c = QECCode["BitFlipCode"], n = qecNoise["BitFlip"[0.5 p[1]]]},
         {QECLogicalErrorRate[c, n] /. p[1] -> 1, QECPseudothreshold[c, n], QECThreshold["Repetition"[{3, 5}], n]}],
     {0.5, 1., 1.},
-    {Reduce::ratnz, Reduce::ratnz},
     SameTest -> (Max[Abs[#1 - #2]] < 10^-10 &),
     TestID -> "QEC-ErrorRate-an-indexed-rate-beside-a-decimal"
 ]
@@ -93,6 +92,6 @@ VerificationTest[
     With[{c = QECCode["BitFlipCode"], n = qecNoise["BitFlip"[p[0.1]]]},
         {QECLogicalErrorRate[c, n] /. p[0.1] -> 1/4, QECPseudothreshold[c, n]}],
     {5/32, 1/2},
-    {Reduce::ratnz},
+    {Reduce::ratnz, Reduce::ratnz},
     TestID -> "QEC-ErrorRate-a-decimal-index-is-part-of-the-name"
 ]

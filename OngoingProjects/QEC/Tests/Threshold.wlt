@@ -53,8 +53,8 @@ exactRepetition = QECThreshold["Repetition"[{3, 5, 7}], bitFlip, All];
 
 VerificationTest[
     {exactRepetition["Value"], exactRepetition["Crossings"], exactRepetition["Method"], exactRepetition["Decoder"]},
-    {1/2, <|{3, 5} -> 1/2, {5, 7} -> 1/2|>, "Exact", "MaximumLikelihood"},
-    TestID -> "QEC-Threshold-repetition-code-crosses-at-one-half-exactly"
+    {1/2, <|{3, 5} -> Missing["NoCrossing"], {5, 7} -> Missing["NoCrossing"]|>, "Exact", "MaximumLikelihood"},
+    TestID -> "QEC-Threshold-repetition-codes-touch-at-one-half-exactly"
 ]
 
 VerificationTest[
@@ -79,7 +79,7 @@ VerificationTest[
 
 VerificationTest[
     BlockRandom[SeedRandom[3];
-        With[{th = QECThreshold["Repetition"[{3, 5, 7}], bitFlip, All, "Shots" -> 20000, "Range" -> {0.3, 0.7}]},
+        With[{th = QECThreshold["Repetition"[{3, 5, 7}], bitFlip, All, "Shots" -> 20000, "Decoder" -> "Matching", "Range" -> {0.3, 0.7}]},
             {th["Method"], Head[th["Value"]], Abs[th["Value"]["Value"] - 1/2] < 3 th["Value"]["Uncertainty"],
              th["Value"]["Uncertainty"] < 0.03}
         ]
@@ -92,7 +92,7 @@ VerificationTest[
    matching threshold of the random-bond Ising model, 10.3 %. *)
 VerificationTest[
     BlockRandom[SeedRandom[4];
-        With[{th = QECThreshold["Repetition"[{3, 5}], phenomenological, All, "Shots" -> 4000, "Points" -> 5]},
+        With[{th = QECThreshold["Repetition"[{3, 5}], phenomenological, All, "Shots" -> 4000, "Decoder" -> "Matching", "Points" -> 5]},
             {th["Level"], th["Rounds"], th["Decoder"], 0.08 < th["Value"]["Value"] < 0.13}
         ]
     ],
@@ -102,7 +102,7 @@ VerificationTest[
 
 VerificationTest[
     BlockRandom[SeedRandom[1];
-        With[{th = QECThreshold["Surface"[{3, 5}], bitFlip, All, "Shots" -> 5000]},
+        With[{th = QECThreshold["Surface"[{3, 5}], bitFlip, All, "Shots" -> 5000, "Decoder" -> "Matching"]},
             {th["Decoder"], 0.06 < th["Value"]["Value"] < 0.12}
         ]
     ],
@@ -114,7 +114,7 @@ VerificationTest[
    object says so instead of inventing a crossing. *)
 VerificationTest[
     BlockRandom[SeedRandom[2];
-        With[{th = QECThreshold["Surface"[{3, 5}], bitFlip, All, "Shots" -> 4000, "Range" -> {0.01, 0.04}, "Points" -> 4]},
+        With[{th = QECThreshold["Surface"[{3, 5}], bitFlip, All, "Shots" -> 4000, "Decoder" -> "Matching", "Range" -> {0.01, 0.04}, "Points" -> 4]},
             {th["Value"], AnyTrue[th["Caveats"], StringContainsQ[#, "above the range"] &]}
         ]
     ],
@@ -215,9 +215,10 @@ VerificationTest[
    where the decoder's choice depends on p, so each result says which it used. *)
 VerificationTest[
     {QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All]["DecoderCalibration"],
+     QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All, "Decoder" -> {"MaximumLikelihood", 1/1000}]["DecoderCalibration"],
      BlockRandom[SeedRandom[1];
         QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All, "Shots" -> 200, "Range" -> {1/10, 2/5}, "Points" -> 3]["DecoderCalibration"]]},
-    {"FixedAtReference", "Pointwise"},
+    {"Pointwise", "FixedAtReference", "Pointwise"},
     TestID -> "QEC-12-threshold-reports-decoder-calibration"
 ]
 
@@ -259,7 +260,7 @@ VerificationTest[
 VerificationTest[
     {QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All]["DecoderReference"],
      QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All, "Decoder" -> {"MaximumLikelihood", 1/5}]["DecoderReference"]},
-    {{qecP -> 1/1000}, {qecP -> 1/5}},
+    {None, {qecP -> 1/5}},
     TestID -> "QEC-12-threshold-records-decoder-reference"
 ]
 
@@ -269,7 +270,7 @@ VerificationTest[
         BlockRandom[SeedRandom[1]; QECThreshold["Repetition"[{3, 5}], "Circuit"[qecP], All,
             "Decoder" -> "MaximumLikelihood", "Shots" -> 200, "Points" -> 3, "Range" -> {1/100, 1/10}]]] // Head,
     Failure,
-    {QECLogicalErrorRate::detbig},
+    {QECLogicalErrorRate::carried},
     TestID -> "QEC-14-threshold-sweep-returns-the-refusal"
 ]
 
@@ -279,7 +280,7 @@ VerificationTest[
 VerificationTest[
     {
         QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP]],
-        MatchQ[BlockRandom[SeedRandom[3]; QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], "Shots" -> 4000, "Range" -> {1/5, 7/10}]], Around[v_, u_] /; Abs[v - 1/2] < 6 u],
+        MatchQ[BlockRandom[SeedRandom[3]; QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], "Shots" -> 4000, "Decoder" -> "Matching", "Range" -> {1/5, 7/10}]], Around[v_, u_] /; Abs[v - 1/2] < 6 u],
         QECThreshold["Repetition"[{3, 5}], "Depolarizing"[qecP]],
         QECPseudothreshold[QECCode["Repetition"[3]], "PhaseFlip"[qecP]],
         QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All]["Value"],

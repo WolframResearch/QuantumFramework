@@ -3,18 +3,35 @@
 Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[$QECTransformChunk]
+PackageExport[$QECSymbolicLimit]
 
 PackageScope[syndromeVector]
 PackageScope[whtTransform]
 PackageScope[whtSpan]
 PackageScope[demBits]
 PackageScope[whtLocationTables]
-PackageScope[demTransformFailure]
-PackageScope[demDistribution]
+PackageScope[whtGroups]
+PackageScope[keptSums]
+PackageScope[demJointLaw]
+PackageScope[failureWeights]
+PackageScope[unansweredWeights]
+PackageScope[everyRun]
+PackageScope[leftSums]
+PackageScope[exactly]
 PackageScope[demMaximumLikelihoodTable]
 PackageScope[demMaximumLikelihoodData]
 PackageScope[demTableVector]
+PackageScope[locationLaws]
+PackageScope[demBitPositions]
+PackageScope[demLocalKeys]
+PackageScope[demMixVector]
+PackageScope[demMixArithmetic]
+PackageScope[idleWeight]
 PackageScope[demSignatures]
+PackageScope[demBestFailure]
+PackageScope[demBestReport]
+PackageScope[minimumRanges]
+PackageScope[rationalPolynomialsQ]
 
 
 (* ============================================================================ *)
@@ -72,6 +89,8 @@ PackageScope[demSignatures]
 (* ============================================================================ *)
 
 $QECTransformChunk = 2^22;
+
+$QECSymbolicLimit = 2^22;
 
 $whtBatchBits = 10;
 
@@ -234,22 +253,32 @@ demBits[a_Association] := a["Detectors"] + a["Observables"] + Lookup[a, "Heralds
 (* Group the k by how many locations contribute each distinct factor, and sum each
    integer vector in ws within the groups.  Returns the factors and, for every vector,
    an Association group -> sum.  A group is a mixed-radix integer of counts. *)
-whtGroupSums[a_Association, ws_List] := With[
+whtGroupSums[a_Association, ws_List] := Replace[whtGroups[a], {factors_, radix_, maxCount_, kmax_, batches_} :>
+    {factors, radix, maxCount, whtSums[batches, demBits[a], ws, kmax]}]
+
+(* {factors, radix, the largest count of each factor, number of possible groups, batches of
+   the group of k}, or $Failed when the groups cannot be numbered.  With byClass the k are also
+   told apart by their class bits: each is counted like one more location, above the others. *)
+whtGroups[a_Association, byClass_ : False] := With[
     {n = demBits[a], tables = whtLocationTables[demSignatures[a], a["Probabilities"], demGroups[a]]},
     {factors = DeleteCases[DeleteDuplicates[Catenate[tables[[All, 2]]]], 1]},
     {maxCount = Function[f, Count[tables[[All, 2]], t_ /; MemberQ[t, f]]] /@ factors},
     (* Most after FoldList, not before: with no factors at all -- a model with no
        faults -- the radix is empty rather than Most[{}] *)
     {radix = Most[FoldList[Times, 1, maxCount + 1]]},
-    {kmax = If[factors === {}, 1, Last[radix] (Last[maxCount] + 1)]},
+    {size = If[factors === {}, 1, Last[radix] (Last[maxCount] + 1)]},
+    {scoredBits = If[byClass, Range[0, a["Observables"] - 1], {}]},
+    {kmax = size 2^Length[scoredBits]},
     If[ kmax > 2^60,
         $Failed,
         {
-            factors, radix, maxCount,
-            whtSums[
-                whtBatches[tables, n, Function[t, Prepend[radix, 0][[Lookup[AssociationThread[factors, Range[Length[factors]]], t[[2]], 0] + 1]]], Plus],
-                n, ws, kmax
-            ]
+            factors, radix, maxCount, kmax,
+            whtBatches[
+                Join[tables, {{2^(Lookup[a, "Heralds", 0] + #)}, scoredBit[#]} & /@ scoredBits], n,
+                Function[t, Replace[t[[2]], {
+                    scoredBit[j_] :> {0, size 2^j},
+                    fs_ :> Prepend[radix, 0][[Lookup[AssociationThread[factors, Range[Length[factors]]], fs, 0] + 1]]}]],
+                Plus]
         }
     ]
 ]
@@ -297,49 +326,268 @@ demTableVector[a_Association, table_] := With[{keys = Range[0, 2^a["Detectors"] 
     Lookup[decoderLookup[table, keys], keys, -1]
 ]
 
-(* {failure and acceptance, acceptance} probabilities of a decoder table, exactly:
-   symbolic if the rates are.  $Failed when the factors are too varied to group, which
-   needs a model whose locations nearly all have different rates.
+(* THE COMMON SUM.  With w(r, c) the probability of a kept run with results r and logical class
+   c, it gives for every array W of weights, records by classes,
 
-   The transform reaches a small failure by subtracting numbers of order one, which in
-   machine arithmetic leaves an error of about 10^-16 however small the answer is.
-   Decimal rates, of any precision, are therefore read as the fractions they stand for
-   (exactModel), and only the result is made decimal, in the precision of the rates. *)
-demTransformFailure[a_Association, table_] /; decimalQ[modelRates[a]] :=
-    With[{digits = decimalPrecision[modelRates[a]]}, onCoefficients[N[#, digits] &, demTransformFailure[exactModel[a], table]]]
+       sum_(r, c) W(r, c) w(r, c) .
+
+   The weights are the question.  With d(r) the class a decision names, -1 for no answer:
+   the run is kept, W = 1; the decision fails, W = 1 where c != d(r); the logical error e is
+   left, W = 1 where c = d(r) xor e.  Only runs in which no herald fired are kept.  One pass
+   over the groups serves all the arrays.  Exact, and symbolic if the rates are.  Where nearly
+   every location has its own rate there are too many groups to number, and w itself is
+   worked out. *)
+keptSums[a_Association, ws_List] := With[
+    {n = demBits[a], kept = UnitVector[2^Lookup[a, "Heralds", 0], 1]},
+    Replace[whtGroupSums[a, whtTransform[Flatten[Outer[Times, #, kept]], n] & /@ ws], {
+        g_List :> (whtCollect[g, #, n] & /@ Last[g]),
+        _ :> With[{law = jointLaw[a, demSignatures[a], n][[;; ;; Length[kept]]]}, Expand[Flatten[#] . law] & /@ ws]}]
+]
+
+(* THE JOINT LAW: the probability of every x < 2^bits, the xor of the effects of what happens,
+   an integer for each row.  One location at a time, its outcomes exclusive:
+
+       P'[x] = P[x] (1 - sum_r p_r) + sum_r p_r P[x xor s_r]
+
+   Rational rates are scaled to integer weights over each location's own denominator, so the
+   fold is integer arithmetic and one division at the end; symbols give polynomials. *)
+jointLaw[a_Association, effects_List, bits_Integer] := With[
+    {p = a["Probabilities"], start = UnitVector[2^bits, 1]},
+    {locations = Function[rows, Normal[GroupBy[Transpose[{effects[[rows]], p[[rows]]}], First -> Last, Total]]] /@ demGroups[a]},
+    {step = Function[{law, d, l}, convolutionStep[law, d - d Total[Values[l]], Keys[l], d Values[l]]]},
+    If[ VectorQ[p, MatchQ[#, _Integer | _Rational] &],
+        With[{ds = LCM @@ Denominator[Values[#]] & /@ locations}, Fold[step[#1, #2[[1]], #2[[2]]] &, start, Transpose[{ds, locations}]] / Times @@ ds],
+        Fold[Expand[step[#1, 1, #2]] &, start, locations]
+    ]
+]
+
+(* That of detectors and observables, detectors first and most significant, whatever the
+   heralds read, at the rates that the rules give. *)
+demJointLaw[a_Association, rules_] := jointLaw[Append[a, "Probabilities" -> (a["Probabilities"] /. rules)],
+    BitShiftRight[demSignatures[a], Lookup[a, "Heralds", 0]], a["Detectors"] + a["Observables"]]
+
+failureWeights[d_List, observables_Integer] := Unitize[Outer[Plus, d, -Range[0, 2^observables - 1]]]
+unansweredWeights[d_List, observables_Integer] := ConstantArray[UnitStep[-1 - d], 2^observables] // Transpose
+everyRun[a_Association] := ConstantArray[1, {2^a["Detectors"], 2^a["Observables"]}]
+
+(* The probability of each logical error e = 0, 1, ... left behind, all from one transform.  The
+   weights of e are those of e = 0, W(r, c) = 1 where c = d(r), moved by e in the class, which
+   multiplies their transform by the sign (-1)^(e.s), s being the class bits of k.  So the k are
+   grouped by their factors and by s, and a transform over s gives every e.  For perfect checks,
+   whose qubits have at most three different factors, so that the groups can be numbered. *)
+leftSums[a_Association, d_List] := With[
+    {n = demBits[a], no = a["Observables"], kept = UnitVector[2^Lookup[a, "Heralds", 0], 1]},
+    {groups = whtGroups[a, True]},
+    {factors = groups[[1]], radix = groups[[2]], maxCount = groups[[3]], size = groups[[4]] / 2^no},
+    {sums = First[whtSums[groups[[5]], n, {whtTransform[Flatten[Outer[Times, 1 - failureWeights[d, no], kept]], n]}, groups[[4]]]]},
+    {byGroup = GroupBy[Normal[sums], Mod[First[#], size] & -> (Quotient[First[#], size] + 1 -> Last[#] &)]},
+    Expand[2^-n (whtMonomial[#, factors, radix, maxCount] & /@ Keys[byGroup]) .
+        (whtTransform[Normal[SparseArray[#, 2^no]], no] & /@ Values[byGroup])]
+]
+
+(* DECIMAL RATES.  A sum reaches a small failure by subtracting numbers of order one, which in
+   machine arithmetic leaves an error of about 10^-16 however small the answer is.  So f is
+   worked out on the model with its decimal rates read as the fractions they stand for
+   (exactModel), and only its result is made decimal, in the precision of the rates. *)
+exactly[f_, a_Association] := If[decimalQ[modelRates[a]],
+    With[{digits = decimalPrecision[modelRates[a]]}, onCoefficients[N[#, digits] &, f[exactModel[a]]]],
+    f[a]
+]
 
 (* The rates of a model with the Pauli probabilities its rows came from: the probability of
    no error has no row of its own, and may be the one that was given as a decimal. *)
 modelRates[a_Association] := {a["Probabilities"], Lookup[Replace[Lookup[a, "Noise"], Except[_Association] -> <||>], "Probabilities", {}]}
 
-demTransformFailure[a_Association, table_] := With[
-    {nd = a["Detectors"], no = a["Observables"], nh = Lookup[a, "Heralds", 0], vec = demTableVector[a, table]},
-    (* failure over (syndrome, observables), then the heralds: only x with no herald
-       fired is accepted *)
-    {n = nd + no + nh, wrong = Unitize[Outer[Plus, vec, -Range[0, 2^no - 1]]]},
-    Replace[
-        whtGroupSums[a, transformInputs[wrong, n, nd, no, nh]],
-        g_List :> (whtCollect[g, #, n] & /@ Last[g])
+
+(* ---- the best decision at every rate ---- *)
+
+(* With w(r, c) the probability of an accepted run with detector pattern r and class c, a
+   table that answers d at the pattern r fails there with probability
+
+       F(r, d) = sum_(c != d) w(r, c) ,
+
+   and the best table answers the d with the smallest one.  So the smallest failure
+   probability of all tables is, at every value of the symbols in the rates,
+
+       P_fail = sum_r min_d F(r, d) ,
+
+   one exact expression, and a number may be put in before or after.
+
+   The transform gives all w(r, c) at once.  The k with the same location factors form a
+   group, with one monomial in the rates; the inverse transform of the indicator of a
+   group, an integer vector over all x, holds what that monomial contributes to every
+   probability.  Two patterns with the same integers have the same polynomials, so each
+   different minimum is written once, with the number of its patterns.
+
+   The integers take 2^bits numbers for each group, and the polynomials as many terms as
+   there are products of powers of the symbols; $QECSymbolicLimit bounds both, a term
+   counted as 16 numbers. *)
+QECLogicalErrorRate::symbolbig = "The best decision at every value of `1` needs `2` numbers, past $QECSymbolicLimit (`3`). Put in a number for the rate, or name the rate at which one table is made and kept, as in \"Decoder\" -> {\"MaximumLikelihood\", 1/1000}, or for one readout of a CSS code let the decision use fewer checks, \"Results\" -> \"ReadoutChecks\", or raise the limit.";
+
+(* {failure and acceptance}, or with heralds also {.., acceptance}, or the refusal *)
+demBestFailure[a_Association] /; 2^demBits[a] > $QECExactDetectorLimit := patternsRefusal[a]
+demBestFailure[a_Association] := Replace[whtGroups[a], {
+    $Failed :> symbolicRefusal[a, Infinity],
+    {factors_, radix_, maxCount_, _, batches_} :> With[{n = demBits[a]},
+        {keys = If[batches === {}, ConstantArray[0, 2^n], whtScan[batches, n, 0, Plus, Join[#1, #3] &, {}]]},
+        {groups = Union[keys]},
+        If[ Length[groups] 2^n > $QECSymbolicLimit,
+            symbolicRefusal[a, Length[groups] 2^n],
+            smallestFailures[a, whtTransform[1 - Unitize[keys - #], n] & /@ groups, 2^-n whtMonomial[#, factors, radix, maxCount] & /@ groups]
+        ]
+    ]
+}]
+
+symbolicRefusal[a_Association, size_] := qecMessageFailure[QECLogicalErrorRate::symbolbig, Row[Lookup[a, "Symbols", freeSymbols[modelRates[a]]], ", "], size, $QECSymbolicLimit]
+
+smallestFailures[a_Association, integers_List, monomials_List] := With[
+    {nh = Lookup[a, "Heralds", 0], variables = Variables[modelRates[a]]},
+    (* accepted weights, patterns by classes by groups *)
+    {weights = Transpose[ArrayReshape[integers, {Length[integers], 2^a["Detectors"], 2^a["Observables"], 2^nh}][[All, All, All, 1]], {3, 1, 2}]},
+    {totals = Total[weights, {2}]},
+    {patterns = Tally[MapThread[Union[Transpose[Transpose[-#1] + #2]] &, {weights, totals}]]},
+    {terms = Total[Length /@ patterns[[All, 1]]] writtenTerms[monomials, variables]},
+    If[ terms > $QECSymbolicLimit / 2^4,
+        symbolicRefusal[a, terms 2^4],
+        With[{failures = TakeList[polynomialsIn[Join @@ patterns[[All, 1]], monomials, variables], Length /@ patterns[[All, 1]]]},
+            Prepend[If[nh === 0, {}, polynomialsIn[{Total[totals]}, monomials, variables]],
+                patterns[[All, 2]] . (smallest /@ failures)]]
     ]
 ]
 
-(* the failure vector alone, or with heralds the failure and the acceptance, each
-   accepted only where no herald fired *)
-transformInputs[wrong_, n_Integer, _, _, 0] := {whtTransform[Flatten[wrong], n]}
-transformInputs[wrong_, n_Integer, nd_Integer, no_Integer, nh_Integer] := {
-    whtTransform[Flatten[Outer[Times, wrong, UnitVector[2^nh, 1]]], n],
-    whtTransform[Flatten[ConstantArray[UnitVector[2^nh, 1], 2^(nd + no)]], n]
-}
+(* The most terms that a sum of the monomials can have when it is written out. *)
+writtenTerms[monomials_List, variables_List] := If[AllTrue[monomials, PolynomialQ[#, variables] &],
+    Times @@ Table[1 + Max[Exponent[#, x] & /@ monomials], {x, variables}],
+    Length[monomials]]
+
+(* Integer vectors over the groups as the polynomials they stand for: the monomials are
+   written out as rows of coefficients first, one column for each power of the variables. *)
+polynomialsIn[vectors_List, monomials_List, variables : {__}] /; rationalPolynomialsQ[monomials, variables] := With[
+    {rules = CoefficientRules[#, variables] & /@ monomials},
+    {powers = Union @@ (Keys /@ rules)},
+    {rows = Lookup[Association[#], powers, 0] & /@ rules},
+    {scale = LCM @@ Denominator[Flatten[rows]]},
+    ((vectors . (scale rows)) / scale) . (Times @@ (variables^#) & /@ powers)
+]
+polynomialsIn[vectors_List, monomials_List, _] := Expand[vectors . monomials]
+
+(* A failure that is zero is the smallest one, whatever the others are. *)
+smallest[polynomials_List] := If[MemberQ[polynomials, 0], 0, Min @@ polynomials]
+
+rationalPolynomialsQ[expressions_List, x_] := AllTrue[expressions, PolynomialQ[#, x] &] &&
+    VectorQ[Flatten[Values[CoefficientRules[#, x] & /@ expressions]], MatchQ[#, _Integer | _Rational] &]
+
+(* THE RANGES OF THE BEST DECISION.  When the noise is described by one number x, the best
+   table stays the same over a range of x, and the rate is written as one polynomial for
+   each range.  The number is the one symbol in the rates, or, when all rates are in fixed
+   ratios, the largest of them, whatever function of the symbols it is.  Rates that start with
+   a higher power of the symbol are described by the largest one, since the values of p^2 end
+   at zero and those of p do not.  Where the decision
+   can change at more than $rangesDifferences places, only the range next to x = 0 is
+   written as a polynomial, and the rate above it is the sum of minima. *)
+$rangesDifferences = 400;
+
+demBestReport[a_Association] := exactly[bestEverywhereReport, a]
+bestEverywhereReport[a_Association] := With[
+    {rates = a["Probabilities"], totals = Total[a["Probabilities"][[#]]] & /@ demGroups[a], symbols = freeSymbols[a["Probabilities"]]},
+    {largest = largestInRatio[totals]},
+    {inRatio = largest =!= None && VectorQ[Together[rates / largest], MatchQ[#, _Integer | _Rational] &]},
+    Which[
+        Length[symbols] === 1 && rationalPolynomialsQ[rates, First[symbols]] && ! (inRatio && Exponent[largest, First[symbols], Min] > 1),
+            bestReportIn[a, First[symbols], Join[rates, 1 - totals]],
+        inRatio,
+            Module[{x}, Replace[bestReportIn[Join[a, <|"Probabilities" -> Together[rates / largest] x, "Symbols" -> symbols|>], x, {x, 1 - x}], r_Association :> (r /. x -> largest)]],
+        True,
+            bestReport[a]
+    ]
+]
+
+(* The largest of several rates in rational ratios to each other, or None. *)
+largestInRatio[totals_List] := With[{base = SelectFirst[totals, ! zeroRateQ[#] &, None]},
+    {ratios = If[base === None, {}, Together[totals / base]]},
+    If[ratios =!= {} && VectorQ[ratios, MatchQ[#, _Integer | _Rational] &], base Max[ratios], None]
+]
+
+(* The probability of keeping the run depends on no decision, so it is given also where the
+   best decision is too large to calculate. *)
+bestReport[a_Association] := Replace[demBestFailure[a], {
+    r_List :> bestReportOf[r],
+    f_ ? FailureQ /; Lookup[a, "Heralds", 0] > 0 :> <|"Rate" -> f, "Acceptance" -> demAcceptance[a], "Failure" -> f|>
+}]
+bestReportOf[{failure_}] := Append[rateReport[failure, None], "NearTies" -> 0]
+bestReportOf[{failure_, acceptance_}] := Append[conditionalReport[{failure, acceptance}, 1], "NearTies" -> 0]
+
+bestReportIn[a_Association, x_, nonnegative_List] := Replace[bestReport[a], r_Association /; ! FailureQ[r["Failure"]] :>
+    bestReportOf[{minimumRanges[r["Failure"], x, nonnegative], If[Lookup[a, "Heralds", 0] > 0, r["Acceptance"], Nothing]}]]
+
+minimaIn[expression_] := DeleteDuplicates[Cases[{expression}, _Min, {0, Infinity}]]
+
+(* An expression in x that takes the smallest of several polynomials, written out for each
+   range of x in which every minimum keeps its place.  Only the values of x at which all of
+   nonnegative are at least zero are described. *)
+minimumRanges[expression_, x_, nonnegative_List] := With[
+    {minima = minimaIn[expression]},
+    {differences = DeleteCases[Union[Subtract @@@ Catenate[Subsets[List @@ #, {2}] & /@ minima]], 0]},
+    Which[
+        minima === {}, expression,
+        Length[differences] > $rangesDifferences, firstRange[expression, minima, x, nonnegative],
+        True, allRanges[expression, minima, differences, x, nonnegative]
+    ]
+]
+
+(* The ranges end at roots of the differences, found exactly. *)
+allRanges[expression_, minima_List, differences_List, x_, nonnegative_List] := With[
+    (* different irreducible factors have no root in common *)
+    {factors = DeleteCases[Union[Catenate[FactorList[#][[All, 1]] & /@ Union[differences, nonnegative]]], _ ? NumericQ]},
+    {roots = NumericalSort[Flatten[polynomialRoots[#, x] & /@ factors]]},
+    {samples = If[roots === {}, {1/2}, Join[{Floor[First[roots]] - 1}, midpoint @@@ Partition[roots, 2, 1], {Ceiling[Last[roots]] + 1}]]},
+    {inside = Flatten[Position[samples, v_ /; AllTrue[nonnegative /. x -> v, NonNegative], {1}, Heads -> False]]},
+    If[ inside === {},
+        expression,
+        rangesPiecewise[Function[i, {
+            Expand[expression /. (# -> First[MinimalBy[List @@ #, Function[f, f /. x -> samples[[i]]]]] & /@ minima)],
+            Append[roots, Infinity][[i]]}] /@ inside, x]
+    ]
+]
+
+(* THE RANGE NEXT TO x = 0.  Just above zero the smaller of two polynomials is the one with
+   the smaller coefficient at the lowest power where they differ, so the smallest one comes
+   first among the lists of coefficients.  It stays the smallest up to the first positive
+   root of its difference from another one.  The range is written out if the values of x
+   that are described start at zero. *)
+firstRange[expression_, minima_List, x_, nonnegative_List] := With[
+    {smallest = Function[ps, ps[[First[Ordering[PadRight[CoefficientList[ps, x]]]]]]] /@ (List @@@ minima)},
+    {ends = Fold[smallestRoot[x], Infinity, positiveRootsPart[x] /@ DeleteCases[Union[Catenate[List @@@ minima - smallest]], 0]]},
+    If[ AllTrue[nonnegative, signAbove[x][#] >= 0 &] && AnyTrue[nonnegative, signAbove[x][# /. x -> -x] < 0 &] && ends < Infinity,
+        Piecewise[{{Expand[expression /. Thread[minima -> smallest]], x <= ends}}, expression],
+        expression
+    ]
+]
+
+signAbove[x_][f_] := Sign[FirstCase[CoefficientList[f, x], Except[0], 0]]
+
+(* f without its powers of x, with integer coefficients *)
+positiveRootsPart[x_][f_] := With[{c = CoefficientList[f, x]}, {k = LengthWhile[c, # === 0 &]},
+    (LCM @@ Denominator[c]) FromDigits[Reverse[Drop[c, k]], x]]
+
+(* The smallest positive root of f if it is below end, which is Infinity or a root found
+   before; the count of roots, up to a rational number just above end, settles most f. *)
+smallestRoot[x_][end_, f_] := If[
+    CountRoots[f, {x, 0, If[end === Infinity, Infinity, Rationalize[N[end, 30], 10^-25] + 10^-24]}] === 0,
+    end,
+    First[NumericalSort[Append[Flatten[Values[Solve[f == 0 && 0 < x < end, x, Reals]]], end]]]
+]
+
+polynomialRoots[f_, x_] := DeleteDuplicates[Flatten[Values[Solve[f == 0, x, Reals]]]]
+
+(* {expression, end of its range} in order; neighbours with the same one are one range *)
+rangesPiecewise[ranges_List, x_] := With[{joined = Last /@ SplitBy[ranges, First]},
+    If[Length[joined] === 1, joined[[1, 1]],
+        Piecewise[{#1, x <= #2} & @@@ Most[joined], joined[[-1, 1]]]]
+]
 
 
 (* ---- numeric distribution and maximum likelihood ---- *)
-
-(* The probability of every x at numeric rates, in machine reals, each entry to
-   about 10^-13 of its own size (see below). *)
-demDistribution[a_Association, rules_] :=
-    demMixDistribution[demMixPlan[a, rules], demBits[a], demMixArithmetic["Real"]]
-
-(* ---- the distribution with no cancellation ---- *)
 
 (* The transform above subtracts large numbers to reach small ones, so its error is
    about 10^-16 of the LARGEST probability, and a syndrome far rarer than that keeps
@@ -386,12 +634,15 @@ demMixRuns[supp_List, b_Integer] := Module[{last, runs},
     DeleteCases[Append[Flatten[runs, 1], First[last]], {}]
 ]
 
+(* Effect -> probability for the outcomes of each location that do something. *)
+locationLaws[a_Association, rules_] := With[{effects = demSignatures[a], p = a["Probabilities"] /. rules},
+    DeleteCases[Function[r, KeyDrop[GroupBy[Transpose[{effects[[r]], p[[r]]}], First -> Last, Total], 0]] /@ demGroups[a], <||>]
+]
+
 (* The plan, in exact arithmetic: {"Block", bits, {{local keys, probabilities} ..}}
    for a run that fits, {"Gather", {effects, probabilities}} for a wide location. *)
-demMixPlan[a_Association, rules_] := Module[{sigs = demSignatures[a], pr = a["Probabilities"] /. rules, locs, supp},
-    locs = Function[r, KeyDrop[GroupBy[Transpose[{sigs[[r]], pr[[r]]}], First -> Last, Total], 0]] /@ demGroups[a];
-    locs = Select[locs, Length[#] > 0 &];
-    supp = BitOr @@ Prepend[Keys[#], 0] & /@ locs;
+demMixPlan[a_Association, rules_] := Module[{locs = locationLaws[a, rules], supp},
+    supp = BitOr @@ Keys[#] & /@ locs;
     Function[run,
         With[{bs = demBitPositions[BitOr @@ supp[[run]]]},
             If[ Length[bs] <= $demMixBits,
@@ -406,7 +657,11 @@ demMixPlan[a_Association, rules_] := Module[{sigs = demSignatures[a], pr = a["Pr
    probability on the copy shifted by its key.  wt converts exact weights, red
    reduces (Mod for the modular arithmetic), each term before the sum, so that a sum of
    any length stays below 2^53. *)
-demMixVector[vec_, {keys_List, ps_List}, wt_, red_] := convolutionStep[vec, wt[1 - Total[ps]], keys, wt[ps], red]
+demMixVector[vec_, {keys_List, ps_List}, wt_, red_] := convolutionStep[vec, wt[idleWeight[ps]], keys, wt[ps], red]
+
+(* The probability that a location does nothing, with a sum that is 1 recognized as such also
+   for irrational probabilities. *)
+idleWeight[ps_List] := With[{rest = 1 - Total[ps]}, If[NumericQ[rest] && ! NumberQ[rest] && PossibleZeroQ[rest], 0, rest]]
 
 (* The distribution over the 2^n values of x, in the arithmetic {wt, red, post}: post
    is applied to every block product (Round and Mod for the modular arithmetic). *)
@@ -442,7 +697,7 @@ demMixDistribution[plan_List, n_Integer, {wt_, red_, post_}] := Module[
 
 (* read to twenty digits first: a term too small for a machine number may stand beside a
    large one *)
-demMixArithmetic["Real"] = {machineOrZero[N[#, 20]] &, Identity, N};
+demMixArithmetic["Real"] = {machineOrZero[exactDigits[#, 20]] &, Identity, N};
 
 (* The same sums of non-negative terms in long decimal arithmetic, for rates that are exact
    but irrational. *)
@@ -529,10 +784,11 @@ demMixErrorBound[plan_List] := $MachineEpsilon/2 Total[Replace[plan, {
 }, {1}]]
 
 (* 1 for every class whose machine-real probability is within the relative error bound of
-   the largest at its syndrome, 0 for the others.  The absolute term bounds what underflow
-   can take from a probability: at most $MinMachineNumber at every rounding. *)
+   the largest at its syndrome, 0 for the others.  The absolute term bounds what a
+   probability can lose to numbers too small for the machine: at most $leastWeight at every
+   rounding, since a weight below it is used as 0. *)
 demMixCandidates[f_List, tol_] := With[{top = Max /@ Transpose[f]},
-    UnitStep[# - (1 - tol) top + tol/$MachineEpsilon $MinMachineNumber] & /@ f
+    UnitStep[# - (1 - tol) top + tol/$MachineEpsilon $leastWeight] & /@ f
 ]
 
 (* For every syndrome the observable class with the most accepted probability, and the
@@ -551,9 +807,7 @@ demMixCandidates[f_List, tol_] := With[{top = Max /@ Transpose[f]},
    $QECDecoderProbeRate, or the number given instead, or at the point the rules
    given set. *)
 (* The table needs the whole joint distribution of detectors, observables and
-   heralds, so its size is checked here, before anything is built or stored.  Every
-   route that wants the likelihood decoder -- exact, sampled, a sweep, the
-   code-capacity transform -- comes through this function. *)
+   heralds, so its size is checked here, before anything is built or stored. *)
 demMaximumLikelihoodData[a_Association, ref_] /; ! referenceResolvedQ[a, ref] := decoderReference[a, ref]
 demMaximumLikelihoodData[a_Association, _] /; 2^demBits[a] > $QECExactDetectorLimit := patternsRefusal[a]
 
@@ -592,6 +846,8 @@ demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihood
 ]
 
 demMaximumLikelihoodTable[a_Association] := demMaximumLikelihoodTable[a, Automatic]
+(* where the table is too large, a rule that works out the records it is asked about *)
+demMaximumLikelihoodTable[a_Association, ref_] /; 2^demBits[a] > $QECExactDetectorLimit && referenceResolvedQ[a, ref] := demRunDecision[a, ref]
 demMaximumLikelihoodTable[a_Association, ref_] := Replace[demMaximumLikelihoodData[a, ref], d_Association :> d["Table"]]
 
 decoderLookup[syndromeVector[v_List], keys_List] := AssociationThread[keys, v[[keys + 1]]]

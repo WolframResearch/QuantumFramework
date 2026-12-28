@@ -443,12 +443,11 @@ halvesCorrection[a_Association, rec_List, order_String] := With[
    checks, found by weight, up to the weight where the table is complete. *)
 cssCorrection[a_Association, letter_String, syn_List] := Lookup[cssCorrectionTable[a, letter], Key[syn], ConstantArray[0, a["Qubits"]]]
 
-(* Errors in the order of Subsets -- by weight, then lexicographically -- so the first
-   one GroupBy keeps for a syndrome is a lightest. *)
+(* Errors in the order of Subsets -- by weight, then lexicographically. *)
 cssCorrectionTable[a_Association, letter_String] := qecMemoKey[cssCorrectionTable[a, letter]] = With[
     {n = a["Qubits"], checks = cssChecks[a, If[letter === "X", "Z", "X"]]},
     {errors = ReplacePart[ConstantArray[0, n], Thread[# -> 1]] & /@ Subsets[Range[n]]},
-    GroupBy[Transpose[{checkSyndromes[checks, errors], errors}], First -> Last, First]
+    firstForEach[checkSyndromes[checks, errors], errors]
 ]
 
 (* The syndromes of errors of one letter under the checks of the other type, one half of

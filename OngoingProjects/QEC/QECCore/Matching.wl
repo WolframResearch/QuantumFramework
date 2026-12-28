@@ -21,8 +21,8 @@ PackageScope[matchingFromMechanisms]
 (*                                                                              *)
 (* The decoder the surface code is decoded with in practice, and the first one  *)
 (* in this layer that does not enumerate.  Every decoder before it is a table   *)
-(* -- over errors up to a weight, over cosets, over fault subsets -- and a      *)
-(* table is what stops at d = 3.                                                *)
+(* over errors up to a weight or over all patterns, and a table is what stops   *)
+(* at d = 3.                                                                    *)
 (*                                                                              *)
 (* THE GRAPH.  When every elementary error flips at most two detectors, errors  *)
 (* are edges and detectors are nodes; an error that flips one detector is an    *)
@@ -50,8 +50,8 @@ PackageScope[matchingFromMechanisms]
 (*    CSS), which holds for the repetition, surface, toric and Shor codes and   *)
 (*    fails for the 5-qubit and Steane codes: those are refused, with a         *)
 (*    message, at every noise level, rather than decoded wrongly.               *)
-(*  - A detector model: its rows, with the rows a herald rejects left out (the  *)
-(*    same filter demDecoderTable applies, for the same reason).  On a CSS code *)
+(*  - A detector model: its rows, with the rows a herald rejects left out, since *)
+(*    the runs in which it fires are not counted.  On a CSS code                *)
 (*    each row is first SPLIT into its X part and its Z part (splitByBasis),    *)
 (*    since the two are seen by disjoint sets of detectors.  A model read from  *)
 (*    a circuit has no code, and carries instead the responses of each          *)
@@ -82,7 +82,7 @@ PackageScope[matchingFromMechanisms]
 (* ============================================================================ *)
 
 QECDecoder::matchcircuit = "Matching splits each fault into its X and Z parts, and this model carries neither a code nor the responses of the parts. Use \"MaximumLikelihood\", {\"MaximumLikelihood\", p0} or a decoder table for it.";
-QECDecoder::notgraphlike = "Matching needs every single-qubit error to trip at most two checks; on this code `1` trips `2`. Use \"MaximumLikelihood\" or \"MinimumWeight\" for it.";
+QECDecoder::notgraphlike = "Matching needs every single-qubit error to trip at most two checks; on this code `1` trips `2`. Use the default, the most probable class, for it.";
 
 
 (* ---- building the graph ---- *)
@@ -334,20 +334,19 @@ codeNonGraphlikeLetter[a_Association] := qecMemoKey[codeNonGraphlikeLetter[a]] =
    matching would take between two unrelated defects.  This is the decomposition Stim
    performs for PyMatching, done here from the detector's check type: detector
    (round, i) is check i, rounds major; the observable bits are the Xbar products first,
-   then the Zbar ones.  A part that trips no detector is an undetectable logical flip,
-   and no decoder can see it, so it is left out of the graph. *)
-splitByBasis[mech_List, zCheckQ_List, k_Integer] := With[
-    {bits = IntegerDigits[mech[[2]], 2, 2 k]},
+   then the Zbar ones, or those of the one readout that is scored.  A part that trips no
+   detector is an undetectable logical flip, and no decoder can see it, so it is left out
+   of the graph. *)
+splitByBasis[mech_List, zCheckQ_List, {xMask_Integer, zMask_Integer}] :=
     Select[
         {
             (* the X part: Z-check detectors, the Zbar bits *)
-            Join[{Select[mech[[1]], zCheckQ[[#]] &], FromDigits[Join[ConstantArray[0, k], bits[[k + 1 ;; 2 k]]], 2], mech[[3]], 0}, Drop[mech, 4]],
+            Join[{Select[mech[[1]], zCheckQ[[#]] &], BitAnd[mech[[2]], zMask], mech[[3]], 0}, Drop[mech, 4]],
             (* the Z part: X-check detectors, the Xbar bits *)
-            Join[{Select[mech[[1]], ! zCheckQ[[#]] &], FromDigits[Join[bits[[1 ;; k]], ConstantArray[0, k]], 2], mech[[3]], 0}, Drop[mech, 4]]
+            Join[{Select[mech[[1]], ! zCheckQ[[#]] &], BitAnd[mech[[2]], xMask], mech[[3]], 0}, Drop[mech, 4]]
         },
         #[[1]] =!= {} &
     ]
-]
 
 demMatching[a_Association /; ! KeyExistsQ[a, "Code"]] /; ! KeyExistsQ[a, "PauliParts"] := qecMessageFailure[QECDecoder::matchcircuit]
 demMatching[a_Association /; ! KeyExistsQ[a, "Code"] || codeGraphlikeQ[a["Code"]]] :=
@@ -364,14 +363,19 @@ demMatchingGraph[a_Association] := qecMemoKey[demMatchingGraph[a]] = With[
 (* decimal rates read as fractions; symbolic ones at $QECDecoderProbeRate *)
 probeProbabilities[a_Association] := exactModel[a]["Probabilities"] /. demProbeRules[a]
 
-(* On a CSS code read in both bases every mechanism is split into its X and Z parts;
-   detector (round, i) is check i, rounds major.  A model kept to one basis has one
-   kind of detector already. *)
-splitMechanisms[a_Association, mechs_List] /; codeCSSQ[a["Code"]] && Lookup[a, "Basis", All] === All := With[
+(* On a CSS code every mechanism is split into its X and Z parts; detector (round, i) is
+   check i, rounds major.  A model kept to the checks of one readout has one kind of
+   detector already. *)
+splitMechanisms[a_Association, mechs_List] /; codeCSSQ[a["Code"]] && Lookup[a, "Results", "AllChecks"] === "AllChecks" := With[
     {code = a["Code"]},
     {zCheck = (# === "Z" & /@ codeCheckTypes[code])[[Mod[Range[a["Detectors"]] - 1, codeStabilizerCount[code]] + 1]]},
-    Catenate[splitByBasis[#, zCheck, codeLogicalQubits[code]] & /@ mechs]
+    Catenate[splitByBasis[#, zCheck, readoutMasks[Lookup[a, "Basis", All], codeLogicalQubits[code]]] & /@ mechs]
 ]
+(* the observable bits that read Xbar, and those that read Zbar *)
+readoutMasks[All, k_Integer] := {2^(2 k) - 2^k, 2^k - 1}
+readoutMasks["X", k_Integer] := {2^k - 1, 0}
+readoutMasks["Z", k_Integer] := {0, 2^k - 1}
+
 (* A model read from a circuit carries the response of each outcome's X part and Z
    part, the Pauli split by letter, so each mechanism becomes those two. *)
 splitMechanisms[a_Association, mechs_List] /; KeyExistsQ[a, "PauliParts"] := With[

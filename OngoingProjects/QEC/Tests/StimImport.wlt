@@ -206,7 +206,7 @@ VerificationTest[
 VerificationTest[
     With[{table = stimScope["demMaximumLikelihoodTable"][stimModel1, 3/1000],
           law = stimScope["demJointLaw"][stimModel1, {stimP -> 3/1000}]},
-        {poly = stimScope["demExactFailure"][stimModel1, 1, table]},
+        {poly = stimScope["demExactFailure"][stimModel1, table]},
         {(poly /. stimP -> 3/1000) === Total[Min /@ Partition[law, 2]], Round[10^15 Total[Min /@ Partition[law, 2]]]}
     ],
     {True, 2464834274092},
@@ -214,7 +214,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{poly = stimScope["demExactFailure"][stimModel1, 1, stimScope["demMaximumLikelihoodTable"][stimModel1, 1/1000]]},
+    With[{poly = stimScope["demExactFailure"][stimModel1, stimScope["demMaximumLikelihoodTable"][stimModel1, 1/1000]]},
         {Exponent[poly, stimP, Min], Coefficient[poly, stimP, 2]}
     ],
     {2, 65836/225},
@@ -381,8 +381,8 @@ VerificationTest[
 (* With no code to set a minimum-weight reach, the model's own decoder is maximum
    likelihood chosen at $QECDecoderProbeRate = 1/1000. *)
 VerificationTest[
-    With[{r = QECDetectorModel[stimModel1]["LogicalErrorRate"]},
-        {r === stimScope["demExactFailure"][stimModel1, 1, stimScope["demMaximumLikelihoodTable"][stimModel1, 1/1000]],
+    With[{r = QECDetectorModel[stimModel1]["LogicalErrorRate", {"MaximumLikelihood", 1/1000}]},
+        {r === stimScope["demExactFailure"][stimModel1, stimScope["demMaximumLikelihoodTable"][stimModel1, 1/1000]],
          Exponent[r, stimP, Min], Coefficient[r, stimP, 2]}
     ],
     {True, 2, 65836/225},
@@ -397,7 +397,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    KeyDrop[QECDetectorModel[stimModel1]["LogicalErrorRate", "MaximumLikelihood", All], {"Rate", "Failure"}],
+    KeyDrop[QECDetectorModel[stimModel1]["LogicalErrorRate", "MaximumLikelihood", All], {"Rate", "Failure", "Decision"}],
     <|"Acceptance" -> 1, "NearTies" -> 0|>,
     TestID -> "QEC-StimImport-rate-report"
 ]
@@ -545,14 +545,12 @@ VerificationTest[
 VerificationTest[
     With[{m = simTwo["-2", "-1"]},
         Table[With[{d = QECDecoder[m, "Method" -> method]}, {d["Method"], d["Code"], d[{1, 0}], m["LogicalErrorRate", d]}],
-            {method, {Automatic, "MaximumLikelihood", "Matching", "MinimumWeight"}}]
+            {method, {Automatic, "MaximumLikelihood", "Matching"}}]
     ],
     {
         {"MaximumLikelihood", Missing["NotApplicable"], {1}, 0},
         {"MaximumLikelihood", Missing["NotApplicable"], {1}, 0},
-        {"Matching", Missing["NotApplicable"], {1}, 0},
-        (* single faults only: both qubits flipping, 1/100, is left undecoded *)
-        {"DetectorModel", Missing["NotApplicable"], {1}, 1/100}
+        {"Matching", Missing["NotApplicable"], {1}, 0}
     },
     TestID -> "QEC-StimImport-decoder-methods"
 ]
@@ -573,10 +571,10 @@ VerificationTest[
     TestID -> "QEC-StimImport-decoder-reference-is-a-physical-rate"
 ]
 
-(* The same for the default reference and for matching, whose weights are read there:
+(* The same for a named reference and for matching, whose weights are read there:
    the physical rate is 1/400 in all three spellings. *)
 simScores[rate_, value_] := With[{m = stimDetectorModel[simMemory2, 3/1000 -> rate]},
-    (m["LogicalErrorRate", #] /. simP -> value) & /@ {Automatic, "Matching"}];
+    (m["LogicalErrorRate", #] /. simP -> value) & /@ {{"MaximumLikelihood", 1/1000}, "Matching"}];
 
 VerificationTest[
     {simScores[3 simP, 1/1200] === simScores[simP, 1/400], simScores[simP^2, 1/20] === simScores[simP, 1/400]},
@@ -586,12 +584,12 @@ VerificationTest[
 
 (* Naming the default decoder, Automatic, gives the default decoder.  Here the observable
    is the parity of two independently flipped bits, both of which are read, so the best
-   decoder never fails; a table of single faults leaves the double flip out. *)
+   decoder never fails; a table of single flips leaves the double flip out. *)
 simParity[rate_] := QECCircuit["R 0 1\nX_ERROR(0.1) 0 1\nM 0 1\nDETECTOR rec[-2]\nDETECTOR rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-2] rec[-1]", 1/10 -> rate];
 
 VerificationTest[
     With[{c = simParity[simP]}, {
-        QECLogicalErrorRate[c], QECLogicalErrorRate[c, Automatic], QECLogicalErrorRate[c, "MinimumWeight"],
+        QECLogicalErrorRate[c], QECLogicalErrorRate[c, Automatic], c["LogicalErrorRate", <|0 -> 0, {0, 1} -> {1}, {1, 0} -> {1}|>],
         c["LogicalErrorRate", Automatic, All] === c["LogicalErrorRate", All],
         c["LogicalErrorRate", QECDecoder[c["DetectorModel"]]]}],
     {0, 0, simP^2, True, 0},

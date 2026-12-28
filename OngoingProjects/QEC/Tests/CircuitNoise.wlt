@@ -241,7 +241,8 @@ VerificationTest[
     Simplify[
         QECLogicalErrorRate[qecBF,
             {"BitFlip"[qecP], "MeasurementError" -> 0}, "Rounds" -> 1] ==
-        3 qecP^2 - 2 qecP^3
+        3 qecP^2 - 2 qecP^3,
+        0 < qecP < 1/2
     ],
     True,
     TestID -> "QEC-CircuitNoise-bitflip-polynomial"
@@ -255,18 +256,19 @@ VerificationTest[
         QECLogicalErrorRate[QECCode["5QubitCode"],
             {"Depolarizing"[qecP], "MeasurementError" -> 0}, "Rounds" -> 1] ==
         QECLogicalErrorRate[QECCode["5QubitCode"],
-            "Depolarizing"[qecP], "Decoder" -> "MinimumWeight"]
+            "Depolarizing"[qecP], "Decoder" -> "MinimumWeight"],
+        0 < qecP < 3/4
     ],
     True,
     TestID -> "QEC-CircuitNoise-perfect-readout-is-code-capacity-5qubit"
 ]
 
-(* No data noise: a single readout lie is recognised by its two-detector
-   signature and corrected, so failure needs two of them. *)
+(* No data noise: only readings can be wrong, so neither the best decision nor matching
+   touches the data, however many of them are. *)
 VerificationTest[
     Simplify @ QECLogicalErrorRate[qecBF,
-        {"BitFlip"[0], "MeasurementError" -> qecQ}, "Rounds" -> 1],
-    qecQ^2,
+        {"BitFlip"[0], "MeasurementError" -> qecQ}, "Rounds" -> 1, "Decoder" -> #] & /@ {Automatic, "Matching"},
+    {0, 0},
     TestID -> "QEC-CircuitNoise-readout-only-rate"
 ]
 
@@ -384,10 +386,10 @@ VerificationTest[
     With[{zero = qecNoise["Circuit"[0]]},
         {QECDetectorModel[qecBF, zero, 1]["Probabilities"],
          QECLogicalErrorRate[qecBF, zero, "Rounds" -> 1],
-         QECLogicalErrorRate[QECCode["SteaneCode"], zero, All, "Rounds" -> 1, "Extraction" -> "Transversal"],
+         KeyDrop[QECLogicalErrorRate[QECCode["SteaneCode"], zero, All, "Rounds" -> 1, "Extraction" -> "Transversal"], "Decision"],
          BlockRandom[SeedRandom[1]; QECLogicalErrorRate[qecBF, zero, 200, "Rounds" -> 2]]}
     ],
-    {{}, 0, <|"Rate" -> 0, "Acceptance" -> 1, "Failure" -> 0|>, 0.},
+    {{}, 0, <|"Rate" -> 0, "Acceptance" -> 1, "Failure" -> 0, "NearTies" -> 0|>, 0.},
     TestID -> "QEC-CircuitNoise-zero-rate-circuit-has-rate-zero"
 ]
 

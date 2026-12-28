@@ -60,7 +60,8 @@ QECCircuit::rounds = "The number of rounds must be a positive integer; got `1`."
 QECCircuit::level = "A memory experiment needs phenomenological or circuit-level noise; this noise is code-capacity, which has no circuit. Use QECLogicalErrorRate[code, noise] for it, or give \"Circuit\"[p], or a channel with readout errors as {channel, \"MeasurementError\" -> q}.";
 QECCircuit::extraction = "\"Extraction\" -> `1` is not a known syndrome extraction; the choices are `2`.";
 QECCircuit::basis = "\"Basis\" -> `1` is not a memory basis; the choices are All, \"X\" and \"Z\".";
-QECCircuit::basiscss = "A memory in one basis keeps the checks of one Pauli type, which needs a CSS code; this one is not.";
+QECCircuit::basiscss = "\"Results\" -> \"ReadoutChecks\" keeps the checks of one Pauli type, which needs a CSS code; this one is not. With \"Results\" -> \"AllChecks\" one readout of any code can be scored.";
+QECCircuit::results = "\"Results\" -> `1` does not say which results the decision uses; the choices are \"AllChecks\" and \"ReadoutChecks\".";
 QECCircuit::optx = "Unknown option `1`; the options are \"Extraction\" and \"Basis\".";
 QECCircuit::marker = "A circuit in Stim's text format needs the rule marker -> p that names its noise rate.";
 QECCircuit::stimopt = "A circuit in Stim's text format takes nothing after its marker rule; got `1`.";
@@ -77,7 +78,7 @@ QECCircuit[a_Association] /; ! ratesValidQ[a] := ratesChecked[QECCircuit, a]
 (* WHAT A MEMORY EXPERIMENT REFUSES: the failure that says why there is no such experiment, or
    None.  The circuit, its detector model, its logical error rate and a threshold sweep all
    ask here. *)
-memoryRefusal[a_Association, noise_Association, rounds_, extraction_, basis_] := Which[
+memoryRefusal[a_Association, noise_Association, rounds_, extraction_, basis_, results_ : "AllChecks"] := Which[
     ! MatchQ[rounds, _Integer ? Positive],
         qecMessageFailure[QECCircuit::rounds, rounds],
     noiseLevel[noise] === "CodeCapacity",
@@ -85,12 +86,13 @@ memoryRefusal[a_Association, noise_Association, rounds_, extraction_, basis_] :=
     ! choiceQ[$codeExtractions, extraction],
         qecMessageFailure[QECCircuit::extraction, extraction, $codeExtractions],
     True,
-        Replace[basisRefusal[basis], None :> If[basis =!= All && ! codeCSSQ[a], qecMessageFailure[QECCircuit::basiscss], None]]
+        Replace[basisRefusal[basis, results], None :> If[basis =!= All && results === "ReadoutChecks" && ! codeCSSQ[a], qecMessageFailure[QECCircuit::basiscss], None]]
 ]
 
-(* The readouts a rate can score, whatever the noise. *)
-basisRefusal[All | "X" | "Z"] := None
-basisRefusal[basis_] := qecMessageFailure[QECCircuit::basis, basis]
+(* The readouts a rate can score and the results its decision may use, whatever the noise. *)
+basisRefusal[All | "X" | "Z", "AllChecks" | "ReadoutChecks"] := None
+basisRefusal[All | "X" | "Z", results_] := qecMessageFailure[QECCircuit::results, results]
+basisRefusal[basis_, _] := qecMessageFailure[QECCircuit::basis, basis]
 
 QECCircuit[code_QECCode, noise : Except[_Rule | _RuleDelayed], opts : (_Rule | _RuleDelayed)...] /; QECCodeQ[code] :=
     QECCircuit[code, noise, defaultRounds[First[code]], opts]

@@ -9,11 +9,12 @@ PackageScope[demExactReport]
 PackageScope[demTableReport]
 PackageScope[nearTieCount]
 PackageScope[codeDetectorModel]
-PackageScope[demReach]
+PackageScope[demCodeFreeQ]
+PackageScope[demDecoderReport]
+PackageScope[demAcceptance]
 PackageScope[patternsRefusal]
 PackageScope[ratesValidQ]
 PackageScope[ratesChecked]
-PackageScope[demCodeFreeQ]
 PackageScope[demRestrictBasis]
 PackageScope[circuitFaultMechanisms]
 PackageScope[idleMechanisms]
@@ -113,7 +114,7 @@ PackageScope[defaultRounds]
 (* read them.                                                                     *)
 (* ============================================================================ *)
 
-QECDetectorModel::usage = "QECDetectorModel[code, noise] gives the detector error model of a code under a phenomenological or circuit-level noise model, over the default number of rounds.\nQECDetectorModel[code, noise, r] uses r rounds of syndrome extraction followed by one noiseless readout.\nEach row is an elementary fault, with the detectors it fires and the logical observables it flips.\ndem[\"LogicalErrorRate\"] gives the exact rate of the model's own decoder; dem[\"LogicalErrorRate\", dec] gives that of dec, a QECDecoder, a decoder name, or a table from detector patterns to observable flips.\ndem[prop] gives a property; dem[\"Properties\"] lists them.";
+QECDetectorModel::usage = "QECDetectorModel[code, noise] gives the detector error model of a code under a phenomenological or circuit-level noise model, over the default number of rounds.\nQECDetectorModel[code, noise, r] uses r rounds of syndrome extraction followed by one noiseless readout.\nEach row is an elementary fault, with the detectors it fires and the logical observables it flips.\ndem[\"LogicalErrorRate\"] gives the exact rate of the default decision, the most probable flip given all the results; dem[\"LogicalErrorRate\", dec] gives that of dec, a QECDecoder, a decoder name, or a table from detector patterns to observable flips.\nThe option \"Basis\" -> \"Z\" or \"X\" scores one readout; the option \"Results\" says which results the decision may use, \"AllChecks\" by default, or \"ReadoutChecks\", those of the checks that see the errors which change this readout.\ndem[prop] gives a property; dem[\"Properties\"] lists them.";
 
 QECDetectorModel::table = "A decoder table maps detector patterns (0/1 lists of length `1`, or their integers) to observable flips (0/1 lists of length `2`, or their integers).";
 QECDetectorModel::othermodel = "The decoder was built for a different detector model.";
@@ -342,7 +343,7 @@ effectfulQ[p_, effect_List] := ! zeroRateQ[p] && ! AllTrue[Flatten[effect], # ==
    different questions, and "Rounds" is there to ask either. *)
 defaultRounds[a_Association] := Replace[codeDistance[a], {d_Integer ? Positive :> d, _ -> 1}]
 
-Options[QECDetectorModel] = {"Extraction" -> "BareAncilla", "Basis" -> All};
+Options[QECDetectorModel] = {"Extraction" -> "BareAncilla", "Basis" -> All, "Results" -> "AllChecks"};
 
 (* A model is checked again whenever it is evaluated, so one whose rates were made
    impossible by substitution, as dem /. p -> 2, is refused with the reason its noise
@@ -352,7 +353,7 @@ QECDetectorModel[a_Association] /; ! ratesValidQ[a] := ratesChecked[modelAgain, 
 
 (* the same experiment with the noise the record now holds, its faults worked out afresh *)
 modelAgain[a_Association] := QECDetectorModel[QECCode[a["Code"]], a["Noise"], a["Rounds"],
-    "Extraction" -> a["Extraction"], "Basis" -> Lookup[a, "Basis", All]]
+    "Extraction" -> a["Extraction"], "Basis" -> Lookup[a, "Basis", All], "Results" -> Lookup[a, "Results", "AllChecks"]]
 
 (* The rates of any record that carries a noise model ("Noise") or the one rate of a
    circuit read from Stim ("Rate"): whether they are possible, and when they are not, the
@@ -368,33 +369,31 @@ ratesChecked[head_, a_Association] := If[probabilityQ[Lookup[a, "Rate", 0]],
 QECDetectorModel[code_QECCode, spec_ ? noiseQ, opts : OptionsPattern[]] := QECDetectorModel[code, spec, defaultRounds[First[code]], opts]
 
 QECDetectorModel[QECCode[a_Association], spec_ ? noiseQ, rounds : Except[_Rule | _RuleDelayed], opts : OptionsPattern[]] := With[
-    {mode = OptionValue["Extraction"], basis = OptionValue["Basis"]},
-    withNoise[spec, Function[noise, Replace[memoryRefusal[a, noise, rounds, mode, basis], None :>
-        QECDetectorModel[demRestrictBasis[codeDetectorModel[a, noise, rounds, mode], basis]]]]]
+    {mode = OptionValue["Extraction"], basis = OptionValue["Basis"], results = OptionValue["Results"]},
+    withNoise[spec, Function[noise, Replace[memoryRefusal[a, noise, rounds, mode, basis, results], None :>
+        QECDetectorModel[demRestrictBasis[codeDetectorModel[a, noise, rounds, mode], basis, results]]]]]
 ]
 
 
 (* ---- a memory in one basis ---- *)
 
-(* A memory experiment is usually run in one basis: prepare |0_L>, measure Zbar at the
-   end, and decode the Z checks only (or the same with X).  On a CSS code that is a
-   marginal of the full model, and an exact one: keep the Zbar observables and the
-   detectors of the Z checks, project every row onto them, drop the rows left empty.
-   The rate it gives is that of a decoder that reads one basis -- a Y fault's X part is
-   decoded without the hint its Z part leaves on the other checks, which is also what
-   matching on a split graph does.
+(* The same experiment with one readout scored: the wrong Zbar results, or the wrong Xbar
+   results.  It is an exact marginal of the full model: keep the observables of that readout
+   and drop the rows left empty.
 
-   It halves the bits the exact route has to cover, and that is what puts the exact
-   rate of d = 5 within reach: 2 x 24 + 2 = 50 bits for one round in both bases, but
-   24 + 1 = 25 in one. *)
-demRestrictBasis[a_Association, All] := a
+   WHICH RESULTS THE DECISION USES is stated apart from the readout.  "AllChecks" keeps every
+   detector.  The checks of the other type help too: a Y fault trips checks of both types, so
+   its Z part tells where its X part is.  "ReadoutChecks" is the restriction, on a CSS code,
+   to the checks of the type of the readout, the only ones that see the errors which change
+   it.  The decision then never does better.  It has half the detectors, so experiments of
+   more rounds or qubits are in reach. *)
+demRestrictBasis[a_Association, All, _ : "AllChecks"] := a
 
-demRestrictBasis[a_Association, basis : "X" | "Z"] := qecMemoKey[demRestrictBasis[a, basis]] = With[
-    {m = a["Checks"], k = a["Observables"] / 2},
-    (* the checks of the kept type *)
-    {keep = Flatten[Position[codeCheckTypes[a["Code"]], basis]],
+demRestrictBasis[a_Association, basis : "X" | "Z", results_ : "AllChecks"] := qecMemoKey[demRestrictBasis[a, basis, results]] = With[
+    {k = a["Observables"] / 2, checks = If[results === "ReadoutChecks",
+        Flatten[Position[codeCheckTypes[a["Code"]], basis]], Range[a["Checks"]]]},
+    {dets = Flatten[Outer[Plus, a["Checks"] Range[0, a["Rounds"]], checks]],
      obs = If[basis === "X", Range[k], Range[k + 1, 2 k]]},
-    {dets = Flatten[Table[b m + keep, {b, 0, a["Rounds"]}]]},
     {dm = matrixColumns[a["DetectorMatrix"], dets], om = matrixColumns[a["ObservableMatrix"], obs], hm = a["HeraldMatrix"]},
     {rows = Select[Range[Length[dm]], MemberQ[dm[[#]], 1] || MemberQ[om[[#]], 1] || MemberQ[hm[[#]], 1] &]},
     Join[a, <|
@@ -405,7 +404,8 @@ demRestrictBasis[a_Association, basis : "X" | "Z"] := qecMemoKey[demRestrictBasi
         "Locations" -> a["Locations"][[rows]],
         "Detectors" -> Length[dets],
         "Observables" -> k,
-        "Basis" -> basis
+        "Basis" -> basis,
+        "Results" -> results
     |>]
 ]
 
@@ -419,7 +419,7 @@ $detectorProperties = {
     "DetectorMatrix", "ObservableMatrix", "HeraldMatrix", "Probabilities", "Locations",
     "Detectors", "Observables", "Heralds", "Rounds", "Checks", "Faults", "Code", "Noise",
     "LocationCounts", "UndetectableFaults", "DetectorRates", "ObservableRates",
-    "HeraldRates", "PostSelectedQ", "Extraction", "Basis",
+    "HeraldRates", "PostSelectedQ", "Extraction", "Basis", "Results",
     "LogicalErrorRate", "Acceptance", "Failure", "Stim", "Properties"
 };
 
@@ -488,6 +488,7 @@ QECDetectorModel[a_Association][prop : ("DetectorMatrix" | "ObservableMatrix" |
 QECDetectorModel[a_Association]["PostSelectedQ"] := a["Heralds"] > 0
 QECDetectorModel[a_Association]["Extraction"] := Lookup[a, "Extraction", "BareAncilla"]
 QECDetectorModel[a_Association]["Basis"] := Lookup[a, "Basis", All]
+QECDetectorModel[a_Association]["Results"] := Lookup[a, "Results", "AllChecks"]
 
 QECDetectorModel[a_Association]["Faults"] := Length[a["Probabilities"]]
 (* a model read from a circuit has no code and no noise model of its own *)
@@ -500,67 +501,50 @@ QECDetectorModel[a_Association]["HeraldRates"] := heraldFiringRates[a]
 
 (* An exact sum over the patterns of a model, or a table of them, needs 2^bits numbers: the
    refusal when that is past the limit, or None. *)
+patternsRefusal[a_Association ? oneCycleQ] := If[2^demBits[a] > $QECExactDetectorLimit,
+    qecMessageFailure[QECLogicalErrorRate::mlneedsall, 2^demBits[a], "$QECExactDetectorLimit", $QECExactDetectorLimit],
+    None
+]
 patternsRefusal[a_Association] := If[2^demBits[a] > $QECExactDetectorLimit,
     qecMessageFailure[QECLogicalErrorRate::detbig, a["Detectors"], a["Observables"] + Lookup[a, "Heralds", 0], 2^demBits[a], $QECExactDetectorLimit],
     None
 ]
 
-(* The rate this model implies, with its decoder at the code's default reach -- the
-   same number QECLogicalErrorRate[code, noise] gives at this level, and here the
-   natural home of the post-selected report: the acceptance is a property of the
-   heralds, which are a property of the model.  Exact; a sample count estimates it. *)
-demReach[a_Association] := demReach[a, Automatic]
-demReach[a_Association, Automatic] /; ! KeyExistsQ[a, "Code"] := 1
-demReach[a_Association, spec_] := decoderReachFor[Lookup[a, "Code", <||>], spec]
-
-(* A model read from a circuit written in Stim's format has no code, so there is no
-   guaranteed weight to stop a minimum-weight table at.  Its own decoder is maximum
-   likelihood instead, chosen where the largest physical error rate is
-   $QECDecoderProbeRate when the rates are symbolic and at the rates themselves when
-   they are numbers. *)
+(* The rate this model implies, with the default decoder -- the same number
+   QECLogicalErrorRate[code, noise] gives at this level, and here the natural home of the
+   post-selected report: the acceptance is a property of the heralds, which are a property
+   of the model.  Exact; a sample count estimates it. *)
+(* A model read from a circuit written in Stim's format has no code. *)
 demCodeFreeQ[a_Association] := ! KeyExistsQ[a, "Code"]
 
-demExactReport[a_Association ? demCodeFreeQ] := demDecoderReport[a, "MaximumLikelihood"]
+(* The model's own decoder is the default one, the most probable class.  A refusal is not
+   remembered, since it depends on the size limits of the moment. *)
+demExactReport[a_Association] := demExactReport[a, $QECExactDetectorLimit]
+demExactReport[a_Association, limit_] := Replace[demDecoderReport[a, Automatic], r_Association /; ! FailureQ[r["Rate"]] :> (qecMemoKey[demExactReport[a, limit]] = r)]
 
-(* Remembered only when the table reaches the full default weight: a rate computed
-   from a table the subset limit cut short must not outlive the limit. *)
-demExactReport[a_Association] := If[
-    demAffordableWeight[a, demReach[a]] === demReach[a],
-    qecMemoKey[demExactReport[a]] = rateReport[demExactFailure[a, demReach[a]], None],
-    rateReport[demExactFailure[a, demReach[a]], None]
-]
-
-demSampledReport[a_Association ? demCodeFreeQ, _Integer] /; ! VectorQ[a["Probabilities"], NumericQ] :=
+demSampledReport[a_Association, _Integer] /; ! recordNumericQ[a] :=
     qecMessageFailure[QECLogicalErrorRate::symbolicshots]
 
-demSampledReport[a_Association ? demCodeFreeQ, count_Integer] := Replace[
-    demMaximumLikelihoodTable[a, Automatic],
-    table : Except[_ ? FailureQ] :> rateReport[demSampledFailure[a, count, 1, table], count]
-]
-
-demSampledReport[a_Association, _Integer] /; noiseSymbolicQ[a["Noise"]] :=
-    qecMessageFailure[QECLogicalErrorRate::symbolicshots]
-
-demSampledReport[a_Association, count_Integer] := rateReport[demSampledFailure[a, count, demReach[a]], count]
+demSampledReport[a_Association, count_Integer] := demSampledReport[a, count, Automatic, Automatic]
 
 (* The exact report of a decoder on a model, from its table.  For the maximum-likelihood
    decoder it also counts the syndromes whose two best classes differ by less than machine
    arithmetic can resolve ("NearTies"). *)
-demTableReport[a_Association, table_, dec_] := Replace[
-    rateReport[demExactFailure[a, 1, table], None],
+demTableReport[a_Association, table_, dec_, cycles_Integer : 1] := Replace[
+    rateReport[demExactFailure[a, table, cycles], None],
     r_Association :> Join[r, nearTieCount[a, dec]]
 ]
-nearTieCount[a_Association, "MaximumLikelihood"] := nearTieCount[a, {"MaximumLikelihood", Automatic}]
+nearTieCount[a_Association, Automatic | "MaximumLikelihood"] := nearTieCount[a, {"MaximumLikelihood", Automatic}]
 nearTieCount[a_Association, {"MaximumLikelihood", ref_}] := KeyTake[demMaximumLikelihoodData[a, ref], "NearTies"]
-nearTieCount[_, QECDecoder[d_Association]] /; d["Method"] === "MaximumLikelihood" := nearTieCount[d["Model"], "MaximumLikelihood"]
+(* a decoder that is given was chosen with its own noise and between whole classes, whatever
+   readout is scored *)
+nearTieCount[_, QECDecoder[d_Association]] /; d["Method"] === "MaximumLikelihood" :=
+    nearTieCount[If[KeyExistsQ[d, "Model"], d["Model"], codeCapacityModel[d["Code"], d["Noise"]]], "MaximumLikelihood"]
 nearTieCount[_, _] := <||>
 
-demDecoderReport[a_Association ? demCodeFreeQ, Automatic] := demExactReport[a]
-demDecoderReport[a_Association, dec_] := With[{table = demTableFor[a, dec]},
-    If[ FailureQ[table],
-        table,
-        demTableReport[a, table, dec]
-    ]
+demDecoderReport[a_Association, dec_] := withDecision[a, dec, Lookup[a, "Basis", All]] @ If[bestEverywhereQ[a, dec],
+    demBestReport[a],
+    With[{table = demTableFor[a, dec]}, If[FailureQ[table], table, demTableReport[a, table, dec]]]
 ]
 
 demReportPart[r_Association, key_String] := r[key]
@@ -571,7 +555,7 @@ demReportPart[r_, _] := r
 demAcceptance[a_Association] /; Lookup[a, "Heralds", 0] === 0 := 1
 demAcceptance[a_Association] := With[{none = ConstantArray[{}, Length[a["Probabilities"]]]},
     demReportPart[
-        demExactFailure[Join[a, <|"DetectorMatrix" -> none, "Detectors" -> 0, "ObservableMatrix" -> none, "Observables" -> 0|>], 1, <|0 -> 0|>],
+        demExactFailure[Join[a, <|"DetectorMatrix" -> none, "Detectors" -> 0, "ObservableMatrix" -> none, "Observables" -> 0|>], <|0 -> 0|>],
         "Acceptance"]
 ]
 QECDetectorModel::nological = "The detector model has no logical observable, so it has no logical error rate. \"Acceptance\" is still defined.";

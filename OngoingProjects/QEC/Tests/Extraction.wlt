@@ -190,7 +190,7 @@ VerificationTest[
    accepted and ignored rather than refused, so a sweep across levels need not
    strip it. *)
 VerificationTest[
-    Expand @ QECLogicalErrorRate[bitFlip, "BitFlip"[p], "Extraction" -> "Transversal"],
+    Expand @ Refine[QECLogicalErrorRate[bitFlip, "BitFlip"[p], "Extraction" -> "Transversal"], 0 < p < 1/2],
     3 p^2 - 2 p^3,
     TestID -> "QEC-Extraction-code-capacity-ignores-it"
 ]

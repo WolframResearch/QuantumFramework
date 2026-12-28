@@ -5,6 +5,7 @@ Package["Wolfram`QuantumFramework`QEC`"]
 PackageScope[codeSwapped]
 PackageScope[codeSyndromes]
 PackageScope[codeCorrectableWeight]
+PackageScope[firstForEach]
 PackageScope[codeDecoderToWeight]
 PackageScope[codeDecoderReach]
 
@@ -74,14 +75,13 @@ correctableWeight[d_] := Floor[(d - 1) / 2]
    table is not an option. *)
 codeDecoderToWeight[a_Association, maxWeight_Integer] := qecMemoKey[codeDecoderToWeight[a, maxWeight]] = With[
     (* every error of weight 0 to maxWeight, lightest first; their syndromes in one
-       matrix product; GroupBy keeps the first, i.e. lightest, error of each syndrome *)
+       matrix product *)
     {errors = Catenate[weightKVectors[a["Qubits"], #] & /@ Range[0, maxWeight]]},
-    GroupBy[
-        Transpose[{codeSyndromes[a, errors], errors}],
-        First -> Last,
-        First
-    ]
+    firstForEach[codeSyndromes[a, errors], errors]
 ]
+
+(* THE LIGHTEST ERROR of each syndrome, from errors listed lightest first: the first one. *)
+firstForEach[syndromes_List, errors_List] := GroupBy[Transpose[{syndromes, errors}], First -> Last, First]
 
 codeDecoderReach[a_Association] := Max[codeCorrectableWeight[a], 1]
 

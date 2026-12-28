@@ -10,21 +10,16 @@ PackageScope[decoderData]
 (* ============================================================================ *)
 (* The decoder as an object.                                                    *)
 (*                                                                              *)
-(* Three decoders already lived inside the layer, each as a private association *)
-(* reached through an option string: the minimum-weight lookup table            *)
-(* (codeDecoderToWeight), maximum likelihood over cosets                        *)
-(* (codeMaximumLikelihoodDecoder), and the detector model's own rule           *)
-(* (demDecoderTable).  None of them could be held, inspected, compared or       *)
-(* replaced.  QECDecoder gives them one head, the three become its built-ins,   *)
-(* and the place an external decoder plugs in is a constructor rather than a    *)
-(* rewrite:                                                                     *)
+(* The decisions of the layer are the lightest error (codeDecoderToWeight), the *)
+(* most probable class (demMaximumLikelihoodTable) and matching.  QECDecoder    *)
+(* gives them one head, so that they can be held, inspected and compared, and   *)
+(* the place an external decoder plugs in is a constructor:                     *)
 (*                                                                              *)
 (*     QECDecoder[code]                 minimum weight, at the code's reach     *)
 (*     QECDecoder[code, noise]          maximum likelihood over cosets          *)
-(*                                      (code capacity); at a circuit or        *)
-(*                                      phenomenological level, the detector    *)
-(*                                      model's decoder for that noise          *)
-(*     QECDecoder[dem]                  the detector model's own rule           *)
+(*                                      (perfect checks), or over the whole     *)
+(*                                      detector history (noisy checks)         *)
+(*     QECDecoder[dem]                  maximum likelihood for that model       *)
 (*     QECDecoder[code, f]              f[syndrome] -> correction, any function *)
 (*                                                                              *)
 (* THE SEAM.  The last form is how PyMatching, BP-OSD or a neural decoder come  *)
@@ -34,26 +29,24 @@ PackageScope[decoderData]
 (* what f does; it only asks it for corrections, so f can call out through      *)
 (* ExternalEvaluate as easily as it can be a lookup.                            *)
 (*                                                                              *)
-(* NOTHING IS RE-IMPLEMENTED.  Every built-in delegates to the engine function  *)
-(* that already computed it, with the same memoisation, so the object and the   *)
-(* old option strings answer decision for decision identically -- including the *)
-(* detector model's herald filter (rows a verification check rejects are not    *)
-(* offered as explanations), which is what moved the measured exponent of the   *)
-(* verified-cat extraction from 1.73 to 1.965 and is the easiest thing to lose  *)
-(* in a refactor.  The tests compare tables, not rates, for that reason.        *)
+(* ONE RULE FOR THE BEST DECISION.  With a noise model, or a detector model,    *)
+(* the decoder names the most probable class given all the results, by the same *)
+(* calculation as the failure rate.  Only the runs that are kept count: a fault *)
+(* that trips a verification check is weighted as such (without this the        *)
+(* measured exponent of the verified-cat extraction fell from 1.965 to 1.73).    *)
 (*                                                                              *)
 (* A decoder is passed back to the rate as "Decoder" -> dec at code capacity,   *)
 (* so a custom decoder is scored by exactly the machinery the built-ins are.    *)
 (* ============================================================================ *)
 
-QECDecoder::usage = "QECDecoder[code] is the minimum-weight lookup decoder of a stabilizer code.\nQECDecoder[code, noise] is the maximum-likelihood decoder for code-capacity noise, and the detector-model decoder for circuit-level or phenomenological noise.\nQECDecoder[dem] is the decoder of a detector error model: for each detector pattern, the logical flip made most probable by the fewest faults that produce it.\nQECDecoder[code, f] wraps a decoding function f, which maps a syndrome (a 0/1 list) to a correction Pauli or Missing[]; this is how an external decoder is plugged in.\ndec[\"Decode\", syndrome] gives the correction. dec[prop] gives a property; dec[\"Properties\"] lists them.";
+QECDecoder::usage = "QECDecoder[code] is the minimum-weight lookup decoder of a stabilizer code, for checks that are read without error.\nQECDecoder[code, noise] is the maximum-likelihood decoder for that noise: it names the most probable class given all the results.\nQECDecoder[dem] is the maximum-likelihood decoder of a detector error model: for each detector pattern, the most probable logical flip.\nQECDecoder[code, f] wraps a decoding function f, which maps a syndrome (a 0/1 list) to a correction Pauli or Missing[]; this is how an external decoder is plugged in.\ndec[\"Decode\", syndrome] gives the correction. dec[prop] gives a property; dec[\"Properties\"] lists them.";
 
 QECDecoder::badsyn = "The syndrome must be a 0/1 list of length `1`.";
 QECDecoder::badcorr = "The decoding function returned `1` for syndrome `2`, which is neither a Pauli on `3` qubits nor a Missing.";
 QECDecoder::wrongsyn = "The decoding function returned `1` for syndrome `2`, but `1` has syndrome `3`, so it does not return the state to the code space.";
 QECDecoder::neednoise = "The `1` decoder reads the noise; build it with QECDecoder[code, noise, \"Method\" -> \"`1`\"].";
 QECDecoder::method = "`1` is not a decoding method; the methods are Automatic, \"MaximumLikelihood\", \"Matching\" and \"MinimumWeight\".";
-QECDecoder::level = "This decoder was built for code-capacity noise and reads syndromes, not detector patterns; build it from the detector model to score a noisy experiment.";
+QECDecoder::level = "This decoder turns one syndrome into a correction. With noisy checks there is a syndrome after every round, and the decoder does not say how to use them together. Build one for the experiment, QECDecoder[code, noise, \"Rounds\" -> r], or name a decision, as in \"Decoder\" -> \"Matching\".";
 QECDecoder::othercode = "The decoder was built for a different code; it can only score the code it decodes.";
 QECDecoder::othergens = "The decoder was built for the same code written with other generators, and it reads syndromes against those generators; build it from the code being scored.";
 QECDecoder::detector = "A detector-model decoder reads detector patterns, not code-capacity syndromes. Its rate is QECDetectorModel[code, noise][\"LogicalErrorRate\"].";
@@ -111,17 +104,18 @@ decoderOfNoise[QECCode[a_Association], noise_Association, opts___] := Switch[Opt
 ]
 
 (* From a detector model the decoder is fixed at that model's rates: scored on an
-   experiment of the same shape at other rates it keeps its rule (see demDecoderFor). *)
+   experiment of the same shape at other rates it keeps its rule (see givenDecision). *)
 QECDecoder[QECDetectorModel[dem_Association], opts : OptionsPattern[]] := Replace[decoderOptionsRefusal[opts], None :> With[
     {method = OptionValue[QECDecoder, {opts}, "Method"], base = <|"Code" -> Lookup[dem, "Code", Missing["NotApplicable"]], "Model" -> dem|>},
     Which[
         method === "Matching",
             Replace[demMatching[dem], _Association :> QECDecoder[Prepend[base, "Method" -> "Matching"]]],
         (* the default is the decoder dem["LogicalErrorRate"] scores *)
-        method === "MaximumLikelihood" || method === Automatic && demCodeFreeQ[dem],
-            Replace[patternsRefusal[dem], None :> QECDecoder[Prepend[base, "Method" -> "MaximumLikelihood"]]],
+        method === "MaximumLikelihood" || method === Automatic,
+            Replace[If[2^demBits[dem] > $QECExactDetectorLimit, demMaximumLikelihoodTable[dem], None],
+                Except[_ ? FailureQ] :> QECDecoder[Prepend[base, "Method" -> "MaximumLikelihood"]]],
         True,
-            QECDecoder[Join[<|"Method" -> "DetectorModel"|>, base, <|"Reach" -> demReach[dem, OptionValue[QECDecoder, {opts}, "DecoderReach"]]|>]]
+            qecMessageFailure[QECLogicalErrorRate::lightest]
     ]
 ]]
 
@@ -167,11 +161,6 @@ decodeWith["MaximumLikelihood", d_, syn_] := Replace[
     v : {__Integer} :> pauliString[v]
 ]
 
-decodeWith["DetectorModel", d_, syn_] := Replace[demDecoderTable[d["Model"], d["Reach"]], table_Association :> Replace[
-    Lookup[table, FromDigits[syn, 2], Missing["UndecodableSyndrome", syn]],
-    obs_Integer :> IntegerDigits[obs, 2, d["Model"]["Observables"]]
-]]
-
 (* Matching answers in the decoder's own terms: a correction Pauli at code capacity,
    the observables to flip for a detector model. *)
 decoderMatching[d_Association /; KeyExistsQ[d, "Model"]] := demMatching[d["Model"]]
@@ -213,17 +202,12 @@ methodTable["MinimumWeight", d_] := pauliString /@ codeDecoderToWeight[d["Code"]
 
 methodTable["MaximumLikelihood", d_ /; KeyExistsQ[d, "Model"]] := With[
     {nd = d["Model"]["Detectors"], no = d["Model"]["Observables"]},
-    Replace[demMaximumLikelihoodTable[d["Model"]], t : Except[_ ? FailureQ] :>
+    Replace[exactDecision[d["Model"], "MaximumLikelihood", Automatic], t : Except[_ ? FailureQ] :>
         AssociationMap[IntegerDigits[decoderLookup[t, {FromDigits[#, 2]}][FromDigits[#, 2]], 2, no] &, Tuples[{0, 1}, nd]]]
 ]
 
 methodTable["MaximumLikelihood", d_] := With[{m = codeStabilizerCount[d["Code"]]},
     KeyMap[IntegerDigits[#, 2, m] &, pauliString /@ codeCosetRepresentatives[d["Code"], d["Noise"]]]
-]
-
-methodTable["DetectorModel", d_] := With[{nd = d["Model"]["Detectors"], no = d["Model"]["Observables"]},
-    Replace[demDecoderTable[d["Model"], d["Reach"]], table_Association :>
-        KeyMap[IntegerDigits[#, 2, nd] &, IntegerDigits[#, 2, no] & /@ table]]
 ]
 
 (* One refused answer refuses the whole table: a decoder that gives an invalid
@@ -243,15 +227,9 @@ methodTable["Matching", d_] := With[{m = decoderSyndromeLength[d]},
     ]
 ]
 
-(* syndrome key -> class key, the form the exact and sampled rates consume.  A
-   syndrome the decoder does not answer is absent, which the rate counts as a failure,
-   exactly as it does for the built-in table. *)
-decoderClassTable[d_Association] := methodClassTable[d["Method"], d]
-
-methodClassTable["Matching", d_] := matchingLookup[codeMatching[d["Code"], d["Noise"]]]
-methodClassTable["MaximumLikelihood", d_] := codeMaximumLikelihoodDecoder[d["Code"], d["Noise"]]
-methodClassTable["MinimumWeight", d_] := codeMinimumWeightDecoder[d["Code"], d["Reach"]]
-methodClassTable[_, d_] := With[{table = decoderTable[d]},
+(* The answers of a decoding function as syndrome key -> class key.  A syndrome it does not
+   answer is absent, which the rate counts as a failure. *)
+functionClasses[d_Association] := With[{table = decoderTable[d]},
     Which[
         FailureQ[table], table,
         table === <||>, <||>,
@@ -260,26 +238,6 @@ methodClassTable[_, d_] := With[{table = decoderTable[d]},
             AssociationThread[bitRowsToIntegers[Keys[table]] -> Last[keys]]
         ]
     ]
-]
-
-(* The rate's "Decoder" option accepts the object.  A detector-model decoder has no
-   code-capacity class table -- it decodes detectors, not syndromes -- and a decoder
-   built for one code cannot score another.  A code equal to the decoder's but
-   written with other generators is the same stabilizer group: minimum weight and
-   maximum likelihood choose the correction from the group alone, so they are built
-   again on the scored generators; a matching graph or a decoding function reads the
-   generators themselves, and is refused. *)
-capacityObjectDecoder[a_Association, d_Association] := Which[
-    KeyExistsQ[d, "Model"],
-        qecMessageFailure[QECDecoder::detector],
-    d["Code"] === a,
-        decoderClassTable[d],
-    ! TrueQ[QECCode[d["Code"]] == QECCode[a]],
-        qecMessageFailure[QECDecoder::othercode],
-    MemberQ[{"MinimumWeight", "MaximumLikelihood"}, d["Method"]],
-        decoderClassTable[Append[d, "Code" -> a]],
-    True,
-        qecMessageFailure[QECDecoder::othergens]
 ]
 
 

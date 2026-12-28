@@ -188,21 +188,18 @@ codeLogicalClassPaulis[a_Association] := qecMemoKey[codeLogicalClassPaulis[a]] =
    A syndrome the decoder does not cover (a minimum-weight table of limited reach) has
    no recovery, so its weight is not a logical Pauli; it is kept apart under
    "Undecoded", which is exactly the part QECLogicalErrorRate counts as failure on top
-   of the wrong-class part.  So 1 - q_I equals the rate for every decoder. *)
-codeLogicalPauliProbabilities[a_Association, noise_Association, decoder_Association] := With[
-    {probs = Merge[
-        KeyValueMap[residueClass[Lookup[decoder, #1[[1]], Missing[]], #1[[2]]] -> #2 &, cosetProbabilities[a, noise]],
-        Total
-    ]},
+   of the wrong-class part.  So 1 - q_I equals the rate for every decoder.
+
+   The channel is that of one table.  With a symbolic rate the table is made where the
+   largest physical rate is $QECDecoderProbeRate, so 1 - q_I is then the rate of
+   "Decoder" -> {"MaximumLikelihood", $QECDecoderProbeRate}. *)
+codeLogicalPauliProbabilities[a_Association, noise_Association, d_List] := With[
+    {probs = exactly[Append[leftSums[#, d], If[MemberQ[d, -1], First[keptSums[#, {unansweredWeights[d, #["Observables"]]}]], 0]] &, codeCapacityModel[a, noise]]},
     Join[
-        KeySort @ Association @ KeyValueMap[#2 -> Simplify[Lookup[probs, #1, 0]] &, logicalLetters /@ codeLogicalClassPaulis[a]],
-        undecodedWeight[Lookup[probs, "Undecoded", 0]]
+        KeySort @ Association @ KeyValueMap[#2 -> Simplify[probs[[#1 + 1]]] &, logicalLetters /@ codeLogicalClassPaulis[a]],
+        undecodedWeight[Last[probs]]
     ]
 ]
-
-(* the logical residue of class c under a decoder that picks d; no pick, no recovery *)
-residueClass[_Missing, _] := "Undecoded"
-residueClass[d_, c_] := BitXor[c, d]
 
 undecodedWeight[w_ /; PossibleZeroQ[w]] := <||>
 undecodedWeight[w_] := <|"Undecoded" -> Simplify[w]|>
@@ -212,8 +209,8 @@ logicalLetters[s_String] := StringDelete[s, "+" | "-" | "i"]
 QECCode::undecoded = "The decoder leaves syndromes carrying probability `1` without a recovery, so the cycle does not return to the code space and has no logical channel. Use a decoder that covers every syndrome (the default on a code this size), or read that weight from code[\"LogicalPauliProbabilities\", noise].";
 
 (* sqrt(q_L) L for every logical Pauli with nonzero weight, on the k logical qubits. *)
-codeLogicalChannel[a_Association, noise_Association, decoder_Association] :=
-    pauliChannel[codeLogicalPauliProbabilities[a, noise, decoder], codeLogicalQubits[a]]
+codeLogicalChannel[a_Association, noise_Association, d_List] :=
+    pauliChannel[codeLogicalPauliProbabilities[a, noise, d], codeLogicalQubits[a]]
 
 pauliChannel[probs_Association /; KeyExistsQ[probs, "Undecoded"], _] :=
     qecMessageFailure[QECCode::undecoded, probs["Undecoded"]]
@@ -260,9 +257,7 @@ klEntry[a_Association, ea_List, eb_List, prod_List] := Replace[codeStabilizerEle
 
 Options[codeOperationalChannel] = {"Decoder" -> Automatic, "DecoderReach" -> Automatic};
 
-(* The checks the exact rate makes on the enumeration route, in the same order and
-   with the same messages.  The channel needs every error's coset, so it refuses a
-   code past the enumeration limit even where the rate goes through the transform. *)
+(* The checks the exact rate makes, in the same order and with the same messages. *)
 operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperationalChannel]] := With[
     {noise = noiseRecord[spec]},
     Which[
@@ -272,12 +267,12 @@ operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperation
             Message[QECCode::nolevel, noiseLevel[noise]]; Missing["NotAvailable", noiseLevel[noise]],
         ! reachValidQ[OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]],
             reachFailure[OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]],
-        ! exactEnumerableQ[a],
-            qecMessageFailure[QECLogicalErrorRate::toobig, a["Qubits"], 4^a["Qubits"], $QECExactEnumerationLimit],
+        ! codeCapacityTransformQ[a],
+            sumTooLarge[a],
         True,
             Replace[
-                decoderFor[a, noise, OptionValue[codeOperationalChannel, {opts}, "Decoder"], OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]],
-                decoder : Except[_ ? FailureQ] :> {noise, decoderLookup[decoder, Keys[cosetProbabilities[a, noise]][[All, 1]]]}
+                decisionTable[codeCapacityModel[a, noise], OptionValue[codeOperationalChannel, {opts}, "Decoder"], OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]],
+                decoder : Except[_ ? FailureQ] :> {noise, demTableVector[codeCapacityModel[a, noise], decoder]}
             ]
     ]
 ]
@@ -303,12 +298,12 @@ denseValue[a_, "Recovery", syn_] := codeRecovery[a, syn]
 
 QECCode[a_Association]["LogicalPauliProbabilities", noise_, opts : OptionsPattern[codeOperationalChannel]] :=
     Replace[operationalChannelData[a, noise, opts], {
-        {n_Association, d_Association} :> codeLogicalPauliProbabilities[a, n, d]
+        {n_Association, d_List} :> codeLogicalPauliProbabilities[a, n, d]
     }]
 
 QECCode[a_Association]["LogicalChannel", noise_, opts : OptionsPattern[codeOperationalChannel]] :=
     Replace[operationalChannelData[a, noise, opts], {
-        {n_Association, d_Association} :> codeLogicalChannel[a, n, d]
+        {n_Association, d_List} :> codeLogicalChannel[a, n, d]
     }]
 
 QECCode[a_Association]["KnillLaflammeMatrix", errors_] := codeKnillLaflammeMatrix[a, errors]

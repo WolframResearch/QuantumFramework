@@ -3,15 +3,14 @@
 (* ============================================================================
    Tests/QEC/PairDecoder.wlt
 
-   The detector-model decoder that knows single faults and pairs.  For each
-   detector pattern it answers with the logical flip that the fewest faults
-   producing the pattern make most probable together; faults at one location are
-   exclusive outcomes of one channel, so a pair has its faults at two locations.
+   Tables that are given to a detector model, and the smallest failure to second order
+   in the rate.  The tables are made in this file: for each detector pattern, the logical
+   flip that single faults or, where no single fault gives the pattern, pairs of faults
+   make most probable.  Faults at one location are exclusive outcomes of one channel, so a
+   pair has its faults at two locations.
 
-   Every expected value here is computed independently of the decoder: fault
-   configurations are enumerated location by location from the model's public
-   rows, and the rate's low-order coefficients are predicted from that
-   enumeration.  Nothing compares the table with itself.
+   Every expected value is computed from an enumeration of fault configurations, location by
+   location, from the model's public rows.
 
    Noise is circuit-level with one symbolic rate per kind of location, so every
    row's probability is a number times one rate.  Setting all rates to p, a
@@ -77,7 +76,8 @@ bruteForceTable[dem_] := Join[
     <|ConstantArray[0, dem["Detectors"]] -> ConstantArray[0, dem["Observables"]]|>
 ]
 
-pairTable[dem_] := QECDecoder[dem, "DecoderReach" -> 2]["Table"]
+(* the best table near zero noise, made by the package *)
+bestTable = {"MaximumLikelihood", 10^-6};
 
 (* The weight of the configurations a table decodes wrongly: a pattern it does not
    answer is a failure. *)
@@ -91,38 +91,7 @@ exactRate[dem_, table_] := dem["LogicalErrorRate", table]
 
 
 (* ============================================================================
-   The table is maximum likelihood over single faults and pairs
-   ============================================================================ *)
-
-VerificationTest[
-    With[{table = pairTable[surfaceZ], reference = bruteForceTable[surfaceZ]},
-        {Sort[Keys[table]] === Sort[Keys[reference]], Count[Keys[reference], k_ /; table[k] =!= reference[k]]}
-    ],
-    {True, 0},
-    TestID -> "QEC-PairDecoder-surface-Z-memory-is-maximum-likelihood-over-pairs"
-]
-
-VerificationTest[
-    With[{table = pairTable[bitFlipTwo], reference = bruteForceTable[bitFlipTwo]},
-        {Sort[Keys[table]] === Sort[Keys[reference]], Count[Keys[reference], k_ /; table[k] =!= reference[k]]}
-    ],
-    {True, 0},
-    TestID -> "QEC-PairDecoder-repetition-code-two-rounds-is-maximum-likelihood-over-pairs"
-]
-
-(* A single fault's pattern keeps the single fault's answer, however many pairs
-   share it. *)
-VerificationTest[
-    With[{table = pairTable[surfaceZ], singles = mostProbable[configurations[surfaceZ, 1]]},
-        AllTrue[Keys[singles], table[#] === singles[#] &]
-    ],
-    True,
-    TestID -> "QEC-PairDecoder-single-fault-patterns-keep-the-single-answer"
-]
-
-
-(* ============================================================================
-   The table does not depend on how the faults are listed
+   The best decision does not depend on how the faults are listed
    ============================================================================ *)
 
 relabelled[dem_, perm_] := With[{a = qecDetectorData[dem]},
@@ -131,15 +100,11 @@ relabelled[dem_, perm_] := With[{a = qecDetectorData[dem]},
 ]
 
 VerificationTest[
-    With[{n = surfaceZ["Faults"]},
-        SeedRandom[7];
-        {
-            KeySort[pairTable[relabelled[surfaceZ, Reverse[Range[n]]]]] === KeySort[pairTable[surfaceZ]],
-            KeySort[pairTable[relabelled[surfaceZ, RandomSample[Range[n]]]]] === KeySort[pairTable[surfaceZ]]
-        }
-    ],
+    SeedRandom[7];
+    With[{n = surfaceZ["Faults"], table = QECDecoder[#, "Method" -> "MaximumLikelihood"]["Table"] &},
+        table[relabelled[surfaceZ, #]] === table[surfaceZ] & /@ {Reverse[Range[n]], RandomSample[Range[n]]}],
     {True, True},
-    TestID -> "QEC-PairDecoder-table-is-invariant-under-relabelling-faults"
+    TestID -> "QEC-PairDecoder-best-table-is-invariant-under-relabelling-faults"
 ]
 
 
@@ -147,44 +112,30 @@ VerificationTest[
    The failure series
    ============================================================================ *)
 
-(* Every single fault is decoded right, so the rate starts at p^2, and its p^2
-   coefficient is the weight of the pairs the decoder gets wrong -- the smallest
-   such weight any decoder can reach, since the table is maximum likelihood over
-   pairs.  Predicted from the enumeration, not read off the decoder. *)
+(* Every single fault is decoded right, so the rate starts at p^2.  Its p^2 coefficient is the
+   weight of the pairs that are decoded wrongly.  The table of the most probable flips over
+   single faults and pairs makes it as small as any decision can, so the best decision has the
+   same two coefficients. *)
 VerificationTest[
-    With[{reference = bruteForceTable[surfaceZ]},
-        lowOrder[exactRate[surfaceZ, pairTable[surfaceZ]], 2] ===
-            {0, misdecodedWeight[reference, configurations[surfaceZ, 1]],
-                misdecodedWeight[reference, configurations[surfaceZ, 2]]}
-    ],
-    True,
+    Function[dem, With[{table = bruteForceTable[dem]}, {weights = misdecodedWeight[table, configurations[dem, #]] & /@ {1, 2}},
+        Rest[lowOrder[exactRate[dem, #], 2]] === weights & /@ {table, bestTable}]] /@ {surfaceZ, bitFlipTwo},
+    {{True, True}, {True, True}},
     TestID -> "QEC-PairDecoder-p2-coefficient-is-the-misdecoded-pair-weight"
 ]
 
-VerificationTest[
-    With[{reference = bruteForceTable[bitFlipTwo]},
-        lowOrder[exactRate[bitFlipTwo, pairTable[bitFlipTwo]], 2] ===
-            {0, misdecodedWeight[reference, configurations[bitFlipTwo, 1]],
-                misdecodedWeight[reference, configurations[bitFlipTwo, 2]]}
-    ],
-    True,
-    TestID -> "QEC-PairDecoder-repetition-code-p2-coefficient-is-the-misdecoded-pair-weight"
-]
-
-(* Readout faults alone: two wrong readings of the surface code's eight checks are
-   always a pair the table knows, so no pair defeats the pair decoder and its rate
-   starts at p^3.  The single-fault decoder cannot answer any pair, so it fails on
-   every one of the C(8, 2) = 28 pairs, and exactly when two or more readings are
-   wrong. *)
+(* Readout faults alone: two wrong readings of the surface code's eight checks are always
+   told apart, so a table of pairs fails at p^3.  A table of single faults has no answer for
+   any of the C(8, 2) = 28 pairs, so it fails exactly when two or more readings are wrong.  The
+   data are never touched, so the best decision does not fail at all. *)
 VerificationTest[
     Module[{dem = QECDetectorModel[surface, "Circuit"[<|"OneQubit" -> 0, "TwoQubit" -> 0,
             "Measurement" -> pM, "Reset" -> 0, "Idle" -> 0|>], 1], one, two},
-        one = dem["LogicalErrorRate", QECDecoder[dem, "DecoderReach" -> 1]];
-        two = dem["LogicalErrorRate", QECDecoder[dem, "DecoderReach" -> 2]];
+        one = dem["LogicalErrorRate", Append[mostProbable[configurations[dem, 1]], ConstantArray[0, dem["Detectors"]] -> {0, 0}]];
+        two = dem["LogicalErrorRate", bruteForceTable[dem]];
         {Expand[one - (1 - (1 - pM)^8 - 8 pM (1 - pM)^7)], Exponent[Expand[two], pM, Min],
-         Length[configurations[dem, 2]], misdecodedWeight[pairTable[dem], configurations[dem, 2]]}
+         Length[configurations[dem, 2]], misdecodedWeight[bruteForceTable[dem], configurations[dem, 2]], dem["LogicalErrorRate"]}
     ],
-    {0, 3, 28, 0},
+    {0, 3, 28, 0, 0},
     TestID -> "QEC-PairDecoder-readout-only-starts-at-p3"
 ]
 
@@ -196,22 +147,11 @@ VerificationTest[
    heaviest flip of their pattern, and nothing smaller is possible. *)
 VerificationTest[
     Module[{dem = QECDetectorModel[QECCode["5QubitCode"], "Circuit"[p], 1]},
-        lowOrder[dem["LogicalErrorRate"], 1][[2]] ===
+        lowOrder[Refine[dem["LogicalErrorRate"], 0 < p < 10^-6], 1][[2]] ===
             misdecodedWeight[mostProbable[configurations[dem, 1]], configurations[dem, 1]]
     ],
     True,
     TestID -> "QEC-PairDecoder-five-qubit-hook-faults-cost-only-the-lighter-flip"
-]
-
-(* Knowing pairs never hurts to second order: the single-fault decoder's p and p^2
-   coefficients bound the pair decoder's. *)
-VerificationTest[
-    With[{one = lowOrder[exactRate[surfaceZ, QECDecoder[surfaceZ, "DecoderReach" -> 1]], 2],
-          two = lowOrder[exactRate[surfaceZ, pairTable[surfaceZ]], 2]},
-        {one[[2]] - two[[2]], Sign[one[[3]] - two[[3]]]}
-    ],
-    {0, 1},
-    TestID -> "QEC-PairDecoder-never-worse-than-single-faults-to-second-order"
 ]
 
 
@@ -236,13 +176,6 @@ deckTwo[dem_] := Module[{rows = faultRows[dem], sig, loc, w, pairs, pairSig},
     ]
 ]
 
-VerificationTest[
-    KeySort[QECDecoder[surfaceAll, "DecoderReach" -> 2]["Table"] // KeyMap[FromDigits[#, 2] &] // Map[FromDigits[#, 2] &]] ===
-        KeySort[deckTwo[surfaceAll]],
-    True,
-    TestID -> "QEC-PairDecoder-surface-table-is-the-deck's-pair-table"
-]
-
 (* The deck's own exact failure polynomial of a table, as its cells compute it: for
    every k of the 2^18 effect bits, count the locations of each kind whose factor
    1 - 2 (probability of the outcomes odd at k) is not 1, from one Walsh-Hadamard
@@ -264,98 +197,45 @@ deckPolynomial[dem_, table_] := Module[{rows = faultRows[dem], nBits, sig, walsh
     Expand[Total[KeyValueMap[#2 (1 - 16 pC/15)^#1[[1]] (1 - 2 pM)^#1[[2]] (1 - 4 pI/3)^#1[[3]] &, terms]] / 2^nBits]
 ]
 
-(* The rate QECLogicalErrorRate reports at reach 2 is the deck's polynomial of its
-   pair table, exactly, as a polynomial in pC, pM, pI; at equal rates it begins
-   591676 p^2/225 + 663121157 p^3/3375. *)
+(* The rate of the deck's pair table is the deck's polynomial, exactly, as a polynomial in pC,
+   pM, pI; at equal rates it begins 591676 p^2/225 + 663121157 p^3/3375. *)
 VerificationTest[
-    With[{rate = QECLogicalErrorRate[surface, deckNoise, "DecoderReach" -> 2, "Rounds" -> 1]},
-        {Expand[rate - deckPolynomial[surfaceAll, deckTwo[surfaceAll]]], lowOrder[rate, 3]}
+    With[{table = deckTwo[surfaceAll]}, {rate = surfaceAll["LogicalErrorRate", table]},
+        {Expand[rate - deckPolynomial[surfaceAll, table]], lowOrder[rate, 3]}
     ],
     {0, {0, 0, 591676/225, 663121157/3375}},
     TestID -> "QEC-PairDecoder-surface-rate-is-the-deck's-polynomial"
 ]
 
-(* Past $QECDecoderSubsetLimit the table stops at the last weight it can afford and
-   says so; below one fault it knows only the empty pattern, and the rate is that of
-   correcting nothing. *)
-VerificationTest[
-    Block[{$QECDecoderSubsetLimit = 10},
-        With[{dem = QECDetectorModel[bitFlip, "Circuit"[1/100], 1]},
-            {QECDecoder[dem]["Table"] === <|ConstantArray[0, dem["Detectors"]] -> ConstantArray[0, dem["Observables"]]|>,
-             dem["LogicalErrorRate"] === dem["LogicalErrorRate", <|0 -> 0|>]}
-        ]
-    ],
-    {True, True},
-    (* each table that is cut short says so, so the two requests give two messages *)
-    {QECLogicalErrorRate::subsets, QECLogicalErrorRate::subsets},
-    TestID -> "QEC-PairDecoder-subset-limit-stops-the-table"
-]
-
 
 (* ============================================================================
-   A detector model scores any decoder
+   A detector model scores a table, a decoder made for it, or a name
    ============================================================================ *)
-
-(* A table the limit cut short is not remembered as the deeper one: once the limit
-   is lifted, the same request gives the full table. *)
-VerificationTest[
-    With[{dem = QECDetectorModel[bitFlip, "Circuit"[1/100], 1]},
-        Block[{$QECDecoderSubsetLimit = 10}, QECDecoder[dem, "DecoderReach" -> 2]["Table"]];
-        Length[QECDecoder[dem, "DecoderReach" -> 2]["Table"]] > Length[QECDecoder[dem, "DecoderReach" -> 1]["Table"]]
-    ],
-    True,
-    {QECLogicalErrorRate::subsets},
-    TestID -> "QEC-PairDecoder-subset-limit-is-not-remembered"
-]
-
-(* Nor is the model's own rate computed from such a table. *)
-VerificationTest[
-    With[{dem = QECDetectorModel[bitFlip, "Circuit"[1/50], 1]},
-        Block[{$QECDecoderSubsetLimit = 1}, dem["LogicalErrorRate"]];
-        dem["LogicalErrorRate"] === dem["LogicalErrorRate", QECDecoder[dem]]
-    ],
-    True,
-    {QECLogicalErrorRate::subsets},
-    TestID -> "QEC-PairDecoder-subset-limit-rate-is-not-remembered"
-]
-
-(* Rates written as compound symbols are read at the probe rate like plain ones:
-   three faults at 3 Subscript[r, 1] each against two at 2 Subscript[r, 2] each,
-   one detector, two flips; equal rates make the heavier side win. *)
-VerificationTest[
-    With[{dem = QECDetectorModel[<|"DetectorMatrix" -> {{1}, {1}}, "ObservableMatrix" -> {{1}, {0}},
-            "HeraldMatrix" -> {{}, {}}, "Heralds" -> 0, "Probabilities" -> {3 Subscript[r, 1], 2 Subscript[r, 2]},
-            "Locations" -> {{"A"}, {"B"}}, "Detectors" -> 1, "Observables" -> 1, "Code" -> First[bitFlip]|>]},
-        QECDecoder[<|"Method" -> "DetectorModel", "Code" -> First[bitFlip],
-            "Model" -> Symbol[qecScope <> "detectorData"][dem], "Reach" -> 1|>]["Table"]
-    ],
-    <|{0} -> {0}, {1} -> {1}|>,
-    TestID -> "QEC-PairDecoder-compound-rate-symbols-are-probed"
-]
 
 (* The rate's "Decoder" option refuses a detector-model decoder built for another
    model, as the model's own rate does. *)
 VerificationTest[
     FailureQ[QECLogicalErrorRate[surface, deckNoise, "Rounds" -> 1, "Basis" -> "Z",
-        "Decoder" -> QECDecoder[bitFlipTwo, "DecoderReach" -> 2]]],
+        "Decoder" -> QECDecoder[bitFlipTwo]]],
     True,
     {QECDetectorModel::othermodel},
     TestID -> "QEC-PairDecoder-rate-option-refuses-another-model's-decoder"
 ]
 
+(* A table of patterns and flips as lists of bits, or as the integers with those bits. *)
 VerificationTest[
-    With[{table = pairTable[surfaceZ]},
-        {Expand[surfaceZ["LogicalErrorRate", table] - surfaceZ["LogicalErrorRate", QECDecoder[surfaceZ, "DecoderReach" -> 2]]],
-         Expand[surfaceZ["LogicalErrorRate", KeyMap[FromDigits[#, 2] &, FromDigits[#, 2] & /@ table]] - surfaceZ["LogicalErrorRate", table]],
-         Expand[surfaceZ["LogicalErrorRate", "MinimumWeight"] - surfaceZ["LogicalErrorRate"]]}
+    With[{table = bruteForceTable[surfaceZ], own = QECDecoder[surfaceZ]},
+        {Expand[surfaceZ["LogicalErrorRate", KeyMap[FromDigits[#, 2] &, FromDigits[#, 2] & /@ table]] - surfaceZ["LogicalErrorRate", table]],
+         Expand[surfaceZ["LogicalErrorRate", own["Table"]] - surfaceZ["LogicalErrorRate", own]],
+         Expand[surfaceZ["LogicalErrorRate", {"MaximumLikelihood", 1/1000}] - surfaceZ["LogicalErrorRate", own]]}
     ],
     {0, 0, 0},
     TestID -> "QEC-PairDecoder-model-rate-takes-a-table-a-decoder-or-a-name"
 ]
 
 VerificationTest[
-    Keys[surfaceZ["LogicalErrorRate", pairTable[surfaceZ], All]],
-    {"Rate", "Acceptance", "Failure"},
+    Keys[surfaceZ["LogicalErrorRate", bruteForceTable[surfaceZ], All]],
+    {"Rate", "Acceptance", "Failure", "Decision"},
     TestID -> "QEC-PairDecoder-model-rate-of-a-table-has-the-report"
 ]
 
@@ -366,13 +246,24 @@ VerificationTest[
     TestID -> "QEC-PairDecoder-model-rate-refuses-a-table-of-the-wrong-size"
 ]
 
-(* The rate's "Decoder" option honours the reach a detector-model decoder carries. *)
+(* WITH NOISY CHECKS THE LIGHTEST ERROR IS NOT A DECISION, by any of its names. *)
 VerificationTest[
-    Expand[QECLogicalErrorRate[surface, deckNoise, "Rounds" -> 1, "Basis" -> "Z",
-            "Decoder" -> QECDecoder[surfaceZ, "DecoderReach" -> 2]] -
-        QECLogicalErrorRate[surface, deckNoise, "Rounds" -> 1, "Basis" -> "Z", "DecoderReach" -> 2]],
-    0,
-    TestID -> "QEC-PairDecoder-rate-option-honours-the-decoder's-reach"
+    FailureQ /@ {
+        QECLogicalErrorRate[surface, deckNoise, "Rounds" -> 1, "Decoder" -> "MinimumWeight"],
+        surfaceZ["LogicalErrorRate", "MinimumWeight"],
+        QECDecoder[surfaceZ, "Method" -> "MinimumWeight", "DecoderReach" -> 2]},
+    {True, True, True},
+    {QECLogicalErrorRate::lightest, QECLogicalErrorRate::lightest, QECLogicalErrorRate::lightest, General::stop},
+    TestID -> "QEC-PairDecoder-lightest-error-needs-perfect-checks"
+]
+
+VerificationTest[
+    FailureQ /@ {
+        QECLogicalErrorRate[bitFlip, "Circuit"[1/100], 100, "Decoder" -> "MinimumWeight"],
+        QECThreshold["Repetition"[{3, 5}], "Circuit"[p], "Shots" -> 100, "Decoder" -> "MinimumWeight"]},
+    {True, True},
+    {QECLogicalErrorRate::lightest, QECLogicalErrorRate::lightest},
+    TestID -> "QEC-PairDecoder-lightest-error-refused-for-samples-and-thresholds"
 ]
 
 
@@ -381,14 +272,14 @@ VerificationTest[
    A symbolic model is decoded where its largest physical error rate equals
    $QECDecoderProbeRate, not where its symbols do.  Writing the two-qubit rate as
    p or as q/100 with q = 100 p describes the same circuit, with every location
-   failing with the same probability, so the pair decoder must make the same
+   failing with the same probability, so the decoder must make the same
    choices and give the same exact rate.  The readout rate is nonlinear in the
    symbol so that the reference point is not a simple rescaling. *)
 qecRewrite[z_] := qecNoise["Circuit"[<|"TwoQubit" -> z, "Measurement" -> 1000 z^2|>]];
 
 VerificationTest[
     Table[
-        With[{table = Normal[QECDecoder[QECDetectorModel[code, qecRewrite[#], 1], "DecoderReach" -> 2]["Table"]] &},
+        With[{table = Normal[QECDecoder[QECDetectorModel[code, qecRewrite[#], 1]]["Table"]] &},
             table[qecP] === table[qecQ/100]],
         {code, {QECCode["BitFlipCode"], QECCode["Surface"[3]]}}],
     {True, True},
@@ -397,7 +288,7 @@ VerificationTest[
 
 VerificationTest[
     Table[
-        With[{rate = QECLogicalErrorRate[code, qecRewrite[#], "Rounds" -> 1, "DecoderReach" -> 2] &},
+        With[{rate = QECLogicalErrorRate[code, qecRewrite[#], "Rounds" -> 1, "Decoder" -> {"MaximumLikelihood", 1/1000}] &},
             Expand[rate[qecP] - (rate[qecQ/100] /. qecQ -> 100 qecP)]],
         {code, {QECCode["BitFlipCode"], QECCode["Surface"[3]]}}],
     {0, 0},
@@ -408,8 +299,8 @@ VerificationTest[
    different experiment and gives a different rate. *)
 VerificationTest[
     With[{code = QECCode["BitFlipCode"]},
-        Expand[QECLogicalErrorRate[code, qecRewrite[qecP], "Rounds" -> 1, "DecoderReach" -> 2] -
-            QECLogicalErrorRate[code, "Circuit"[<|"TwoQubit" -> qecP, "Measurement" -> 10 qecP^2|>], "Rounds" -> 1, "DecoderReach" -> 2]] =!= 0],
+        Expand[QECLogicalErrorRate[code, qecRewrite[qecP], "Rounds" -> 1, "Decoder" -> {"MaximumLikelihood", 1/1000}] -
+            QECLogicalErrorRate[code, "Circuit"[<|"TwoQubit" -> qecP, "Measurement" -> 10 qecP^2|>], "Rounds" -> 1, "Decoder" -> {"MaximumLikelihood", 1/1000}]] =!= 0],
     True,
     TestID -> "QEC-09-changed-circuit-changes-rate"
 ]

@@ -1063,8 +1063,8 @@ answer them alike.
 ## Decoders as objects
 
 The decoders behind the rate can be held. `QECDecoder[code]` is the minimum-weight table,
-`QECDecoder[code, noise]` maximum likelihood (or, at circuit level, the detector model's decoder),
-`QECDecoder[dem]` the detector model's lightest-fault rule; `"Method" -> "Matching"` on the last
+and `QECDecoder[code, noise]` and `QECDecoder[dem]` name the most probable class given all the
+results, for a noise model and for a detector model; `"Method" -> "Matching"` on the last
 two is the matching decoder of [Decoding by matching](#decoding-by-matching):
 
 ```wl
@@ -1776,14 +1776,11 @@ Module[{dem, d, o, h, keep, grouped},
 
 <!-- => <|"accepted faults" -> 484, "signatures" -> 67, "ambiguous" -> 0|> -->
 
-That zero is the fault-tolerance property, and getting it to show up in the *rate* took fixing the
-decoder to match. The decoder only ever runs on an accepted shot, so a fault that trips a
-verification check cannot have happened; leaving it in the hypothesis space let the lightest-set
-rule claim a detector pattern on behalf of a fault the experiment had already discarded, and that
-claim displaced the real explanation. The table is now built from the accepted rows. It is the
-decoder-side twin of the filter the measurement gadget applies to its residual weight — both
-statements are conditional on acceptance, and both are wrong if the condition is dropped on one
-side only.
+That zero is the fault-tolerance property. The decision has to match it: only accepted runs are
+decoded, so a single fault that trips a verification check cannot explain one, and the probabilities
+that are compared are those of the results together with silent checks. It is the same condition as
+the one the measurement gadget puts on its residual weight, and both are wrong if it is dropped on
+one side only.
 
 ---
 
@@ -2280,21 +2277,22 @@ detector, which would be a shortcut the matching takes between unrelated defects
 trips more than two detectors is **decomposed** into edges the graph already has, whose
 observables must add up to its own. This is what Stim's `decompose_errors` does for PyMatching.
 
-Matching against the lightest-fault table on the distance-3 surface code, circuit noise $1/500$,
+Matching against the best decision on the distance-3 surface code, circuit noise $1/500$,
 three rounds, two hundred thousand shots:
 
 ```wl
 With[{s3 = QECCode["Surface"[3]], noise = QECNoiseModel["Circuit"[1/500]]},
     BlockRandom[SeedRandom[1];
-        <|"lightest-fault table" -> QECLogicalErrorRate[s3, noise, 200000, "Rounds" -> 3],
+        <|"most probable class" -> QECLogicalErrorRate[s3, noise, 200000, "Rounds" -> 3],
           "matching" -> QECLogicalErrorRate[s3, noise, 200000, "Rounds" -> 3, "Decoder" -> "Matching"]|>]]
 ```
 
-<!-- => <|"lightest-fault table" -> 0.0504, "matching" -> 0.0080|> -->
+<!-- => <|"most probable class" -> 0.0056, "matching" -> 0.0082|> -->
 
-The table, at its default reach of one fault, has no entry for most patterns two faults make, and
-counts each as a failure; matching decodes them. On the same circuit's $\bar{Z}$ observable alone —
-what a Stim memory experiment reads — matching fails in $0.439\%$ of shots, and PyMatching on
+The most probable class uses the correlation between the X part and the Z part of a fault, which
+matching gives up when it splits them. The class is calculated for each run that was drawn, because a
+table over all patterns of three rounds would be too large. On the same circuit's $\bar{Z}$ observable alone,
+which is what a Stim memory experiment reads, matching fails in $0.439\%$ of shots, and PyMatching on
 Stim's own graph in $0.443\%$ (StimCrossCheck, November 2026). On Stim's decomposed graph the two
 decoders agree shot for shot.
 
@@ -2374,21 +2372,28 @@ surfModel = QECDetectorModel[QECCode["Surface"[3]], surfNoise, 1];
 <!-- => {352, 16, 2} -->
 
 Sixteen detectors and both logical observables make $2^{18}$ patterns, past the old bound. Two
-decoders: the default, which knows every single fault, and maximum likelihood over the whole
-detector history, its table chosen at $p_C = p_M = 1/1000$:
+decisions: maximum likelihood over the whole detector history, its table chosen at
+$p_C = p_M = 1/1000$, and a table that knows only the single faults, which is given to the
+detector model by hand:
 
 ```wl
+surfSingles = Append[
+    GroupBy[
+        Transpose[{surfModel["DetectorMatrix"], surfModel["ObservableMatrix"], surfModel["Probabilities"] /. {pC -> 1/1000, pM -> 1/1000}}],
+        First -> Rest,
+        Function[rows, With[{weights = GroupBy[rows, First -> Last, Total]}, First[Sort[MaximalBy[Keys[weights], weights]]]]]],
+    ConstantArray[0, 16] -> {0, 0}];
 surfRates = {
-    QECLogicalErrorRate[QECCode["Surface"[3]], surfNoise, "Rounds" -> 1],
-    QECLogicalErrorRate[QECCode["Surface"[3]], surfNoise, "Rounds" -> 1, "Decoder" -> {"MaximumLikelihood", 1/1000}]
+    surfModel["LogicalErrorRate", surfSingles],
+    surfModel["LogicalErrorRate", {"MaximumLikelihood", 1/1000}]
 };
 Expand[Normal[Series[# /. {pC -> t pC, pM -> t pM}, {t, 0, 2}]] /. t -> 1] & /@ surfRates
 ```
 
 <!-- => {(48326 pC^2)/225 + (2213 pC pM)/15 + 28 pM^2, (2438 pC^2)/45 + (pC pM)/5} -->
 
-Neither has a linear term, so every single fault is corrected. The single-fault decoder's
-polynomial is the one in `surface-code.nb`. The maximum-likelihood decoder's leading terms are
+Neither has a linear term, so every single fault is corrected. The single-fault table's
+polynomial is the one in `surface-code.nb`. The maximum-likelihood decision's leading terms are
 those of that study's second decoder, which also knew every pair of faults, and its rate is lower
 at every $p$ shown:
 
@@ -2584,8 +2589,8 @@ Two places where this note is deliberately outside the sources, and says so rath
 cover it does not have. The exact circuit-level rate is a closed-form polynomial obtained by
 folding fault locations into a distribution over effects; §10.4 lists rigorous proof, simulation,
 analytical estimate and hybrid methods for getting at a threshold, and this is none of them. And
-the decoder optimises over the whole spacetime fault history, which is the strategy §12.2.2 raises
-and then sets aside as hard to analyse in general — so the numbers here are exact error rates for
+the decoder names the most probable class given the results of all rounds together, which is the
+strategy §12.2.2 raises and then sets aside as hard to analyse in general, so the numbers here are exact error rates for
 a stated protocol, not fault-tolerance proofs.
 
 ## What is exact, and what is not
@@ -2611,11 +2616,12 @@ fixed rate, `$QECDecoderProbeRate`. Once chosen the decoder is a fixed function,
 polynomial reported for it is exact at every p — but it is the polynomial for *that* decoder, not
 for a decoder retuned at each p.
 
-**The circuit-level decoder is minimum weight over fault subsets, up to a reach.** It is exact at
-low weight and explodes combinatorially past it, so it stops and says so at
-`$QECDecoderSubsetLimit`. `"Decoder" -> "Matching"` replaces it with minimum-weight matching,
-which has no reach and does not explode; its weights are also set at `$QECDecoderProbeRate` when
+**The best decision has a size limit too.** For an exact rate it is a table over all results. For
+sampled runs it is calculated for each run that was drawn, which carries about as many bits as a round
+has checks and is bounded by `$QECRunLimit`. Past that bound it is refused, and
+`"Decoder" -> "Matching"` uses minimum-weight matching instead, which has no such limit; its weights are also set at `$QECDecoderProbeRate` when
 the noise is symbolic, and it is the exact minimum-weight matching, not an approximation of one.
+The lightest error, `"Decoder" -> "MinimumWeight"`, is a rule for perfect checks only.
 
 **The default extraction circuit is not fault tolerant, and is not claimed to be.** Its ancillas
 are bare rather than verified, which is what produces the hook errors measured above. That is an

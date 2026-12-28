@@ -8,7 +8,7 @@
    one basis ("Basis" -> "X" | "Z").
 
    What each group is checked against.
-   - The transform against the fold it replaced (demExactFailureFold, kept as the
+   - The transform against the fold it replaced (the distribution itself, made in the test file as the
      reference): the same polynomial, symbol for symbol, on circuit-level and
      phenomenological models, on a model with heralds, and on exact numeric rates.
    - surface-code.nb (November 2026), which computed the exact rate of
@@ -39,16 +39,25 @@ QECClearCache[];
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
 
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
-qecFold = Symbol[qecScope <> "demExactFailureFold"];
 qecExact = Symbol[qecScope <> "demExactFailure"];
 
-(* the transform and the fold on the same model and the same decoder table *)
+(* The same failure from the distribution itself, made in this file: one location at a time, over
+   all patterns of detectors, observables and heralds. *)
+distribution[a_] := Fold[
+    Function[{law, rows}, Expand[(1 - Total[a["Probabilities"][[rows]]]) law + Total[Table[
+        a["Probabilities"][[r]] law[[BitXor[Range[0, Length[law] - 1], FromDigits[Join[a["DetectorMatrix"][[r]], a["ObservableMatrix"][[r]], a["HeraldMatrix"][[r]]], 2]] + 1]], {r, rows}]]]],
+    UnitVector[2^(a["Detectors"] + a["Observables"] + Lookup[a, "Heralds", 0]), 1],
+    Values[GroupBy[Range[Length[a["Locations"]]], a["Locations"][[#]] &]]];
+qecFold[a_, table_] := With[{w = ArrayReshape[distribution[a], {2^a["Detectors"], 2^a["Observables"], 2^Lookup[a, "Heralds", 0]}][[All, All, 1]]},
+    <|"Failure" -> Total[w, 2] - Sum[If[KeyExistsQ[table, r - 1], w[[r, table[r - 1] + 1]], 0], {r, Length[w]}], "Acceptance" -> Total[w, 2]|>];
+
 sameAsFold[dem_QECDetectorModel] := With[{a = First[dem]},
-    With[{new = qecExact[a, 1], old = qecFold[a, 1]},
-        If[ AssociationQ[new],
-            Simplify[{new["Failure"] - old["Failure"], new["Acceptance"] - old["Acceptance"]}] === {0, 0},
-            Simplify[new - old] === 0
-        ]
+    (* what single faults do to patterns and observables, the first one listed for a pattern *)
+    {table = Append[GroupBy[Transpose[FromDigits[#, 2] & /@ # & /@ {a["DetectorMatrix"], a["ObservableMatrix"]}], First -> Last, First], 0 -> 0]},
+    {new = qecExact[a, table], old = qecFold[a, table]},
+    If[ AssociationQ[new],
+        Simplify[{new["Failure"] - old["Failure"], new["Acceptance"] - old["Acceptance"]}] === {0, 0},
+        Simplify[new - old["Failure"]] === 0
     ]
 ]
 
@@ -75,7 +84,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    sameAsFold[QECDetectorModel[surface3, "Circuit"[qecP], 1, "Basis" -> "Z"]],
+    sameAsFold[QECDetectorModel[surface3, "Circuit"[qecP], 1, "Basis" -> "Z", "Results" -> "ReadoutChecks"]],
     True,
     TestID -> "QEC-Transform-equals-fold-surface-one-basis"
 ]
@@ -90,7 +99,7 @@ VerificationTest[
    joint failure and the acceptance must come out the same. *)
 VerificationTest[
     sameAsFold[QECDetectorModel[QECCode["ShorCode"], "Circuit"[<|"TwoQubit" -> qecP, "Measurement" -> qecP|>], 1,
-        "Extraction" -> "Transversal", "Basis" -> "X"]],
+        "Extraction" -> "Transversal", "Basis" -> "X", "Results" -> "ReadoutChecks"]],
     True,
     TestID -> "QEC-Transform-equals-fold-with-heralds"
 ]
@@ -116,18 +125,17 @@ VerificationTest[
     TestID -> "QEC-Transform-surface-nb-detector-model"
 ]
 
-(* His single-fault decoder: no linear term, and this p^2 term. *)
-VerificationTest[
-    leading[QECLogicalErrorRate[surface3, nbNoise, "Rounds" -> 1], 2],
-    (48326 pC^2)/225 + (2213 pC pM)/15 + 28 pM^2,
-    TestID -> "QEC-Transform-surface-nb-single-fault-decoder"
-]
+(* The table of single faults alone: no linear term, and this p^2 term.  For each pattern, the
+   flip that single faults make most probable at equal rates. *)
+nbSingles[dem_] := With[{a = First[dem]}, Append[
+    GroupBy[Transpose[{FromDigits[#, 2] & /@ a["DetectorMatrix"], FromDigits[#, 2] & /@ a["ObservableMatrix"], a["Probabilities"] /. {pC -> 1/1000, pM -> 1/1000}}],
+        First -> Rest, Function[rows, With[{mass = GroupBy[rows, First -> Last, Total]}, Min[MaximalBy[Keys[mass], mass]]]]], 0 -> 0]]
 
 VerificationTest[
-    QECLogicalErrorRate[surface3, nbNoise, "Rounds" -> 1] /. {pC -> 1/1000, pM -> 1/1000},
-    0.00038328649725612645,
-    SameTest -> (Abs[#1 - #2] < 10^-15 &),
-    TestID -> "QEC-Transform-surface-nb-single-fault-value"
+    With[{dem = QECDetectorModel[surface3, nbNoise, 1]}, {rate = dem["LogicalErrorRate", nbSingles[dem]]},
+        {leading[rate, 2], Abs[(rate /. {pC -> 1/1000, pM -> 1/1000}) - 0.00038328649725612645] < 10^-15}],
+    {(48326 pC^2)/225 + (2213 pC pM)/15 + 28 pM^2, True},
+    TestID -> "QEC-Transform-surface-nb-single-fault-table"
 ]
 
 (* Maximum likelihood: the leading terms of his pair decoder, 2438/45 pC^2 + pC pM/5,
@@ -149,11 +157,11 @@ VerificationTest[
 (* No decoder of the same model beats it, at the rate its table is built for. *)
 VerificationTest[
     With[{n = qecNoise["Circuit"[1/200]]},
-        Module[{ml, mw, mt},
-            ml = QECLogicalErrorRate[surface3, n, "Rounds" -> 2, "Basis" -> "Z", "Decoder" -> "MaximumLikelihood"];
-            mw = QECLogicalErrorRate[surface3, n, "Rounds" -> 2, "Basis" -> "Z"];
+        Module[{ml, mt, fixed},
+            ml = QECLogicalErrorRate[surface3, n, "Rounds" -> 2, "Basis" -> "Z", "Results" -> "ReadoutChecks", "Decoder" -> "MaximumLikelihood"];
+            fixed = QECDetectorModel[surface3, n, 2, "Basis" -> "Z", "Results" -> "ReadoutChecks"]["LogicalErrorRate", <|0 -> 0|>];
             mt = QECLogicalErrorRate[surface3, n, "Rounds" -> 2, "Basis" -> "Z", "Decoder" -> "Matching"];
-            ml <= mw && ml <= mt
+            ml < fixed && ml < mt
         ]
     ],
     True,
@@ -183,17 +191,17 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    With[{m = QECDetectorModel[surface3, "Circuit"[qecP], 3, "Basis" -> "Z"]},
-        {m["Basis"], m["Detectors"], m["Observables"]}
-    ],
-    {"Z", 16, 1},
+    With[{m = QECDetectorModel[surface3, "Circuit"[qecP], 3, "Basis" -> "Z", "Results" -> #]},
+        m /@ {"Basis", "Results", "Detectors", "Observables"}
+    ] & /@ {"AllChecks", "ReadoutChecks"},
+    {{"Z", "AllChecks", 32, 1}, {"Z", "ReadoutChecks", 16, 1}},
     TestID -> "QEC-Transform-one-basis-counts"
 ]
 
 (* Both one-basis models of the d = 3 surface code have distance 3: no linear term. *)
 VerificationTest[
     Table[
-        Coefficient[QECLogicalErrorRate[surface3, "Circuit"[qecP], "Rounds" -> 2, "Basis" -> b], qecP, 1],
+        Coefficient[QECLogicalErrorRate[surface3, "Circuit"[qecP], "Rounds" -> 2, "Basis" -> b, "Results" -> "ReadoutChecks", "Decoder" -> {"MaximumLikelihood", 1/1000}], qecP, 1],
         {b, {"X", "Z"}}
     ],
     {0, 0},
@@ -208,7 +216,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECDetectorModel[QECCode[{"XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"}], "Circuit"[qecP], 1, "Basis" -> "Z"]],
+    FailureQ[QECDetectorModel[QECCode[{"XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"}], "Circuit"[qecP], 1, "Basis" -> "Z", "Results" -> "ReadoutChecks"]],
     True,
     {QECCircuit::basiscss},
     TestID -> "QEC-Transform-one-basis-needs-css"
@@ -456,9 +464,9 @@ VerificationTest[
 VerificationTest[
     With[{dem = QECCircuit["R 0\nX_ERROR(0.01) 0\nM 0\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/100 -> 1/100]["DetectorModel"]},
         Function[method, QECClearCache[]; dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]] /@
-            {Automatic, "MaximumLikelihood", "Matching", "MinimumWeight"}
+            {Automatic, "MaximumLikelihood", "Matching"}
     ],
-    {1/100, 1/100, 1/100, 1/100},
+    {1/100, 1/100, 1/100},
     TestID -> "QEC-Transform-nothing-detected-everything-passes"
 ]
 
@@ -466,9 +474,9 @@ VerificationTest[
 VerificationTest[
     With[{dem = QECCircuit["R 0\nX_ERROR(0.01) 0\nM 0", 1/100 -> 1/100]["DetectorModel"]},
         Function[method, QECClearCache[]; First[dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]]] /@
-            {Automatic, "MaximumLikelihood", "Matching", "MinimumWeight"}
+            {Automatic, "MaximumLikelihood", "Matching"}
     ],
-    {"nological", "nological", "nological", "nological"},
+    {"nological", "nological", "nological"},
     {QECDetectorModel::nological, QECDetectorModel::nological, QECDetectorModel::nological, General::stop},
     TestID -> "QEC-Transform-nothing-observed-no-logical-rate"
 ]
@@ -477,12 +485,12 @@ VerificationTest[
 (* A second qubit whose two classes differ by 2 10^-20 is a near tie at each of the four
    patterns of the first; every exact report of the likelihood decoder says so. *)
 VerificationTest[
-    With[{c = QECCode[{"ZI"}], n = qecNoise[{"BitFlip"[1/2 + 10^-20], "MeasurementError" -> 1/4}]},
+    KeyDrop[With[{c = QECCode[{"ZI"}], n = qecNoise[{"BitFlip"[1/2 + 10^-20], "MeasurementError" -> 1/4}]},
         {m = QECDetectorModel[c, n, 1]}, {
         QECLogicalErrorRate[c, n, All, "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"],
         m["LogicalErrorRate", "MaximumLikelihood", All],
         m["LogicalErrorRate", QECDecoder[m, "Method" -> "MaximumLikelihood"], All]
-    }],
+    }], "Decision"],
     ConstantArray[<|"Rate" -> 1/2 - 10^-20, "Acceptance" -> 1, "Failure" -> 1/2 - 10^-20, "NearTies" -> 4|>, 3],
     TestID -> "QEC-Transform-near-ties-in-every-exact-report"
 ]
@@ -503,17 +511,15 @@ VerificationTest[
 
 
 (* The near ties are those of the decoder that was used: of a given decoder, which chooses
-   between whole classes, also when one readout is scored; of the one reference point a
-   delayed option gives; and whatever the limit on detector patterns, which a sum over all
-   errors does not need. *)
+   between whole classes, also when one readout is scored; and of the one reference point a
+   delayed option gives. *)
 VerificationTest[
     With[{c = QECCode[{"ZI"}], e = 10^-20}, {
         With[{n = qecNoise[<|"X" -> 3/10 + e, "Y" -> 1/5, "Z" -> 1/10 - e|>]},
             KeyTake[QECLogicalErrorRate[c, n, All, "Decoder" -> QECDecoder[c, n], "Basis" -> "Z"], {"Rate", "NearTies"}] === <|"Rate" -> 1/2 + e, "NearTies" -> 0|>],
         Module[{i = 0},
             {QECLogicalErrorRate[c, "BitFlip"[qecP], All, "Decoder" :> {"MaximumLikelihood", If[++i == 1, 1/10, 1/2 + e]}]["NearTies"], i}],
-        Block[{$QECExactDetectorLimit = 4},
-            QECLogicalErrorRate[c, "BitFlip"[1/2 + e], All, "Decoder" -> "MaximumLikelihood", "Basis" -> #]["NearTies"] & /@ {"Z", All}]
+        QECLogicalErrorRate[c, "BitFlip"[1/2 + e], All, "Decoder" -> "MaximumLikelihood", "Basis" -> #]["NearTies"] & /@ {"Z", All}
     }],
     {True, {0, 1}, {2, 2}},
     TestID -> "QEC-Transform-near-ties-of-the-decoder-that-was-used"
@@ -521,46 +527,25 @@ VerificationTest[
 
 
 (* ============================================================================
-   The transform's fallback, and the two exact likelihood decoders
+   The transform's fallback, and codes past the sum over all errors
    ============================================================================ *)
 
 (* Sixty-one faults with sixty-one different rates, each of which flips the readout: too many
-   distinct factors to group, so the rate comes from the direct convolution.  It is the
+   distinct factors to group, so the rate comes from the distribution itself.  It is the
    probability that an odd number of them happens. *)
 VerificationTest[
     With[{rates = qecP / Range[61]},
         {a = qecBareModel[ConstantArray[{0}, 61], ConstantArray[{1}, 61], rates], table = <|0 -> 0, 1 -> 0|>},
-        {FailureQ[Symbol[qecScope <> "demTransformFailure"][a, table]], Expand[qecExact[a, 1, table] - (1 - Times @@ (1 - 2 rates)) / 2]}],
+        {Symbol[qecScope <> "whtGroups"][a] === $Failed, Expand[qecExact[a, table] - (1 - Times @@ (1 - 2 rates)) / 2]}],
     {True, 0},
     TestID -> "QEC-Transform-fallback-with-many-distinct-factors"
-]
-
-(* Maximum likelihood is computed exactly in two ways, by the sum over all errors and by the
-   transform's positive convolution.  They give the same decoder, and the same rate, at
-   biased noise, at exact ties, at differences below machine arithmetic, at irrational
-   rates, and for each readout on its own. *)
-VerificationTest[
-    Function[noise, Outer[
-        Function[{name, basis}, With[{a = First[QECCode[name]], n = Symbol[qecScope <> "noiseRecord"][noise]},
-            {both = Table[
-                QECClearCache[];
-                Block[{$QECExactEnumerationLimit = First[limit], $QECExactDetectorLimit = Last[limit]},
-                    {KeySort[Symbol[qecScope <> "codeMaximumLikelihoodDecoder"][a, n, Automatic, basis]], QECLogicalErrorRate[QECCode[a], noise, "Basis" -> basis]}],
-                {limit, {{4^10, 1}, {1, $QECExactDetectorLimit}}}]},
-            both[[1, 1]] === both[[2, 1]] && Simplify[both[[1, 2]] - both[[2, 2]]] === 0]],
-        {"BitFlipCode", "5QubitCode", {"XIIX", "ZYYY"}}, {All, "X", "Z"}, 1
-    ]] /@ {
-        <|"X" -> 1/100, "Y" -> 1/500, "Z" -> 1/20|>, <|"X" -> qecP/10, "Z" -> qecP|>,
-        {1/4, 1/4, 1/4, 1/4}, "BitFlip"[1/2], "BitFlip"[1/2 + 10^-20], "BitFlip"[1/(3 Sqrt[2])]},
-    ConstantArray[True, {6, 3, 3}],
-    TestID -> "QEC-Transform-two-exact-likelihood-decoders-agree"
 ]
 
 (* Past the sum over all errors, the bit-flip rate of a repetition code is the probability
    that more than half of its qubits flip. *)
 VerificationTest[
-    Expand[QECLogicalErrorRate[QECCode["Repetition"[11]], "BitFlip"[qecP], "Decoder" -> "MaximumLikelihood"] -
-        Sum[Binomial[11, j] qecP^j (1 - qecP)^(11 - j), {j, 6, 11}]],
+    Simplify[QECLogicalErrorRate[QECCode["Repetition"[11]], "BitFlip"[qecP], "Decoder" -> "MaximumLikelihood"] -
+        Sum[Binomial[11, j] qecP^j (1 - qecP)^(11 - j), {j, 6, 11}], 0 < qecP < 1/2],
     0,
     TestID -> "QEC-Transform-likelihood-past-the-enumeration-is-majority-vote"
 ]

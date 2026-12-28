@@ -150,7 +150,7 @@ VerificationTest[
 VerificationTest[
     {QECPseudothreshold[rep3, "BitFlip"[qecP], All]["Reference"], steanePs["Reference"],
      QECPseudothreshold[rep3, "BitFlip"[qecP], All]["CrossingDirections"]},
-    {qecP, qecP, {"LossOfAdvantage"}},
+    {qecP, qecP, {"Tangency"}},
     TestID -> "QEC-Pseudothreshold-reference-is-p-when-total-error-is-p"
 ]
 
@@ -164,14 +164,14 @@ VerificationTest[
     TestID -> "QEC-Pseudothreshold-circuit-compares-with-the-labelled-parameter"
 ]
 
-(* a tangency leaves the advantage unchanged and is not a pseudothreshold: on
-   (p - 1/4)^2 (p - 1/2) the first sign change is at 1/2 *)
+(* equal rates end the range in which encoding is better, also where they only touch: on
+   (p - 1/4)^2 (p - 1/2) that is at 1/4, before the sign changes at 1/2 *)
 VerificationTest[
     With[{dirs = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`crossingDirections"][(qecP - 1/4)^2 (qecP - 1/2), qecP, {1/4, 1/2}, 0, 1]},
         {dirs, Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pseudothresholdValue"][1/2, {1/4, 1/2}, dirs]}
     ],
-    {{"Tangency", "LossOfAdvantage"}, 1/2},
-    TestID -> "QEC-Pseudothreshold-tangency-is-not-a-crossing"
+    {{"Tangency", "LossOfAdvantage"}, 1/4},
+    TestID -> "QEC-Pseudothreshold-range-ends-where-the-curves-touch"
 ]
 
 (* a logical rate of lower order than the reference makes the ratio diverge: encoding
@@ -300,7 +300,7 @@ VerificationTest[
 VerificationTest[
     With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], "Depolarizing"[pstP], All, "Basis" -> "Z"]},
         {ps["Value"], ps["PhysicalErrorRate"], ps["Reference"], ps["Basis"],
-         Expand[ps["LogicalErrorRate"] - (3 q^2 - 2 q^3 /. q -> 2 pstP/3)]}],
+         Simplify[ps["LogicalErrorRate"] - (3 q^2 - 2 q^3 /. q -> 2 pstP/3), 0 < pstP < 3/4]}],
     {3/4, 1/2, 2 pstP/3, "Z", 0},
     TestID -> "QEC-Pseudothreshold-Z-readout-reference"
 ]
@@ -335,7 +335,7 @@ pstEqual = QECPseudothreshold[QECCode[{"ZX"}], <|"X" -> pstP, "Y" -> 2 pstP - 8 
 
 VerificationTest[
     {pstEqual["Value"], pstEqual["LowNoiseRatio"], pstEqual["PhysicalErrorRate"],
-     Expand[{pstEqual["LogicalErrorRate"], pstEqual["Reference"]}]},
+     Expand[Refine[{pstEqual["LogicalErrorRate"], pstEqual["Reference"]}, 0 < pstP < 1/4]]},
     {1/4, 1, 3/8, {2 pstP - 2 pstP^2, 2 pstP - 8 pstP^3}},
     TestID -> "QEC-Pseudothreshold-equal-slopes-decided-by-the-next-order"
 ]
@@ -366,7 +366,14 @@ VerificationTest[
     With[{t = QECPseudothreshold[QECCode["BitFlipCode"], <|"X" -> 10^-20 qecP, "Z" -> 0.1 qecP|>, All, "Basis" -> "Z"]},
         {t["Reference"], t["LowNoiseRatio"], t["Value"]}],
     {qecP/10^20, 0, Missing["NoCrossing"]},
-    {Reduce::ratnz},
     SameTest -> (#1 == #2 &),
     TestID -> "QEC-Pseudothreshold-a-rare-harmful-error-beside-a-harmless-one"
+]
+
+(* A refused decision is reported as it is, with its own message alone. *)
+VerificationTest[
+    First /@ (QECPseudothreshold[QECCode["BitFlipCode"], "Circuit"[p], "Decoder" -> #] & /@ {"MinimumWeight", QECDecoder[QECCode["BitFlipCode"]]}),
+    {"lightest", "level"},
+    {QECLogicalErrorRate::lightest, QECDecoder::level},
+    TestID -> "QEC-Pseudothreshold-a-refused-decision-is-reported"
 ]

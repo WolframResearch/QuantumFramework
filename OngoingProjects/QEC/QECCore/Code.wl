@@ -82,17 +82,14 @@ PackageScope[instructionEngineGates]
 
 PackageScope[$QECNamedCodes]          (* Families.wl *)
 
-PackageScope[codeMaximumLikelihoodDecoder]   (* ErrorRate.wl *)
 PackageScope[codeCosetRepresentatives]
-PackageScope[exactLogicalErrorRate]
-PackageScope[sampledLogicalErrorRate]
 PackageScope[logicalErrorRate]
 PackageScope[exactEnumerableQ]
 PackageScope[likelihoodRefusal]
 PackageScope[decoderChoice]
 PackageScope[decoderRefusal]
 PackageScope[$decoderNames]
-PackageScope[capacityObjectDecoder]          (* Decoder.wl *)
+PackageScope[functionClasses]                (* Decoder.wl *)
 
 PackageScope[correctableWeight]              (* Syndrome.wl *)
 

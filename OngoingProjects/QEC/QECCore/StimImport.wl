@@ -6,7 +6,6 @@ PackageScope[stimParse]
 PackageScope[stimMechanisms]
 PackageScope[stimEffects]
 PackageScope[stimModel]
-PackageScope[demJointLaw]
 PackageScope[stimExactMarker]
 
 
@@ -369,41 +368,3 @@ parityRecords[records_List] := Sort[Keys[Select[Counts[records], OddQ]]]
 stimExactMarker[x : (_Integer | _Rational)] := x
 stimExactMarker[x_Real] := stimNumber[StringReplace[ToString[x, InputForm, NumberMarks -> False], "*^" -> "e"]]
 stimExactMarker[x_] := x
-
-
-(* ---- the joint law ---- *)
-
-(* The probability of every pattern of detectors and observables, detectors first
-   and most significant, observables last, the same order as the exact routines'
-   state index, whatever the verification checks read.  rules give the rates: exact numbers give exact rationals, a symbol
-   left free gives polynomials.  One location at a time, its outcomes exclusive:
-
-       P'[x] = P[x] (1 - sum_r p_r) + sum_r p_r P[x xor s_r]
-
-   With exact numeric rates each location is scaled to integer weights over its own
-   denominator, so the whole fold is integer arithmetic and one division at the end. *)
-demJointLaw[a_Association, rules_] := With[
-    {n = a["Detectors"] + a["Observables"],
-     (* the verification bits are the last ones: dropped here, they are summed over *)
-     sigs = BitShiftRight[demSignatures[a], Lookup[a, "Heralds", 0]],
-     pr = a["Probabilities"] /. rules},
-    {locs = Function[r, Normal[GroupBy[Transpose[{sigs[[r]], pr[[r]]}], First -> Last, Total]]] /@ demGroups[a]},
-    If[ VectorQ[pr, MatchQ[#, _Integer | _Rational] &],
-        jointLawExact[locs, n],
-        jointLawSymbolic[locs, n]
-    ]
-]
-
-jointLawExact[locs_List, n_Integer] := Module[{v = UnitVector[2^n, 1], den = 1},
-    Scan[
-        Function[loc, With[{d = LCM @@ Denominator[Values[loc]]},
-            v = convolutionStep[v, d - d Total[Values[loc]], Keys[loc], d Values[loc]];
-            den = den d
-        ]],
-        locs
-    ];
-    v / den
-]
-
-jointLawSymbolic[locs_List, n_Integer] := Fold[
-    Expand[convolutionStep[#1, 1 - Total[Values[#2]], Keys[#2], Values[#2]]] &, UnitVector[2^n, 1], locs]

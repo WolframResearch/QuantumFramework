@@ -40,16 +40,16 @@ $QECMemoisedFunctions := {
     codeBasis, codeSpanData, codeStandardForm,
     codeLogicalVectors, codeMinimumLogical, codeSwapped, codeSyndromeTable,
     codeDecoderToWeight, codeDecoder, codeEncodingGates, codeCircuitInstructions,
-    codeLabelMatrix, codeDetectorModel, demRowKeys, demGroups, demTableUpTo,
-    codeErrorTally, codeMaximumLikelihoodDecoder, codeCosetRepresentatives,
-    cosetProbabilities, codeMinimumWeightDecoder, codeLogicalWires, codeCapacityModel,
+    codeLabelMatrix, codeDetectorModel, demRowKeys, demGroups,
+    classRepresentatives, codeCosetRepresentatives,
+    codeMinimumWeightDecoder, codeLogicalWires, codeCapacityModel,
     transversalAction, blockCode, blockLogicals,
     transversalCliffordWords, transversalGateNames, transversalPatterns,
     ftGateWord, codeExtraction, magicWire, magicGate,
     codeEncoderMatrix, codeSyndromeProjectors, codeLogicalClassPaulis, demExactReport,
     codeStabilizerGroup, hierarchyPaulis, codeMatchingGraph, demMatchingGraph, codeNonGraphlikeLetter,
     exRecMalignantCounts, exRecMalignantSingles, blockTables, cssCorrectionTable, correctionResidualWeights, hadamardIsLogicalQ,
-    demRestrictBasis, demMaximumLikelihoodData, frameSensitivities, heraldOperator,
+    demRestrictBasis, demMaximumLikelihoodData, demRunDecision, frameSensitivities, heraldOperator,
     bosonicElement, bosonicNorm
 };
 

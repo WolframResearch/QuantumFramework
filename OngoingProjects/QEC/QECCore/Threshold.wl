@@ -26,8 +26,9 @@ PackageScope[sampledCrossing]
 (*    rate, each curve is a polynomial and each crossing a root, found by Solve *)
 (*    as in QECPseudothreshold.  The repetition code under bit flips crosses at  *)
 (*    exactly 1/2, for every pair.                                              *)
-(*  - Sampled.  Otherwise each curve is sampled on a grid of p, with the        *)
-(*    matching decoder when every member is graph-like.  Each adjacent pair     *)
+(*  - Sampled.  Otherwise each curve is sampled on a grid of p.  The default    *)
+(*    decision is the best one on both routes; codes too large for it need a    *)
+(*    decision that is named, such as matching.  Each adjacent pair             *)
 (*    gives a crossing where the larger code stops being better, provided the   *)
 (*    samples support both sides of it: the two grid points around the change   *)
 (*    are joined by a line in log p, and the root carries the binomial error of *)
@@ -55,7 +56,7 @@ PackageScope[sampledCrossing]
 (* 31 (2003).                                                                   *)
 (* ============================================================================ *)
 
-QECThreshold::usage = "QECThreshold[{code1, code2, ...}, noise] estimates the threshold of a family of codes under a noise model with one symbolic rate p: the rate at which the logical error curves of successive members cross.\nQECThreshold[\"Surface\"[{3, 5, 7}], noise] takes the family by name and sizes; \"Repetition\" and \"Toric\" work the same way.\nAt code capacity, when every member is small enough, the crossings are exact roots; otherwise each curve is sampled and the crossings carry error bars.\nThe result is the crossing of the two largest members, or Missing with the reason why there is none.\nQECThreshold[code, \"Method\" -> \"Concatenation\"] gives instead a rigorous lower bound on the threshold of concatenating the code's fault-tolerant protocol, from its extended rectangles (Got26 sec. 14.5, 14.7.4).\nQECThreshold[family, noise, All] and QECThreshold[code, All] give the report th: th[\"Value\"] is the threshold and th[\"Properties\"] lists the rest, among them the crossing of every pair, the curves, the caveats that apply and a plot; for a concatenation bound th[\"Resources\", p, eps] is what it costs to reach the failure probability eps at the rate p.";
+QECThreshold::usage = "QECThreshold[{code1, code2, ...}, noise] estimates the threshold of a family of codes under a noise model with one symbolic rate p: the rate at which the logical error curves of successive members cross.\nQECThreshold[\"Surface\"[{3, 5, 7}], noise] takes the family by name and sizes; \"Repetition\" and \"Toric\" work the same way.\nAt code capacity, when every member is small enough, the crossings are exact roots; otherwise each curve is sampled and the crossings carry error bars.\nThe result is the end of the range of rates, starting at zero, in which the larger of the two largest members fails less often: where their curves cross, or touch. It is Missing with the reason where there is no such range.\nThe decision is that of QECLogicalErrorRate, the most probable class unless \"Decoder\" names another; codes too large for it are refused until one is named, such as \"Decoder\" -> \"Matching\".\nQECThreshold[code, \"Method\" -> \"Concatenation\"] gives instead a rigorous lower bound on the threshold of concatenating the code's fault-tolerant protocol, from its extended rectangles (Got26 sec. 14.5, 14.7.4).\nQECThreshold[family, noise, All] and QECThreshold[code, All] give the report th: th[\"Value\"] is the threshold and th[\"Properties\"] lists the rest, among them the crossing of every pair, the curves, the caveats that apply and a plot; for a concatenation bound th[\"Resources\", p, eps] is what it costs to reach the failure probability eps at the rate p.";
 
 QECThreshold::params = "The noise must carry exactly one symbolic rate; it depends on `1`.";
 QECThreshold::codes = "A threshold needs at least two codes of one family; `1` were given.";
@@ -65,6 +66,7 @@ QECThreshold::range = "\"Range\" must be Automatic or {pmin, pmax} with 0 < pmin
 QECThreshold::domain = "The physical range `1` of `2` has no low end that can be found in closed form; write the rate so that the range is an interval starting where the noise vanishes.";
 QECThreshold::nochannel = "The noise model is a physical channel at no value of `1`.";
 QECThreshold::nonmonotone = "The noise stops growing at `1` = `2` and it cannot be shown that it stays below its value there further up the range; write the rate so that it grows from zero, or falls back without rising past that value.";
+QECThreshold::ranges = "The failure rate of the best decision could not be written as one formula for each range of `1`, so the place where the curves meet is not known. Name the rate at which one table is made and kept, as in \"Decoder\" -> {\"MaximumLikelihood\", 1/1000}, or give a number of \"Shots\".";
 QECThreshold::roots = "The points where the logical rates of sizes `1` cross between `2` = `3` and `4` cannot be found in closed form.";
 QECThreshold::zeronoise = "The noise does not vanish at the low end p = `1` of its physical range; a threshold follows the noise up from zero, so write the rate so that it grows from zero as `2` increases.";
 QECThreshold::grid = "The noise model is not a physical channel at `1` = `2` of the sweep; choose a range on which every rate is a probability.";
@@ -273,15 +275,11 @@ QECThreshold[members_, spec_ ? noiseQ, All, opts : OptionsPattern[]] := withNois
 thresholdRoute[m_Association, n_Association, p_, opts : OptionsPattern[QECThreshold]] := Module[
     {level = noiseLevel[n], shots = OptionValue[QECThreshold, {opts}, "Shots"], exactQ},
 
-    exactQ = shots === Automatic && level === "CodeCapacity" && AllTrue[m["Codes"], exactRateQ[First[#]] &];
+    exactQ = shots === Automatic && level === "CodeCapacity" && AllTrue[m["Codes"], codeCapacityTransformQ[First[#]] &];
 
-    (* The decoder: the rate's own default on the exact route, which is maximum
-       likelihood; matching on the sampled one whenever every member is a graph. *)
-    With[{decoder = Replace[OptionValue[QECThreshold, {opts}, "Decoder"], Automatic :> If[
-            ! exactQ && AllTrue[m["Codes"], codeNonGraphlikeLetter[First[#]] === None &],
-            "Matching",
-            Automatic
-        ]]},
+    (* the decoder is the rate's own default on both routes: another one is taken only when
+       it is named *)
+    With[{decoder = OptionValue[QECThreshold, {opts}, "Decoder"]},
         If[ exactQ,
             exactThreshold[m, n, p, decoder, opts],
             sampledThreshold[m, n, p, level, Replace[shots, Automatic -> $thresholdShots], decoder, opts]
@@ -291,6 +289,14 @@ thresholdRoute[m_Association, n_Association, p_, opts : OptionsPattern[QECThresh
 
 
 (* ---- the exact route ---- *)
+
+(* Decimal rates are read as fractions, so that a point where the curves only touch is found
+   as such, and the results are made decimal at the end. *)
+exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern[QECThreshold]] /; decimalQ[n] := Replace[
+    exactThreshold[m, exactNoise[n], p, decoder, opts],
+    QECThreshold[d_Association] :> QECThreshold[Join[withDecimals[n, d, {"Value", "Crossings", "Rates"}],
+        <|"Noise" -> n, "Decision" -> decisionOf[n, decoder, All, OptionValue[QECThreshold, {opts}, "Rounds"]]|>]]
+]
 
 exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern[QECThreshold]] := Module[
     {rates, lower},
@@ -309,10 +315,15 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
         ] & /@ m["Codes"],
         exactThreshold
     ];
-    If[ FailureQ[rates], rates, thresholdObject[m, n, p, <|
+    Which[
+        FailureQ[rates], rates,
+        ! FreeQ[rates, Min], qecMessageFailure[QECThreshold::ranges, p],
+        True, thresholdObject[m, n, p, <|
         "Method" -> "Exact",
         "Rates" -> AssociationThread[m["Sizes"], rates],
-        "Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], MapThread[exactCrossing[#1[[1]], #1[[2]], n, p, lower, #2] &, {Partition[rates, 2, 1], Partition[m["Sizes"], 2, 1]}]],
+        Sequence @@ With[{found = MapThread[exactCrossing[#1[[1]], #1[[2]], n, p, lower, #2] &, {Partition[rates, 2, 1], Partition[m["Sizes"], 2, 1]}]},
+            {"Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], First /@ found], "Value" -> found[[-1, 2]]}],
+        "Decision" -> decisionOf[n, decoder, All, OptionValue[QECThreshold, {opts}, "Rounds"]],
         "Decoder" -> Replace[decoder, Automatic -> "MaximumLikelihood"],
         "DecoderCalibration" -> decoderCalibration[decoder, "FixedAtReference"],
         "DecoderReference" -> If[decoderCalibration[decoder, "FixedAtReference"] === "FixedAtReference",
@@ -328,23 +339,26 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
 perfectCycles[_, Automatic] := None
 perfectCycles[m_Association, rounds_] := ConstantArray[rounds, Length[m["Codes"]]]
 
-(* HOW THE DECODER WAS FIXED.  The exact route builds a decoder that depends on the
-   rates once, at its reference point, and scores that one rule at every p; the
-   sampled route builds it again at every point of the sweep.  The two are different
-   rules where the decoder's choice depends on p, so the result names which it used.
-   Minimum weight reads no rates. *)
+(* HOW THE DECODER WAS FIXED.  Maximum likelihood with no rate named is the best table at
+   every p.  Any other decoder that depends on the rates is built once on the exact route,
+   at its reference point, and that one rule is scored at every p; the sampled route builds
+   it again at every point of the sweep.  The two are different rules where the decoder's
+   choice depends on p, so the result names which it used.  Minimum weight reads no rates. *)
 decoderCalibration["MinimumWeight", _] := "NotApplicable"
+decoderCalibration[spec_, _] /; decoderChoice[spec] === {"MaximumLikelihood", Automatic} := "Pointwise"
 decoderCalibration[_, policy_String] := policy
 
 (* The rates at which a decoder fixed at a reference point was built. *)
-decoderReferenceRules[n_Association, {"MaximumLikelihood", ref_}] := capacityProbeRules[n, ref]
+decoderReferenceRules[n_Association, {"MaximumLikelihood", ref_}] := referenceRules[n, ref]
 decoderReferenceRules[n_Association, _] := noiseProbeRules[n]
 
-(* The rate up to which the larger code of a pair is better.  Take the larger code's rate
-   minus the smaller one's.  It has to be negative immediately above zero noise; the
-   crossing is then its first change from negative to positive, and a point where it only
-   touches zero is not one.  A crossing without the advantage at low noise is not a
-   threshold: there the larger code is already the worse one.
+(* {crossing, end of the range} of a pair.  Take the larger code's rate minus the smaller
+   one's.  It has to be negative immediately above zero noise.  The larger code is then the
+   better one from zero noise up to the first point where the difference is not negative:
+   that point ends the range.  The crossing is the first change from negative to positive.
+   The two are the same unless the curves touch before they cross, as they do at p = 1/2 for
+   repetition codes under bit flips with the best decision.  A crossing without the
+   advantage at low noise is not a threshold: there the larger code is already the worse one.
 
    Roots are sought on the piece of the physical domain that starts at its low end, which
    for "BitFlip"[p/Pi] reaches p = Pi, each root once.  Between neighbouring roots the
@@ -352,7 +366,7 @@ decoderReferenceRules[n_Association, _] := noiseProbeRules[n]
    places one point in each gap gives it, and the first gap gives
    the sign of the first nonzero term at low noise.  The piece also ends where the noise
    stops growing, as for "BitFlip"[Sin[p]^2] past p = Pi/2. *)
-exactCrossing[_, _, _, _, lower_Missing, _] := lower
+exactCrossing[_, _, _, _, lower_Missing, _] := {lower, lower}
 
 exactCrossing[small_, large_, n_Association, p_, lower_, sizes_] := With[
     {diff = Together[large - small], domain = physicalDomain[n, 1, p]},
@@ -360,11 +374,11 @@ exactCrossing[small_, large_, n_Association, p_, lower_, sizes_] := With[
     {roots = If[MissingQ[upper], upper, closedFormRoots[diff == 0 && domain && lower < p && If[upper === Infinity, True, p < upper], p, upper]]},
     Which[
         MatchQ[upper, Missing["NonMonotoneNoise", _]],
-        Message[QECThreshold::nonmonotone, p, Last[upper]]; upper,
+        Message[QECThreshold::nonmonotone, p, Last[upper]]; {upper, upper},
         upper === Missing["IdenticalCurves"],
-        upper,
+        {upper, upper},
         MissingQ[roots],
-        Message[QECThreshold::roots, sizes, p, lower, upper]; Missing["UnresolvedCrossings"],
+        Message[QECThreshold::roots, sizes, p, lower, upper]; ConstantArray[Missing["UnresolvedCrossings"], 2],
         True,
         exactCrossingFrom[diff, p, lower, upper, orderedPoints[Join[roots, jumpPoints[diff, p, lower, upper]]]]
     ]
@@ -375,10 +389,12 @@ exactCrossingFrom[diff_, p_, lower_, upper_, sorted_List] := With[
     {signs = differenceSign[diff, p, midpoint[##]] & @@@ Partition[marks, 2, 1]},
     {rise = FirstPosition[signs, 1, {None}, {1}, Heads -> False][[1]]},
     Which[
-        MemberQ[If[rise === None, signs, Take[signs, rise]], None], Missing["UnresolvedSigns"],
-        First[signs] === 1, Missing["NoLowNoiseAdvantage"],
-        rise === None, Missing["NoCrossing"],
-        True, sorted[[rise - 1]]
+        MemberQ[If[rise === None, signs, Take[signs, rise]], None], ConstantArray[Missing["UnresolvedSigns"], 2],
+        First[signs] === 1, ConstantArray[Missing["NoLowNoiseAdvantage"], 2],
+        True, {
+            If[rise === None, Missing["NoCrossing"], sorted[[rise - 1]]],
+            (* the first place where the curves meet or change places *)
+            FirstCase[Transpose[{sorted, Rest[signs]}], {v_, s_} /; s === 1 || PossibleZeroQ[diff /. p -> v] :> v, Missing["NoCrossing"]]}
     ]
 ]
 
@@ -456,7 +472,8 @@ sampledOver[m_, n_, p_, level_, range_, coarse_, points_, shots_, decoder_, opts
                 AssociationThread[m["Sizes"], Function[curve, Transpose[{First[coarse], curve}]] /@ Last[coarse]]],
             Sequence @@ With[{found = MapThread[sampledCrossing, {pairSamples[grid, rates], If[coarse === None, ConstantArray[{}, Length[pairs]], pairSamples @@ coarse]}]},
                 {"Crossings" -> AssociationThread[pairs, found[[All, 1]]], "Evidence" -> AssociationThread[pairs, found[[All, 2]]]}],
-            "Decoder" -> Replace[decoder, Automatic -> "Default"],
+            "Decision" -> decisionOf[n, decoder, All, OptionValue[QECThreshold, {opts}, "Rounds"]],
+            "Decoder" -> Replace[decoder, Automatic -> "MaximumLikelihood"],
             "DecoderCalibration" -> decoderCalibration[decoder, "Pointwise"],
             "DecoderReference" -> None,
             "Shots" -> shots,
@@ -593,7 +610,7 @@ interpolatedCrossing[lo_List, hi_List] := With[
 thresholdObject[m_Association, n_Association, p_, route_Association] := With[
     {crossings = route["Crossings"]},
     QECThreshold[Join[route, <|
-        "Value" -> Last[Values[crossings]],
+        "Value" -> Lookup[route, "Value", Last[Values[crossings]]],
         "Sizes" -> m["Sizes"],
         "Family" -> m["Family"],
         "Codes" -> (First /@ m["Codes"]),
@@ -622,6 +639,7 @@ thresholdCaveats[d_Association] := {
     decoderThresholdCaveat[d["Decoder"], d["DecoderCalibration"]],
     methodThresholdCaveat[d["Method"]],
     valueThresholdCaveat[d["Value"]],
+    touchingCaveat[d["Value"], Last[Values[d["Crossings"]]]],
     pairsThresholdCaveat[d["Crossings"]]
 }
 
@@ -629,13 +647,13 @@ levelThresholdCaveat["CodeCapacity"] := "At code capacity the checks are measure
 levelThresholdCaveat[level_] := "It belongs to this extraction circuit and these numbers of rounds; at the " <> level <> " level both enter the rate."
 
 decoderThresholdCaveat["MaximumLikelihood" | {"MaximumLikelihood", _}, "FixedAtReference"] := "The decoder is the maximum-likelihood one at the reference rates, th[\"DecoderReference\"], and that same rule is used at every rate. It is the best any decoder can do at the reference; at other rates another rule may do better, so the value is the crossing for this rule."
-decoderThresholdCaveat["MaximumLikelihood", _] := "It is the threshold of the maximum-likelihood decoder, the best any decoder can do on this noise at code capacity; a practical decoder's is lower."
+decoderThresholdCaveat["MaximumLikelihood", _] := "The decision at every rate is the most probable class given all the results, the best any decoder can do on this noise."
 decoderThresholdCaveat[decoder_, _] := "It belongs to this decoder (" <> ToString[decoder] <> "); a better decoder has a higher threshold, maximum likelihood the highest."
 
 methodThresholdCaveat["Sampled"] := "The crossings drift with size and approach the threshold from finite sizes; the value is the crossing of the two largest members, and its error bar is statistical only, not this finite-size bias."
 methodThresholdCaveat[_] := "Any crossings are exact roots of exact rates; with sizes this small they can still differ from the large-size threshold."
 
-valueThresholdCaveat[Missing["AboveRange"]] := "Over the rates sampled the larger code of the largest pair is the better one, and it was not seen to become worse. A crossing, if there is one, lies above the range."
+valueThresholdCaveat[Missing["AboveRange"]] := "Over the rates sampled the larger code of the largest pair is the better one, and it was not seen to become worse. A crossing, if there is one, lies above the range. Samples do not show a rate where the two curves only touch, as those of the repetition code do at 1/2 with the best decision."
 valueThresholdCaveat[Missing["BelowRange"]] := "Over the rates sampled the larger code of the largest pair is the worse one, and it was not seen to be better. Either the crossing lies below the range or the family has none; samples cannot tell which."
 valueThresholdCaveat[Missing["Unresolved"]] := "The samples do not establish both that the larger code of the largest pair is better at low noise and that it becomes worse: see th[\"Evidence\"], in standard errors. Use more shots or another range."
 valueThresholdCaveat[Missing["NoLowNoiseAdvantage"]] := "The larger code of the largest pair fails more often immediately above zero noise, so these sizes show no threshold, whatever crossings the curves have at higher noise."
@@ -643,6 +661,10 @@ valueThresholdCaveat[Missing["NoCrossing"]] := "The larger code of the largest p
 valueThresholdCaveat[Missing["IdenticalCurves"]] := "The two largest members have the same logical rate at every noise rate, so there is no crossing."
 valueThresholdCaveat[Missing["UnresolvedSigns"]] := "The sign of the difference between the two largest members could not be read from decimal coefficients; write the noise with exact numbers."
 valueThresholdCaveat[_] := Nothing
+
+(* Said when the range ends where the two curves only touch. *)
+touchingCaveat[value_ ? NumericQ, crossing_] /; crossing =!= value := "At the value the curves of the two largest members touch without crossing: the larger code is the better one below it, and is not worse just above it."
+touchingCaveat[_, _] := Nothing
 
 (* Said when some pairs of sizes cross and others do not. *)
 pairsThresholdCaveat[crossings_Association] := With[{absent = Keys[Select[crossings, MissingQ]]},
@@ -655,7 +677,7 @@ pairsThresholdCaveat[crossings_Association] := With[{absent = Keys[Select[crossi
 (* ---- properties ---- *)
 
 $thresholdProperties = {
-    "Value", "Crossings", "Evidence", "Rates", "CoarseRates", "Sizes", "Family", "Codes", "Noise", "Parameter", "Level", "Method",
+    "Value", "Crossings", "Decision", "Evidence", "Rates", "CoarseRates", "Sizes", "Family", "Codes", "Noise", "Parameter", "Level", "Method",
     "Decoder", "DecoderCalibration", "DecoderReference", "Shots", "Range", "Rounds", "Extraction", "Worst", "ExtendedRectangles", "Counting", "GateSet", "Resources",
     "FaultTolerance", "OpenAssumptions",
     "Caveats", "Plot", "Properties"
@@ -663,7 +685,7 @@ $thresholdProperties = {
 
 QECThreshold[_Association]["Properties"] := $thresholdProperties
 
-QECThreshold[d_Association][prop : "Value" | "Crossings" | "Evidence" | "Rates" | "CoarseRates" | "Sizes" | "Family" | "Parameter" | "Level" |
+QECThreshold[d_Association][prop : "Value" | "Crossings" | "Decision" | "Evidence" | "Rates" | "CoarseRates" | "Sizes" | "Family" | "Parameter" | "Level" |
     "Method" | "Decoder" | "DecoderCalibration" | "DecoderReference" | "Shots" | "Range" | "Rounds" | "Extraction" | "Worst" | "ExtendedRectangles" | "Counting" | "GateSet" |
     "FaultTolerance" | "OpenAssumptions"] :=
     Lookup[d, prop, Missing["NotApplicable"]]

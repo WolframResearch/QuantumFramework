@@ -33,7 +33,6 @@ qecPauliString = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliString"]
 
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 
-qecDemTable = Symbol[qecScope <> "demDecoderTable"];
 
 bitFlip = QECCode["BitFlipCode"];
 five = QECCode["5QubitCode"];
@@ -58,7 +57,7 @@ VerificationTest[
 
 VerificationTest[
     Keys[QECLogicalErrorRate[steane, dep, All, "Decoder" -> #]] & /@ {"MinimumWeight", "MaximumLikelihood"},
-    {{"Rate", "Acceptance", "Failure"}, {"Rate", "Acceptance", "Failure", "NearTies"}},
+    {{"Rate", "Acceptance", "Failure", "Decision"}, {"Rate", "Acceptance", "Failure", "NearTies", "Decision"}},
     TestID -> "QEC-Decoder-report-has-the-same-keys-without-heralds"
 ]
 
@@ -72,7 +71,7 @@ VerificationTest[
 
 VerificationTest[
     Keys[QECLogicalErrorRate[bitFlip, "BitFlip"[1/10], 1000, All]],
-    {"Rate", "Acceptance", "Accepted", "Shots"},
+    {"Rate", "Acceptance", "Accepted", "Shots", "Decision"},
     TestID -> "QEC-Decoder-sampled-report-keys"
 ]
 
@@ -103,7 +102,7 @@ VerificationTest[
     With[{r = bitFlipDem["LogicalErrorRate", 2000, All]},
         {Keys[r], r["Acceptance"], 0 <= r["Rate"] < 0.05}
     ],
-    {{"Rate", "Acceptance", "Accepted", "Shots"}, 1., True},
+    {{"Rate", "Acceptance", "Accepted", "Shots", "Decision"}, 1., True},
     TestID -> "QEC-Decoder-detector-model-samples"
 ]
 
@@ -141,24 +140,19 @@ VerificationTest[
     TestID -> "QEC-Decoder-decode-agrees-with-the-code"
 ]
 
-(* THE herald test.  The object's table is the engine's filtered table, and the
-   filter is doing something: the same model with its heralds ignored (every row
-   offered as an explanation) decodes differently. *)
+(* THE herald test.  The table is made from the runs that are kept: the same model with its
+   heralds ignored decodes some patterns differently. *)
 VerificationTest[
-    Module[{d = QECDecoder[fiveTransversal], raw, unfiltered},
-        raw = qecDemTable[First[fiveTransversal], d["Reach"]];
-        unfiltered = qecDemTable[Append[First[fiveTransversal], "HeraldMatrix" -> 0 fiveTransversal["HeraldMatrix"]], d["Reach"]];
-        {fiveTransversal["Heralds"] > 0,
-         KeyMap[FromDigits[#, 2] &, FromDigits[#, 2] & /@ d["Table"]] === raw,
-         raw =!= unfiltered}
+    With[{table = QECDecoder[QECDetectorModel[#]]["Table"] &, a = First[fiveTransversal]},
+        {fiveTransversal["Heralds"] > 0, table[a] =!= table[Join[a, <|"HeraldMatrix" -> (ConstantArray[{}, Length[#]] &[a["Probabilities"]]), "Heralds" -> 0|>]]}
     ],
-    {True, True, True},
+    {True, True},
     TestID -> "QEC-Decoder-detector-model-keeps-the-herald-filter"
 ]
 
 VerificationTest[
     QECDecoder[five, circuit, "Rounds" -> 1, "Extraction" -> "Transversal"]["Method"],
-    "DetectorModel",
+    "MaximumLikelihood",
     TestID -> "QEC-Decoder-circuit-noise-gives-the-detector-model-decoder"
 ]
 
@@ -168,7 +162,7 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    {Simplify[QECLogicalErrorRate[steane, dep, "Decoder" -> QECDecoder[steane, dep]] - QECLogicalErrorRate[steane, dep]],
+    {Simplify[QECLogicalErrorRate[steane, dep, "Decoder" -> QECDecoder[steane, dep]] - QECLogicalErrorRate[steane, dep, "Decoder" -> {"MaximumLikelihood", 1/1000}]],
      Simplify[QECLogicalErrorRate[steane, dep, "Decoder" -> QECDecoder[steane]] -
          QECLogicalErrorRate[steane, dep, "Decoder" -> "MinimumWeight"]]},
     {0, 0},
@@ -309,7 +303,7 @@ VerificationTest[
    exactly as its frozen table would, and it refuses an experiment of another
    shape rather than being rebuilt for it. *)
 VerificationTest[
-    With[{dec = QECDecoder[QECDetectorModel[bitFlip, circuit, 1], "DecoderReach" -> 2],
+    With[{dec = QECDecoder[QECDetectorModel[bitFlip, circuit, 1]],
             other = qecNoise["Circuit"[<|"TwoQubit" -> 1/100, "Measurement" -> 1/1000|>]]},
         QECLogicalErrorRate[bitFlip, other, "Rounds" -> 1, "Decoder" -> dec] ==
             QECDetectorModel[bitFlip, other, 1]["LogicalErrorRate", dec["Table"]]],
@@ -329,13 +323,13 @@ VerificationTest[
    flips on the bit-flip code never change its Z readout, and change its X readout
    whenever an odd number of qubits flips. *)
 VerificationTest[
-    Expand[QECLogicalErrorRate[bitFlip, "PhaseFlip"[qecP], "Basis" -> #] & /@ {All, "X", "Z"}],
+    Expand[Refine[QECLogicalErrorRate[bitFlip, "PhaseFlip"[qecP], "Basis" -> #] & /@ {All, "X", "Z"}, 0 < qecP < 1/2]],
     {3 qecP - 6 qecP^2 + 4 qecP^3, 3 qecP - 6 qecP^2 + 4 qecP^3, 0},
     TestID -> "QEC-11-code-capacity-basis-phase-flips"
 ]
 
 VerificationTest[
-    Expand[QECLogicalErrorRate[bitFlip, "BitFlip"[qecP], "Basis" -> #] & /@ {All, "X", "Z"}],
+    Expand[Refine[QECLogicalErrorRate[bitFlip, "BitFlip"[qecP], "Basis" -> #] & /@ {All, "X", "Z"}, 0 < qecP < 1/2]],
     {3 qecP^2 - 2 qecP^3, 0, 3 qecP^2 - 2 qecP^3},
     TestID -> "QEC-11-code-capacity-basis-bit-flips"
 ]
@@ -380,19 +374,19 @@ VerificationTest[
     TestID -> "QEC-11-reference-rate-needs-symbolic-noise"
 ]
 
-(* A likelihood decoder object is refused when its table would pass the limit, and
-   never hands back an unevaluated lookup. *)
+(* A likelihood decoder object is refused when both its table and the calculation for one
+   record would pass the limit, and never hands back an unevaluated lookup. *)
 VerificationTest[
     Block[{$QECExactDetectorLimit = 4},
         FailureQ[QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[1/1000], 1], "Method" -> "MaximumLikelihood"]]],
     True,
-    {QECLogicalErrorRate::detbig},
+    {QECLogicalErrorRate::carried},
     TestID -> "QEC-14-likelihood-decoder-object-refused-past-limit"
 ]
 
-(* A minimum-weight decoder of another code is refused in a noisy experiment. *)
+(* A minimum-weight decoder of another code is refused. *)
 VerificationTest[
-    FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], "Circuit"[1/100], "Rounds" -> 1,
+    FailureQ[QECLogicalErrorRate[QECCode["BitFlipCode"], "Depolarizing"[1/100],
         "Decoder" -> QECDecoder[QECCode["Surface"[3]]]]],
     True,
     {QECDecoder::othercode},
@@ -412,10 +406,10 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QECLogicalErrorRate[steane, "Circuit"[1/100], "Rounds" -> 1, "Decoder" -> QECDecoder[qecSteaneAsCSS]] ===
-        QECLogicalErrorRate[steane, "Circuit"[1/100], "Rounds" -> 1, "Decoder" -> QECDecoder[steane]],
+    QECLogicalErrorRate[steane, "Depolarizing"[1/100], "Rounds" -> 2, "Decoder" -> QECDecoder[qecSteaneAsCSS]] ===
+        QECLogicalErrorRate[steane, "Depolarizing"[1/100], "Rounds" -> 2, "Decoder" -> QECDecoder[steane]],
     True,
-    TestID -> "QEC-11-equal-code-minimum-weight-decoder-accepted-circuit"
+    TestID -> "QEC-11-equal-code-minimum-weight-decoder-accepted-cycles"
 ]
 
 VerificationTest[

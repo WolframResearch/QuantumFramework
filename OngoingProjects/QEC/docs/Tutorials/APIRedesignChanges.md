@@ -403,10 +403,11 @@ With[{d = QECDecoder[steane]}, {d["Method"], d["Decode", {0, 0, 0, 1, 1, 1}]}]
 
 <!-- => {"MinimumWeight", "IIIIIIX"} -->
 
-`QECDecoder[code, noise]` is maximum likelihood (or, at circuit level, the detector model's decoder)
-and `QECDecoder[dem]` is the detector model's rule. None of them re-implements anything: they call
-the same function that already decoded, so the herald filter that moved the exponent from 1.73 to
-1.965 is kept, and a test checks it table against table.
+`QECDecoder[code, noise]` and `QECDecoder[dem]` name the most probable class given all the results,
+for a noise model and for a detector model. Only the runs that are kept count, so a fault that trips
+a verification check cannot explain a result by itself, and a test compares the table with the one
+made without that condition. The minimum-weight table of a code reads one syndrome, so it is
+refused with noisy checks.
 
 ---
 

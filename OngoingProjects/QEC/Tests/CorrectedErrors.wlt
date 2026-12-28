@@ -47,9 +47,8 @@ ceGHZ = QECCode[Join[StringJoin[#, "IIII"] & /@ ceSteane["Generators"], StringJo
 (* a stabilizer state: no logical qubit *)
 ceBell = QECCode[{"XX", "ZZ"}];
 
-(* both exact routes to a rate: the sum over all errors, and the transform *)
-ceBothRoutes = Function[expr, Table[Block[{$QECExactEnumerationLimit = First[l], $QECExactDetectorLimit = Last[l]}, QECClearCache[]; expr],
-    {l, {{4^10, 1}, {1, $QECExactDetectorLimit}}}], HoldAll];
+(* an answer worked out from the start, with nothing remembered *)
+ceFresh = Function[expr, QECClearCache[]; expr, HoldAll];
 ceTag[f_] := If[FailureQ[f], First[f], f];
 
 (* dense Pauli products *)
@@ -58,15 +57,14 @@ cePauli[s_String] := With[{sign = If[StringStartsQ[s, "-"], -1, 1]},
 
 
 (* ============================================================================
-   1.  Two logical classes that are equally likely: the lowest-numbered one is chosen,
-       by both exact routes
+   1.  Two logical classes that are equally likely: the lowest-numbered one is chosen
    ============================================================================ *)
 
 (* At p = 3/4 depolarizing noise makes every Pauli equally likely, so every syndrome is a tie. *)
 VerificationTest[
-    ceBothRoutes[Expand[QECLogicalErrorRate[QECCode[{"XXX", "ZZI"}], "Depolarizing"[p], "Decoder" -> {"MaximumLikelihood", 3/4}]]],
-    {5 p/3 - 8 p^2/9, 5 p/3 - 8 p^2/9},
-    TestID -> "QEC-Corrected-01-ties-take-the-lowest-class-on-both-routes"
+    ceFresh[Expand[QECLogicalErrorRate[QECCode[{"XXX", "ZZI"}], "Depolarizing"[p], "Decoder" -> {"MaximumLikelihood", 3/4}]]],
+    5 p/3 - 8 p^2/9,
+    TestID -> "QEC-Corrected-01-ties-take-the-lowest-class"
 ]
 
 
@@ -93,7 +91,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    ceTag @ QECLogicalErrorRate[ceRep[3], ceShifted],
+    ceTag @ QECLogicalErrorRate[ceRep[3], ceShifted, "Decoder" -> {"MaximumLikelihood", 1/1000}],
     "refrate",
     {QECLogicalErrorRate::refrate},
     TestID -> "QEC-Corrected-02-automatic-reference-with-a-negative-Pauli-rate-refused"
@@ -103,9 +101,9 @@ VerificationTest[
    part and of no correction for the Z part, whose parity no ZZ check sees *)
 VerificationTest[
     With[{x = p, z = p - 1/100},
-        Expand[# - (1 - Sum[If[i <= 1 && EvenQ[j], Multinomial[i, j, 3 - i - j] x^i z^j (1 - x - z)^(3 - i - j), 0], {i, 0, 3}, {j, 0, 3 - i}])] & /@
-            ceBothRoutes[QECLogicalErrorRate[ceRep[3], ceShifted, "Decoder" -> {"MaximumLikelihood", 1/20}]]],
-    {0, 0},
+        Expand[# - (1 - Sum[If[i <= 1 && EvenQ[j], Multinomial[i, j, 3 - i - j] x^i z^j (1 - x - z)^(3 - i - j), 0], {i, 0, 3}, {j, 0, 3 - i}])] &[
+            ceFresh[QECLogicalErrorRate[ceRep[3], ceShifted, "Decoder" -> {"MaximumLikelihood", 1/20}]]]],
+    0,
     TestID -> "QEC-Corrected-02-physical-reference-gives-the-counted-rate"
 ]
 
@@ -206,15 +204,15 @@ VerificationTest[
 (* Just above 1/2 a flip is the likelier event, so the majority is wrong: the rate is the
    probability that at most one of three qubits flips. *)
 VerificationTest[
-    ceBothRoutes[Expand[QECLogicalErrorRate[ceRep[3], "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/2 + Sqrt[2] 10^-30}]]],
-    ConstantArray[Expand[(1 - p)^3 + 3 p (1 - p)^2], 2],
+    ceFresh[Expand[QECLogicalErrorRate[ceRep[3], "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/2 + Sqrt[2] 10^-30}]]],
+    Expand[(1 - p)^3 + 3 p (1 - p)^2],
     TestID -> "QEC-Corrected-06-near-tie-at-an-irrational-reference-decided-exactly"
 ]
 
 
 VerificationTest[
-    ceBothRoutes[Expand[QECLogicalErrorRate[ceRep[3], "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/2 + # Sqrt[2] 10^-80}]]] & /@ {1, -1},
-    {ConstantArray[Expand[(1 - p)^3 + 3 p (1 - p)^2], 2], ConstantArray[Expand[p^3 + 3 p^2 (1 - p)], 2]},
+    ceFresh[Expand[QECLogicalErrorRate[ceRep[3], "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/2 + # Sqrt[2] 10^-80}]]] & /@ {1, -1},
+    {Expand[(1 - p)^3 + 3 p (1 - p)^2], Expand[p^3 + 3 p^2 (1 - p)]},
     TestID -> "QEC-Corrected-06-nearer-tie-on-either-side-of-one-half"
 ]
 
@@ -226,27 +224,27 @@ VerificationTest[
     TestID -> "QEC-Corrected-06-near-ties-of-a-larger-code"
 ]
 
-(* Closer than a thousand digits can tell the classes stay unresolved, and both routes say so. *)
+(* Closer than a thousand digits can tell the classes stay unresolved, and a message says so. *)
 VerificationTest[
-    ceBothRoutes[Expand[QECLogicalErrorRate[ceRep[3], "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/2 + Sqrt[2] 10^-950}]]],
-    {p, p},
-    {QECLogicalErrorRate::neartie, QECLogicalErrorRate::neartie},
-    TestID -> "QEC-Corrected-06-unresolved-comparison-is-reported-by-both-routes"
+    ceFresh[Expand[QECLogicalErrorRate[ceRep[3], "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/2 + Sqrt[2] 10^-950}]]],
+    p,
+    {QECLogicalErrorRate::neartie},
+    TestID -> "QEC-Corrected-06-unresolved-comparison-is-reported"
 ]
 
 (* The factors are primes the modular arithmetic of the transform uses: a difference that is a
    multiple of them is still a difference. *)
 VerificationTest[
-    ceBothRoutes[Expand[QECLogicalErrorRate[ceRep[3], "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/2 + Sqrt[2] 4194301 4194287 4194277 10^-970}]]],
-    {p, p},
-    {QECLogicalErrorRate::neartie, QECLogicalErrorRate::neartie},
+    ceFresh[Expand[QECLogicalErrorRate[ceRep[3], "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/2 + Sqrt[2] 4194301 4194287 4194277 10^-970}]]],
+    p,
+    {QECLogicalErrorRate::neartie},
     TestID -> "QEC-Corrected-06-unresolved-difference-divisible-by-the-primes-is-reported"
 ]
 
 (* A tie that holds at every rate is a tie at an irrational one too, and needs no warning:
    the XXX, ZZI code under depolarizing noise has classes related by symmetry. *)
 VerificationTest[
-    ceBothRoutes[Expand[QECLogicalErrorRate[QECCode[{"XXX", "ZZI"}], "Depolarizing"[p], "Decoder" -> {"MaximumLikelihood", #}]]] & /@ {Sqrt[2]/20, 7/100} // Flatten // Apply[SameQ],
+    ceFresh[Expand[QECLogicalErrorRate[QECCode[{"XXX", "ZZI"}], "Depolarizing"[p], "Decoder" -> {"MaximumLikelihood", #}]]] & /@ {Sqrt[2]/20, 7/100} // Apply[SameQ],
     True,
     TestID -> "QEC-Corrected-06-symmetric-tie-at-an-irrational-rate-is-exact"
 ]
@@ -268,10 +266,10 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    ceTag /@ (QECLogicalErrorRate[QECCode["Surface"[5]], "BitFlip"[1/50], 10, "Decoder" -> #] & /@
+    ceTag /@ (QECLogicalErrorRate[QECCode["DistanceTwo"[24]], "BitFlip"[1/50], 10, "Decoder" -> #] & /@
         {"MaximumLikelihood", {"MaximumLikelihood", Automatic}}),
-    {"mlneedsall", "mlneedsall"},
-    {QECLogicalErrorRate::mlneedsall, QECLogicalErrorRate::mlneedsall},
+    {"carried", "carried"},
+    {QECLogicalErrorRate::carried, QECLogicalErrorRate::carried},
     TestID -> "QEC-Corrected-07-both-spellings-refuse-a-code-too-large"
 ]
 
@@ -299,9 +297,9 @@ VerificationTest[
 
 (* Fault A fires the detector and trips the check; fault B flips the logical operator and
    trips the same check.  Alone, each is rejected.  Together the run is accepted, the
-   detector has fired and the logical operator is flipped: a decoder that looks at pairs
-   answers "flipped", so nothing accepted is decoded wrongly.  One that looks at single
-   faults has no answer and fails with probability a b. *)
+   detector has fired and the logical operator is flipped: the best table answers "flipped",
+   so nothing accepted is decoded wrongly.  A table of single faults has no answer and fails
+   with probability a b. *)
 cePair = <|
     "DetectorMatrix" -> {{1}, {0}}, "ObservableMatrix" -> {{0}, {1}}, "HeraldMatrix" -> {{1}, {1}},
     "Probabilities" -> {1/10, 1/7}, "Locations" -> {{"A", 1}, {"B", 2}},
@@ -309,7 +307,7 @@ cePair = <|
 |>;
 
 VerificationTest[
-    With[{r = ceScope["demExactFailure"][cePair, #]}, {r["Failure"], r["Acceptance"]}] & /@ {1, 2},
+    With[{r = ceScope["demExactFailure"][cePair, #]}, {r["Failure"], r["Acceptance"]}] & /@ {<|0 -> 0|>, ceScope["demMaximumLikelihoodTable"][cePair]},
     With[{both = 1/10 1/7}, {{both, 9/10 6/7 + both}, {0, 9/10 6/7 + both}}],
     TestID -> "QEC-Corrected-09-two-faults-with-cancelling-heralds-are-decoded"
 ]
@@ -325,20 +323,18 @@ ceTail[n_, q_] := With[{e = Min[q, 1 - q]}, Sum[Binomial[n, k] e^k (1 - e)^(n - 
 
 VerificationTest[
     Function[{n, typed, exact},
-        AllTrue[
-            ceBothRoutes[QECLogicalErrorRate[ceRep[n], "BitFlip"[typed], "Decoder" -> "MaximumLikelihood"]],
-            Abs[# / ceTail[n, exact] - 1] < 10^-10 &]
+        Abs[ceFresh[QECLogicalErrorRate[ceRep[n], "BitFlip"[typed], "Decoder" -> "MaximumLikelihood"]] / ceTail[n, exact] - 1] < 10^-10
     ] @@@ {
         {3, N[10^-30, 20], 10^-30}, {7, N[10^-8, 20], 10^-8}, {3, 1. - 2.^-53, 1 - 2^-53}, {3, 10^-30, 10^-30}, {3, 1.*^-30, 10^-30}},
     {True, True, True, True, True},
-    TestID -> "QEC-Corrected-11-rare-failures-match-the-binomial-tail-on-both-routes"
+    TestID -> "QEC-Corrected-11-rare-failures-match-the-binomial-tail"
 ]
 
 
 (* Four probabilities whose decimals add up to one only after rounding: the largest is one
-   minus the others, on both routes. *)
+   minus the others. *)
 VerificationTest[
-    AllTrue[ceBothRoutes[QECLogicalErrorRate[ceRep[3], {1.*^-30, 1, 0, 0}]], Abs[# / ceTail[3, 1 - 10^-30] - 1] < 10^-10 &],
+    Abs[ceFresh[QECLogicalErrorRate[ceRep[3], {1.*^-30, 1, 0, 0}]] / ceTail[3, 1 - 10^-30] - 1] < 10^-10,
     True,
     TestID -> "QEC-Corrected-11-tiny-probability-of-no-error-kept"
 ]
@@ -355,7 +351,7 @@ ceVote[n_, q_] := 1 - Sum[If[x + y <= (n - 1)/2 && EvenQ[y + z], Multinomial[x, 
 
 VerificationTest[
     With[{th = QECThreshold["Repetition"[{3, 5, 7}], "Depolarizing"[p], All]},
-        {Expand[th["Rates"][#] - ceVote[#, p]] & /@ {3, 5, 7},
+        {Simplify[th["Rates"][#] - ceVote[#, p], 0 < p < 3/4] & /@ {3, 5, 7},
          Coefficient[ceVote[#, p], p] & /@ {3, 5, 7},
          th["Value"], Values[th["Crossings"]]}],
     {{0, 0, 0}, {2, 10/3, 14/3}, Missing["NoLowNoiseAdvantage"], {Missing["NoLowNoiseAdvantage"], Missing["NoLowNoiseAdvantage"]}},
@@ -364,7 +360,7 @@ VerificationTest[
 
 VerificationTest[
     With[{th = QECThreshold["Repetition"[{3, 5, 7}], "BitFlip"[p], All]}, {th["Value"], Values[th["Crossings"]]}],
-    {1/2, {1/2, 1/2}},
+    {1/2, {Missing["NoCrossing"], Missing["NoCrossing"]}},
     TestID -> "QEC-Corrected-12-bit-flip-threshold-of-the-repetition-code-kept"
 ]
 
@@ -374,7 +370,8 @@ VerificationTest[
 VerificationTest[
     With[{roots = Union[x /. Solve[# == 0 && 0 < x < 1, x, Reals]]}, ceScope["exactCrossingFrom"][#, x, 0, 1, roots]] & /@
         {x (x - 1/4)^2 (x - 1/2), -x^2 (x - 1/4)^2, x^2 (x - 1/3) (x - 2/3), x^3 (x - 1/3) (2/3 - x)},
-    {1/2, Missing["NoCrossing"], Missing["NoLowNoiseAdvantage"], 1/3},
+    (* the crossing, and the end of the range next to zero, where the curves may only touch *)
+    {{1/2, 1/4}, {Missing["NoCrossing"], 1/4}, {Missing["NoLowNoiseAdvantage"], Missing["NoLowNoiseAdvantage"]}, {1/3, 1/3}},
     TestID -> "QEC-Corrected-12-first-change-from-negative-to-positive"
 ]
 
@@ -386,7 +383,7 @@ VerificationTest[
 
 (* One pair without a low-noise advantage does not hide another pair's crossing. *)
 VerificationTest[
-    With[{th = QECThreshold[{ceFive, ceSteane, QECCode["ShorCode"]}, "Depolarizing"[p], All]},
+    With[{th = QECThreshold[{ceFive, ceSteane, QECCode["ShorCode"]}, "Depolarizing"[p], All, "Decoder" -> {"MaximumLikelihood", 1/1000}]},
         {th["Crossings"][{5, 7}], MissingQ[th["Crossings"][{7, 9}]], AnyTrue[th["Caveats"], StringContainsQ["No crossing was found for the sizes {5, 7}"]]}],
     {Missing["NoLowNoiseAdvantage"], False, True},
     TestID -> "QEC-Corrected-12-pairs-reported-separately"
@@ -455,7 +452,7 @@ VerificationTest[
 (* two roots closer than any fixed resolution *)
 VerificationTest[
     ceScope["exactCrossingFrom"][-x (x - #1) (x - #1 - #2), x, 0, 1, {#1, #1 + #2}] & @@@ {{1/2, 10^-32}, {1/Sqrt[2], 10^-60}},
-    {1/2, 1/Sqrt[2]},
+    {{1/2, 1/2}, {1/Sqrt[2], 1/Sqrt[2]}},
     TestID -> "QEC-Corrected-12-close-roots-separated"
 ]
 
@@ -668,31 +665,17 @@ VerificationTest[
 
 
 (* ============================================================================
-   16.  A decoder given as an object keeps its reach when measurements are noisy
+   16.  A decoder given as an object keeps its reach, and is refused when measurements are noisy
    ============================================================================ *)
 
-ceNoisyReadout = {"BitFlip"[1/20], "MeasurementError" -> 1/30};
-
-(* Three flips on the data in each of two rounds, two noisy checks a round: decode every
-   pattern with the most probable of the lightest sets of at most `reach` faults. *)
-ceCounted[reach_] := Module[{faults, prob, effect, sets, table},
-    (* {detectors of three rounds x two checks, data parity class} of each of the 10 faults *)
-    effect = Join[
-        Flatten[Table[With[{s = {{1, 0}, {1, 1}, {0, 1}}[[j]]}, {If[r == 1, Join[s, {0, 0}, {0, 0}], Join[{0, 0}, s, {0, 0}]], UnitVector[3, j]}], {r, 2}, {j, 3}], 1],
-        Flatten[Table[With[{s = UnitVector[2, k]}, {If[r == 1, Join[s, s, {0, 0}], Join[{0, 0}, s, s]], {0, 0, 0}}], {r, 2}, {k, 2}], 1]];
-    prob = Join[ConstantArray[1/20, 6], ConstantArray[1/30, 4]];
-    sets = Subsets[Range[10]];
-    faults = Function[s, {Mod[Total[effect[[s, 1]]] + ConstantArray[0, 6], 2], Mod[Total[effect[[s, 2]]] + ConstantArray[0, 3], 2],
-        Times @@ prob[[s]] Times @@ (1 - prob[[Complement[Range[10], s]]]), Length[s], Times @@ prob[[s]]}] /@ sets;
-    (* the logical operator is flipped when the data flips are 111 beyond the correction: read it from qubit 1 given the syndrome *)
-    table = GroupBy[Select[faults, #[[4]] <= reach &], First,
-        Function[g, With[{light = Select[g, #[[4]] == Min[g[[All, 4]]] &]}, First[MaximalBy[Normal[GroupBy[light, #[[2, 1]] &, Total[#[[All, 5]]] &]], Last]][[1]]]]];
-    Total[Select[faults, Lookup[table, Key[#[[1]]], -1] =!= #[[2, 1]] &][[All, 3]]]
-];
-
+(* Repetition code of five: up to one, or up to two, flips are corrected and nothing else is.
+   With noisy measurements the same decoder does not say how to use several syndromes. *)
 VerificationTest[
-    QECLogicalErrorRate[ceRep[3], ceNoisyReadout, "Rounds" -> 2, "Decoder" -> QECDecoder[ceRep[3], "DecoderReach" -> #]] & /@ {1, 2},
-    ceCounted /@ {1, 2},
+    With[{d = QECDecoder[ceRep[5], "DecoderReach" -> #]}, {
+        QECLogicalErrorRate[ceRep[5], "BitFlip"[1/20], "Decoder" -> d],
+        FailureQ[QECLogicalErrorRate[ceRep[5], {"BitFlip"[1/20], "MeasurementError" -> 1/30}, "Rounds" -> 2, "Decoder" -> d]]}] & /@ {1, 2},
+    {1 - Total[Table[Binomial[5, j] (1/20)^j (19/20)^(5 - j), {j, 0, #}]], True} & /@ {1, 2},
+    {QECDecoder::level, QECDecoder::level},
     TestID -> "QEC-Corrected-16-decoder-object-keeps-its-reach"
 ]
 
@@ -1324,7 +1307,6 @@ VerificationTest[
         {Sqrt[1 - 0.70710678 q] IdentityMatrix[2], Sqrt[0.70710678 q (1 - 0.5 t)] PauliMatrix[1], Sqrt[0.5 0.70710678 q t] PauliMatrix[1]}]] -
         QECPseudothreshold[ceRep[3], QuantumChannel["BitFlip"[0.70710678 q]]]] < 10^-12,
     True,
-    {Reduce::ratnz, Reduce::ratnz},
     TestID -> "QEC-Corrected-18-share-does-not-reach-the-pseudothreshold"
 ]
 
@@ -1594,7 +1576,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    ceTag /@ {ceBellModel["LogicalErrorRate", All], ceBellModel["LogicalErrorRate", "MaximumLikelihood"], ceBellModel["LogicalErrorRate", "MinimumWeight", All]},
+    ceTag /@ {ceBellModel["LogicalErrorRate", All], ceBellModel["LogicalErrorRate", "MaximumLikelihood"], ceBellModel["LogicalErrorRate", "Matching", All]},
     {"nological", "nological", "nological"},
     {QECDetectorModel::nological, QECDetectorModel::nological, QECDetectorModel::nological, General::stop},
     TestID -> "QEC-Corrected-26-no-logical-rate-for-any-decoder"
@@ -1727,14 +1709,14 @@ VerificationTest[
 
 (* On the bit-flip code X1 and Y1 give the same syndrome and opposite logical classes, so
    the more probable of the two decides the correction. *)
-ceCloseDecoder[excess_, reach_] := QECDecoder[QECCode["BitFlipCode"],
-    {<|"X" -> 1/10, "Y" -> 1/10 + excess|>, "MeasurementError" -> 1/100}, "Rounds" -> 1, "Method" -> "MinimumWeight", "DecoderReach" -> reach]
+ceCloseDecoder[excess_] := QECDecoder[QECCode["BitFlipCode"],
+    {<|"X" -> 1/10, "Y" -> 1/10 + excess|>, "MeasurementError" -> 1/100}, "Rounds" -> 1]
 
 VerificationTest[
-    Table[ceCloseDecoder[excess, reach]["Table"][{1, 0, 0, 0}] ===
-        ceCloseDecoder[Sign[excess] / 100, reach]["Table"][{1, 0, 0, 0}],
-        {reach, 2}, {excess, {Sqrt[2] / 10^50, 1 / 10^50, -Sqrt[2] / 10^50}}],
-    ConstantArray[True, {2, 3}],
+    Table[ceCloseDecoder[excess]["Table"][{1, 0, 0, 0}] ===
+        ceCloseDecoder[Sign[excess] / 100]["Table"][{1, 0, 0, 0}],
+        {excess, {Sqrt[2] / 10^50, 1 / 10^50, -Sqrt[2] / 10^50}}],
+    {True, True, True},
     TestID -> "QEC-Corrected-weights-irrational-close-rates"
 ]
 
@@ -1955,7 +1937,8 @@ VerificationTest[
      QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Piecewise[{{t, 0 <= t < 2/5}}, t + 1/5]]],
      QECThreshold["Repetition"[{3, 5}], "BitFlip"[Piecewise[{{t, 0 <= t < 2/5}}, t + 1/5]]],
      QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Piecewise[{{t, 0 <= t < 1/5}}, t + 1/10]]]},
-    {1/5, 2/5, 2/5, 2/5},
+    (* a flip rate that jumps from 2/5 to 3/5 passes over 1/2, and is decided as well as 2/5 *)
+    {1/5, Missing["NoCrossing"], Missing["NoCrossing"], 2/5},
     TestID -> "QEC-Corrected-crossing-at-a-jump"
 ]
 
@@ -2068,7 +2051,7 @@ VerificationTest[
 (* The rule chosen at a small rate is majority vote, and beyond one half the opposite rule
    is better, so the threshold is that of the rule and not of the best decoder. *)
 VerificationTest[
-    With[{th = QECThreshold["Repetition"[{3, 5}], "BitFlip"[p], All]},
+    With[{th = QECThreshold["Repetition"[{3, 5}], "BitFlip"[p], All, "Decoder" -> {"MaximumLikelihood", 1/1000}]},
         {best = QECLogicalErrorRate[ceRep[3], "BitFlip"[3/4], "Decoder" -> "MaximumLikelihood"]},
         {Together[th["Rates"][3] /. p -> 3/4], best, AnyTrue[th["Caveats"], StringContainsQ["the crossing for this rule"]]}],
     {27/32, 5/32, True},
@@ -2093,7 +2076,7 @@ VerificationTest[
    cycles leave it flipped when exactly one of them did. *)
 VerificationTest[
     With[{x = 3 p^2 - 2 p^3},
-        Expand[QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[p], "Rounds" -> #] - (1 - (1 - 2 x)^#) / 2] & /@ {1, 2, 3}],
+        Expand[QECLogicalErrorRate[QECCode["BitFlipCode"], "BitFlip"[p], "Rounds" -> #, "Decoder" -> "MinimumWeight"] - (1 - (1 - 2 x)^#) / 2] & /@ {1, 2, 3}],
     {0, 0, 0},
     TestID -> "QEC-Corrected-rounds-perfect-checks-bitflip"
 ]
