@@ -1509,3 +1509,18 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+BeginTestSection["BosonicExpOrder - one-way hopping"]
+
+(* ad and b commute, so e^(z ad b) is its own normal- and antinormal-ordered form, in either direction *)
+VerificationTest[
+    {BosonicExpOrder[Exp[z SuperDagger[\[FormalA]] ** \[FormalB]], $vAB],
+     BosonicExpOrder[Exp[z SuperDagger[\[FormalB]] ** \[FormalA]], $vAB],
+     BosonicExpOrder[Exp[z SuperDagger[\[FormalA]] ** \[FormalB]], $vAB, "Ordering" -> "Antinormal"]},
+    {NormalOrdered[Exp[z SuperDagger[\[FormalA]] ** \[FormalB]], $vAB],
+     NormalOrdered[Exp[z SuperDagger[\[FormalB]] ** \[FormalA]], $vAB],
+     AntinormalOrdered[Exp[z \[FormalB] ** SuperDagger[\[FormalA]]], $vAB]},
+    TestID -> "OneWayHopping"
+]
+
+EndTestSection[]

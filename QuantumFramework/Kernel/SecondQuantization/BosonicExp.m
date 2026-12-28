@@ -533,7 +533,7 @@ expRules[lv_, "Normal"] := expRules[lv, "Normal"] = Join[
     wingRules[lv, NormalOrdered],
     Flatten[pairRulesNO[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
-     Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, 1]}, d /; d =!= $Failed],
+     Exp[g_] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, 1]}, d /; d =!= $Failed],
      Exp[p_] ** Exp[q_] /; ladderRank[lv][p] === 3 && ladderRank[lv][q] === 1 && Length[ladderModes[lv, p + q]] > 1 &&
             IntersectingQ[ladderModes[lv, p], ladderModes[lv, q]] :> With[{d = gaussianProduct[{p, q}, lv, 1]}, d /; d =!= $Failed]},
     {modeSwap[lv, ladderRank[lv]], modeMerge[lv]},
@@ -555,7 +555,7 @@ expRules[lv_, "Antinormal"] := expRules[lv, "Antinormal"] = Join[
     wingRules[lv, AntinormalOrdered],
     Flatten[pairRulesAN[##, ladderVars[lv]] & @@@ Permutations[ladderPairs[lv], {2}]],
     {Exp[g_Plus] :> With[{d = splitModes[g, lv]}, d /; d =!= $Failed],
-     Exp[g_Plus] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, -1]}, d /; d =!= $Failed],
+     Exp[g_] /; Length[ladderModes[lv, g]] > 1 && ladderRank[lv][g] === 2 :> With[{d = gaussianProduct[{g}, lv, -1]}, d /; d =!= $Failed],
      Exp[p_] ** Exp[q_] /; ladderRank[lv][p] === 1 && ladderRank[lv][q] === 3 && Length[ladderModes[lv, p + q]] > 1 &&
             IntersectingQ[ladderModes[lv, p], ladderModes[lv, q]] :> With[{d = gaussianProduct[{p, q}, lv, -1]}, d /; d =!= $Failed]},
     {modeSwap[lv, 4 - ladderRank[lv][#] &], modeMerge[lv]},

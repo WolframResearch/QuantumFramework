@@ -767,3 +767,17 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+BeginTestSection["BosonicMatrixElement - one-way hopping"]
+
+(* e^(z J+) on |3, 0> is the unnormalized SU(2) coherent state with j = 3/2: z^m Sqrt[Binomial[3, m]] on |3 - m, m>;
+   its vacuum element is 1 *)
+VerificationTest[
+    With[{v2 = {{bd1, bd2}, {b1, b2}}},
+        {Table[BosonicMatrixElement[{{3 - m, m}, {3, 0}}, Exp[z bd2 ** b1], v2], {m, 0, 3}], BosonicVEV[Exp[z bd2 ** b1], v2]}
+    ],
+    {{1, Sqrt[3] z, Sqrt[3] z^2, z^3}, 1},
+    TestID -> "BME-OneWayHopping-SU2State"
+]
+
+EndTestSection[]
