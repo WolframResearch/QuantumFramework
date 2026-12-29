@@ -334,6 +334,91 @@ QuantumState[qs__QuantumState ? QuantumStateQ] := QuantumState[
 (* composition *)
 
 
+(* A state applied to another contracts its first input qudits with the other's first output
+   qudits and leaves the rest alone. The result has top's outputs, then the outputs of bot that
+   top leaves alone; and bot's inputs, then the inputs of top that bot leaves open. When bot has
+   no output or top no input there is nothing to contract, and the result is their tensor
+   product in that order. *)
+(top_QuantumState ? QuantumStateQ)[(bot_QuantumState ? QuantumStateQ)] /; bot["OutputQudits"] == 0 :=
+    productState[bot, top,
+        "Label" -> top["Label"] @* bot["Label"],
+        "Picture" -> If[MemberQ[{top["Picture"], bot["Picture"]}, "PhaseSpace"], "PhaseSpace", top["Picture"]],
+        "ParameterSpec" -> MergeParameterSpecs[top, bot]
+    ]
+
+(top_QuantumState ? QuantumStateQ)[(bot_QuantumState ? QuantumStateQ)] /; top["InputQudits"] == 0 :=
+    productState[top, bot, "ParameterSpec" -> MergeParameterSpecs[top, bot]]
+
+(* Vectors in the Schrodinger picture, and such a top on a density matrix with no fewer outputs
+   than top has inputs, are contracted directly below. In the other cases with unequal qudit
+   counts, the one with fewer is extended by the identity on the qudits left alone, so that top's
+   inputs and bot's outputs match one to one, unless the operator route gives the same state. *)
+(top_QuantumState ? QuantumStateQ)[(bot_QuantumState ? QuantumStateQ)] /; (
+    ! (schrodingerVectorsQ[top] && bot["Picture"] === "Schrodinger") && 1 <= top["InputQudits"] < bot["OutputQudits"] &&
+    Take[bot["OutputDimensions"], top["InputQudits"]] === top["InputDimensions"] &&
+    ! operatorRouteQ[top, bot]
+) := composeState[productState[top, identityState[Drop[bot["Output"]["Decompose"], top["InputQudits"]]]], bot, top["Label"] @* bot["Label"]]
+
+(top_QuantumState ? QuantumStateQ)[(bot_QuantumState ? QuantumStateQ)] /; (
+    ! schrodingerVectorsQ[top, bot] && 1 <= bot["OutputQudits"] < top["InputQudits"] &&
+    Take[top["InputDimensions"], bot["OutputQudits"]] === bot["OutputDimensions"] &&
+    ! operatorRouteQ[top, bot]
+) := composeState[top, productState[bot, identityState[#["Dual"] & /@ Drop[top["Input"]["Decompose"], bot["OutputQudits"]]]], top["Label"] @* bot["Label"]]
+
+(* Whether composing the two as operators gives their composition as states. The operators
+   number the qudits as wires from 1, which puts the extra outputs of top, or the extra inputs
+   of bot, on wires of qudits left alone. They do not convert between different bases of the
+   contracted qudits for density matrices in phase space, and pair a vector with a density
+   matrix correctly only in orthonormal bases. *)
+operatorRouteQ[top_, bot_] :=
+    top["OutputQudits"] <= top["InputQudits"] && bot["InputQudits"] <= bot["OutputQudits"] &&
+    (top["VectorQ"] === bot["VectorQ"] || top["ComputationalQ"] && bot["ComputationalQ"]) &&
+    sharedBasesQ[top["Input"], bot["Output"]]
+
+composeState[top_, bot_, label_] := QuantumState[top[bot], "Label" -> label]
+
+(* The tensor product, taken in the bases the states carry. The rows of a Kronecker product of
+   density matrices are numbered by (out1, in1, out2, in2), those of the density matrix of the
+   product by (out1, out2, in1, in2). *)
+productState[qs1_, qs2_, opts___] := QuantumState[
+    Which[
+        qs1["Dimension"] * qs2["Dimension"] == 0,
+            {},
+        qs1["VectorQ"] && qs2["VectorQ"],
+            ArrayVector @ KroneckerProduct[qs1["StateMatrix"], qs2["StateMatrix"]],
+        True,
+            With[{
+                product = KroneckerProduct[frameDensityMatrix[qs1], frameDensityMatrix[qs2]],
+                dims = {qs1["OutputDimension"], qs1["InputDimension"], qs2["OutputDimension"], qs2["InputDimension"]}
+            },
+                If[ dims[[2]] == 1 || dims[[3]] == 1,
+                    product,
+                    With[{order = Flatten[Transpose[ArrayReshape[Range[Times @@ dims], dims], 2 <-> 3]]}, product[[order, order]]]
+                ]
+            ]
+    ],
+    QuantumBasis[QuantumTensorProduct[qs1["Basis"], qs2["Basis"]], opts]
+]
+
+(* The density matrix whose rows and columns are both components in the basis of the state. For a
+   vector v in a basis that is not orthonormal it differs from the outer product of v with its
+   conjugate, because the columns transform with the inverse of the basis matrix. *)
+frameDensityMatrix[qs_] := If[
+    qs["VectorQ"] && ! qs["ComputationalQ"],
+    QuantumState[qs["Computational"]["MatrixState"], qs["Basis"]],
+    qs
+]["DensityMatrix"]
+
+schrodingerVectorsQ[states__] := AllTrue[{states}, #["VectorQ"] && #["Picture"] === "Schrodinger" &]
+
+(* whether the qudits these two have in common carry the same bases, as kets or as bras *)
+sharedBasesQ[in_, out_] := With[{n = Min[in["Qudits"], out["Qudits"]]},
+    AllTrue[Transpose[{Take[in["Decompose"], n], Take[out["Decompose"], n]}], #[[1]] === #[[2]] || #[[1]]["Dual"] === #[[2]] &]
+]
+
+(* the identity whose outputs have these bases; its inputs have their duals *)
+identityState[bases_] := QuantumOperator["I"[QuantumTensorProduct @@ bases]]["State"]
+
 (top_QuantumState ? QuantumStateQ)[(bot_QuantumState ? QuantumStateQ)] := (QuantumOperator[top] @ QuantumOperator[bot])["Sort"]["State"]
 
 
@@ -358,11 +443,21 @@ QuantumState[qs__QuantumState ? QuantumStateQ] := QuantumState[
     restOutDim = Times @@ Drop[qs2["OutputDimensions"], kMin];
     restIn = qs1["Input"]["Decompose"][[kMin + 1 ;;]];
     restInDim = Times @@ Drop[qs1["InputDimensions"], kMin];
+    outBasis = Which[
+        restOut === {}, qs1["Output"],
+        qs1["OutputDimension"] == 1, QuantumTensorProduct @ restOut,
+        True, QuantumTensorProduct @ Join[qs1["Output"]["Decompose"], restOut]
+    ];
+    inBasis = Which[
+        restIn === {}, qs2["Input"],
+        inDim == 1, QuantumTensorProduct @ restIn,
+        True, QuantumTensorProduct @ Join[qs2["Input"]["Decompose"], restIn]
+    ];
     Which[
-        qs1["OutputDimension"] * inDim == 0,
+        qs1["OutputDimension"] * restOutDim * inDim * restInDim == 0,
             QuantumState[{},
                 QuantumBasis[
-                    "Output" -> qs1["Output"], "Input" -> qs2["Input"],
+                    "Output" -> outBasis, "Input" -> inBasis,
                     "Label" -> qs1["Label"] @* qs2["Label"],
                     "Picture" -> If[MemberQ[{qs1["Picture"], qs2["Picture"]}, "PhaseSpace"], "PhaseSpace", qs1["Picture"]],
                     "ParameterSpec" -> MergeParameterSpecs[qs1, qs2]
@@ -383,18 +478,6 @@ QuantumState[qs__QuantumState ? QuantumStateQ] := QuantumState[
                     KroneckerProduct[liftedQ1, IdentityMatrix[inDim, SparseArray]] . q2["DensityMatrix"] . KroneckerProduct[liftedQ1Dag, IdentityMatrix[inDim, SparseArray]]
                 ]
             ];
-            outBasis = Which[
-                qs1["OutputDimension"] == 1 && restOut === {}, qs1["Output"],
-                qs1["OutputDimension"] == 1, QuantumTensorProduct @ restOut,
-                restOut === {}, qs1["Output"],
-                True, QuantumTensorProduct @ Join[qs1["Output"]["Decompose"], restOut]
-            ];
-            inBasis = Which[
-                inDim == 1 && restIn === {}, qs2["Input"],
-                inDim == 1, QuantumTensorProduct @ restIn,
-                restIn === {}, qs2["Input"],
-                True, QuantumTensorProduct @ Join[qs2["Input"]["Decompose"], restIn]
-            ];
             resBasis = QuantumBasis[
                 "Output" -> outBasis, "Input" -> inBasis,
                 "Label" -> qs1["Label"] @* qs2["Label"],
@@ -412,9 +495,15 @@ QuantumState[qs__QuantumState ? QuantumStateQ] := QuantumState[
                 ]
             ],
         True,
-            q1 = qs1["Computational"]["Double"]; q2 = qs2["Computational"]["Double"];
+            (* The bent states multiply as maps from (in, in') to (out, out'), the primed index
+               being the conjugate side; a density matrix has (out, in) as rows and (out', in')
+               as columns, so the two middle indices change places. *)
+            q1 = qs1["Computational"]["Bend"]; q2 = qs2["Computational"]["Bend"];
             state = ArrayReshape[
-                q1["StateMatrix"] . q2["StateMatrix"],
+                Transpose[
+                    ArrayReshape[q1["StateMatrix"] . q2["StateMatrix"], {qs1["OutputDimension"], qs1["OutputDimension"], inDim, inDim}],
+                    2 <-> 3
+                ],
                 Table[qs1["OutputDimension"] inDim, 2]
             ];
             With[{
