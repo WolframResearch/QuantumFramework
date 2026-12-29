@@ -345,8 +345,9 @@ describedNoise[name_String, _] := qecFailure["InvalidName", QECCode::noisename, 
 
 describedNoise[rates_Association, q_] /; ContainsOnly[Keys[rates], {"I", "X", "Y", "Z"}] :=
     With[{px = Lookup[rates, "X", 0], py = Lookup[rates, "Y", 0], pz = Lookup[rates, "Z", 0]},
-        dataNoise[{Lookup[rates, "I", 1 - px - py - pz], px, py, pz}, "Pauli", freeSymbols[{px, py, pz}], q]
+        dataNoise[{Lookup[rates, "I", oneMinus[{px, py, pz}]], px, py, pz}, "Pauli", freeSymbols[{px, py, pz}], q]
     ]
+
 describedNoise[rates : {_, _, _, _}, q_] := dataNoise[rates, "Pauli", freeSymbols[rates], q]
 
 describedNoise[qc_Wolfram`QuantumFramework`QuantumChannel, q_] := If[roughKrausQ[channelKraus[qc]],
@@ -354,6 +355,13 @@ describedNoise[qc_Wolfram`QuantumFramework`QuantumChannel, q_] := If[roughKrausQ
     Replace[channelPauliProbabilities[qc], {rates_List :> describedNoise[rates, q], _ :> qecMessageFailure[QECCode::notpauli, qc]}]
 ]
 describedNoise[spec_, _] := qecMessageFailure[QECCode::noisespec, spec]
+
+(* One minus the rates.  Machine numbers are subtracted as the fractions they stand for: with 0.01 and
+   49/50 nothing happens with probability 0.01, as often as the first error, and not 9*10^-18 more often,
+   and beside a symbol 0.7 leaves 0.3 - p.  The fractions that are left are made decimal again. *)
+oneMinus[ps_List] /; FreeQ[ps, _Real ? MachineNumberQ] := 1 - Total[ps]
+oneMinus[ps_List] := With[{left = Expand[1 - Total[exactRates[ps]]]},
+    If[NumericQ[left], N[left], Replace[left, {c_Rational :> N[c], (c_Rational) rest__ :> N[c] rest}, If[Head[left] === Plus, {1}, {0}]]]]
 
 
 (* ---- a Pauli channel read from its operators ---- *)

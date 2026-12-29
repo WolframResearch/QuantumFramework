@@ -991,7 +991,13 @@ already computes. So it comes out exact and symbolic:
 QECCode["BitFlipCode"]["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[p]]]
 ```
 
-<!-- => <|"I" -> (1 - p)^2 (1 + 2 p), "X" -> (3 - 2 p) p^2, "Y" -> 0, "Z" -> 0|> -->
+<!-- => <|"I" -> Piecewise[{{(-1 + p)^2 (1 + 2 p), p <= 1/2}}, (3 - 2 p) p^2], "X" -> Piecewise[{{(3 - 2 p) p^2, p <= 1/2}}, (-1 + p)^2 (1 + 2 p)], "Y" -> 0, "Z" -> 0|> -->
+
+The correction is the most probable one at every value of $p$. Above $p=1/2$ it is more probable that
+two bits flipped than one, so the correction changes there, and so does the formula. To keep the
+correction of small rates at all rates, name a rate: `"Decoder" -> {"MaximumLikelihood", 1/1000}` gives
+one polynomial. With several symbols in the noise the answer is a sum of terms, each with the
+condition for its correction, and it can be long.
 
 ---
 
@@ -1000,7 +1006,7 @@ last coefficient:
 
 ```wl
 With[{steane = QECCode["SteaneCode"], noise = QECNoiseModel["Depolarizing"[p]]},
-    Simplify[1 - steane["LogicalPauliProbabilities", noise]["I"] - QECLogicalErrorRate[steane, noise]]
+    Simplify[1 - steane["LogicalPauliProbabilities", noise]["I"] - QECLogicalErrorRate[steane, noise], 0 <= p <= 1]
 ]
 ```
 
@@ -1072,6 +1078,25 @@ With[{d = QECDecoder[QECCode["SteaneCode"]]}, {d["Method"], d[{0, 0, 0, 1, 1, 1}
 ```
 
 <!-- => {"MinimumWeight", "IIIIIIX"} -->
+
+---
+
+If the error rate is a symbol, the decoder answers for every value of it. When the first check of the
+bit-flip code fires and the second does not, either the first bit flipped or the other two did, and
+which of the two is more probable depends on $p$:
+
+```wl
+QECDecoder[QECCode["BitFlipCode"], "BitFlip"[p]][{1, 0}]
+```
+
+<!-- => Piecewise[{{"XII", p <= 1/2}}, "IXX"] -->
+
+A number may be put into the decoder, as in `decoder /. p -> 1/10`, and drawn runs need one. A decimal
+is best put there and not into the answer: with several symbols, or with rates such as $p/(1+p)$ that
+are not polynomials, the answer has exact conditions, and where two corrections are equally probable a
+decimal put into them can round to the wrong side. A long
+symbolic calculation shows what it is doing and how much of it is done. If it needs more than
+`$QECSymbolicLimit` numbers, the package says so and asks for a number.
 
 ---
 
@@ -2413,8 +2438,8 @@ LogLogPlot[
 the product of factors *is* the transform of the distribution over patterns, so one inverse
 transform gives the probability of every (syndrome, observables) outcome. For each syndrome it
 keeps the most probable observable class, which is the best any decoder of this model can do. With
-symbolic rates the table is chosen at `$QECDecoderProbeRate`, or at a point given as
-`{"MaximumLikelihood", p0}`.
+symbolic rates the best table is taken at every value of the symbol. `{"MaximumLikelihood", p0}` makes
+one table, at the rate `p0`, and keeps it.
 
 `"Basis" -> "Z"` keeps a memory in one basis: the $\bar{Z}$ observable and the detectors of the Z
 checks, the usual memory experiment. On a CSS code that is an exact marginal of the full model,
@@ -2610,11 +2635,10 @@ must be sampled at three. Sampling draws the true channels, not the independent-
 approximation attached to the detector model's rows, so the sampled number is not the weaker
 answer — only the slower-converging one.
 
-**The decoder is chosen at a probe rate.** Maximum likelihood needs to compare probabilities, and
-with a symbolic rate there is nothing to compare. The argmax is therefore resolved at a small
-fixed rate, `$QECDecoderProbeRate`. Once chosen the decoder is a fixed function, and the
-polynomial reported for it is exact at every p — but it is the polynomial for *that* decoder, not
-for a decoder retuned at each p.
+**One table, or the best one at every rate.** For a symbolic rate, the failure rate, the logical
+channel and a `QECDecoder` use the most probable class at every value of the symbol, so they are
+written in ranges or with conditions. A table that is kept has to be made at some rate, and
+`{"MaximumLikelihood", p0}` names that rate. The polynomial for such a table is exact at every p, but it belongs to that table and not to the best one at each p.
 
 **The best decision has a size limit too.** For an exact rate it is a table over all results. For
 sampled runs it is calculated for each run that was drawn, which carries about as many bits as a round

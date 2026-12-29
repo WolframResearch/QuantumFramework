@@ -149,14 +149,14 @@ VerificationTest[
     TestID -> "QEC-Posterior-perfect-checks"
 ]
 
-(* A decoder made at the reference rate of a symbolic model answers single records and scores
-   sampled runs; the table of all its answers is too large. *)
+(* A decoder of a symbolic model with a number put in answers single records and scores sampled
+   runs; the table of all its answers is too large. *)
 VerificationTest[
-    With[{d = QECDecoder[QECDetectorModel[postFive, "Circuit"[p], 5]]},
+    With[{d = QECDecoder[QECDetectorModel[postFive, "Circuit"[p], 5]] /. p -> 1/1000},
         {d["ReferenceRates"], d[ConstantArray[0, 24]], Length[d[UnitVector[24, 3]]],
          0.09 < (SeedRandom[2]; QECLogicalErrorRate[postFive, "Circuit"[1/200], 3000, "Rounds" -> 5, "Decoder" -> d]) < 0.15,
          FailureQ[d["Table"]]}],
-    {{p -> 1/1000}, {0, 0}, 2, True, True},
+    {{}, {0, 0}, 2, True, True},
     {QECLogicalErrorRate::detbig},
     TestID -> "QEC-Posterior-decoder-object"
 ]

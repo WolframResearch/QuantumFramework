@@ -159,15 +159,16 @@ VerificationTest[
    The logical channel
    ============================================================================ *)
 
+(* below p = 1/2, where a single flip is more probable than two *)
 VerificationTest[
-    Simplify /@ bitFlip["LogicalPauliProbabilities", "BitFlip"[qecP]],
-    <|"I" -> Simplify[(1 - qecP)^2 (1 + 2 qecP)], "X" -> Simplify[(3 - 2 qecP) qecP^2], "Y" -> 0, "Z" -> 0|>,
+    Expand[Simplify[#, 0 < qecP < 1/2]] & /@ bitFlip["LogicalPauliProbabilities", "BitFlip"[qecP]],
+    <|"I" -> 1 - 3 qecP^2 + 2 qecP^3, "X" -> 3 qecP^2 - 2 qecP^3, "Y" -> 0, "Z" -> 0|>,
     TestID -> "QEC-Operational-bit-flip-logical-channel-is-exact"
 ]
 
 VerificationTest[
     Simplify[1 - steane["LogicalPauliProbabilities", "Depolarizing"[qecP]]["I"] -
-        QECLogicalErrorRate[steane, "Depolarizing"[qecP], "Decoder" -> {"MaximumLikelihood", 1/1000}]],
+        QECLogicalErrorRate[steane, "Depolarizing"[qecP]], 0 <= qecP <= 1],
     0,
     TestID -> "QEC-Operational-logical-channel-agrees-with-the-rate"
 ]
@@ -196,7 +197,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    Simplify[1 - QECCode["Repetition"[3]]["LogicalPauliProbabilities", QuantumChannel["BitFlip"[qecP]]]["I"]],
+    Simplify[1 - QECCode["Repetition"[3]]["LogicalPauliProbabilities", QuantumChannel["BitFlip"[qecP]]]["I"], 0 < qecP < 1/2],
     Simplify[3 qecP^2 - 2 qecP^3],
     TestID -> "QEC-Operational-logical-channel-accepts-a-QuantumChannel"
 ]
@@ -225,7 +226,7 @@ VerificationTest[
 VerificationTest[
     With[{good = QECDecoder[bitFlip, Function[s, Lookup[<|{0, 0} -> "III", {1, 0} -> "XII", {1, 1} -> "IXI", {0, 1} -> "IIX"|>, Key[s]]]]},
         Simplify[Values[bitFlip["LogicalPauliProbabilities", "BitFlip"[qecP], "Decoder" -> good]] -
-            Values[bitFlip["LogicalPauliProbabilities", "BitFlip"[qecP]]]]
+            Values[bitFlip["LogicalPauliProbabilities", "BitFlip"[qecP]]], 0 < qecP < 1/2]
     ],
     {0, 0, 0, 0},
     TestID -> "QEC-Operational-valid-callback-matches-built-in-channel"

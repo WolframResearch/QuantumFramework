@@ -313,7 +313,8 @@ fndCycle[code_, l_String] := With[
 ]
 
 VerificationTest[
-    Table[With[{q = code["LogicalPauliProbabilities", "BitFlip"[p]], u = 1 - 2 p},
+    (* the correction of the lightest flip, the most probable one below p = 1/2 *)
+    Table[With[{q = Simplify[#, 0 < p < 1/2] & /@ code["LogicalPauliProbabilities", "BitFlip"[p]], u = 1 - 2 p},
         {factor = Table[Expand[Total[KeyValueMap[(-1)^fndAnti[#1, l] #2 &, q]]], {l, {"X", "Y", "Z"}}]},
         {factor === Expand[{1, (3 u - u^3) / 2, (3 u - u^3) / 2}],
          And @@ MapThread[fndSameQ[fndCycle[code, #1], #2 fndLetter[#1]] &, {{"X", "Y", "Z"}, factor}]}],

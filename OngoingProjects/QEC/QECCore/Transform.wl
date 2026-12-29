@@ -30,6 +30,10 @@ PackageScope[idleWeight]
 PackageScope[demSignatures]
 PackageScope[demBestFailure]
 PackageScope[demBestReport]
+PackageScope[demBestLeft]
+PackageScope[demBestClasses]
+PackageScope[onPieces]
+PackageScope[progressMap]
 PackageScope[minimumRanges]
 PackageScope[rationalPolynomialsQ]
 
@@ -90,7 +94,7 @@ PackageScope[rationalPolynomialsQ]
 
 $QECTransformChunk = 2^22;
 
-$QECSymbolicLimit = 2^22;
+$QECSymbolicLimit = 2^24;
 
 $whtBatchBits = 10;
 
@@ -375,15 +379,23 @@ everyRun[a_Association] := ConstantArray[1, {2^a["Detectors"], 2^a["Observables"
    multiplies their transform by the sign (-1)^(e.s), s being the class bits of k.  So the k are
    grouped by their factors and by s, and a transform over s gives every e.  For perfect checks,
    whose qubits have at most three different factors, so that the groups can be numbered. *)
-leftSums[a_Association, d_List] := With[
-    {n = demBits[a], no = a["Observables"], kept = UnitVector[2^Lookup[a, "Heralds", 0], 1]},
-    {groups = whtGroups[a, True]},
-    {factors = groups[[1]], radix = groups[[2]], maxCount = groups[[3]], size = groups[[4]] / 2^no},
-    {sums = First[whtSums[groups[[5]], n, {whtTransform[Flatten[Outer[Times, 1 - failureWeights[d, no], kept]], n]}, groups[[4]]]]},
-    {byGroup = GroupBy[Normal[sums], Mod[First[#], size] & -> (Quotient[First[#], size] + 1 -> Last[#] &)]},
-    Expand[2^-n (whtMonomial[#, factors, radix, maxCount] & /@ Keys[byGroup]) .
-        (whtTransform[Normal[SparseArray[#, 2^no]], no] & /@ Values[byGroup])]
+leftSums[a_Association, d_List] := With[{kept = UnitVector[2^Lookup[a, "Heralds", 0], 1]},
+    Replace[classSums[a, whtTransform[Flatten[Outer[Times, 1 - failureWeights[d, a["Observables"]], kept]], demBits[a]]],
+        {vectors_List, monomials_List} :> Expand[monomials . vectors]]
 ]
+
+(* {integers, groups by classes; the monomial of each group} of the sum over k of signs, the transform of the
+   weights of class 0, for every class that the weights are moved by; $Failed where the groups cannot be numbered *)
+classSums[a_Association, signs_List] := Replace[whtGroups[a, True], {factors_, radix_, maxCount_, kmax_, batches_} :> With[
+    {n = demBits[a], no = a["Observables"]},
+    {size = kmax / 2^no, sums = First[whtSums[batches, n, {signs}, kmax]]},
+    {byGroup = GroupBy[Normal[sums], Mod[First[#], size] & -> (Quotient[First[#], size] + 1 -> Last[#] &)]},
+    If[ Length[byGroup] 2^no > $QECSymbolicLimit,
+        symbolicRefusal[a, Length[byGroup] 2^no],
+        {whtTransform[Normal[SparseArray[#, 2^no]], no] & /@ Values[byGroup],
+         2^-n (whtMonomial[#, factors, radix, maxCount] & /@ Keys[byGroup])}
+    ]
+]]
 
 (* DECIMAL RATES.  A sum reaches a small failure by subtracting numbers of order one, which in
    machine arithmetic leaves an error of about 10^-16 however small the answer is.  So f is
@@ -424,26 +436,30 @@ modelRates[a_Association] := {a["Probabilities"], Lookup[Replace[Lookup[a, "Nois
    counted as 16 numbers. *)
 QECLogicalErrorRate::symbolbig = "The best decision at every value of `1` needs `2` numbers, past $QECSymbolicLimit (`3`). Put in a number for the rate, or name the rate at which one table is made and kept, as in \"Decoder\" -> {\"MaximumLikelihood\", 1/1000}, or for one readout of a CSS code let the decision use fewer checks, \"Results\" -> \"ReadoutChecks\", or raise the limit.";
 
-(* {failure and acceptance}, or with heralds also {.., acceptance}, or the refusal *)
-demBestFailure[a_Association] /; 2^demBits[a] > $QECExactDetectorLimit := patternsRefusal[a]
-demBestFailure[a_Association] := Replace[whtGroups[a], {
+(* {failure}, or with heralds {failure, acceptance}, or the refusal *)
+demBestFailure[a_Association] := Replace[symbolicWeights[a], {weights_List, monomials_List} :> smallestFailures[a, weights, monomials]]
+
+(* {integers, records by classes by groups, of the runs that are kept; the monomial of each
+   group}, whose product is w(r, c), or the refusal *)
+symbolicWeights[a_Association] /; 2^demBits[a] > $QECExactDetectorLimit := patternsRefusal[a]
+symbolicWeights[a_Association] := Replace[whtGroups[a], {
     $Failed :> symbolicRefusal[a, Infinity],
     {factors_, radix_, maxCount_, _, batches_} :> With[{n = demBits[a]},
         {keys = If[batches === {}, ConstantArray[0, 2^n], whtScan[batches, n, 0, Plus, Join[#1, #3] &, {}]]},
         {groups = Union[keys]},
         If[ Length[groups] 2^n > $QECSymbolicLimit,
             symbolicRefusal[a, Length[groups] 2^n],
-            smallestFailures[a, whtTransform[1 - Unitize[keys - #], n] & /@ groups, 2^-n whtMonomial[#, factors, radix, maxCount] & /@ groups]
+            {Transpose[ArrayReshape[progressMap[whtTransform[1 - Unitize[keys - #], n] &, groups, "Adding up the probabilities"],
+                {Length[groups], 2^a["Detectors"], 2^a["Observables"], 2^Lookup[a, "Heralds", 0]}][[All, All, All, 1]], {3, 1, 2}],
+             2^-n whtMonomial[#, factors, radix, maxCount] & /@ groups}
         ]
     ]
 }]
 
 symbolicRefusal[a_Association, size_] := qecMessageFailure[QECLogicalErrorRate::symbolbig, Row[Lookup[a, "Symbols", freeSymbols[modelRates[a]]], ", "], size, $QECSymbolicLimit]
 
-smallestFailures[a_Association, integers_List, monomials_List] := With[
+smallestFailures[a_Association, weights_List, monomials_List] := With[
     {nh = Lookup[a, "Heralds", 0], variables = Variables[modelRates[a]]},
-    (* accepted weights, patterns by classes by groups *)
-    {weights = Transpose[ArrayReshape[integers, {Length[integers], 2^a["Detectors"], 2^a["Observables"], 2^nh}][[All, All, All, 1]], {3, 1, 2}]},
     {totals = Total[weights, {2}]},
     {patterns = Tally[MapThread[Union[Transpose[Transpose[-#1] + #2]] &, {weights, totals}]]},
     {terms = Total[Length /@ patterns[[All, 1]]] writtenTerms[monomials, variables]},
@@ -461,9 +477,13 @@ writtenTerms[monomials_List, variables_List] := If[AllTrue[monomials, Polynomial
     Length[monomials]]
 
 (* Integer vectors over the groups as the polynomials they stand for: the monomials are
-   written out as rows of coefficients first, one column for each power of the variables. *)
+   written out as rows of coefficients first, one column for each power of the variables.  In several
+   variables these rows are long and nearly empty, and a few vectors are expanded one by one instead. *)
+$expandedOneByOne = 16;
+polynomialsIn[vectors_List, monomials_List, {_, __}] /; Length[vectors] <= $expandedOneByOne :=
+    progressMap[Expand[# . monomials] &, vectors, "Writing out the probabilities"]
 polynomialsIn[vectors_List, monomials_List, variables : {__}] /; rationalPolynomialsQ[monomials, variables] := With[
-    {rules = CoefficientRules[#, variables] & /@ monomials},
+    {rules = progressMap[CoefficientRules[#, variables] &, monomials, "Writing out the probabilities"]},
     {powers = Union @@ (Keys /@ rules)},
     {rows = Lookup[Association[#], powers, 0] & /@ rules},
     {scale = LCM @@ Denominator[Flatten[rows]]},
@@ -487,18 +507,22 @@ rationalPolynomialsQ[expressions_List, x_] := AllTrue[expressions, PolynomialQ[#
    written as a polynomial, and the rate above it is the sum of minima. *)
 $rangesDifferences = 400;
 
-demBestReport[a_Association] := exactly[bestEverywhereReport, a]
-bestEverywhereReport[a_Association] := With[
+demBestReport[a_Association] := exactly[inOneNumber[bestReportIn], a]
+
+(* f[model, x, nonnegative] with the number x that describes the noise and what has to be at
+   least zero for the rates to be probabilities; x is None if there is no such number. *)
+inOneNumber[f_][a_Association] := With[
     {rates = a["Probabilities"], totals = Total[a["Probabilities"][[#]]] & /@ demGroups[a], symbols = freeSymbols[a["Probabilities"]]},
     {largest = largestInRatio[totals]},
     {inRatio = largest =!= None && VectorQ[Together[rates / largest], MatchQ[#, _Integer | _Rational] &]},
     Which[
         Length[symbols] === 1 && rationalPolynomialsQ[rates, First[symbols]] && ! (inRatio && Exponent[largest, First[symbols], Min] > 1),
-            bestReportIn[a, First[symbols], Join[rates, 1 - totals]],
+            f[a, First[symbols], Union[rates, 1 - totals]],
         inRatio,
-            Module[{x}, Replace[bestReportIn[Join[a, <|"Probabilities" -> Together[rates / largest] x, "Symbols" -> symbols|>], x, {x, 1 - x}], r_Association :> (r /. x -> largest)]],
+            Module[{x}, Replace[f[Join[a, <|"Probabilities" -> Together[rates / largest] x, "Symbols" -> symbols|>], x, {x, 1 - x}],
+                r : (_Association | _List) :> (r /. x -> largest)]],
         True,
-            bestReport[a]
+            f[a, None, {}]
     ]
 ]
 
@@ -517,6 +541,7 @@ bestReport[a_Association] := Replace[demBestFailure[a], {
 bestReportOf[{failure_}] := Append[rateReport[failure, None], "NearTies" -> 0]
 bestReportOf[{failure_, acceptance_}] := Append[conditionalReport[{failure, acceptance}, 1], "NearTies" -> 0]
 
+bestReportIn[a_Association, None, _] := bestReport[a]
 bestReportIn[a_Association, x_, nonnegative_List] := Replace[bestReport[a], r_Association /; ! FailureQ[r["Failure"]] :>
     bestReportOf[{minimumRanges[r["Failure"], x, nonnegative], If[Lookup[a, "Heralds", 0] > 0, r["Acceptance"], Nothing]}]]
 
@@ -527,28 +552,73 @@ minimaIn[expression_] := DeleteDuplicates[Cases[{expression}, _Min, {0, Infinity
    nonnegative are at least zero are described. *)
 minimumRanges[expression_, x_, nonnegative_List] := With[
     {minima = minimaIn[expression]},
-    {differences = DeleteCases[Union[Subtract @@@ Catenate[Subsets[List @@ #, {2}] & /@ minima]], 0]},
+    {differences = differencesIn[List @@@ minima]},
     Which[
         minima === {}, expression,
-        Length[differences] > $rangesDifferences, firstRange[expression, minima, x, nonnegative],
+        differences === None, firstRange[expression, minima, x, nonnegative],
         True, allRanges[expression, minima, differences, x, nonnegative]
     ]
 ]
 
+(* the different differences of two polynomials of the same row, or None if they are more than
+   $rangesDifferences or more pairs than $pairsTried would have to be written down to find out *)
+$pairsTried = 2^16;
+differencesIn[rows_List] := If[Total[Binomial[Length[#], 2] & /@ rows] > $pairsTried, None,
+    With[{differences = DeleteCases[Union[Subtract @@@ Catenate[Subsets[#, {2}] & /@ rows]], 0]},
+        If[Length[differences] > $rangesDifferences, None, differences]]]
+
 (* The ranges end at roots of the differences, found exactly. *)
 allRanges[expression_, minima_List, differences_List, x_, nonnegative_List] := With[
+    {ranges = rangesBetweenRoots[differences, x, nonnegative]},
+    If[ ranges === {},
+        expression,
+        With[{sum = chosenSum[List @@@ minima, minimaCounts[expression, minima], expression /. _Min -> 0, x]},
+            rangesPiecewise[Transpose[{
+                progressMap[Function[range, sum[Function[values, First[Ordering[values, 1]]], range[[2]]]], ranges, "Writing the failure rate in ranges"],
+                ranges[[All, 3]]}], x]]
+    ]
+]
+
+(* the factors of the minima in a sum of multiples of them *)
+minimaCounts[expression_, minima_List] := With[{terms = If[Head[expression] === Plus, List @@ expression, {expression}]},
+    Lookup[Association[Cases[terms, c_. m_Min :> (m -> c)]], minima, 0]]
+
+(* chosenSum[rows, counts, rest, x][choose, v] is rest plus the sum over the rows of counts times the
+   polynomial that choose names by its position, from the values of the row's polynomials at v.  The polynomials
+   are kept as arrays of coefficients, so nothing is expanded again for another v. *)
+chosenSum[rows_List, counts_List, rest_, x_] := With[
+    {powers = 1 + Max[0, Exponent[Flatten[rows], x]]},
+    {coefficients = Map[PadRight[CoefficientList[#, x], powers] &, rows, {2}]},
+    Function[{choose, v}, With[{at = If[MatchQ[v, _Integer | _Rational], v, N[v, 100]]},
+        {monomials = at^Range[0, powers - 1] /. Indeterminate -> 1},
+        Expand[rest + (counts . MapThread[Part, {coefficients, choose[# . monomials] & /@ coefficients}]) . x^Range[0, powers - 1]]
+    ]]
+]
+
+(* {start, a value inside, end} of each range between the roots of the differences, at whose
+   values of x all of nonnegative are at least zero.  A root at which they are, between two ranges
+   where they are not, is a range by itself, {root, root, root}. *)
+rangesBetweenRoots[differences_List, x_, nonnegative_List] := With[
     (* different irreducible factors have no root in common *)
     {factors = DeleteCases[Union[Catenate[FactorList[#][[All, 1]] & /@ Union[differences, nonnegative]]], _ ? NumericQ]},
     {roots = NumericalSort[Flatten[polynomialRoots[#, x] & /@ factors]]},
     {samples = If[roots === {}, {1/2}, Join[{Floor[First[roots]] - 1}, midpoint @@@ Partition[roots, 2, 1], {Ceiling[Last[roots]] + 1}]]},
-    {inside = Flatten[Position[samples, v_ /; AllTrue[nonnegative /. x -> v, NonNegative], {1}, Heads -> False]]},
-    If[ inside === {},
-        expression,
-        rangesPiecewise[Function[i, {
-            Expand[expression /. (# -> First[MinimalBy[List @@ #, Function[f, f /. x -> samples[[i]]]]] & /@ minima)],
-            Append[roots, Infinity][[i]]}] /@ inside, x]
+    {allowed = Function[v, AllTrue[nonnegative, atLeastZero[#, x, v] &]] /@ samples},
+    {alone = MapThread[! #1 && ! #2 && AllTrue[nonnegative, Function[f, atLeastZero[f, x, #3]]] &, {Most[allowed], Rest[allowed], roots}]},
+    (* in the order of x: a range, then the root at its end *)
+    Pick[
+        Riffle[Transpose[{Prepend[roots, -Infinity], samples, Append[roots, Infinity]}], {#, #, #} & /@ roots],
+        Riffle[allowed, alone]
     ]
 ]
+
+(* POLYNOMIALS AT AN EXACT NUMBER v, a fraction or the root of a polynomial: their values, exact or
+   to 100 digits; whether two of them have the same value, to many digits first, since nearly all
+   differ there, and then exactly; and whether one is at least zero. *)
+valuesAt[fs_List, x_, v : (_Integer | _Rational)] := fs /. x -> v
+valuesAt[fs_List, x_, v_] := fs /. x -> N[v, 100]
+equalAt[f_, g_, x_, v_] := f === g || Abs[First[valuesAt[{f - g}, x, v]]] < 10^-40 && PossibleZeroQ[(f - g) /. x -> v, Method -> "ExactAlgebraics"]
+atLeastZero[f_, x_, v_] := First[valuesAt[{f}, x, v]] > 0 || equalAt[f, 0, x, v]
 
 (* THE RANGE NEXT TO x = 0.  Just above zero the smaller of two polynomials is the one with
    the smaller coefficient at the lowest power where they differ, so the smallest one comes
@@ -557,9 +627,12 @@ allRanges[expression_, minima_List, differences_List, x_, nonnegative_List] := W
    that are described start at zero. *)
 firstRange[expression_, minima_List, x_, nonnegative_List] := With[
     {smallest = Function[ps, ps[[First[Ordering[PadRight[CoefficientList[ps, x]]]]]]] /@ (List @@@ minima)},
-    {ends = Fold[smallestRoot[x], Infinity, positiveRootsPart[x] /@ DeleteCases[Union[Catenate[List @@@ minima - smallest]], 0]]},
+    {ends = progressFold[smallestRoot[x], Infinity, positiveRootsPart[x] /@ DeleteCases[Union[Catenate[List @@@ minima - smallest]], 0],
+        "Finding where the best decision first changes"]},
     If[ AllTrue[nonnegative, signAbove[x][#] >= 0 &] && AnyTrue[nonnegative, signAbove[x][# /. x -> -x] < 0 &] && ends < Infinity,
-        Piecewise[{{Expand[expression /. Thread[minima -> smallest]], x <= ends}}, expression],
+        (* values of x below zero are named where there are any, as for the rate p + p^2 *)
+        With[{below = AnyTrue[rangesBetweenRoots[{}, x, nonnegative], First[#] < 0 &]},
+            Piecewise[{{Expand[expression /. Thread[minima -> smallest]], If[below, 0 <= x <= ends, x <= ends]}}, expression]],
         expression
     ]
 ]
@@ -584,6 +657,207 @@ polynomialRoots[f_, x_] := DeleteDuplicates[Flatten[Values[Solve[f == 0, x, Real
 rangesPiecewise[ranges_List, x_] := With[{joined = Last /@ SplitBy[ranges, First]},
     If[Length[joined] === 1, joined[[1, 1]],
         Piecewise[{#1, x <= #2} & @@@ Most[joined], joined[[-1, 1]]]]
+]
+
+
+(* ---- the logical error that the best decision leaves ---- *)
+
+(* With d(r) the most probable class of the record r, the lowest one in a tie, the logical error
+   e is left with probability
+
+       q(e) = sum_r w(r, d(r) xor e) .
+
+   d changes with the rates.  For noise that is described by one number x, each q(e) is one
+   polynomial for each range of x in which d stays the same.  The failure does not jump where d
+   changes, but the other q(e) can, so the two ranges say which of them has the end point.  For
+   several numbers, or more than $rangesDifferences places where d can change, q(e) is a sum
+   over the records, each with the condition for its most probable class. *)
+demBestLeft[a_Association] := exactly[inOneNumber[bestLeftIn], a]
+
+bestLeftIn[a_Association, x_, nonnegative_List] := Replace[symbolicWeights[a], {weights_List, monomials_List} :> With[
+    {variables = Variables[modelRates[a]], records = Tally[weights], classes = 2^a["Observables"]},
+    {terms = Length[records] classes writtenTerms[monomials, variables]},
+    If[ terms > $QECSymbolicLimit / 2^4,
+        symbolicRefusal[a, terms 2^4],
+        With[
+            {w = Partition[polynomialsIn[Join @@ records[[All, 1]], monomials, variables], classes], counts = records[[All, 2]]},
+            {differences = If[x === None, None, differencesIn[Union /@ w]]},
+            Which[
+                differences =!= None,
+                    leftByRange[w, counts, rangesBetweenRoots[differences, x, nonnegative], x],
+                conditionTerms[w] > $QECSymbolicLimit / 2^2,
+                    symbolicRefusal[a, 2^2 conditionTerms[w]],
+                True,
+                    counts . progressMap[leftByCondition, w, "Comparing the classes of each record"]
+            ]
+        ]
+    ]
+]]
+
+(* w(r, d xor e) for e = 0, 1, ... *)
+leftOf[row_List, d_Integer] := row[[BitXor[d, Range[0, Length[row] - 1]] + 1]]
+
+(* The most probable class of a record as a function of the rates, from the probabilities of its
+   classes, by conditions that are read in order.  Classes that are equally probable at all rates count
+   as the lowest of them. *)
+classByCondition[row_List] := With[{d = First /@ Values[PositionIndex[row]]},
+    If[ Length[d] === 1,
+        First[d] - 1,
+        Piecewise[{# - 1, And @@ Function[f, factored[row[[#]] - f] >= 0] /@ row[[DeleteCases[d, #]]]} & /@ Most[d], Last[d] - 1]
+    ]
+]
+(* the most terms of the differences of the classes of each record, all pairs of them *)
+conditionTerms[w_List] := Total[Function[row, With[{d = Union[row]},
+    (Length[d] - 1) Total[If[Head[#] === Plus, Length[#], 1] & /@ d]]] /@ w]
+(* a long difference stays as it is: factors would not make it shorter to read, and finding them can take hours *)
+factored[f_] := If[Head[f] === Plus && Length[f] > $factoredTerms, f, Factor[f]]
+$factoredTerms = 1000;
+leftByCondition[row_List] := With[{class = classByCondition[row]},
+    Table[onPieces[row[[BitXor[#, e] + 1]] &, class], {e, 0, Length[row] - 1}]]
+
+(* f of a value, or of each of the values that a Piecewise takes *)
+onPieces[f_, HoldPattern[Piecewise[pieces_, rest_]]] := Piecewise[{f[#1], #2} & @@@ pieces, f[rest]]
+onPieces[f_, value_] := f[value]
+
+leftByRange[w_List, counts_List, {}, _] := counts . (leftByCondition /@ w)
+leftByRange[w_List, counts_List, ranges_List, x_] := With[
+    {left = Function[v, Expand[counts . MapThread[leftOf, {w, firstLargest[#, x, v] & /@ w}]]], ends = endsOf[ranges]},
+    {values = progressMap[left, Join[ranges[[All, 2]], ends], "Writing the logical errors in ranges"]},
+    {inside = values[[;; Length[ranges]]], at = values[[Length[ranges] + 1 ;;]]},
+    Table[piecewiseInRanges[inside[[All, e]], AssociationThread[ends, at[[All, e]]], ranges, x, equalAt[#1, #2, x, #3] &], {e, Length[First[w]]}]
+]
+endsOf[ranges_List] := Select[DeleteDuplicates[Flatten[ranges[[All, {1, 3}]]]], NumericQ]
+
+(* The first of the classes, from 0, whose polynomial has the largest value at v. *)
+firstLargest[row_List, x_, v_] := With[{values = valuesAt[row, x, v]}, {top = First[Ordering[values, -1]]},
+    {near = Flatten[Position[values, value_ /; Abs[value - values[[top]]] < 10^-40, {1}, Heads -> False]]},
+    SelectFirst[near, equalAt[row[[#]], row[[top]], x, v] &] - 1]
+
+(* One function of x as one expression, from what it is inside the ranges and at their ends.  An end
+   belongs to a range beside it that has the right value there, same[inside, at the end, end], or
+   stands by itself. *)
+piecewiseInRanges[inside_List, at_Association, ranges_List, x_, same_] := With[
+    {alone = Select[Keys[at], Function[end,
+        NoneTrue[Pick[inside, MemberQ[#[[{1, 3}]], end] & /@ ranges], same[#, at[end], end] &]]],
+     joined = Last /@ SplitBy[Transpose[{inside, ranges[[All, 3]]}], First]},
+    {pieces = Join[{at[#], x == #} & /@ alone, {#1, If[same[#1, at[#2], #2], x <= #2, x < #2]} & @@@ Most[joined]]},
+    If[pieces === {}, joined[[1, 1]], Piecewise[pieces, joined[[-1, 1]]]]
+]
+
+
+(* ---- the best decision itself, at every rate ---- *)
+
+(* The most probable class of one record, or of All, as a function of the symbols in the rates: a class,
+   or a Piecewise of classes.  One record needs only the probabilities of its own classes, so it is
+   answered also where the array for all records is too large.  Decimal rates are read as fractions,
+   and the conditions are exact. *)
+demBestClasses[a_Association, records_] := inOneNumber[classesIn[records]][exactModel[a]]
+
+classesIn[records_][a_Association, x_, nonnegative_List] := Replace[classProbabilities[a, records], w_List :> With[
+    {rows = DeleteDuplicates[w]},
+    If[ x === None && conditionTerms[rows] > $QECSymbolicLimit / 2^2,
+        symbolicRefusal[a, 2^2 conditionTerms[rows]],
+        Lookup[AssociationThread[rows, progressMap[classOf[x, nonnegative], rows, "Comparing the classes of each record"]], w]]
+]]
+
+(* At an end where the record cannot occur every class is as good as another, so nothing is said there. *)
+classOf[None, _][row_List] := classByCondition[row]
+classOf[x_, nonnegative_List][row_List] := With[
+    {ranges = rangesOfLargest[Union[row], x, nonnegative]},
+    If[ ranges === {},
+        classByCondition[row],
+        piecewiseInRanges[firstLargest[row, x, #[[2]]] & /@ ranges,
+            AssociationMap[firstLargest[row, x, #] &, Select[endsOf[ranges], ! equalAt[Total[row], 0, x, #] &]],
+            ranges, x, MissingQ[#2] || #1 === #2 &]
+    ]
+]
+
+(* THE RANGES OF THE LARGEST of several different polynomials.  Few of them are the largest one anywhere, so
+   the ranges are first made from the roots of the differences of a few, the largest ones at some points.  Then it
+   is shown exactly that inside each range none of the others reaches the largest one there.  Where one does, the
+   factor of the difference that is zero there gives one more end, until there are none.  Which one is taken
+   at an end is left to be read off there.  Up to $comparedInPairs polynomials, all pairs are the quicker way. *)
+$comparedInPairs = 8;
+rangesOfLargest[polynomials_List, x_, nonnegative_List] /; Length[polynomials] <= $comparedInPairs :=
+    rangesBetweenRoots[Subtract @@@ Subsets[polynomials, {2}], x, nonnegative]
+rangesOfLargest[polynomials_List, x_, nonnegative_List] := Module[{ranges, zeros},
+    ranges[ends_] := ranges[ends] = rangesBetweenRoots[ends, x, nonnegative];
+    (* a range that a pass does not divide is not looked at again *)
+    zeros[range_] := zeros[range] = zeroInside[polynomials, x][range];
+    ranges[FixedPoint[
+        Function[ends, Union[ends, Catenate[zeros /@ ranges[ends]]]],
+        Union[Subtract @@@ Subsets[largestAtSome[polynomials, x, ranges[{}]], {2}]]]]
+]
+
+(* the largest ones at some points of the ranges *)
+$pointsInRange = 32;
+largestAtSome[polynomials_List, x_, ranges_List] := With[
+    {coefficients = PadRight[CoefficientList[#, x] & /@ polynomials], points = N[Union[Catenate[pointsIn /@ ranges]], 100]},
+    {powers = Range[0, Length[First[coefficients]] - 1]},
+    Union[polynomials[[First[Ordering[coefficients . (#^powers /. Indeterminate -> 1), -1]]]] & /@ points]
+]
+pointsIn[{start_, inside_, end_}] := If[start === end || ! NumericQ[start] || ! NumericQ[end], {inside},
+    Append[start + (end - start) Range[$pointsInRange] / ($pointsInRange + 1), inside]]
+
+(* The irreducible factors of the differences from the polynomial that is the largest one inside the range, those
+   that are zero at some x with start < x < end.  Their roots are simple, so the roots in the closed range and
+   those at its ends are counted alike. *)
+zeroInside[_, _][{end_, _, end_}] := {}
+zeroInside[polynomials_List, x_][{start_, inside_, end_}] := With[
+    {largest = polynomials[[firstLargest[polynomials, x, inside] + 1]]},
+    {others = Expand[largest - #] & /@ DeleteCases[polynomials, largest]},
+    {factors = DeleteCases[Union[Catenate[FactorList[#][[All, 1]] & /@ Pick[others, positiveInside[others, x, start, end], False]]], _ ? NumericQ]},
+    Select[factors, CountRoots[#, {x, start, end}] > Count[{start, end}, v_ /; NumericQ[v] && equalAt[#, 0, x, v]] &]
+]
+
+(* True for the polynomials that are seen to be positive wherever start < x < end, without finding roots: a
+   polynomial of degree n is a sum of the products t^i (1 - t)^(n - i), which are positive for 0 < t < 1, and
+   it is positive if none of its coefficients there is negative.  t runs from 0 to 1 over the range, whose
+   irrational ends are moved out to a fraction. *)
+positiveInside[fs_List, x_, start_, end_] /; ! (NumericQ[start] && NumericQ[end]) := ConstantArray[False, Length[fs]]
+positiveInside[fs_List, x_, start_, end_] := With[
+    {coefficients = PadRight[CoefficientList[#, x] & /@ fs], from = fractionBeside[start, -1], to = fractionBeside[end, 1]},
+    {n = Length[First[coefficients]] - 1},
+    {inT = Table[If[j > k, 0, Binomial[k, j] If[k === j, 1, from^(k - j)] If[j === 0, 1, (to - from)^j]], {k, 0, n}, {j, 0, n}],
+     inProducts = Table[Binomial[i, j] / Binomial[n, j], {j, 0, n}, {i, 0, n}]},
+    AllTrue[#, NonNegative] && AnyTrue[#, Positive] & /@ (coefficients . inT . inProducts)
+]
+fractionBeside[v : (_Integer | _Rational), _] := v
+fractionBeside[v_, side_] := Rationalize[N[v, 40], 10^-30] + side 10^-29
+
+(* w(r, c), records by classes *)
+classProbabilities[a_Association, records_] := Replace[If[records === All, symbolicWeights[a], recordWeights[a, records]], {weights_List, monomials_List} :> With[
+    {variables = Variables[modelRates[a]], classes = 2^a["Observables"]},
+    {terms = Length[weights] classes writtenTerms[monomials, variables]},
+    If[ terms > $QECSymbolicLimit / 2^4,
+        symbolicRefusal[a, terms 2^4],
+        Partition[polynomialsIn[Join @@ weights, monomials, variables], classes]]
+]]
+
+(* what symbolicWeights gives, for the one record r *)
+recordWeights[a_Association, _] /; 2^demBits[a] > $QECSymbolicLimit := symbolicRefusal[a, 2^demBits[a]]
+recordWeights[a_Association, r_] := With[{n = demBits[a], unscored = 2^(a["Observables"] + Lookup[a, "Heralds", 0])},
+    Replace[classSums[a, whtTransform[Normal[SparseArray[{r unscored + 1} -> 1, 2^n]], n]], {
+        {vectors_List, monomials_List} :> {{Transpose[vectors]}, monomials},
+        $Failed :> symbolicRefusal[a, Infinity]
+    }]
+]
+
+
+(* ---- progress ---- *)
+
+(* The report that QuantumEvolve gives while a calculation runs: what is being done, and how many of its
+   steps are done.  It is renewed between the steps and never inside one: an exact calculation that it
+   interrupts can end in SystemException["MemoryAllocationFailure"], with little memory in use. *)
+progressMap[f_, list_List, text_String] := inSteps[Function[step, (step[PreemptProtect[f[#]]] &) /@ list], Length[list], text]
+progressFold[f_, start_, list_List, text_String] := inSteps[Function[step, Fold[step[PreemptProtect[f[#1, #2]]] &, start, list]], Length[list], text]
+
+(* run gets a function that counts one step and gives back its value *)
+inSteps[run_, steps_Integer, text_String] := Module[{done = 0},
+    Progress`EvaluateWithProgress[
+        run[Function[value, done++; value]],
+        <|"Text" -> text, "Progress" :> done / Max[steps, 1], "Percentage" :> done / Max[steps, 1], "ElapsedTime" -> Automatic, "RemainingTime" -> Automatic|>
+    ]
 ]
 
 

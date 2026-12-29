@@ -155,7 +155,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    Expand[Total[Values[QECCode["BitFlipCode"]["LogicalPauliProbabilities", <|"I" -> 1 - qecP, "X" -> qecP|>]]]],
+    Simplify[Total[Values[QECCode["BitFlipCode"]["LogicalPauliProbabilities", <|"I" -> 1 - qecP, "X" -> qecP|>]]]],
     1,
     TestID -> "QEC-10-normalized-symbolic-control"
 ]
@@ -1198,7 +1198,7 @@ VerificationTest[
    reference, and what the reference rate of a decoder is set from. *)
 VerificationTest[
     With[{c = QECCode["BitFlipCode"], b = <|"X" -> qecP, "Y" -> 2 qecP, "Z" -> 3 qecP|>},
-        {c["MeanWeight", b], QECPseudothreshold[c, b, All]["Reference"], QECDecoder[c, b]["ReferenceRates"]}],
+        {c["MeanWeight", b], QECPseudothreshold[c, b, All]["Reference"], QECDecoder[QECCode["Surface"[3]], b, "Method" -> "Matching"]["ReferenceRates"]}],
     {6 qecP, 6 qecP, {qecP -> 1/6000}},
     TestID -> "QEC-Noise-one-error-probability-of-a-qubit"
 ]

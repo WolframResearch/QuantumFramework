@@ -40,6 +40,8 @@ PackageScope[rateReport]
 PackageScope[decoderChoice]
 PackageScope[recordNumericQ]
 PackageScope[bestEverywhereQ]
+PackageScope[symbolicDecoderQ]
+PackageScope[demSameShapeQ]          (* Memory.wl *)
 PackageScope[withDecision]
 PackageScope[decisionOf]
 PackageScope[rateValue]
@@ -90,22 +92,22 @@ QECLogicalErrorRate::mlneedsall = "The most probable class of every syndrome nee
 $QECExactEnumerationLimit = 4^10;
 
 (* The physical error rate at which one table is made when the rate is a symbol and a table
-   is needed: a QECDecoder, the logical channel, matching weights, and the default of
-   {"MaximumLikelihood", p0}.  The failure rate computed for that table is then exact for
-   every p.  The default failure rate needs no such point: it takes the best table at every
-   p (Transform.wl).  The value is a physical error rate, not a value of the symbol: see
+   is needed: the weights of matching, and {"MaximumLikelihood", Automatic} where a table is asked for.
+   The failure rate computed for that table is then exact for every p.  The default failure rate, the
+   logical channel and a QECDecoder need no such point: they take the best decision at every p
+   (Transform.wl).  The value is a physical error rate, not a value of the symbol: see
    noiseProbeRules. *)
 $QECDecoderProbeRate = 1/1000;
 
 (* Every decimal number in an expression as an exact fraction: the decimal itself when it
-   has at most 12 digits, and otherwise, as for 0.001/15, the simplest fraction that rounds
+   has at most 12 digits, up to the rounding of a product such as 0.1 0.1, and otherwise, as for 0.001/15, the simplest fraction that rounds
    to it. *)
 exactRates[expr_] /; ! decimalQ[expr] := expr
 (* an association does not evaluate what a rule puts into it, so the fraction is worked out first *)
 exactRates[expr_] := onCoefficients[ReplaceAll[x_Real :> With[{fraction = exactRate[x]}, fraction /; True]], expr]
 exactRate[x_ ? MachineNumberQ] := With[
     {d = Round[SetPrecision[x, Infinity], 10^(Last[MantissaExponent[x]] - 12)]},
-    If[N[d] - x == 0, d, nearestFraction[x]]
+    If[Abs[N[d] - x] <= If[d === 1, 0, 4 $MachineEpsilon Abs[x]], d, nearestFraction[x]]
 ]
 exactRate[x_] := nearestFraction[x]
 
@@ -389,8 +391,29 @@ decoderChoice[QECDecoder[d_Association]] := {"Object", d}
 decoderChoice[spec_] := If[choiceQ[$decoderNames, spec], {spec, Automatic}, None]
 
 (* A rate that is a symbol, with no rate named at which to make the table: the best table is
-   then taken at every value of the symbol. *)
-bestEverywhereQ[a_Association, spec_] := decoderChoice[spec] === {"MaximumLikelihood", Automatic} && ! recordNumericQ[a]
+   then taken at every value of the symbol.  So it is with a decoder that was made for this experiment. *)
+bestEverywhereQ[a_Association, spec_] := ! recordNumericQ[a] && Replace[decoderChoice[spec], {
+    {"MaximumLikelihood", Automatic} -> True,
+    {"Object", d_} :> symbolicDecoderQ[d] && sameExperimentQ[a, d],
+    _ -> False
+}]
+
+(* A decoder for the most probable class whose rates have symbols answers for every value of them. *)
+symbolicDecoderQ[d_Association] := d["Method"] === "MaximumLikelihood" && ! recordNumericQ[Lookup[d, "Model", d["Noise"]]]
+
+(* however they are written: 1 - p - 1/10 is 9/10 - p, and p/(1 + p) is 1 - 1/(1 + p) *)
+sameProbabilitiesQ[ps_List, qs_List] := Length[ps] === Length[qs] &&
+    AllTrue[Expand[exactRates[ps] - exactRates[qs]], # === 0 || TrueQ[PossibleZeroQ[#]] &]
+
+(* The same experiment with the same noise.  Faults that never happen are not listed, so bit flips and phase
+   flips can have the same list of probabilities: what each fault does has to agree as well. *)
+sameExperimentQ[a_Association, d_Association] := If[KeyExistsQ[d, "Model"],
+    demSameShapeQ[d["Model"], a] &&
+        AllTrue[{"DetectorMatrix", "ObservableMatrix", "HeraldMatrix", "Locations"}, Lookup[d["Model"], #] === Lookup[a, #] &] &&
+        sameProbabilitiesQ[d["Model"]["Probabilities"], a["Probabilities"]],
+    oneCycleQ[a] && a["Basis"] === All && d["Noise"][[{"Level", "MeasurementError"}]] === a["Noise"][[{"Level", "MeasurementError"}]] &&
+        sameProbabilitiesQ[d["Noise"]["Probabilities"], a["Noise"]["Probabilities"]] && (d["Code"] === a["OneCycleOf"] || TrueQ[QECCode[d["Code"]] == QECCode[a["OneCycleOf"]]])
+]
 
 decoderRefusal[spec_] := qecMessageFailure[QECLogicalErrorRate::decoder, spec,
     "Automatic, \"MinimumWeight\", \"Matching\", \"MaximumLikelihood\", {\"MaximumLikelihood\", p0} or a QECDecoder"]
@@ -398,22 +421,22 @@ decoderRefusal[spec_] := qecMessageFailure[QECLogicalErrorRate::decoder, spec,
 enumerationFailure[a_Association] :=
     qecMessageFailure[QECLogicalErrorRate::mlneedsall, 4^a["Qubits"], "$QECExactEnumerationLimit", $QECExactEnumerationLimit]
 
-(* The corrections of maximum likelihood are read off the enumeration of all errors, at rates
-   that are numbers or can be made so: the refusal, or None. *)
+(* The corrections of maximum likelihood are read off the enumeration of all errors: the refusal,
+   or None. *)
 likelihoodRefusal[a_Association, noise_Association] := Which[
     noiseLevel[noise] === "Circuit", qecMessageFailure[QECCode::datanoise, "Decoder"],
     ! exactEnumerableQ[a], enumerationFailure[a],
-    ! referenceResolvedQ[noise], decoderReference[noise],
     True, None
 ]
 
 (* The correction the decoder applies for a syndrome: a minimum-weight member of
-   the chosen coset. *)
-codeCosetRepresentatives[a_Association, noise_Association] := qecMemoKey[codeCosetRepresentatives[a, noise]] = With[
-    {model = codeCapacityModel[a, noise]},
-    {d = demTableVector[model, decisionTable[model, "MaximumLikelihood", Automatic]]},
-    AssociationThread[Range[0, Length[d] - 1], Lookup[classRepresentatives[a], Transpose[{Range[0, Length[d] - 1], d}]]]
-]
+   the chosen coset, or a Piecewise of them if the rates have symbols. *)
+codeCosetRepresentatives[a_Association, noise_Association] := Replace[classesOfCode[codeCapacityModel[a, noise]], d_List :>
+    (qecMemoKey[codeCosetRepresentatives[a, noise]] = With[{lightest = classRepresentatives[a]},
+        Association[MapIndexed[Function[{class, r}, First[r] - 1 -> onPieces[lightest[{First[r] - 1, #}] &, class]], d]]])]
+classesOfCode[model_Association] := If[bestEverywhereQ[model, Automatic],
+    demBestClasses[model, All],
+    demTableVector[model, decisionTable[model, "MaximumLikelihood", Automatic]]]
 
 
 (* ---- the figure of merit ---- *)

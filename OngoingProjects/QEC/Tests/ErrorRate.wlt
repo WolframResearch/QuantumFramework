@@ -46,13 +46,13 @@ VerificationTest[
     TestID -> "QEC-ErrorRate-an-indexed-rate-beside-a-decimal"
 ]
 
-(* A decoder built at its own reported reference point is the same decoder: the physical rate
-   is the sum of the three error probabilities, to the last digit. *)
+(* A decoder with a symbol answers as the decoder made at a number, also where two errors are almost
+   equally probable. *)
 VerificationTest[
-    With[{c = QECCode[{"ZX"}], n = qecNoise[<|"X" -> 1/2000, "Y" -> 1.*^-20, "Z" -> qecP|>]}, {d = QECDecoder[c, n]},
-        {(qecP /. d["ReferenceRates"]) - (1/2000 - 10^-20), d[{1}] === QECDecoder[c, n /. d["ReferenceRates"]][{1}]}],
-    {0, True},
-    TestID -> "QEC-ErrorRate-the-reported-reference-gives-the-same-decoder"
+    With[{c = QECCode[{"ZX"}], n = qecNoise[<|"X" -> 1/2000, "Y" -> 1.*^-20, "Z" -> qecP|>]}, {answer = QECDecoder[c, n][{1}]},
+        Table[(answer /. qecP -> v) === QECDecoder[c, n /. qecP -> v][{1}], {v, {1/2000 - 10^-20, 1/2000, 1/2000 + 10^-20, 1/10}}]],
+    {True, True, True, True},
+    TestID -> "QEC-ErrorRate-a-symbolic-decoder-near-a-tie"
 ]
 
 (* Noise with numeric rates has its decoder fixed at them, with or without readout errors:
@@ -78,12 +78,12 @@ VerificationTest[
 ]
 
 
-(* The same with a decimal that is not a short one: at p = 1/1000 - 1/2250 - 1/9000 the errors
-   X and Z are equally likely, and both decoders answer the tie the same way. *)
+(* The same with a decimal that is not a short one: at p = 1/2250 the errors X and Z are equally
+   likely, and both decoders answer the tie the same way. *)
 VerificationTest[
-    With[{c = QECCode[{"ZX"}], n = qecNoise[<|"X" -> 1/2250, "Y" -> N[1/9000], "Z" -> qecP|>]}, {d = QECDecoder[c, n]},
-        {(qecP /. d["ReferenceRates"]) - 1/2250, d[{1}], QECDecoder[c, n /. d["ReferenceRates"]][{1}]}],
-    {0, "IZ", "IZ"},
+    With[{c = QECCode[{"ZX"}], n = qecNoise[<|"X" -> 1/2250, "Y" -> N[1/9000], "Z" -> qecP|>]},
+        {QECDecoder[c, n][{1}] /. qecP -> 1/2250, QECDecoder[c, n /. qecP -> 1/2250][{1}]}],
+    {"IZ", "IZ"},
     TestID -> "QEC-ErrorRate-a-decimal-is-read-one-way-at-the-reference"
 ]
 

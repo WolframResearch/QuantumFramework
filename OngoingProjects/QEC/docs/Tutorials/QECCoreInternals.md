@@ -773,8 +773,9 @@ that grouping.
 ### The decoder
 
 For each detector pattern, the most probable observable flip among the runs that are kept. The table
-is the list of these flips, one for each pattern. With symbolic rates the probabilities are compared
-at a chosen physical rate, here one part in a thousand:
+is the list of these flips, one for each pattern. One table for symbolic rates needs a physical rate at
+which the probabilities are compared, here one part in a thousand. `demBestClasses` compares them at
+every value of the symbols instead, and is what a `QECDecoder` uses:
 
 ```wl
 t1 = demMaximumLikelihoodTable[a, 1/1000];
@@ -1673,7 +1674,12 @@ is the $4^k$ probabilities of the residue class. The decoder maps a syndrome to 
 linear, so an error of class $c$ leaves the residue $c \oplus d$, and `leftSums` adds up
 $P(\text{syndrome}, \text{class})$ for each residue, with the same transform that gives the rate. `codeLogicalClassPaulis` names each
 class key by labelling a representative of every logical Pauli with the same `codeLabelKeys` the rate
-uses, so the naming cannot drift from the decoding. A syndrome the decoder does not cover is kept
+uses, so the naming cannot drift from the decoding. With a symbolic rate and no decision named, the
+class $d$ is the most probable one at every value of the symbol, and `demBestLeft` writes each residue in
+the ranges of the rate between which $d$ changes, or with a condition for each syndrome when the noise has
+several symbols. `inOneNumber` finds the one number that describes the noise, for this, for the failure
+rate and for the decoder alike. The long steps report their progress as `QuantumEvolve` does, through
+`progressMap` and `progressFold`, which count the steps that are done. A syndrome the decoder does not cover is kept
 apart as `"Undecoded"` — exactly the part the rate counts as failure on top of the wrong-class part —
 so $1 - q_I$ equals the rate for every decoder, and the channel refuses to exist when that part is
 nonzero, since the cycle then leaves the code space.

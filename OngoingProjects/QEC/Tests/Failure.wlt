@@ -203,6 +203,82 @@ VerificationTest[
     TestID -> "QEC-Failure-probability-of-each-logical-error-left"
 ]
 
+(* A SYMBOL IN THE RATES.  The probabilities of what is left are those of the most probable class at
+   every value of the symbol, so a number may be put in before or after.  The values are inside
+   the ranges and at every point where a range ends, where two classes are equally probable
+   and the lowest one is taken. *)
+flLeftBest[w_] := Most[flLeft[w, flFirstBest /@ w]];
+flGot[c_, ps_] := Lookup[c["LogicalPauliProbabilities", flNoise[ps]], flPauliOrder[c]];
+flEnds[f_] := DeleteDuplicates[Cases[f, (LessEqual | Less | Equal)[p, end_] :> end, {0, Infinity}]];
+flEqual[x_, y_] := AllTrue[Flatten[{x - y}], RootReduce[#] === 0 &];
+
+VerificationTest[
+    Table[With[{got = flGot[c, ps], w = flPerfect[c, ps, All]},
+        {values = Select[Join[{0, 1/1000, 1/7, 2/5, 13/25, 7/10, 9/10, 1}, flEnds[got]], With[{v = #}, AllTrue[Append[ps, 1 - Total[ps]] /. p -> v, NonNegative]] &]},
+        {Length[values] > 1, AllTrue[values, flEqual[got /. p -> #, flLeftBest[w /. p -> #]] &]}],
+        {ps, {{p, 0, 0}, {p/3, p/3, p/3}, {p/9, p/2, p/3}, {1/10, p, p/5}, {p^2, p/2, 1/20}}}, {c, flCodes}],
+    ConstantArray[{True, True}, {5, 5}],
+    TestID -> "QEC-Failure-logical-error-left-at-every-value-of-a-symbol"
+]
+
+(* three symbols, also where two or all of the classes are equally probable *)
+VerificationTest[
+    Table[With[{got = flGot[c, {x, y, z}], w = flPerfect[c, {x, y, z}, All]},
+        AllTrue[Thread[{x, y, z} -> #] & /@ {{1/3000, 1/3000, 1/3000}, {1/50, 1/90, 1/40}, {1/2, 1/5, 1/9}, {1/4, 1/4, 1/4}, {1/2, 0, 0}, {0, 1/3, 1/3}, {1/10, 1/10, 7/10}},
+            flEqual[got /. #, flLeftBest[w /. #]] &]],
+        {c, {flBitFlip, flCodes[[2]], QECCode["5QubitCode"], QECCode[{"XIIX", "ZYYY"}]}}],
+    {True, True, True, True},
+    TestID -> "QEC-Failure-logical-error-left-with-three-symbols"
+]
+
+(* The probabilities add up to one, and what is not the identity is the default failure rate. *)
+VerificationTest[
+    Table[With[{q = c["LogicalPauliProbabilities", noise], rate = QECLogicalErrorRate[c, noise]},
+        AllTrue[{1/1000, 1/3, 3/5, 9/10}, {Total[q], 1 - First[q]} == {1, rate} /. p -> # &]],
+        {c, QECCode /@ {"5QubitCode", "SteaneCode", "Surface"[3]}}, {noise, {"Depolarizing"[p], <|"X" -> p/10, "Y" -> p/10, "Z" -> 4 p/5|>}}],
+    ConstantArray[True, {3, 2}],
+    TestID -> "QEC-Failure-logical-errors-and-the-default-rate"
+]
+
+(* Beyond p = 1/2 it is more probable that all three bits flipped than none, and the most
+   probable class says so.  The channel is that of these probabilities. *)
+VerificationTest[
+    With[{q = flBitFlip["LogicalPauliProbabilities", "BitFlip"[p]], channel = flBitFlip["LogicalChannel", "BitFlip"[p]],
+          state = Wolfram`QuantumFramework`QuantumState["0"]},
+        {Expand[Simplify[q["X"], 0 < p < 1/2]], Expand[Simplify[q["X"], 1/2 < p < 1]], q["X"] /. p -> 1/2,
+         Table[Simplify[Normal[channel[state]["DensityMatrix"]] /. p -> v] === Normal[flBitFlip["LogicalChannel", "BitFlip"[v]][state]["DensityMatrix"]], {v, {1/10, 1/2, 4/5}}]}],
+    {3 p^2 - 2 p^3, 1 - 3 p^2 + 2 p^3, 1/2, {True, True, True}},
+    TestID -> "QEC-Failure-majority-turns-over-at-one-half"
+]
+
+(* seven qubits with mostly Z errors: a number put in before gives the same as one put in after, also
+   at p = 10/11, where two classes are equally probable *)
+VerificationTest[
+    With[{c = QECCode["SteaneCode"], noise = flNoise[{p/10, p/10, 4 p/5}]}, {q = c["LogicalPauliProbabilities", noise]},
+        flSameQ[Values[q /. p -> #], Values[c["LogicalPauliProbabilities", noise /. p -> #]]] & /@ {1/1000, 1/2, 3/4, 9/10, 10/11, 19/20, 1}],
+    ConstantArray[True, 7],
+    TestID -> "QEC-Failure-logical-error-left-number-before-or-after"
+]
+
+(* Z errors with a probability that is negative above p = 1/4, except at one value of p where it
+   touches zero: that value, a fraction or an irrational number, describes noise as well *)
+VerificationTest[
+    Table[With[{ps = {p, 0, (1/4 - p) f^2}, value = p -> Last[SolveValues[f == 0, p]]}, {w = flPerfect[flBitFlip, ps, All] /. value},
+        {flEqual[QECLogicalErrorRate[flBitFlip, flNoise[ps]] /. value, flFailure[w, flFirstBest /@ w]],
+         flEqual[flGot[flBitFlip, ps] /. value, flLeftBest[w]],
+         flEqual[QECLogicalErrorRate[flBitFlip, flNoise[ps]] /. p -> 1/5, QECLogicalErrorRate[flBitFlip, flNoise[ps /. p -> 1/5]]]}],
+        {f, {p - 3/4, p^2 - 1/2}}],
+    ConstantArray[True, {2, 3}],
+    TestID -> "QEC-Failure-a-value-of-the-symbol-by-itself"
+]
+
+(* one table, made at a named rate and kept, is one polynomial *)
+VerificationTest[
+    With[{q = flBitFlip["LogicalPauliProbabilities", "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/1000}]}, Expand[q["X"]]],
+    3 p^2 - 2 p^3,
+    TestID -> "QEC-Failure-logical-error-left-by-one-kept-table"
+]
+
 
 (* ============================================================================
    Wrong readings, and rejected runs
@@ -326,4 +402,24 @@ VerificationTest[
             {flWithin[r["Acceptance"], Total[w, 2], 20000], flWithin[r["Rate"], 1 - Total[Max /@ w] / Total[w, 2], r["Accepted"]]}]],
     {True, True},
     TestID -> "QEC-Failure-drawn-runs-that-may-be-rejected"
+]
+
+(* The rate p + p^2 is a probability also for p from -(1 + Sqrt[5])/2 to -1, where p = -6/5 is the noise of
+   p = 1/5: the formula for small p is not used there. *)
+VerificationTest[
+    With[{rate = QECLogicalErrorRate[QECCode["SteaneCode"], "Circuit"[p + p^2], "Rounds" -> 1, "Basis" -> "Z"]},
+        (rate /. p -> #) === QECLogicalErrorRate[QECCode["SteaneCode"], "Circuit"[# + #^2], "Rounds" -> 1, "Basis" -> "Z"] & /@ {-6/5, 1/5, 1/1000}],
+    {True, True, True},
+    TimeConstraint -> 100,
+    TestID -> "QEC-Failure-negative-values-of-the-symbol"
+]
+
+(* The weights of the logical errors with three symbols, each record with its own conditions. *)
+VerificationTest[
+    With[{c = QECCode["Surface"[3]], noise = <|"X" -> #1, "Y" -> #2, "Z" -> #3|> &, v = {1/10, 1/50, 1/7}},
+        {q = Values[c["LogicalPauliProbabilities", noise[x, y, z]]] /. Thread[{x, y, z} -> v]},
+        {q === Values[c["LogicalPauliProbabilities", noise @@ v]], Total[q]}],
+    {True, 1},
+    TimeConstraint -> 60,
+    TestID -> "QEC-Failure-logical-errors-with-three-symbols"
 ]

@@ -94,6 +94,9 @@ exactRate[dem_, table_] := dem["LogicalErrorRate", table]
    The best decision does not depend on how the faults are listed
    ============================================================================ *)
 
+(* numbers for the three rates: the table for every value of them is too large for the surface code *)
+deckNumbers = {pC -> 1/1000, pM -> 1/2000, pI -> 1/3000};
+
 relabelled[dem_, perm_] := With[{a = qecDetectorData[dem]},
     QECDetectorModel[Join[a, AssociationMap[a[#][[perm]] &,
         {"DetectorMatrix", "ObservableMatrix", "HeraldMatrix", "Probabilities", "Locations"}]]]
@@ -101,7 +104,7 @@ relabelled[dem_, perm_] := With[{a = qecDetectorData[dem]},
 
 VerificationTest[
     SeedRandom[7];
-    With[{n = surfaceZ["Faults"], table = QECDecoder[#, "Method" -> "MaximumLikelihood"]["Table"] &},
+    With[{n = surfaceZ["Faults"], table = (QECDecoder[#, "Method" -> "MaximumLikelihood"] /. deckNumbers)["Table"] &},
         table[relabelled[surfaceZ, #]] === table[surfaceZ] & /@ {Reverse[Range[n]], RandomSample[Range[n]]}],
     {True, True},
     TestID -> "QEC-PairDecoder-best-table-is-invariant-under-relabelling-faults"
@@ -216,7 +219,7 @@ VerificationTest[
    model, as the model's own rate does. *)
 VerificationTest[
     FailureQ[QECLogicalErrorRate[surface, deckNoise, "Rounds" -> 1, "Basis" -> "Z",
-        "Decoder" -> QECDecoder[bitFlipTwo]]],
+        "Decoder" -> (QECDecoder[bitFlipTwo] /. deckNumbers)]],
     True,
     {QECDetectorModel::othermodel},
     TestID -> "QEC-PairDecoder-rate-option-refuses-another-model's-decoder"
@@ -224,7 +227,7 @@ VerificationTest[
 
 (* A table of patterns and flips as lists of bits, or as the integers with those bits. *)
 VerificationTest[
-    With[{table = bruteForceTable[surfaceZ], own = QECDecoder[surfaceZ]},
+    With[{table = bruteForceTable[surfaceZ], own = QECDecoder[surfaceZ] /. QECDecoder[surfaceZ, "Method" -> "Matching"]["ReferenceRates"]},
         {Expand[surfaceZ["LogicalErrorRate", KeyMap[FromDigits[#, 2] &, FromDigits[#, 2] & /@ table]] - surfaceZ["LogicalErrorRate", table]],
          Expand[surfaceZ["LogicalErrorRate", own["Table"]] - surfaceZ["LogicalErrorRate", own]],
          Expand[surfaceZ["LogicalErrorRate", {"MaximumLikelihood", 1/1000}] - surfaceZ["LogicalErrorRate", own]]}
@@ -269,8 +272,8 @@ VerificationTest[
 
 (* ---- the decoder's reference point is a physical rate ----
 
-   A symbolic model is decoded where its largest physical error rate equals
-   $QECDecoderProbeRate, not where its symbols do.  Writing the two-qubit rate as
+   Where one table is asked for, a symbolic model is decoded where its largest physical error rate
+   equals $QECDecoderProbeRate, not where its symbols do.  Writing the two-qubit rate as
    p or as q/100 with q = 100 p describes the same circuit, with every location
    failing with the same probability, so the decoder must make the same
    choices and give the same exact rate.  The readout rate is nonlinear in the
@@ -279,7 +282,7 @@ qecRewrite[z_] := qecNoise["Circuit"[<|"TwoQubit" -> z, "Measurement" -> 1000 z^
 
 VerificationTest[
     Table[
-        With[{table = Normal[QECDecoder[QECDetectorModel[code, qecRewrite[#], 1]]["Table"]] &},
+        With[{table = Normal[(QECDecoder[QECDetectorModel[code, qecRewrite[#], 1]] /. {qecP -> 1/1000, qecQ -> 1/10})["Table"]] &},
             table[qecP] === table[qecQ/100]],
         {code, {QECCode["BitFlipCode"], QECCode["Surface"[3]]}}],
     {True, True},
@@ -305,11 +308,13 @@ VerificationTest[
     TestID -> "QEC-09-changed-circuit-changes-rate"
 ]
 
-(* The decoder says at which rates its weights were taken. *)
+(* The decoder says at which rates its weights were taken.  The most probable class is found for every
+   value of a symbol, so only matching has rates to name. *)
 VerificationTest[
     {QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[qecP], 1]]["ReferenceRates"],
+     QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[qecP], 1], "Method" -> "Matching"]["ReferenceRates"],
      QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[1/100], 1]]["ReferenceRates"],
      QECDecoder[QECCode["BitFlipCode"]]["ReferenceRates"]},
-    {{qecP -> 1/1000}, {}, Missing["NotApplicable"]},
+    {{}, {qecP -> 1/1000}, {}, Missing["NotApplicable"]},
     TestID -> "QEC-09-decoder-reports-reference-rates"
 ]

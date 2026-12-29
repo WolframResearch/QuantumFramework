@@ -306,7 +306,8 @@ QECCode[a_Association]["Decoder"] := codeDecoder[a]
    Weighing cosets means enumerating them, so this refuses rather than grinding on a
    code that cannot be enumerated; code["Decoder", w] is the cheap table for those. *)
 QECCode[a_Association]["Decoder", spec_ ? noiseQ] := withNoise[spec,
-    Function[noise, Replace[likelihoodRefusal[a, noise], None :> pauliString /@ codeCosetRepresentatives[a, noise]]]]
+    Function[noise, Replace[likelihoodRefusal[a, noise], None :> Replace[codeCosetRepresentatives[a, noise],
+        table_Association :> (onPieces[pauliString, #] & /@ table)]]]]
 
 QECCode[a_Association]["LogicalErrorRate", spec_ ? noiseQ, rest___] := QECLogicalErrorRate[QECCode[a], spec, rest]
 QECCode[a_Association]["Decoder", maxWeight_Integer] := codeDecoderToWeight[a, maxWeight]

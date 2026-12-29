@@ -272,7 +272,10 @@ maximum-likelihood decoder already computed. So it comes out exact, symbolic, an
 bitFlip["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[p]]]
 ```
 
-<!-- => <|"I" -> (-1 + p)^2 (1 + 2 p), "X" -> (3 - 2 p) p^2, "Y" -> 0, "Z" -> 0|> -->
+<!-- => <|"I" -> Piecewise[{{(-1 + p)^2 (1 + 2 p), p <= 1/2}}, (3 - 2 p) p^2], "X" -> Piecewise[{{(3 - 2 p) p^2, p <= 1/2}}, (-1 + p)^2 (1 + 2 p)], "Y" -> 0, "Z" -> 0|> -->
+
+The correction is the most probable one at every value of `p`, so the formula changes where the best
+correction does, here at `p = 1/2`.
 
 ---
 
@@ -281,7 +284,7 @@ two agree coefficient for coefficient:
 
 ```wl
 With[{noise = QECNoiseModel["Depolarizing"[p]]},
-    Simplify[1 - steane["LogicalPauliProbabilities", noise]["I"] - QECLogicalErrorRate[steane, noise]]]
+    Simplify[1 - steane["LogicalPauliProbabilities", noise]["I"] - QECLogicalErrorRate[steane, noise], 0 <= p <= 1]]
 ```
 
 <!-- => 0 -->
@@ -408,6 +411,11 @@ for a noise model and for a detector model. Only the runs that are kept count, s
 a verification check cannot explain a result by itself, and a test compares the table with the one
 made without that condition. The minimum-weight table of a code reads one syndrome, so it is
 refused with noisy checks.
+
+If the noise has symbols, the most probable class is found for every value of them, and the answer is a
+`Piecewise` with one correction for each range of the rate. Before, the decoder silently used the rate
+$1/1000$. To score such a decoder on other noise or on drawn runs, put in numbers first, as in
+`decoder /. p -> 1/1000`.
 
 ---
 

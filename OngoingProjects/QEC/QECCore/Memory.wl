@@ -245,7 +245,7 @@ resultsRead[_, _, _, results_] := results
 (* THE RATE OF A DECISION on a model that is built, exact (None) or from a number of shots; with
    perfect checks also over several cycles that are corrected one by one. *)
 demRateOf[dem_Association, count_, spec_, reachSpec_, cycles_Integer : 1] := Which[
-    count === None && bestEverywhereQ[dem, spec], demBestReport[dem],
+    count === None && cycles === 1 && bestEverywhereQ[dem, spec], demBestReport[dem],
     count =!= None && decoderChoice[spec] =!= None && ! recordNumericQ[dem], qecMessageFailure[QECLogicalErrorRate::symbolicshots],
     True, Replace[If[count === None, exactDecision, decisionTable][dem, spec, reachSpec], table : Except[_ ? FailureQ] :>
         If[count === None, demTableReport[dem, table, spec, cycles], demSampledWith[dem, count, table, cycles]]]
@@ -285,6 +285,7 @@ demSampledReport[dem_Association, count_Integer, spec_, reachSpec_] := Replace[
    decoder that is given name whole logical classes, whatever is scored. *)
 decisionTable[m_Association, spec_, reachSpec_] := Replace[decoderChoice[spec], {
     None :> decoderRefusal[spec],
+    {"Object", d_ ? symbolicDecoderQ} :> qecMessageFailure[QECDecoder::symbolic, Row[freeSymbols[Lookup[d, "Model", d["Noise"]]], ", "]],
     {"Object", d_} :> givenDecision[m, d],
     {"MaximumLikelihood", ref_} :> demMaximumLikelihoodTable[m, ref],
     {"Matching", _} :> Replace[If[oneCycleQ[m], codeMatching[m["OneCycleOf"], m["Noise"]], demMatching[m]],
@@ -303,7 +304,7 @@ decoderLookup[readoutOf[table_, basis_, k_], results_List] := With[{answers = de
     AssociationThread[Keys[answers], readoutDecision[Values[answers], basis, k]]
 ]
 
-(* A decoder object built from a detector model is a fixed rule, not a recipe: it
+(* A decoder object built from a detector model with numbers for its rates is a fixed rule, not a recipe: it
    decodes with the model it was built from, at that model's rates, and scores any
    experiment of the same shape -- same code, rounds, extraction, basis and
    detectors -- whatever its rates.  For a circuit read from Stim the experiment is its
