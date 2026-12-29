@@ -41,7 +41,7 @@
 * 4.5 Dressed states
 * 4.6 Schmidt decomposition and von Neumann entropy for Jaynes-Cummings
 
-### Chapter 5: Quantum coherence and correlation functions (In development)
+### Chapter 5: Quantum coherence and correlation functions
 * 5.1 Classical coherence functions
 * 5.2 Quantum approach to coherence functions
 * 5.3 Higher-order coherence functions
