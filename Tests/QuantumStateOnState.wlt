@@ -184,6 +184,26 @@ VerificationTest[
     TestID -> "wigner-transforms-of-vectors-and-density-matrices"
 ]
 
+(* QuantumTensorProduct of a state vector and a density matrix, in either order, in a basis that is
+   not orthonormal: the Wigner transform of a product state, and a ket with components in {1, 0} and
+   {1, 2 I} *)
+VerificationTest[
+    With[{
+        w = QuantumWignerTransform, k = QuantumState[{3, 4 I} / 5], rho = QuantumState[{{3/4, I/4}, {-I/4, 1/4}}],
+        skew = QuantumState[{a, b}, QuantumBasis[QuditBasis[<|"u" -> {1, 0}, "v" -> {1, 2 I}|>]]],
+        matrix = Normal[#["Computational"]["DensityMatrix"]] &
+    },
+        {
+            Max[Abs[N[matrix[QuantumTensorProduct[w[k], w[rho]]] - matrix[w[QuantumTensorProduct[k, rho]]]]]] < 10 ^ -8,
+            Max[Abs[N[matrix[QuantumTensorProduct[w[rho], w[k]]] - matrix[w[QuantumTensorProduct[rho, k]]]]]] < 10 ^ -8,
+            Simplify[matrix[QuantumTensorProduct[skew, rho]] -
+                KroneckerProduct[Outer[Times, {a + b, 2 I b}, Conjugate[{a + b, 2 I b}]], matrix[rho]], Element[a | b, Reals]]
+        }
+    ],
+    {True, True, ConstantArray[0, {4, 4}]},
+    TestID -> "tensor-product-of-vector-and-density-matrix-in-a-basis-not-orthonormal"
+]
+
 (* the picture the two states share and both labels in the order of application, also when the
    qudit counts differ and the smaller state is extended by an identity *)
 VerificationTest[
