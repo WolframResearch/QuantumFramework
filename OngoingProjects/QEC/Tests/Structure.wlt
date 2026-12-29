@@ -322,3 +322,35 @@ VerificationTest[
     {{False, False}, {True, False}, {True, False}, {False, False}, {False, True}},
     TestID -> "QEC-Structure-a-Pauli-on-other-qubits-is-no-element"
 ]
+
+
+(* ---- CSS is a property of the group ---- *)
+
+(* The same code written with other generators: each new one is the product of some of the old, so signs
+   and letters mix.  The answer to "is it CSS" and the X and Z checks belong to the group. *)
+stMixed[code_, seed_] := With[{g = code["GeneratorVectors"], m = code["StabilizerCount"], product = Wolfram`QuantumFramework`QEC`PackageScope`pauliProduct},
+    BlockRandom[QECCode[product @@ Pick[g, #, 1] & /@ NestWhile[RandomInteger[1, {m, m}] &, ConstantArray[0, {m, m}], MatrixRank[#, Modulus -> 2] < m &]], RandomSeeding -> seed]];
+stForm[code_] := Wolfram`QuantumFramework`QEC`PackageScope`cssForm[First[code]];
+
+VerificationTest[
+    With[{codes = QECCode /@ {"SteaneCode", "ShorCode", "Hamming"[4], "Surface"[3], "Toric"[2], {"-XXXX", "-ZZZZ"}, "5QubitCode"}},
+        {mixed = MapIndexed[stMixed[#1, First[#2]] &, codes]},
+        {MapThread[Equal, {codes, mixed}], #["CSSQ"] & /@ mixed}],
+    {ConstantArray[True, 7], {True, True, True, True, True, True, False}},
+    TestID -> "QEC-Structure-css-does-not-depend-on-the-generators"
+]
+
+(* the checks of the two kinds generate the same group, signs included: YYYY ZZZZ = XXXX, and YZY XIX = -ZZZ *)
+VerificationTest[
+    {QECCode[stForm[QECCode[#]]]["Generators"] & /@ {{"YYYY", "ZZZZ"}, {"YZY", "XIX"}},
+     QECCode[stForm[stMixed[QECCode["Surface"[3]], 8]]] == QECCode["Surface"[3]], stForm[QECCode["5QubitCode"]]},
+    {{{"XXXX", "ZZZZ"}, {"XIX", "-ZZZ"}}, True, Missing["NotCSS"]},
+    TestID -> "QEC-Structure-the-X-and-Z-checks-of-a-code-typed-otherwise"
+]
+
+(* the code itself keeps the generators it was given, which are the checks it measures *)
+VerificationTest[
+    {QECCode[{"YYYY", "ZZZZ"}]["Generators"], First[QECCode["SteaneCode"]] === stForm[QECCode["SteaneCode"]]},
+    {{"YYYY", "ZZZZ"}, True},
+    TestID -> "QEC-Structure-typed-generators-stay"
+]

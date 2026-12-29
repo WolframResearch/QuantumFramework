@@ -771,3 +771,86 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+
+(* ============================================================================
+   Codewords that are not orthogonal
+   ============================================================================ *)
+
+(* The states |al> and |-al> overlap by Exp[-2 al^2].  An orthonormal basis of the space they span is
+   the even and the odd cat, whose mean photon numbers are al^2 Tanh[al^2] and al^2 Coth[al^2]; the factor
+   of the photon number is half their sum, al^2 Coth[2 al^2].  No error is corrected; the loss of one photon
+   exchanges the two cats with different weights, so it is not. *)
+bosonicPair = QECBosonicCode[{{{1, bosonicA}}, {{1, -bosonicA}}}, Assumptions -> bosonicA > 0];
+
+VerificationTest[
+    {bosonicPair["CorrectableQ", "Loss"[0]], bosonicPair["CorrectableQ", "Loss"[1]], bosonicPair["CorrectableQ", "Dephasing"[1]],
+     Simplify[TrigToExp[bosonicPair["KnillLaflammeMatrix", "Loss"[1]][[2, 2]] - bosonicA^2 Coth[2 bosonicA^2]]]},
+    {True, False, False, 0},
+    TestID -> "QBC-Overlapping-coherent-states"
+]
+
+(* Number states: the answer and the factors are those of an orthonormal basis of the same space, found
+   here with matrices. *)
+VerificationTest[
+    With[{loss = {IdentityMatrix[5], DiagonalMatrix[Sqrt[Range[4]], 1]}},
+        Table[
+            With[{code = QECBosonicCode[DeleteCases[AssociationThread[Range[0, 4], #], 0] & /@ words], basis = Orthogonalize[words]},
+                {blocks = Table[Conjugate[basis] . Transpose[p] . q . Transpose[basis], {p, loss}, {q, loss}]},
+                {code["CorrectableQ", "Loss"[1]] === AllTrue[Flatten[Map[Simplify[# - Tr[#] IdentityMatrix[2] / 2] &, blocks, {2}]], # === 0 &],
+                 Simplify[code["KnillLaflammeMatrix", "Loss"[1]] - Map[Tr, blocks, {2}] / 2] === {{0, 0}, {0, 0}}}],
+            {words, {
+                {{1, 0, 0, 0, 0}, {1, 0, 1, 0, 0}},
+                {{Sqrt[3], 0, 1, 0, 0}, {1, 1, 0, 0, 0}},
+                (* the binomial code of two photons, with the second word replaced by the sum of both *)
+                {{1, 0, 0, 0, 1}, {1, 0, Sqrt[2], 0, 1}}}}]],
+    ConstantArray[{True, True}, 3],
+    TestID -> "QBC-Overlapping-number-states-against-an-orthonormal-basis"
+]
+
+VerificationTest[
+    QECBosonicCode[{<|0 -> 1, 4 -> 1|>, <|0 -> 1, 2 -> Sqrt[2], 4 -> 1|>}]["CorrectableQ", "Loss"[1]],
+    True,
+    TestID -> "QBC-Another-basis-of-a-correcting-code"
+]
+
+(* For every t the loss of one photon is corrected, with the factors 1 and 4: the photon number is 4 times
+   the overlap on both sides.  With decimals the words overlap by about their rounding, and the answer has
+   to stay open; a changed amplitude is a violation. *)
+VerificationTest[
+    With[{code = QECBosonicCode[{<|0 -> 1, 2 -> Sqrt[2], 4 -> 1, 6 -> 2|>, <|0 -> 1, 2 -> -Sqrt[2], 4 -> #1, 8 -> #2|>}] &},
+        {code[1 + 3/10^14, Sqrt[2]]["CorrectableQ", "Loss"[1]], Simplify[code[1/3, Sqrt[2]]["KnillLaflammeMatrix", "Loss"[1]]],
+         QECBosonicCode[N[code[#, Sqrt[2]]["Codewords"]]]["CorrectableQ", "Loss"[1]][[1]] & /@ {1 + 3/10^14, 3/10},
+         QECBosonicCode[N[code[3/10, 1415/1000]["Codewords"]]]["CorrectableQ", "Loss"[1]]}],
+    {True, {{1, 0}, {0, 4}}, {"Undecided", "Undecided"}, False},
+    {QECBosonicCode::inexact, QECBosonicCode::inexact},
+    TestID -> "QBC-Overlap-as-small-as-its-rounding"
+]
+
+(* two words that are one state are no code; for a positive amplitude the conjugate is the same amplitude *)
+VerificationTest[
+    {QECBosonicCode[{<|0 -> 1, 1 -> 2|>, <|0 -> 2, 1 -> 4|>}], QECBosonicCode[{<|0 -> 1|>, <|1 -> 0|>}],
+     QECBosonicCode[{{{1, bosonicA}}, {{I, Conjugate[bosonicA]}}}, Assumptions -> bosonicA > 0]},
+    {$Failed, $Failed, $Failed},
+    {QECBosonicCode::dependent, QECBosonicCode::dependent, QECBosonicCode::dependent, General::stop},
+    TestID -> "QBC-Dependent-codewords-refused"
+]
+
+(* |0> and Cos[t]|0> + Sin[t]|1> with t = 1/al, and |al> and al|al> + |-al>: independent for every al,
+   one state in the limit *)
+VerificationTest[
+    QECBosonicCode[#, Assumptions -> bosonicA > 1]["ApproximateCorrectionOrder", "Loss", bosonicA] & /@ {
+        {<|0 -> 1|>, <|0 -> Cos[1 / bosonicA], 1 -> Sin[1 / bosonicA]|>},
+        {{{1, bosonicA}}, {{bosonicA, bosonicA}, {1, -bosonicA}}}},
+    {$Failed, $Failed},
+    {QECBosonicCode::samelimit, QECBosonicCode::samelimit},
+    TestID -> "QBC-Codewords-that-become-one-state"
+]
+
+(* the amplitudes of a state are read whatever way they are stored *)
+VerificationTest[
+    With[{v = {2/3, 1/3, 0, 0, 2/3}}, {sparse = SparseArray[{1 -> 2/3, 3 -> 0, 4 -> 0, 5 -> 2/3}, 5, 1/3]},
+        {Normal[sparse] === v, SameQ @@ (QECBosonicCode[{QuantumState[#, 5], QuantumState[UnitVector[5, 3], 5]}]["Codewords"] & /@ {v, sparse})}],
+    {True, True},
+    TestID -> "QBC-A-state-stored-with-a-nonzero-default"
+]

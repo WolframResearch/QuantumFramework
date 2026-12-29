@@ -48,8 +48,18 @@ coherentWordQ[w_] := MatchQ[w, {{_, _} ..}]
 
 normalizeFock[w_Association] := w/Sqrt[Total[Abs[Values[w]]^2]]
 
-fockWord[qs_QuantumState] :=
-    DeleteCases[KeyMap[First[#] - 1 &, Association @ Most @ ArrayRules[qs["Computational"]["StateVector"]]], _ ? PossibleZeroQ]
+fockWord[qs_QuantumState] := With[{amplitudes = Normal[qs["Computational"]["StateVector"]]},
+    DeleteCases[AssociationThread[Range[0, Length[amplitudes] - 1], amplitudes], _ ? PossibleZeroQ]]
+
+QECBosonicCode::dependent = "The two codewords are one state up to a factor, or one of them is zero; a code needs two linearly independent codewords.";
+
+(* Number states are independent, and so are coherent states of different amplitudes: the
+   codewords are dependent exactly when their lists of coefficients are.  The assumptions can
+   make two amplitudes equal, as a and its conjugate for a real a. *)
+independentWordsQ[ws_, basis_, assum_] := With[{words = If[basis === "Fock", ws, GroupBy[Simplify[#, assum], Last -> First, Total] & /@ ws]},
+    MatrixRank[Lookup[words, Key[#], 0] & /@ Union @@ Keys /@ words] === 2]
+
+codeObject[ws_, basis_, _, _, assum_] /; ! independentWordsQ[ws, basis, assum] := (Message[QECBosonicCode::dependent]; $Failed)
 
 codeObject[ws_, basis_, params_, vars_, assum_] :=
     With[{lv = Replace[vars, {Automatic :> FieldVariables[], v : _Symbol | {_Symbol} :> FieldVariables[v]}]},
@@ -177,6 +187,16 @@ independentErrors[a_Association, es_List] :=
 pivotColumns[m_] := First @ FirstPosition[#, Except[0], Nothing, {1}, Heads -> False] & /@ DeleteCases[RowReduce[m], {0 ..}]
 
 
+(* THE CONDITION FOR CORRECTING A SET OF ERRORS (Knill and Laflamme).  For orthonormal codewords
+   every block M = <w_i| E_p^dagger E_q |w_j> has to be a multiple of the identity.  The words here
+   have norm one but need not be orthogonal, as two coherent states are not.  In that basis the
+   identity on the code space has the elements G = <w_i|w_j>, so the condition is M = c G, and the
+   factor c = Tr[G^-1 M]/2 is the one an orthonormal basis of the same space gives. *)
+commonFactor[block_, overlaps_] := Tr[Inverse[overlaps] . block] / 2
+klDeviation[block_, overlaps_] := block - commonFactor[block, overlaps] overlaps
+
+wordOverlaps[a_Association] := With[{g = Replace[bosonicElement[a, 1, 2, 1], _ ? PossibleZeroQ -> 0]}, {{1, g}, {Conjugate[g], 1}}]
+
 klBlocks[a_Association, es_List] :=
     Table[
         Table[bosonicElement[a, i, j, ncTimes[ncDagger[a, es[[p]]], es[[q]]]], {i, 2}, {j, 2}],
@@ -185,13 +205,12 @@ klBlocks[a_Association, es_List] :=
 bosonicBlocks[a_Association, channel_] := Replace[bosonicErrorSet[a, channel], es_List :> klBlocks[a, es]]
 
 bosonicKLMatrix[a_Association, channel_] :=
-    Map[FullSimplify[Tr[#]/2, a["Assumptions"]] &, bosonicBlocks[a, channel], {2}]
+    With[{g = wordOverlaps[a]}, Map[FullSimplify[commonFactor[#, g], a["Assumptions"]] &, bosonicBlocks[a, channel], {2}]]
 
 bosonicResidual[a_Association, channel_] :=
     Replace[bosonicErrorSet[a, channel], es_List :>
-        AssociationThread[Tuples[{es, es}],
-            Flatten[Map[# - IdentityMatrix[2] FullSimplify[Tr[#]/2, a["Assumptions"]] &,
-                klBlocks[a, es], {2}], 1]]
+        With[{g = wordOverlaps[a]}, AssociationThread[Tuples[{es, es}],
+            Flatten[Map[# - g FullSimplify[commonFactor[#, g], a["Assumptions"]] &, klBlocks[a, es], {2}], 1]]]
     ]
 
 QECBosonicCode::norm = "At this amplitude the norm of a codeword is smaller than the rounding of the decimal numbers it is computed from, so nothing can be decided. Give exact amplitudes.";
@@ -202,10 +221,11 @@ bosonicCorrectableQ[a_Association ? decimalWordsQ, _] /; ! AllTrue[{1, 2}, normR
 )
 
 bosonicCorrectableQ[a_Association, channel_] :=
-    Replace[bosonicErrorSet[a, channel], es_List :> With[{blocks = klBlocks[a, es]},
-        klDecision[a, Flatten @ Map[# - IdentityMatrix[2] Tr[#]/2 &, blocks, {2}],
+    Replace[bosonicErrorSet[a, channel], es_List :> With[{blocks = klBlocks[a, es], g = wordOverlaps[a]},
+        klDecision[a, Flatten @ Map[klDeviation[#, g] &, blocks, {2}],
             If[ machineWordsQ[a] && VectorQ[Flatten[N[blocks]], NumericQ],
-                Flatten @ Table[residualRounding[Table[elementRounding[a, i, j, ncTimes[ncDagger[a, p], q]], {i, 2}, {j, 2}]], {p, es}, {q, es}],
+                Flatten @ MapThread[deviationRounding[#1, #2, g, elementRounding[a, 1, 2, 1]] &,
+                    {blocks, Table[elementRounding[a, i, j, ncTimes[ncDagger[a, p], q]], {p, es}, {q, es}, {i, 2}, {j, 2}]}, 2],
                 0]
         ]
     ]]
@@ -219,8 +239,10 @@ QECBosonicCode::inexact = "The Knill-Laflamme residual has largest entry `1`, wi
    rounding of the sums it was computed from (elementRounding).  A residual within that
    rounding error could be zero or not, and is reported as undecided with its size
    and the tolerance, never as True. *)
-(* what the rounding of a 2 x 2 block leaves in the block minus half its trace *)
-residualRounding[{{r11_, r12_}, {r21_, r22_}}] := {{r11 + r22, r12}, {r21, r11 + r22}}
+(* What rounding leaves in the deviation of a block: that of the block itself, and with it and the
+   rounding r of the overlap that of the factor and of the overlap beside it. *)
+deviationRounding[block_, rounding_, overlaps_, r_] := With[{inverse = Abs[Inverse[overlaps]], side = {{0, r}, {r, 0}}},
+    rounding + Tr[inverse . (rounding + side . inverse . Abs[block])] / 2 Abs[overlaps] + Abs[commonFactor[block, overlaps]] side]
 
 klDecision[a_Association, residual_List, _] /;
         Precision[residual] === Infinity || ! VectorQ[N[residual], NumericQ] :=
@@ -267,13 +289,20 @@ bosonicCorrectionOrder[a_Association, family_] := scanOrder[a, family, bosonicCo
 QECBosonicCode::novar = "This code has no amplitude parameter; supply the limit variable as the third argument.";
 QECBosonicCode::numvar = "`1` is not a variable; the large-amplitude limit needs a symbolic amplitude such as \[Alpha] or Subscript[\[Alpha], 0].";
 
+QECBosonicCode::samelimit = "At large amplitude the two codewords become the same state, so there is no code in this limit.";
+
 bosonicApproxOrder[a_Association, family_, var_] :=
     With[{ws = If[a["Basis"] === "Coherent", limitWords[a["Codewords"], var], {}]},
-        scanOrder[a, family,
-            If[ ws =!= {} && FreeQ[Keys /@ ws, var],
-                limitCorrectableQ[a, ws, #, var] &,
-                AllTrue[Simplify[Flatten @ Values @ bosonicResidual[a, #], a["Assumptions"]],
-                    PossibleZeroQ @ Quiet @ Limit[#, var -> Infinity] &] &
+        {separateQ = ws =!= {} && FreeQ[Normal /@ ws, var]},
+        {overlaps = If[separateQ, limitBlock[a, ws, 1, var], wordOverlaps[a]]},
+        If[ PossibleZeroQ[Limit[Det[overlaps], var -> Infinity]],
+            Message[QECBosonicCode::samelimit]; $Failed,
+            scanOrder[a, family,
+                If[ separateQ,
+                    limitCorrectableQ[a, ws, overlaps, #, var] &,
+                    AllTrue[Simplify[Flatten @ Values @ bosonicResidual[a, #], a["Assumptions"]],
+                        PossibleZeroQ @ Quiet @ Limit[#, var -> Infinity] &] &
+                ]
             ]
         ]
     ]
@@ -297,13 +326,12 @@ limitElement[a_Association, wi_Association, wj_Association, expr_, var_] :=
             Sqrt[Total[Abs[Values[wi]]^2] Total[Abs[Values[wj]]^2]]
     ]
 
-limitCorrectableQ[a_Association, ws_, channel_, var_] :=
+limitBlock[a_Association, ws_, expr_, var_] := Outer[limitElement[a, #1, #2, expr, var] &, ws, ws, 1]
+
+limitCorrectableQ[a_Association, ws_, overlaps_, channel_, var_] :=
     Replace[bosonicErrorSet[a, channel], es_List :>
         AllTrue[
-            Flatten @ Table[
-                With[{blk = Table[limitElement[a, ws[[i]], ws[[j]], ncTimes[ncDagger[a, es[[p]]], es[[q]]], var], {i, 2}, {j, 2}]},
-                    blk - IdentityMatrix[2] Tr[blk]/2],
-                {p, Length[es]}, {q, Length[es]}],
+            Flatten @ Outer[klDeviation[limitBlock[a, ws, ncTimes[ncDagger[a, #1], #2], var], overlaps] &, es, es, 1],
             exactZeroPolynomialQ[#, var] &]
     ]
 

@@ -6,7 +6,6 @@ PackageScope[magicGate]
 PackageScope[magicStateInstructions]
 PackageScope[magicTestInstructions]
 PackageScope[magicTestHeraldChecks]
-PackageScope[instructionStateVector]
 PackageScope[$nonCliffordOps]
 
 
@@ -131,39 +130,4 @@ magicStateAcceptedQ[a_Association, gate_String] := With[
      basis = gf2Basis[cssChecks[a, "X"]]},
     Total[gf2Reduce[basis, BitXor[xbar, 1]]] === 0 &&
         Divisible[2 Total[xbar] - n - s, 8] && Divisible[s - n, 8]
-]
-
-
-(* ---- a state-vector check, for small circuits only ---- *)
-
-(* The state an instruction list leaves, from |0...0>, as a vector over the 2^nq
-   basis states, qubit 1 most significant.  Resets at the start are no-ops;
-   measurements are not supported.  It exists to check what the frame cannot. *)
-acceptEitherSpelling[instructionStateVector];
-
-instructionStateVector[instr_List, nq_Integer] := Module[
-    {v = UnitVector[2^nq, 1] + 0. I, one, bit, idx0, idx1, apply1},
-    bit[q_] := 2^(nq - q);
-    apply1[m_, q_] := (
-        idx0 = Pick[Range[0, 2^nq - 1], BitAnd[Range[0, 2^nq - 1], bit[q]], 0] + 1;
-        idx1 = idx0 + bit[q];
-        {v[[idx0]], v[[idx1]]} = {m[[1, 1]] v[[idx0]] + m[[1, 2]] v[[idx1]], m[[2, 1]] v[[idx0]] + m[[2, 2]] v[[idx1]]}
-    );
-    one = <|
-        "H" -> {{1, 1}, {1, -1}} / Sqrt[2.], "X" -> {{0, 1}, {1, 0}}, "Z" -> {{1, 0}, {0, -1}},
-        "Y" -> {{0, -I}, {I, 0}}, "S" -> {{1, 0}, {0, I}}, "Sdg" -> {{1, 0}, {0, -I}},
-        "T" -> {{1, 0}, {0, Exp[I Pi / 4.]}}, "Tdg" -> {{1, 0}, {0, Exp[-I Pi / 4.]}}
-    |>;
-    Do[
-        Switch[First[g],
-            "R", Null,
-            "CNOT", With[{c = bit[g[[2]]], t = bit[g[[3]]]},
-                v = v[[With[{r = Range[0, 2^nq - 1]}, BitXor[r, t Unitize[BitAnd[r, c]]]] + 1]]],
-            "CZ", With[{c = bit[g[[2]]], t = bit[g[[3]]]},
-                v = v With[{r = Range[0, 2^nq - 1]}, 1 - 2 Unitize[BitAnd[r, c]] Unitize[BitAnd[r, t]]]],
-            _, apply1[one[First[g]], g[[2]]]
-        ],
-        {g, instr}
-    ];
-    v
 ]

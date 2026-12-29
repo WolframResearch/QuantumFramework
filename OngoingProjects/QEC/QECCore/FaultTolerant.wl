@@ -298,10 +298,10 @@ buildFaultTolerantCircuit[gates_List, code_QECCode, opts : OptionsPattern[buildF
 
 
 faultTolerantCircuit[circuit_List, code_QECCode, opts : OptionsPattern[buildFaultTolerantCircuit]] := With[
-    {a = First[code], order = OptionValue["Order"], mode = OptionValue["Ancilla"],
+    {a = cssForm[First[code]], order = OptionValue["Order"], mode = OptionValue["Ancilla"],
      blocks = Max[Cases[circuit, {_String, qs__Integer} :> Max[{qs}]], 0]},
     Which[
-        ! codeCSSQ[a], qecMessageFailure[QECCircuit::ftcss],
+        MissingQ[a], qecMessageFailure[QECCircuit::ftcss],
         codeLogicalQubits[a] =!= 1, qecMessageFailure[QECCircuit::ftlogical, codeLogicalQubits[a]],
         blocks === 0, qecMessageFailure[QECCircuit::ftlocation, instructionRules[circuit]],
         ! choiceQ[$ancillaModes, mode], qecMessageFailure[QECCircuit::ancilla, mode, $ancillaModes],

@@ -549,3 +549,20 @@ VerificationTest[
     0,
     TestID -> "QEC-Transform-likelihood-past-the-enumeration-is-majority-vote"
 ]
+
+
+(* ---- the measured checks are the ones that were given ---- *)
+
+(* The Steane code with each X check multiplied by the Z check on the same qubits.  Phase errors and
+   reading errors: with all results the rate is that of the plain Steane code, 0.1306432, because each mixed
+   check still sees the phase errors through its X part.  Keeping the results of one type needs checks that
+   have a type, so it is refused although the code is CSS. *)
+VerificationTest[
+    With[{mixed = QECCode[{"IYYIIYY", "YIYIYIY", "IIIYYYY", "IZZIIZZ", "ZIZIZIZ", "IIIZZZZ"}],
+          noise = {<|"X" -> 0, "Y" -> 0, "Z" -> 1/10|>, "MeasurementError" -> 1/100}},
+        {mixed["CSSQ"], QECLogicalErrorRate[#, noise, "Rounds" -> 1, "Basis" -> "X"] & /@ {QECCode["SteaneCode"], mixed},
+         FailureQ[QECLogicalErrorRate[mixed, noise, "Rounds" -> 1, "Basis" -> "X", "Results" -> "ReadoutChecks"]]}],
+    {True, {1306432, 1306432} / 10^7, True},
+    {QECCircuit::basiscss},
+    TestID -> "QEC-Transform-one-type-of-result-needs-typed-checks"
+]

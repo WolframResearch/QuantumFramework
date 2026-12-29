@@ -33,6 +33,10 @@ Get[FileNameJoin[{
     ParentDirectory[DirectoryName[FindFile["Wolfram`QuantumFramework`"], 2]],
     "OngoingProjects", "QEC", "QECCore", "QECCore.wl"
 }]];
+Get[FileNameJoin[{
+    ParentDirectory[DirectoryName[FindFile["Wolfram`QuantumFramework`"], 2]],
+    "OngoingProjects", "QEC", "Tests", "StateVector.wl"
+}]];
 
 QECClearCache[];
 
@@ -468,7 +472,7 @@ VerificationTest[
    The pi/8 gate: magic state, test, injection
    ============================================================================ *)
 
-qecVector = qecSym["instructionStateVector"];
+qecVector = stateVector;
 qecMagic = qecSym["magicStateInstructions"];
 qecZero = qecSym["cssZeroInstructions"];
 qecPlus = qecSym["cssPlusInstructions"];

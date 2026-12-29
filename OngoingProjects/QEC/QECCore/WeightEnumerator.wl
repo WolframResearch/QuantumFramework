@@ -55,7 +55,7 @@ $QECStabilizerGroupLimit::usage = "$QECStabilizerGroupLimit is the largest stabi
 $QECStabilizerGroupLimit = 2^20;
 
 QECCode::groupbig = "The stabilizer group has 2^`1` elements, above $QECStabilizerGroupLimit = `2`. Raise the limit to enumerate it.";
-QECCode::blochstate = "`1` is not a one-qubit state. Give a one-qubit QuantumState or a Bloch vector {x, y, z}.";
+QECCode::blochstate = "`1` is not a one-qubit state. Give a one-qubit QuantumState that is not zero, or a Bloch vector {x, y, z} of real numbers with length at most 1.";
 
 
 (* ---- the group ---- *)
@@ -101,10 +101,15 @@ enumeratorPolynomial[coeffs_List, x_] := coeffs . x^Range[0, Length[coeffs] - 1]
 (* ---- the probability that n copies of a state land in the code space ---- *)
 
 (* The Pauli matrices are written in the computational basis, so the state is read there,
-   whatever basis it carries. *)
-blochVector[s_Wolfram`QuantumFramework`QuantumState] /; s["Qudits"] === 1 && s["Dimensions"] === {2} :=
-    Simplify[Tr[Normal[s["Computational"]["DensityMatrix"]] . PauliMatrix[#]] & /@ {1, 2, 3}]
-blochVector[r : {_, _, _}] := r
+   whatever basis it carries, and divided by its trace.  A Bloch vector is real and no longer
+   than one.  Decimals rounded in the seventh digit can make that of a pure state longer; it is
+   then taken with length one.  A vector with symbols is taken as it is. *)
+blochVector[s_Wolfram`QuantumFramework`QuantumState] /; s["Qudits"] === 1 && s["Dimensions"] === {2} := With[
+    {rho = Normal[s["Computational"]["DensityMatrix"]]},
+    If[PossibleZeroQ[Tr[rho]], $Failed, blochVector[Simplify[Tr[rho . PauliMatrix[#]] / Tr[rho] & /@ {1, 2, 3}]]]
+]
+blochVector[r : {_, _, _}] /; ! VectorQ[r, NumericQ] := r
+blochVector[r : {_, _, _}] /; Im[r] == {0, 0, 0} && r . r <= 1 + If[Precision[r] === Infinity, 0, 10^-6] := r / Max[1, Norm[r]]
 blochVector[_] := $Failed
 
 (* tr[rho^(x)n Pi] = 2^-(n-k) Sum_M sign(M) Prod_q r_(M_q), with r_I = 1, r_X = x,

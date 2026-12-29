@@ -312,3 +312,20 @@ VerificationTest[
     {QECCode::invalidArgs, QECCode::invalidArgs, QECCode::oldform},
     TestID -> "QEC-Constructions-refuse-other-arguments"
 ]
+
+
+(* ---- the order of the gates in a check ---- *)
+
+(* A check taken over unchanged keeps the order of its gates, on the qubits it now has: beside another
+   code, in the inner blocks of a concatenated code, pasted alone, and after a qubit that it does not
+   contain is removed.  A check of a code without an order has its qubits in increasing order. *)
+VerificationTest[
+    With[{s = QECCode["Surface"[3]], o = QECCode["Surface"[3]]["CheckOrder"]},
+        {QuantumTensorProduct[s, QECCode["SteaneCode"]]["CheckOrder"] === Join[o, QECCode["SteaneCode"]["CheckOrder"] + 9],
+         QuantumTensorProduct[QECCode["SteaneCode"], s]["CheckOrder"] === Join[QECCode["SteaneCode"]["CheckOrder"], o + 7],
+         QECCode["Concatenated"[QECCode["BitFlipCode"], s]]["CheckOrder"][[;; 24]] === Join[o, o + 9, o + 18],
+         QECCode["Pasted"[s, QECCode[{"XX", "ZZ"}], 7, 1]]["CheckOrder"][[;; 8]] === Append[o[[;; 7]], {10, 11}],
+         QECCode["QubitRemoved"[s, 1]]["CheckOrder"]}],
+    {True, True, True, True, {{1, 2}, {4, 5, 7, 8}, {6, 7}, {1, 4, 2, 5}, {3, 6, 4, 7}, {5, 8}}},
+    TestID -> "QEC-Constructions-a-check-keeps-the-order-of-its-gates"
+]

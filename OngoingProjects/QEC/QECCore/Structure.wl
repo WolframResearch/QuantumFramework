@@ -9,6 +9,8 @@ PackageScope[codeLogicalVectors]
 PackageScope[codeMinimumLogical]
 PackageScope[codeTypeDistances]
 PackageScope[codeCheckTypes]
+PackageScope[typedChecksQ]
+PackageScope[cssForm]
 PackageScope[cssChecks]
 
 
@@ -172,7 +174,7 @@ codeMinimumLogical[a_Association] := qecMemoKey[codeMinimumLogical[a]] =
 
 (* The distances of a CSS code against X errors alone and against Z errors alone; the distance is
    the smaller one. *)
-codeTypeDistances[a_Association] := {typeDistance[a, "X", "Z"], typeDistance[a, "Z", "X"]}
+codeTypeDistances[a_Association] := With[{css = cssForm[a]}, {typeDistance[css, "X", "Z"], typeDistance[css, "Z", "X"]}]
 
 (* Errors of one type are seen by the checks of the other.  Where every qubit is in at most two of
    these, an error that no check sees is a set of closed paths through the checks and the
@@ -219,16 +221,41 @@ codeMinimumWeightLogical[a_Association] := Replace[Last[codeMinimumLogical[a]], 
 
 (* ---- CSS ---- *)
 
-(* The type of each check, in the order of the generators: "X" when it has no Z part, "Z"
-   when it has no X part, None when it mixes them. *)
+(* The type of each generator, in their order: "X" when it has no Z part, "Z" when it has
+   no X part, None when it mixes them.  The generators are the checks that are measured. *)
 codeCheckTypes[a_Association] := checkType[Total[xzParts[#], {2}]] & /@ a["CheckMatrix"]
 
 checkType[{_, 0}] := "X"
 checkType[{0, _}] := "Z"
 checkType[_] := None
 
-codeCSSQ[a_Association] := FreeQ[codeCheckTypes[a], None]
+(* Whether every measured check has a type, which a calculation that reads the results of
+   one type needs. *)
+typedChecksQ[a_Association] := FreeQ[codeCheckTypes[a], None]
 
-(* The X parts of the X-type checks, or the Z parts of the Z-type checks. *)
+(* THE CODE WITH X CHECKS AND Z CHECKS.  A code is CSS when its stabilizer group is generated
+   by its elements without a Z part and its elements without an X part, whatever generators
+   were given: YYYY and ZZZZ generate the same group as XXXX and ZZZZ.  The constructions that
+   need the two kinds apart take the code from here: as it was given when each generator has a
+   type, and otherwise with the row-reduced generators of the two kinds, which carry the signs
+   they have in the group.  Missing when the two kinds do not generate the group. *)
+cssForm[a_Association ? typedChecksQ] := a
+
+cssForm[a_Association] := qecMemoKey[cssForm[a]] = With[{parts = xzParts[a["CheckMatrix"]]},
+    {x = pureRows[parts], z = pureRows[Reverse[parts]]},
+    If[ Length[x] + Length[z] < codeStabilizerCount[a],
+        Missing["NotCSS"],
+        rowsCode[codeStabilizerElement[a, Append[#, 0]] & /@ Join[Join[#, 0 #] & /@ x, Join[0 #, #] & /@ z]]
+    ]
+]
+
+(* the products of generators in which the second half cancels, as a reduced basis of what is
+   left in the first half *)
+pureRows[{kept_, cancelled_}] := Replace[gf2NullSpace[Transpose[cancelled]],
+    products : {__} :> First[gf2Basis[Mod[products . kept, 2]]]]
+
+codeCSSQ[a_Association] := ! MissingQ[cssForm[a]]
+
+(* The X parts of the X checks, or the Z parts of the Z checks, of a code in that form. *)
 cssChecks[a_Association, type : "X" | "Z"] :=
     Pick[xzParts[a["CheckMatrix"]][[type /. {"X" -> 1, "Z" -> 2}]], codeCheckTypes[a], type]

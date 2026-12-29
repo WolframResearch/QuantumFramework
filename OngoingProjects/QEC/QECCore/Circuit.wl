@@ -209,19 +209,14 @@ codeCircuitInstructions[a_Association, rounds_Integer] := qecMemoKey[codeCircuit
    That is exactly Stim's model.  Phases never enter: the frame's contribution to an
    outcome is whether it anticommutes with the measured Z, which is the X bit.
 
-     H     x <-> z
-     S     z ^= x           (Z-rotation: X -> Y)
-     V     x ^= z           (X-rotation: Y -> Z);  V^-1 acts the same on the
-                            symplectic part, since V^2 is the Pauli X
-     CNOT  x_t ^= x_c, z_c ^= z_t
-     R     x, z := 0        (the ancilla is re-prepared, so its frame is discarded)
-     CZ    z_t ^= x_c, z_c ^= x_t
-     M     record x         (an X on the qubit flips the readout)
-     MH    herald x         (same, but into the herald list)
-     X, Y, Z               nothing: a Pauli conjugates a Pauli to itself up to sign.
-                            Still emitted, since a gate the noise model cannot see is
-                            a fault location silently lost.
-     T, Tdg                refused: a Pauli pushed through T is not a Pauli.
+     a gate        the table of Gate.wl, without the signs
+     R             the frame of the qubit is discarded, since it is prepared anew
+     M             record x: an X on the qubit flips the readout
+     MH            herald x: the same, but into the herald list
+
+   A Pauli gate changes no frame, and is still emitted, since a gate the noise model
+   cannot see is a fault location silently lost.  A gate that takes a Pauli to something
+   else, such as T, is refused.
 
    Faults are given as {instructionIndex, qubit, {x, z}} and are applied *after*
    the instruction at that index; index 0 means before the circuit starts, which
@@ -243,19 +238,13 @@ acceptEitherSpelling[framePropagate, framePropagateBatch, circuitSchedule, circu
 
 frameZero[nq_Integer] := {ConstantArray[0, nq], ConstantArray[0, nq]}
 
-(* A gate read backwards.  {cx, cz}: for every qubit, the outputs an X (cx) or a Z (cz)
-   just after the gate would flip; this gives the same just before it.  It is the
-   transpose of the gate's action on the frame in the table above. *)
-backGate[{cx_, cz_}, {"R", q_}] := {ReplacePart[cx, q -> 0], ReplacePart[cz, q -> 0]}
-backGate[{cx_, cz_}, {"H", q_}] := {ReplacePart[cx, q -> cz[[q]]], ReplacePart[cz, q -> cx[[q]]]}
-backGate[{cx_, cz_}, {"S" | "Sdg", q_}] := {ReplacePart[cx, q -> BitXor[cx[[q]], cz[[q]]]], cz}
-backGate[{cx_, cz_}, {"V" | "Vdg", q_}] := {cx, ReplacePart[cz, q -> BitXor[cz[[q]], cx[[q]]]]}
-backGate[{cx_, cz_}, {"CNOT", c_, t_}] := {ReplacePart[cx, c -> BitXor[cx[[c]], cx[[t]]]], ReplacePart[cz, t -> BitXor[cz[[t]], cz[[c]]]]}
-backGate[{cx_, cz_}, {"CZ", c_, t_}] := {ReplacePart[cx, {c -> BitXor[cx[[c]], cz[[t]]], t -> BitXor[cx[[t]], cz[[c]]]}], cz}
-backGate[{cx_, cz_}, {"SWAP", a_, b_}] := With[{p = swapPermutation[Length[cx], {{a, b}}]}, {cx[[p]], cz[[p]]}]
+(* One instruction read backwards.  The 2 nq columns say, for every qubit, which outputs an X
+   (the first nq) or a Z (the others) just after the instruction would flip; the result says
+   the same just before it. *)
+backStep[columns_, {"R", q_}] := ReplacePart[columns, {q -> 0, q + Length[columns] / 2 -> 0}]
 (* a readout adds its own output bit to the X column of its qubit *)
-backGate[{cx_, cz_}, {"M" | "MH", q_, bit_}] := {ReplacePart[cx, q -> BitXor[cx[[q]], 2^bit]], cz}
-backGate[f_, _] := f
+backStep[columns_, {"M" | "MH", q_, bit_}] := ReplacePart[columns, q -> BitXor[columns[[q]], 2^bit]]
+backStep[columns_, gate_] := carryBits[columns, gate, "Parities"]
 
 (* The columns at every position, 0 (before the circuit) to the end.  The outputs are
    numbered as bits: the records first, then the heralds, then the final frame's x and
@@ -269,14 +258,14 @@ frameSensitivities[instr_List, nq_Integer] := qecMemoKey[frameSensitivities[inst
     <|
         "Records" -> r,
         "Heralds" -> h,
-        "Columns" -> Reverse @ FoldList[backGate, 2^(r + h + {Range[0, nq - 1], Range[nq, 2 nq - 1]}), Reverse[numbered]]
+        "Columns" -> Reverse @ FoldList[backStep, 2^(r + h + Range[0, 2 nq - 1]), Reverse[numbered]]
     |>
 ]
 
 (* The outputs one fault {index, qubit, {x, z}, ...} flips.  A fault placed after the
    end of the circuit (a caller propagating a prefix of a longer one) flips nothing. *)
 faultColumn[s_Association, f_List] /; First[f] < Length[s["Columns"]] := With[{c = s["Columns"][[First[f] + 1]]},
-    BitXor[f[[3, 1]] c[[1, f[[2]]]], f[[3, 2]] c[[2, f[[2]]]]]
+    BitXor[f[[3, 1]] c[[f[[2]]]], f[[3, 2]] c[[f[[2]] + Length[c] / 2]]]
 ]
 
 faultColumn[_Association, _List] := 0
@@ -293,7 +282,7 @@ frameBitRows[effects_List, s_Association, nq_Integer] := With[
 
 (* Every fault set at once: one row per set of the record, heralds and frame. *)
 framePropagateBatch[instr_List, nq_Integer, faultSets_List] := With[
-    {t = FirstPosition[instr, {"T" | "Tdg", _}, None, {1}]},
+    {t = FirstPosition[instr, {_ ? (! cliffordGateQ[#] && ! MemberQ[{"R", "M", "MH"}, #] &), __}, None, {1}]},
     If[ t =!= None,
         qecMessageFailure[QECDetectorModel::nonclifford, instr[[First[t], 1]], First[t]],
         With[{s = frameSensitivities[instr, nq]},

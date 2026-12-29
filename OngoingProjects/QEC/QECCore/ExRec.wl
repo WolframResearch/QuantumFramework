@@ -232,9 +232,9 @@ buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[buildExten
     buildExtendedRectangle[code, location /. SuperDagger[g_String] :> internalOp[SuperDagger[g]], opts]
 
 buildExtendedRectangle[code_QECCode, location_, opts : OptionsPattern[buildExtendedRectangle]] := With[
-    {a = First[code], mode = OptionValue["Ancilla"], order = OptionValue["Order"]},
+    {a = cssForm[First[code]], mode = OptionValue["Ancilla"], order = OptionValue["Order"]},
     Which[
-        ! codeCSSQ[a] || codeLogicalQubits[a] =!= 1, qecMessageFailure[QECCircuit::rectanglecss],
+        MissingQ[a] || codeLogicalQubits[a] =!= 1, qecMessageFailure[QECCircuit::rectanglecss],
         ! choiceQ[$ancillaModes, mode], qecMessageFailure[QECCircuit::ancilla, mode, $ancillaModes],
         ! choiceQ[{"BitFlipFirst", "PhaseFirst"}, order], qecMessageFailure[QECCircuit::order, order],
         True, Replace[exRecLayout[a, location, mode, order], {

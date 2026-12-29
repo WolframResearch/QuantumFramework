@@ -253,3 +253,12 @@ VerificationTest[
     True,
     TestID -> "QEC-Code-stabilizer-roundtrip"
 ]
+
+
+(* A phase is a power of i, so 4 more is the same generator, and -2 is the sign -1. *)
+VerificationTest[
+    With[{rows = QECCode["BitFlipCode"]["GeneratorVectors"]},
+        {QECCode[rows + ConstantArray[{0, 0, 0, 0, 0, 0, 4}, 2]] === QECCode[rows], QECCode[rows - ConstantArray[{0, 0, 0, 0, 0, 0, 2}, 2]]["Generators"]}],
+    {True, {"-ZZI", "-IZZ"}},
+    TestID -> "QEC-Code-phases-are-powers-of-i"
+]

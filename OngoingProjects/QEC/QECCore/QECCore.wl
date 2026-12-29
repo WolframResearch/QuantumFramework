@@ -12,6 +12,7 @@ Module[{dir = DirectoryName[$InputFileName]},
     Get[FileNameJoin[{dir, #}]] & /@ {
         "GF2.wl",
         "Pauli.wl",
+        "Gate.wl",
         "Code.wl",
         "Structure.wl",
         "Syndrome.wl",

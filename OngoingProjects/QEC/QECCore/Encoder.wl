@@ -47,29 +47,23 @@ applyGates[ps_Wolfram`QuantumFramework`PauliStabilizer, gates_List] := ps["Apply
 (* ---- reduction ---- *)
 
 (* A gate on G (the generators as columns, rows 1..n X and n+1..2n Z) is the row
-   operation it stands for; the gate itself is sown, and codeReductionGates reaps them
+   operation of Gate.wl; the gate itself is sown, and codeReductionGates reaps them
    in order. *)
-reduceWith[g_, gate_, n_] := (Sow[gate]; gateRows[gate, g, n])
-
-gateRows["H" -> q_, g_, n_] := g[[swapPermutation[2 n, {{q, n + q}}]]]
-gateRows["S" -> q_, g_, n_] := ReplacePart[g, n + q -> BitXor[g[[n + q]], g[[q]]]]
-gateRows["CNOT" -> {c_, t_}, g_, n_] := ReplacePart[g, {t -> BitXor[g[[t]], g[[c]]], n + c -> BitXor[g[[n + c]], g[[n + t]]]}]
-gateRows["CZ" -> {c_, t_}, g_, n_] := ReplacePart[g, {n + t -> BitXor[g[[n + t]], g[[c]]], n + c -> BitXor[g[[n + c]], g[[t]]]}]
-gateRows["SWAP" -> {u_, v_}, g_, n_] := g[[swapPermutation[2 n, {{u, v}, {n + u, n + v}}]]]
+reduceWith[g_, gate_ -> qubits_] := (Sow[gate -> qubits]; carryBits[g, Flatten[{gate, qubits}], "Rows"])
 
 (* Generator p gets an X on qubit p: the first qubit from p on with an X, or with a Z
    turned into an X by a Hadamard, swapped into place. *)
 pivotToX[g_, p_, n_] := Replace[SelectFirst[Range[p, n], g[[#, p]] === 1 &], {
-    _Missing :> With[{q = SelectFirst[Range[p, n], g[[n + #, p]] === 1 &]}, swapInto[reduceWith[g, "H" -> q, n], p, q, n]],
-    q_ :> swapInto[g, p, q, n]
+    _Missing :> With[{q = SelectFirst[Range[p, n], g[[n + #, p]] === 1 &]}, swapInto[reduceWith[g, "H" -> q], p, q]],
+    q_ :> swapInto[g, p, q]
 }]
 
-swapInto[g_, p_, p_, _] := g
-swapInto[g_, p_, q_, n_] := reduceWith[g, "SWAP" -> {p, q}, n]
+swapInto[g_, p_, p_] := g
+swapInto[g_, p_, q_] := reduceWith[g, "SWAP" -> {p, q}]
 
 (* CNOTs (row = i) or CZs (row = n + i) from qubit p clear generator p's other X or Z entries. *)
 clearOthers[g_, p_, n_, gate_, row_] :=
-    Fold[If[#2 =!= p && #1[[row[#2], p]] === 1, reduceWith[#1, gate -> {p, #2}, n], #1] &, g, Range[n]]
+    Fold[If[#2 =!= p && #1[[row[#2], p]] === 1, reduceWith[#1, gate -> {p, #2}], #1] &, g, Range[n]]
 
 (* The other generators lose their X_p by adding generator p to them; all at once,
    since none of these additions changes generator p. *)
@@ -77,7 +71,7 @@ clearGeneratorRow[g_, p_] := BitXor[g, Outer[Times, g[[All, p]], ReplacePart[g[[
 
 reductionPivot[g0_, p_, n_] := With[
     {g1 = clearOthers[pivotToX[g0, p, n], p, n, "CNOT", Identity]},
-    {g2 = If[g1[[n + p, p]] === 1, reduceWith[g1, "S" -> p, n], g1]},
+    {g2 = If[g1[[n + p, p]] === 1, reduceWith[g1, "S" -> p], g1]},
     {g3 = clearOthers[g2, p, n, "CZ", n + # &]},
     clearGeneratorRow[g3, p]
 ]
@@ -87,7 +81,7 @@ reductionPivot[g0_, p_, n_] := With[
 codeReductionGates[a_Association] := With[{n = a["Qubits"], m = codeStabilizerCount[a]},
     Catenate @ Last @ Reap[
         Fold[
-            reduceWith[#1, "H" -> #2, n] &,
+            reduceWith[#1, "H" -> #2] &,
             Fold[reductionPivot[#1, #2, n] &, Developer`ToPackedArray[Transpose[a["CheckMatrix"]]], Range[m]],
             Range[m]
         ]
@@ -114,12 +108,13 @@ codeEncodingGates[a_Association] := qecMemoKey[codeEncodingGates[a]] = With[
 ]
 
 (* The single-qubit Paulis that turn the state an encoder leaves, right up to signs,
-   into |0_L> of the code: every generator and every logical Z at +1. *)
+   into |0_L> of the code: every generator and every logical Z at +1.  Taken back through
+   the encoder to |0...0>, each of them has to be a product of Zs, and its sign there is
+   its value. *)
 signFixup[a_Association, encoder_List] := With[{n = a["Qubits"], completed = codeCompletedGenerators[a]},
-    {prepared = applyGates[Wolfram`QuantumFramework`PauliStabilizer[n], encoder]},
-    {signs = prepared["Expectation", #] & /@ (pauliString /@ completed)},
-    If[ AllTrue[signs, MatchQ[1 | -1]],
-        encodingFixup[completed, Boole[# === -1] & /@ signs, n],
+    {start = carryPaulisBack[completed, engineGateInstructions[encoder, 0]]},
+    If[ FreeQ[start[[All, ;; n]], 1],
+        encodingFixup[completed, start[[All, -1]] / 2, n],
         qecMessageFailure[QECCode::encoder]
     ]
 ]

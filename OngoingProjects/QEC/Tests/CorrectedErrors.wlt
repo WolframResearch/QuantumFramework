@@ -16,6 +16,10 @@ Get[FileNameJoin[{
     ParentDirectory[DirectoryName[FindFile["Wolfram`QuantumFramework`"], 2]],
     "OngoingProjects", "QEC", "QECCore", "QECCore.wl"
 }]];
+Get[FileNameJoin[{
+    ParentDirectory[DirectoryName[FindFile["Wolfram`QuantumFramework`"], 2]],
+    "OngoingProjects", "QEC", "Tests", "StateVector.wl"
+}]];
 
 QECClearCache[];
 
@@ -487,8 +491,8 @@ VerificationTest[
    (1 + <U>)/2.  For the last code, refused above, the state its transversal S asks for is
    never accepted. *)
 ceMagicAcceptance[code_, gate_] := With[{n = code["Qubits"], prep = ceScope["magicStateInstructions"][First[code], 0, gate]},
-    {psi = ceScope["instructionStateVector"][prep, n],
-     moved = ceScope["instructionStateVector"][Join[prep, Catenate @ Table[{{"Tdg", q}, {"X", q}, {"T", q}}, {q, n}]], n]},
+    {psi = stateVector[prep, n],
+     moved = stateVector[Join[prep, Catenate @ Table[{{"Tdg", q}, {"X", q}, {"T", q}}, {q, n}]], n]},
     Round[(1 + Re[Conjugate[psi] . moved]) / 2, 10^-9]
 ];
 
@@ -510,7 +514,7 @@ ceInjection[code_, wrong_List] := Module[
     before = Total[Lookup[parts, {"LeadingEC", "MagicPreparation", "MagicEC", "MagicTest"}]];
     magic = Join[instr[[parts["LeadingEC"] + Range[parts["MagicPreparation"]]]] /. {"Reset" -> "R", SuperDagger["T"] -> "Tdg", SuperDagger["S"] -> "Sdg"},
         Cases[instr[[before + Range[parts["Injection"]]]], {"CNOT", __}]];
-    vector = ceScope["instructionStateVector"];
+    vector = stateVector;
     zero = ceScope["cssZeroInstructions"][a, 0];
     one = Join[zero, {"X", #} & /@ (fix["LogicalX"] - n)];
     (* rows: the data word; columns: the magic block *)
@@ -568,9 +572,9 @@ VerificationTest[
     Module[{n = 9, a = First[ceCode9], zero, one, amps = {3/5., 4/5. Exp[I/3]}, magic, xs, zs, joint, branch, ideal, outcomes, fix},
         xs = Flatten @ Position[First[ceScope["codeLogicalVectors"][a]["X"]][[1 ;; n]], 1];
         zs = Flatten @ Position[First[ceScope["codeLogicalVectors"][a]["Z"]][[n + 1 ;; 2 n]], 1];
-        zero = ceScope["instructionStateVector"][ceScope["cssZeroInstructions"][a, 0], n];
-        one = ceScope["instructionStateVector"][Join[ceScope["cssZeroInstructions"][a, 0], {"X", #} & /@ xs], n];
-        magic = ceScope["instructionStateVector"][ceScope["magicStateInstructions"][a, 0, "T"], n];
+        zero = stateVector[ceScope["cssZeroInstructions"][a, 0], n];
+        one = stateVector[Join[ceScope["cssZeroInstructions"][a, 0], {"X", #} & /@ xs], n];
+        magic = stateVector[ceScope["magicStateInstructions"][a, 0, "T"], n];
         (* amplitude table over (data word, magic word); the CNOT adds the magic word to the data word *)
         joint = Transpose[Table[With[{d = amps . {zero, one}}, d[[BitXor[Range[0, 2^n - 1], m] + 1]] magic[[m + 1]]], {m, 0, 2^n - 1}]];
         ideal = amps . {zero, Exp[I Pi/4] one};

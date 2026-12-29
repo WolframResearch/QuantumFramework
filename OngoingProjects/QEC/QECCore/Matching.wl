@@ -337,7 +337,7 @@ demMatchingGraph[a_Association, approximate_ : False] := qecMemoKey[demMatchingG
    otherwise.  Detector (round, i) is check i, rounds major.  For one readout matching reads the
    detectors of its type only: the others see the errors that leave it alone. *)
 detectorTypes[a_Association] := If[
-    KeyExistsQ[a, "Code"] && codeCSSQ[a["Code"]] && Lookup[a, "Results", "AllChecks"] === "AllChecks",
+    KeyExistsQ[a, "Code"] && typedChecksQ[a["Code"]] && Lookup[a, "Results", "AllChecks"] === "AllChecks",
     codeCheckTypes[a["Code"]][[Mod[Range[a["Detectors"]], codeStabilizerCount[a["Code"]], 1]]],
     None]
 

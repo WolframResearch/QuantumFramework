@@ -327,3 +327,27 @@ VerificationTest[
     ConstantArray[{1}, {6, 2, 2}],
     TestID -> "QEC-SteaneEC-correction-keeps-the-signs-of-the-code"
 ]
+
+
+(* ---- a CSS code typed with other generators ---- *)
+
+(* The gadget is built from the X checks and the Z checks of the group, so it is the same one. *)
+VerificationTest[
+    With[{typed = QECCode[{"IYYIIYY", "YIYIYIY", "IIIYYYY", "IZZIIZZ", "ZIZIZIZ", "IIIZZZZ"}], steane = QECCode["SteaneCode"]},
+        {typed == steane, SameQ @@ (Lookup[First[QECCircuit[#, "SteaneCorrection", "Ancilla" -> "Verified"]], "Instructions"] & /@ {typed, steane}),
+         QECCircuit[typed, "SteaneCorrection"]["MaxDataWeight"], QECCircuit[QECCode[{"YYYY", "ZZZZ"}], "SteaneCorrection"]["TransversalQ"]}],
+    {True, True, 1, True},
+    TestID -> "QEC-ErrorCorrection-other-generators-same-gadget"
+]
+
+(* YZY and XIX generate -ZZZ.  The ancilla of the phase half is the +1 state of XIX and ZZZ, so the CNOTs
+   from it onto the data leave the data's ZZZ at -1: the state after them has every generator of the
+   data's code at +1.  The state of data and ancilla is the framework's stabilizer state. *)
+VerificationTest[
+    With[{a = Wolfram`QuantumFramework`QEC`PackageScope`cssForm[First[QECCode[{"YZY", "XIX"}]]], unsigned = Wolfram`QuantumFramework`QEC`PackageScope`unsignedCode},
+        {QECCode[a]["Generators"], QECCode[unsigned[a]]["Generators"],
+         With[{joint = PauliStabilizer[QuantumTensorProduct[QECCode[a], QECCode[unsigned[a]]]["PauliStabilizer"]["Stabilizers"]]["ApplyCircuit", Table["CNOT" -> {q + 3, q}, {q, 3}]]},
+            joint["Expectation", # <> "III"] & /@ {"-ZZZ"}]}],
+    {{"XIX", "-ZZZ"}, {"XIX", "ZZZ"}, {1}},
+    TestID -> "QEC-ErrorCorrection-signs-of-the-pure-checks"
+]

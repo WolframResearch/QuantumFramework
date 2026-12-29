@@ -163,3 +163,34 @@ VerificationTest[
     True,
     TestID -> "QEC-WeightEnumerator-properties-are-listed"
 ]
+
+
+(* ---- a state is read by what it is ---- *)
+
+(* |0> + |1> with or without its norm is |+>, which the +1 space of XX holds with certainty; symbols too.
+   For a|0> + b|1> the mean value of X is 2 a b/(a^2 + b^2). *)
+VerificationTest[
+    With[{xx = QECCode[{"XX"}]},
+        {xx["CodespaceProbability", QuantumState[{1, 1}]], xx["CodespaceProbability", QuantumState[{1, 1} / Sqrt[2]]],
+         Block[{a, b}, Simplify[xx["CodespaceProbability", QuantumState[{a, b}]] - (1 + (2 a b / (a^2 + b^2))^2) / 2, a > 0 && b > 0]],
+         xx["CodespaceProbability", {0.7071068, 0, 0.7071068}]}],
+    {1, 1, 0, 0.75},
+    SameTest -> (Most[#1] === Most[#2] && Abs[Last[#1] - Last[#2]] < 10^-6 &),
+    TestID -> "QEC-Enumerator-state-divided-by-its-trace"
+]
+
+(* The probability of the singlet, whose checks are -XX and -ZZ, in two copies of one pure state is 0, also
+   for a Bloch vector with rounded entries. *)
+VerificationTest[
+    QECCode[{"-XX", "-ZZ"}]["CodespaceProbability", {0.7071068, 0, 0.7071068}],
+    0.,
+    SameTest -> (Abs[#1 - #2] < 10^-15 &),
+    TestID -> "QEC-Enumerator-singlet-in-a-rounded-pure-state"
+]
+
+VerificationTest[
+    FailureQ[QECCode[{"XX"}]["CodespaceProbability", #]] & /@ {{2, 0, 0}, {I, 0, 0}, QuantumState[{0, 0}]},
+    {True, True, True},
+    {QECCode::blochstate, QECCode::blochstate, QECCode::blochstate, General::stop},
+    TestID -> "QEC-Enumerator-what-is-not-a-state-is-refused"
+]

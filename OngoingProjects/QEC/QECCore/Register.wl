@@ -48,10 +48,8 @@ onEveryBlock[rows_List, n_Integer, blocks_Integer] := Catenate @ Table[blockPaul
 (* The stabilizer of several blocks is the direct sum.  Built as an ordinary code
    association, it lets the code's own functions answer for the register, signs and all. *)
 blockCode[a_Association, 1] := a
-blockCode[a_Association, blocks_Integer] := qecMemoKey[blockCode[a, blocks]] = With[
-    {rows = onEveryBlock[codeVectors[a], a["Qubits"], blocks]},
-    <|"CheckMatrix" -> symplecticPart /@ rows, "Phases" -> phasePart /@ rows, "Qubits" -> blocks a["Qubits"]|>
-]
+blockCode[a_Association, blocks_Integer] := qecMemoKey[blockCode[a, blocks]] =
+    rowsCode[onEveryBlock[codeVectors[a], a["Qubits"], blocks]]
 
 (* The logical operators of the blocks, block by block rather than from the standard form
    of the whole: a gate between blocks is read by what it does to THIS block's logical

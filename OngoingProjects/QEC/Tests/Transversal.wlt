@@ -11,8 +11,8 @@
    QEC-Transversal-S-on-the-7-qubit-code-is-the-logical-Sdg, because it is the
    one a sign-blind conjugation gets wrong: Y^7 = -Ybar (eq. 11.22), so the
    transversal S performs the logical S^dagger and not the logical S.  Its
-   companion is QEC-Transversal-matrices-match-the-engine, which pins the
-   convention every sign below is read in.
+   companion is QEC-Gate-matrices in Gate.wlt, which pins the convention
+   every sign below is read in.
 
    The negative cases carry as much as the positive ones.  On the 5-qubit code
    neither H nor S nor the transversal CNOT is a gate gadget at all, and yet the
@@ -38,8 +38,7 @@ qecPauliProduct = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliProduct
 
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 
-qecAction     = Symbol[qecScope <> "transversalAction"];
-qecMatrix     = Symbol[qecScope <> "transversalMatrix"];
+qecMatrix     = Symbol[qecScope <> "gateMatrix"];
 qecConjugate  = Symbol[qecScope <> "transversalConjugate"];
 qecImages     = Symbol[qecScope <> "transversalGeneratorImages"];
 qecEngineGates = Symbol[qecScope <> "instructionEngineGates"];
@@ -58,25 +57,13 @@ qecSamePhaseQ[m1_, m2_] := With[{p = Simplify[m1 . ConjugateTranspose[m2]]},
     Simplify[p - p[[1, 1]] IdentityMatrix[Length[p]]] === ConstantArray[0, Dimensions[p]]
 ]
 
-(* The action table read as strings: the image of X, of Z, of Y. *)
-qecActionStrings[gate_] := qecPauliString /@ Lookup[qecAction[gate, 1], {{1, 0}, {0, 1}, {1, 1}}]
+(* The images of X, of Z and of Y, as strings. *)
+qecActionStrings[gate_] := qecPauliString /@ qecConjugate[gate, {{1, 0, 0}, {0, 1, 0}, {1, 1, 0}}, 1, {1}]
 
 
 (* ============================================================================
    The action tables, and the convention they are read in
    ============================================================================ *)
-
-(* Not typed in: computed from the gate's matrix.  These are the engine's matrices,
-   compared here so that a drift in either convention fails loudly rather than
-   quietly changing every sign in the file. *)
-VerificationTest[
-    AllTrue[
-        {"H", "S", "V", "X", "Y", "Z", "CNOT", "CZ", "SWAP"},
-        qecSamePhaseQ[qecMatrix[#], Normal[QuantumOperator[#]["MatrixRepresentation"]]] &
-    ],
-    True,
-    TestID -> "QEC-Transversal-matrices-match-the-engine"
-]
 
 (* H: X <-> Z and Y -> -Y. *)
 VerificationTest[
@@ -346,11 +333,10 @@ VerificationTest[
 ]
 
 
-(* The package reads the action of a Clifford gate in four places: the signed action used
-   for transversal gates, the frame rules that carry faults, the rules of the encoder, and
-   the framework's stabilizer states.  Each is compared with the gate's matrix, on every
-   Pauli of two qubits: the first and the last with the sign, the other two without, since
-   those rules carry none.  The entries are one list of four per gate. *)
+(* The action of a Clifford gate is asked for in four ways: for transversal gates, for
+   faults, for the encoder, and from the framework's stabilizer states.  Each is compared
+   with the gate's matrix, on every Pauli of two qubits: the first and the last with the
+   sign, the other two without, since faults and the search for an encoder need none.  The entries are one list of four per gate. *)
 VerificationTest[
     With[{
         sym = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> #] &,
@@ -358,7 +344,7 @@ VerificationTest[
         paulis = Append[#, 0] & /@ Rest[Tuples[{0, 1}, 4]],
         matrix = Normal[Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliRowMatrix"][#]] &,
         frame = Function[row, DeleteCases[{{0, 1, row[[{1, 3}]]}, {0, 2, row[[{2, 4}]]}}, {_, _, {0, 0}}]]},
-        {conj = sym["transversalConjugate"], prop = sym["framePropagate"], rows = Symbol["Wolfram`QuantumFramework`QEC`Encoder`PackagePrivate`gateRows"], apply = sym["applyGates"],
+        {conj = sym["transversalConjugate"], prop = sym["framePropagate"], bits = sym["carryBits"], apply = sym["applyGates"],
          string = sym["pauliString"], commuteQ = Function[{u, v}, EvenQ[u[[{1, 2}]] . v[[{3, 4}]] + u[[{3, 4}]] . v[[{1, 2}]]]]},
         Table[
             With[{u = gate[[2]], rule = gate[[3]], instr = List @@ Flatten[{gate[[3]]} /. Rule -> List]},
@@ -371,7 +357,7 @@ VerificationTest[
                         conj[gate[[1]], #, 1, {1, 2}] & /@ paulis,
                         conj[gate[[1]], #, 1, {1}] & /@ paulis] === images,
                     (Flatten[prop[{instr}, 2, frame[#]]["Frame"]] & /@ paulis) === images[[All, ;; 4]],
-                    (rows[rule, Most[#], 2] & /@ paulis) === images[[All, ;; 4]],
+                    (bits[Most[#], instr, "Rows"] & /@ paulis) === images[[All, ;; 4]],
                     AllTrue[Transpose[{paulis, images}], Function[pair, With[
                         {partner = SelectFirst[paulis, # =!= pair[[1]] && commuteQ[#, pair[[1]]] &]},
                         apply[PauliStabilizer[string /@ {pair[[1]], partner}], {rule}]["Expectation", string[pair[[2]]]] === 1]]]

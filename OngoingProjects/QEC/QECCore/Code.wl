@@ -30,6 +30,7 @@ PackageScope[codeStabilizerMemberQ]
 PackageScope[codePauliQ]
 PackageScope[codeCompletedGenerators]
 PackageScope[codeCSSQ]
+PackageScope[rowsCode]
 
 PackageScope[codeSyndrome]            (* Syndrome.wl *)
 PackageScope[codeSyndromeVector]
@@ -200,6 +201,11 @@ codeVectors[a_Association] := MapThread[Append, {a["CheckMatrix"], a["Phases"]}]
 codeBasis[a_Association] := qecMemoKey[codeBasis[a]] = gf2Basis[a["CheckMatrix"]]
 
 
+(* The data of the code with these generators, taken as they are.  A phase is a power of i,
+   so it is stored mod 4. *)
+rowsCode[rows : {__List}] := <|"CheckMatrix" -> symplecticPart /@ rows, "Phases" -> Mod[phasePart /@ rows, 4], "Qubits" -> pauliQubits[First[rows]]|>
+
+
 (* ---- construction ---- *)
 
 QECCode::gens = "Generators must be valid Pauli strings or Pauli rows, all acting on the same number of qubits.";
@@ -233,7 +239,7 @@ fromVectors[vecs : {__List}] := With[{mat = symplecticPart /@ vecs},
         {i_, j_} :> qecMessageFailure[QECCode::noncomm, pauliString[vecs[[i]]], pauliString[vecs[[j]]]],
         _Missing :> With[{rank = gf2Rank[mat]},
             If[ rank === Length[vecs],
-                QECCode[<|"CheckMatrix" -> mat, "Phases" -> phasePart /@ vecs, "Qubits" -> pauliQubits[First[vecs]]|>],
+                QECCode[rowsCode[vecs]],
                 qecMessageFailure[QECCode::dep, rank, Length[vecs]]
             ]
         ]

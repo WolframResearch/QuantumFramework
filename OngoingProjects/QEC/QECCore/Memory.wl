@@ -242,7 +242,7 @@ demRate[a_Association, noise_Association, rounds_Integer, count_, reachSpec_, mo
 (* Matching on a CSS code pairs the results of the X checks and of the Z checks apart, so for
    one readout it reads one type only, and its rate is that of the smaller model.  A decoder that
    is given reads the results of the model it was made for. *)
-resultsRead[a_Association, spec_, "X" | "Z", _] /; codeCSSQ[a] && MatchQ[decoderChoice[spec], {"Matching", _}] := "ReadoutChecks"
+resultsRead[a_Association, spec_, "X" | "Z", _] /; typedChecksQ[a] && MatchQ[decoderChoice[spec], {"Matching", _}] := "ReadoutChecks"
 resultsRead[a_Association, QECDecoder[d_Association ? matchingMethodQ], _, results_] /; KeyExistsQ[d, "Model"] := resultsRead[a, d["Method"], Lookup[d["Model"], "Basis", All], results]
 resultsRead[_, _, _, results_] := results
 

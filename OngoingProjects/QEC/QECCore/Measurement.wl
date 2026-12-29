@@ -255,7 +255,7 @@ pauliMeasurementGadget[code_QECCode, v_List, reps_Integer, ec_, pairSpec_, catRe
        pair of gadgets. *)
     {ecGadget = If[ec === "Steane", buildErrorCorrection[code, check], None]},
     Replace[catRefusal[Length[support], pairs, catReps], None :> <|
-        "Code" -> First[code],
+        "Code" -> If[ec === "Steane", ecGadget["Code"], First[code]],
         "Pauli" -> Take[v, 2 n],
         "Support" -> support,
         "DataQubits" -> n,

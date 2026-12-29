@@ -60,7 +60,7 @@ QECCircuit::rounds = "The number of rounds must be a positive integer; got `1`."
 QECCircuit::level = "A memory experiment needs phenomenological or circuit-level noise; this noise is code-capacity, which has no circuit. Use QECLogicalErrorRate[code, noise] for it, or give \"Circuit\"[p], or a channel with readout errors as {channel, \"MeasurementError\" -> q}.";
 QECCircuit::extraction = "\"Extraction\" -> `1` is not a known syndrome extraction; the choices are `2`.";
 QECCircuit::basis = "\"Basis\" -> `1` is not a memory basis; the choices are All, \"X\" and \"Z\".";
-QECCircuit::basiscss = "\"Results\" -> \"ReadoutChecks\" keeps the checks of one Pauli type, which needs a CSS code; this one is not. With \"Results\" -> \"AllChecks\" one readout of any code can be scored.";
+QECCircuit::basiscss = "\"Results\" -> \"ReadoutChecks\" keeps the checks of one Pauli type, so each measured check has to be made of X only or of Z only; this code has others. With \"Results\" -> \"AllChecks\" one readout of any code can be scored.";
 QECCircuit::results = "\"Results\" -> `1` does not say which results the decision uses; the choices are \"AllChecks\" and \"ReadoutChecks\".";
 QECCircuit::optx = "Unknown option `1`; the options are \"Extraction\" and \"Basis\".";
 QECCircuit::marker = "A circuit in Stim's text format needs the rule marker -> p that names its noise rate.";
@@ -86,7 +86,7 @@ memoryRefusal[a_Association, noise_Association, rounds_, extraction_, basis_, re
     ! choiceQ[$codeExtractions, extraction],
         qecMessageFailure[QECCircuit::extraction, extraction, $codeExtractions],
     True,
-        Replace[basisRefusal[basis, results], None :> If[basis =!= All && results === "ReadoutChecks" && ! codeCSSQ[a], qecMessageFailure[QECCircuit::basiscss], None]]
+        Replace[basisRefusal[basis, results], None :> If[basis =!= All && results === "ReadoutChecks" && ! typedChecksQ[a], qecMessageFailure[QECCircuit::basiscss], None]]
 ]
 
 (* The readouts a rate can score and the results its decision may use, whatever the noise. *)

@@ -2,8 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageScope[transversalMatrix]
-PackageScope[transversalAction]
 PackageScope[transversalConjugate]
 PackageScope[transversalStabilizerImages]
 PackageScope[transversalDecompose]
@@ -44,12 +42,7 @@ PackageScope[$transversalTwoQubitGates]
 (* than of gf2MemberQ, which only knows its symplectic part: U S U^dagger must  *)
 (* land on +1 eigenoperators, not on their negatives.                           *)
 (*                                                                              *)
-(* THE ACTION TABLES ARE DERIVED, NOT TYPED IN.  A hand-written table of        *)
-(* H: X -> Z, S: X -> Y, S: Y -> -X is exactly the kind of thing that acquires  *)
-(* a wrong sign and then reports a plausible answer forever.  So the tables are *)
-(* computed once from the gate's own matrix -- the engine's matrix, checked      *)
-(* against it in the tests -- by conjugating each Pauli and reading the          *)
-(* coefficient off a trace.  Adding a gate is adding a matrix.                   *)
+(* The action of a gate, with its signs, is the table of Gate.wl.                *)
 (*                                                                              *)
 (* WHAT COMES OUT, for the 7-qubit code (sec. 11.3, and the reason the chapter  *)
 (* singles this code out):                                                      *)
@@ -77,87 +70,24 @@ PackageScope[$transversalTwoQubitGates]
 QECCircuit::transversal = "`1` is not a transversal gate specification. Use one of `2`, a list of them, or one of the two-block gates `3`.";
 QECCircuit::blockcount = "The number of blocks must be Automatic or an integer no smaller than `1`, the last block the gate acts on; got `2`.";
 QECCircuit::blocks = "The gate `1` acts on `2` different block(s), numbered from 1; got `3`.";
-QECCircuit::phase = "The conjugate of a Pauli by `1` is not a Pauli times a fourth root of unity; the gate is not Clifford.";
 
 
 $transversalOneQubitGates = {"I", "X", "Y", "Z", "H", "S", "Sdg", "V", "Vdg"};
 
 $transversalTwoQubitGates = {"CNOT", "CZ", "SWAP"};
 
-(* The engine's own matrices, READ FROM the engine rather than copied from it: the
-   table this replaced was a literal transcription of Kernel/QuantumOperator, and a
-   transcription is a second copy of a convention.  Now there is one.  V is Sqrt[X],
-   so it sends Z to -Y; the two daggers are the engine's own "Dagger", which is also
-   how the circuit bridge draws them (Gadget.wl).  The tests still compare the table
-   against QuantumOperator[name], now as a check that the read did what it says. *)
-$transversalGateMatrix = Join[
-    AssociationMap[
-        Normal[Wolfram`QuantumFramework`QuantumOperator[#]["MatrixRepresentation"]] &,
-        {"I", "X", "Y", "Z", "H", "S", "V", "CNOT", "CZ", "SWAP"}
-    ],
-    Association[
-        (# <> "dg") -> Normal[Wolfram`QuantumFramework`QuantumOperator[#]["Dagger"]["MatrixRepresentation"]] & /@ {"S", "V"}
-    ]
-];
-
-$transversalRootPhase = <|1 -> 0, I -> 1, -1 -> 2, -I -> 3|>;
-
-
-(* ---- the gate as a matrix ---- *)
-
-transversalMatrix[gate_String] := Lookup[$transversalGateMatrix, gate, $Failed]
-
-(* A list is a sequence in TIME order, so the matrices multiply the other way. *)
-transversalMatrix[seq_List] := Fold[#2 . #1 &, IdentityMatrix[2], transversalMatrix /@ seq]
-
 transversalQubits[gate_String] /; MemberQ[$transversalTwoQubitGates, gate] := 2
 transversalQubits[_String] := 1
 transversalQubits[_List] := 1
 
 
-(* ---- the action on the Pauli group, computed from the matrix ---- *)
+(* ---- Paulis carried through the transversal gate ---- *)
 
-(* Every Pauli on nq qubits as a row without a sign, in a fixed order. *)
-transversalPatterns[nq_Integer] := qecMemoKey[transversalPatterns[nq]] =
-    Append[Flatten[Transpose[#]], 0] & /@ Tuples[Values[$pauliLetterXZ], nq]
-
-(* U E U^dagger = i^c E' for a Clifford U.  E' is found by the only nonzero trace
-   overlap and c by the coefficient, which must be a fourth root of unity -- if it
-   is not, the matrix was not Clifford and saying so beats returning nonsense. *)
-transversalAction[gate_, nq_Integer] := qecMemoKey[transversalAction[gate, nq]] = With[
-    {u = transversalMatrix[gate], basis = transversalPatterns[nq]},
-    {matrices = Normal[pauliRowMatrix[#]] & /@ basis},
-    AssociationThread[Most /@ basis, pauliImage[u . # . ConjugateTranspose[u], basis, matrices, gate] & /@ matrices]
-]
-
-(* The one basis Pauli with a nonzero trace overlap, and its coefficient as a power
-   of i; a coefficient that is not a fourth root of unity means the gate was not
-   Clifford. *)
-pauliImage[m_, basis_List, matrices_List, gate_] := Replace[
-    FirstCase[
-        Transpose[{basis, matrices}],
-        {w_, e_} :> With[{c = Simplify[Tr[ConjugateTranspose[e] . m] / Length[e]]}, {w, c} /; ! PossibleZeroQ[c]],
-        Missing["NotFound"],
-        {1}
-    ],
-    {
-        {w_, c_} /; KeyExistsQ[$transversalRootPhase, Simplify[c]] :> Append[Most[w], $transversalRootPhase[Simplify[c]]],
-        _ :> qecMessageFailure[QECCircuit::phase, gate]
-    }
-]
-
-
-(* ---- conjugation of a Pauli row by the transversal gate ---- *)
-
-(* The gate acts on the given blocks of n qubits each, one block or a pair, inside a row
-   that may hold more.  Factors on different qubits commute and are each Hermitian in the
-   E(x, z) convention, so the image is read off qubit by qubit and the phases simply add. *)
-transversalConjugate[gate_, row_List, n_Integer, blocks_List] := With[
-    {halves = Partition[symplecticPart[row], n]},
-    {acted = Join[blocks, Length[halves] / 2 + blocks]},
-    {images = Transpose[transversalAction[gate, Length[blocks]] /@ Transpose[halves[[acted]]]]},
-    Append[Catenate[ReplacePart[halves, Thread[acted -> Most[images]]]], Mod[phasePart[row] + Total[Last[images]], 4]]
-]
+(* The gate acts on every qubit of the given blocks of n qubits each, one block or a pair,
+   inside rows that may hold more.  A list of gates is a sequence in time order. *)
+transversalConjugate[gate_, rows_ ? MatrixQ, n_Integer, blocks_List] :=
+    carryPaulis[rows, Prepend[blockQubits[n, #] & /@ blocks, #] & /@ Flatten[{gate}]]
+transversalConjugate[gate_, row_List, n_Integer, blocks_List] := First[transversalConjugate[gate, {row}, n, blocks]]
 
 
 (* ---- is it a gate gadget at all ---- *)
@@ -171,7 +101,7 @@ transversalStabilizerImages[a_Association, gate_, nq_Integer] := transversalStab
 (* on the given blocks, in the order the gate takes them, of a register of so many blocks *)
 transversalStabilizerImages[a_Association, gate_, blocks_List, count_Integer] := With[
     {code = blockCode[a, count]},
-    stabilizerImage[code, #, transversalConjugate[gate, #, a["Qubits"], blocks]] & /@ codeVectors[code]
+    MapThread[stabilizerImage[code, #1, #2] &, {codeVectors[code], transversalConjugate[gate, codeVectors[code], a["Qubits"], blocks]}]
 ]
 
 stabilizerImage[code_Association, gen_List, image_List] := <|
@@ -212,10 +142,8 @@ transversalLogicalAction[a_Association, gate_, nq_Integer] := transversalLogical
 
 transversalLogicalAction[a_Association, gate_, blocks_List, count_Integer] := With[
     {code = blockCode[a, count], logicals = blockLogicals[a, count]},
-    Replace[
-        transversalDecompose[code, logicals, transversalConjugate[gate, #, a["Qubits"], blocks]],
-        r_List :> pauliString[r]
-    ] & /@ Join[logicals["X"], logicals["Z"]]
+    Replace[transversalDecompose[code, logicals, #], r_List :> pauliString[r]] & /@
+        transversalConjugate[gate, Join[logicals["X"], logicals["Z"]], a["Qubits"], blocks]
 ]
 
 
@@ -223,13 +151,8 @@ transversalLogicalAction[a_Association, gate_, blocks_List, count_Integer] := Wi
 
 (* The same action, computed on bare qubits: the images of X_j and Z_j identify a
    Clifford up to a global phase, which is all a gate gadget determines anyway. *)
-transversalGeneratorImages[gate_, nq_Integer] := With[
-    {t = transversalAction[gate, nq], z = gf2Zero[nq]},
-    pauliString[t[#]] & /@ Join[
-        Join[Normal @ UnitVector[nq, #], z] & /@ Range[nq],
-        Join[z, Normal @ UnitVector[nq, #]] & /@ Range[nq]
-    ]
-]
+transversalGeneratorImages[gate_, nq_Integer] :=
+    pauliString /@ transversalConjugate[gate, PadRight[IdentityMatrix[2 nq], {2 nq, 2 nq + 1}], 1, Range[nq]]
 
 (* One representative of each of the 24 one-qubit Cliffords, as a word in H and S,
    with the named gates preferred as labels: the naming table is built by looking

@@ -34,6 +34,20 @@ embedPauli[v_List, before_Integer, after_Integer] :=
     pauliTensor[pauliIdentity[before], v, pauliIdentity[after]]
 
 
+(* ---- the order of the gates of a check ---- *)
+
+(* A check that a construction takes over unchanged is measured with its gates in the same
+   order as before.  "orders" has one entry for each check of the new code: the order, or
+   Automatic for a check with none of its own, which gets its qubits in increasing order. *)
+keepOrders[QECCode[a_Association], orders_List] /; MemberQ[orders, _List] :=
+    QECCode[Append[a, "CheckOrder" -> MapThread[Replace[#1, Automatic :> rowSupport[#2]] &, {orders, a["CheckMatrix"]}]]]
+keepOrders[code_, _] := code
+
+(* the orders of the checks of one code, placed after the first "before" qubits of the new one *)
+placedOrders[a_Association, before_Integer : 0] := If[KeyExistsQ[a, "CheckOrder"],
+    a["CheckOrder"] + before, ConstantArray[Automatic, codeStabilizerCount[a]]]
+
+
 (* ---- CSS ---- *)
 
 QECCode::cssdims = "HX and HZ must have the same number of columns (qubits).";
@@ -55,16 +69,15 @@ QECCode["CSS"[h_ ? MatrixQ]] := QECCode["CSS"[h, h]]
 (* Two codes side by side, each on its own qubits: the framework's QuantumTensorProduct,
    which already joins bases, states, operators and channels, joins codes too.  The
    check matrix is block diagonal, the parameters are [[n1 + n2, k1 + k2, min(d1, d2)]],
-   and an extraction order carries over when both codes have one.  The rule hangs on
+   and each check keeps the order of its gates.  The rule hangs on
    QECCode (an upvalue), so the framework's own definitions of QuantumTensorProduct are
    left as they are; with three or more codes the framework folds them pairwise. *)
-QECCode /: Wolfram`QuantumFramework`QuantumTensorProduct[QECCode[a1_Association], QECCode[a2_Association]] := Replace[
+QECCode /: Wolfram`QuantumFramework`QuantumTensorProduct[QECCode[a1_Association], QECCode[a2_Association]] := keepOrders[
     QECCode[Join[
         pauliTensor[#, pauliIdentity[a2["Qubits"]]] & /@ codeVectors[a1],
         pauliTensor[pauliIdentity[a1["Qubits"]], #] & /@ codeVectors[a2]
     ]],
-    QECCode[a_Association] /; KeyExistsQ[a1, "CheckOrder"] && KeyExistsQ[a2, "CheckOrder"] :>
-        QECCode[Append[a, "CheckOrder" -> Join[a1["CheckOrder"], a2["CheckOrder"] + a1["Qubits"]]]]
+    Join[placedOrders[a1], placedOrders[a2, a1["Qubits"]]]
 ]
 
 
@@ -87,12 +100,15 @@ QECCode["Concatenated"[QECCode[outer_Association], QECCode[inner_Association]]] 
             {0, 0} -> pauliIdentity[n2], {1, 0} -> xbar, {0, 1} -> zbar,
             {1, 1} -> MapAt[Mod[# + 1, 4] &, pauliProduct[xbar, zbar], -1]
         |>},
-        QECCode[Join[
-            codeVectors[blockCode[inner, n1]],
-            Function[g,
-                MapAt[Mod[# + Last[g], 4] &, Fold[pauliTensor, Lookup[translate, Transpose[xzParts[g]]]], -1]
-            ] /@ codeVectors[outer]
-        ]]
+        keepOrders[
+            QECCode[Join[
+                codeVectors[blockCode[inner, n1]],
+                Function[g,
+                    MapAt[Mod[# + Last[g], 4] &, Fold[pauliTensor, Lookup[translate, Transpose[xzParts[g]]]], -1]
+                ] /@ codeVectors[outer]
+            ]],
+            Join[Catenate[placedOrders[inner, #] & /@ (n2 Range[0, n1 - 1])], ConstantArray[Automatic, codeStabilizerCount[outer]]]
+        ]
     ]
 ]
 
@@ -130,9 +146,12 @@ eliminateColumn[rows_List, c_Integer, skip_List : {}] := Replace[
 removeQubitAt[a_Association, q_Integer] := With[{n = a["Qubits"]},
     Replace[eliminateColumn[codeVectors[a], q], {
         {xRows_, xrow_} :> Replace[eliminateColumn[xRows, n + q, {xrow}], {
-            {zRows_, zrow_} :> QECCode[
-                zRows[[Complement[Range[Length[zRows]], {xrow, zrow}], Delete[Range[2 n + 1], {{q}, {n + q}}]]]
-            ],
+            {zRows_, zrow_} :> With[{kept = Complement[Range[Length[zRows]], {xrow, zrow}]}, keepOrders[
+                QECCode[zRows[[kept, Delete[Range[2 n + 1], {{q}, {n + q}}]]]],
+                (* a generator that was not multiplied by another is the same check, on renumbered qubits *)
+                MapThread[If[#1 === #2 && ListQ[#3], #3 - UnitStep[#3 - q], Automatic] &,
+                    {zRows[[kept]], codeVectors[a][[kept]], placedOrders[a][[kept]]}]
+            ]],
             _ -> Missing["NoPivot"]
         }],
         _ -> Missing["NoPivot"]
@@ -161,11 +180,14 @@ QECCode["Pasted"[QECCode[a1_Association], QECCode[a2_Association], solo1_Integer
         ! (0 <= solo1 <= m1 && 0 <= solo2 <= m2), qecMessageFailure[QECCode::solo],
         m1 - solo1 =!= m2 - solo2, qecMessageFailure[QECCode::pairing, m1 - solo1, m2 - solo2],
         True, With[{g1 = codeVectors[a1], g2 = codeVectors[a2]},
-            QECCode[Join[
-                pauliTensor[#, pauliIdentity[a2["Qubits"]]] & /@ Take[g1, solo1],
-                pauliTensor[pauliIdentity[a1["Qubits"]], #] & /@ Take[g2, solo2],
-                MapThread[pauliTensor, {Drop[g1, solo1], Drop[g2, solo2]}]
-            ]]
+            keepOrders[
+                QECCode[Join[
+                    pauliTensor[#, pauliIdentity[a2["Qubits"]]] & /@ Take[g1, solo1],
+                    pauliTensor[pauliIdentity[a1["Qubits"]], #] & /@ Take[g2, solo2],
+                    MapThread[pauliTensor, {Drop[g1, solo1], Drop[g2, solo2]}]
+                ]],
+                Join[Take[placedOrders[a1], solo1], Take[placedOrders[a2, a1["Qubits"]], solo2], ConstantArray[Automatic, m1 - solo1]]
+            ]
         ]
     ]
 ]
