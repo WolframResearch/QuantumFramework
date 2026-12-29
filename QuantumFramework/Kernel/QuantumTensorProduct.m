@@ -47,7 +47,10 @@ QuantumBasis[<|
 
 (* state x state *)
 
-QuantumTensorProduct[qs1_QuantumState, qs2_QuantumState] /; qs1["MatrixQ"] || qs2["MatrixQ"] := QuantumTensorProduct[qs1["Double"], qs2["Double"]]["Undouble"]
+(* Undoubling returns a density matrix, so a state vector is doubled from its density matrix too: in a frame that is not
+   unitary the two have different components. *)
+QuantumTensorProduct[qs1_QuantumState, qs2_QuantumState] /; qs1["MatrixQ"] || qs2["MatrixQ"] :=
+    QuantumTensorProduct[frameMatrixState[qs1]["Double"], frameMatrixState[qs2]["Double"]]["Undouble"]
 
 QuantumTensorProduct[qs1_QuantumState, qs2_QuantumState] /; qs1["Input"] == qs2["Input"] && qs1["Output"] == qs2["Output"] := Enclose[
     profile["Kronecker"] @ QuantumState[

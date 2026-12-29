@@ -388,7 +388,7 @@ productState[qs1_, qs2_, opts___] := QuantumState[
             ArrayVector @ KroneckerProduct[qs1["StateMatrix"], qs2["StateMatrix"]],
         True,
             With[{
-                product = KroneckerProduct[frameDensityMatrix[qs1], frameDensityMatrix[qs2]],
+                product = KroneckerProduct[frameMatrixState[qs1]["DensityMatrix"], frameMatrixState[qs2]["DensityMatrix"]],
                 dims = {qs1["OutputDimension"], qs1["InputDimension"], qs2["OutputDimension"], qs2["InputDimension"]}
             },
                 If[ dims[[2]] == 1 || dims[[3]] == 1,
@@ -399,15 +399,6 @@ productState[qs1_, qs2_, opts___] := QuantumState[
     ],
     QuantumBasis[QuantumTensorProduct[qs1["Basis"], qs2["Basis"]], opts]
 ]
-
-(* The density matrix whose rows and columns are both components in the basis of the state. For a
-   vector v in a basis that is not orthonormal it differs from the outer product of v with its
-   conjugate, because the columns transform with the inverse of the basis matrix. *)
-frameDensityMatrix[qs_] := If[
-    qs["VectorQ"] && ! qs["ComputationalQ"],
-    QuantumState[qs["Computational"]["MatrixState"], qs["Basis"]],
-    qs
-]["DensityMatrix"]
 
 schrodingerVectorsQ[states__] := AllTrue[{states}, #["VectorQ"] && #["Picture"] === "Schrodinger" &]
 

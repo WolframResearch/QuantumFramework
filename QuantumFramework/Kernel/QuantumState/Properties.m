@@ -6,6 +6,7 @@ PackageScope["lazyClosedForm"]
 PackageScope["exactNumericStateQ"]
 PackageScope["simplifiedExactState"]
 PackageScope["invertibleFrameQ"]
+PackageScope["frameMatrixState"]
 
 
 
@@ -802,6 +803,17 @@ unitaryFrameQ[qb_] := AllTrue[
     With[{m = Normal @ #["ReducedMatrix"]},
         SquareMatrixQ[m] && ArrayQ[m, 2, NumericQ] && With[{n = N[m]}, Max[Abs[n . ConjugateTranspose[n] - IdentityMatrix[Length[n]]]] < 10 ^ -10]
     ] &
+]
+
+(* A state whose "DensityMatrix" holds the components of its density matrix as a matrix state stores them, by
+   similarity: the columns change with the inverse of the frame. For a state vector v the outer product of v with its
+   conjugate is that only in a frame unitary on each qudit. In any other invertible frame, as the Wigner one, the vector
+   becomes the matrix state formed in the computational frame and written back in its own; every other state is returned
+   as it is. *)
+frameMatrixState[qs_] := If[
+    qs["VectorQ"] && ! qs["ComputationalQ"] && ! unitaryFrameQ[qs["Basis"]] && invertibleFrameQ[qs["Basis"]],
+    QuantumState[qs["Computational"]["MatrixState"], qs["Basis"]],
+    qs
 ]
 
 QuantumState::nodensitymatrix = "has no density matrix in the computational basis: it is held in the phase-space picture, or as a density matrix in a frame that has no inverse";
