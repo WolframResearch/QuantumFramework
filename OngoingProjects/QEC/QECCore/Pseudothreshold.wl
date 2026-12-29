@@ -298,7 +298,7 @@ crossings[rate_, ref_, p_, domain_, lower_, upper_] := Replace[
 (* The places strictly between two values where an expression in p goes over to another of its
    pieces, in increasing order: it may jump there. *)
 jumpPoints[expr_, p_ ? indexedVariableQ, lower_, upper_] := Module[{x}, jumpPoints[expr /. p -> x, x, lower, upper]]
-jumpPoints[expr_, p_, lower_, upper_] /; decimalQ[expr] := N[jumpPoints[exactDecimals[expr], p, exactDecimals[lower], exactDecimals[upper]]]
+jumpPoints[expr_, p_, lower_, upper_] /; decimalQ[expr] := N[jumpPoints[exactRates[expr], p, exactRates[lower], exactRates[upper]]]
 jumpPoints[expr_, p_, lower_, upper_] := With[{pieces = PiecewiseExpand[expr, lower < p < upper]},
     orderedPoints @ Select[
         Flatten[Cases[Reduce[# && lower < p < upper, p, Reals] & /@ DeleteDuplicates[Flatten[Cases[{pieces}, HoldPattern[Piecewise[c_, _ : 0]] :> c[[All, 2]], {0, Infinity}]]],

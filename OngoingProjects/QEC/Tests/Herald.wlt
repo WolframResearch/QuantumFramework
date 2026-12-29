@@ -228,3 +228,14 @@ VerificationTest[
     Expand[{(1 - \[FormalP]) (1 - \[FormalQ]), (1 - \[FormalP]) \[FormalQ], \[FormalP] (1 - \[FormalQ]), \[FormalP] \[FormalQ]}],
     TestID -> "QEC-Herald-joint-law-sums-over-the-checks"
 ]
+
+(* A fault that no detector sees but that a verification check rejects does no harm to the runs
+   that are kept: only the fault that neither of them sees is undetectable. *)
+VerificationTest[
+    QECDetectorModel[<|
+        "DetectorMatrix" -> {{0}, {0}, {1}}, "ObservableMatrix" -> {{1}, {1}, {1}}, "HeraldMatrix" -> {{1}, {0}, {0}},
+        "Detectors" -> 1, "Observables" -> 1, "Heralds" -> 1,
+        "Locations" -> {1, 2, 3}, "Probabilities" -> {1/10, 1/10, 1/10}|>]["UndetectableFaults"],
+    {2},
+    TestID -> "QEC-Herald-a-rejected-fault-is-not-undetectable"
+]

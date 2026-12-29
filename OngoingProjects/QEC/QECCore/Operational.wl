@@ -284,7 +284,7 @@ operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperation
         ! codeCapacityTransformQ[a],
             sumTooLarge[a],
         True,
-            leftBehind[codeCapacityModel[a, noise], OptionValue[codeOperationalChannel, {opts}, "Decoder"], OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]]
+            leftBehind[codeDetectorModel[a, noise, 1], OptionValue[codeOperationalChannel, {opts}, "Decoder"], OptionValue[codeOperationalChannel, {opts}, "DecoderReach"]]
     ]
 ]
 

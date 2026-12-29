@@ -203,6 +203,15 @@ VerificationTest[
     TestID -> "QEC-EC-preparation-is-where-fault-tolerance-is-missing"
 ]
 
+(* A fault of a two-qubit gate can act on both qubits.  In the encoder of the state |+> of the
+   code with checks XIXII and ZIZII this leaves up to three errors, one more than any error on
+   one qubit does. *)
+VerificationTest[
+    Union[QECCircuit[QECCode[{"XIXII", "ZIZII"}], "SteaneCorrection"]["PreparationDataWeights"]],
+    {0, 1, 2, 3},
+    TestID -> "QEC-EC-a-fault-acts-on-both-qubits-of-a-gate"
+]
+
 VerificationTest[
     Length[ec["OpenAssumptions"]] === 1 &&
         StringContainsQ[First[ec["OpenAssumptions"]], "not fault"],

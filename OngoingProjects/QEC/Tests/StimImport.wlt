@@ -93,7 +93,7 @@ stimResponses[text_String, loc_Integer] := With[
     {parsed = stimScope["stimParse"][text]},
     {mech = stimScope["stimMechanisms"][parsed, 3/1000 -> stimP]},
     {eff = stimScope["stimEffects"][parsed, mech], rows = Flatten[Position[Lookup[mech, "Location"], {_, loc}]]},
-    Association[(mech[[#, "Pauli"]] -> {Flatten[Position[eff[[1, #]], 1]] - 1, First[eff[[2, #]]]}) & /@ rows]
+    Association[(StringJoin[stimScope["$xzPauliLetter"] /@ mech[[#, "Faults", All, 3]]] -> {Flatten[Position[eff[[1, #]], 1]] - 1, First[eff[[2, #]]]}) & /@ rows]
 ];
 
 
@@ -413,8 +413,8 @@ VerificationTest[
 
 (* The graph has Stim's 23 edges, every part of every fault fitting on it. *)
 VerificationTest[
-    Lookup[stimScope["demMatching"][stimModel1], {"DroppedMechanisms", "AmbiguousEdges", "ClippedEdges"}],
-    {0, 0, 0},
+    Lookup[stimScope["demMatching"][stimModel1], {"DroppedMechanisms", "AmbiguousEdges"}],
+    {0, 0},
     TestID -> "QEC-StimImport-matching-graph"
 ]
 
@@ -433,10 +433,13 @@ VerificationTest[
     TestID -> "QEC-StimImport-matching-rate"
 ]
 
-(* A model with neither a code nor the responses of the parts cannot be split. *)
+(* Here every fault fires at most two detectors, so nothing has to be split.  With neither a
+   code nor the responses of the parts nothing can be, which the approximation needs. *)
 VerificationTest[
-    Head[QECDetectorModel[KeyDrop[stimModel1, "PauliParts"]]["LogicalErrorRate", "Matching"]],
-    Failure,
+    With[{bare = QECDetectorModel[KeyDrop[stimModel1, "PauliParts"]]},
+        {bare["LogicalErrorRate", "Matching"] === QECDetectorModel[stimModel1]["LogicalErrorRate", "Matching"],
+         Head[bare["LogicalErrorRate", {"Matching", "Approximate" -> True}]]}],
+    {True, Failure},
     {QECDecoder::matchcircuit},
     TestID -> "QEC-StimImport-rate-matching-refused"
 ]
@@ -574,7 +577,7 @@ VerificationTest[
 (* The same for a named reference and for matching, whose weights are read there:
    the physical rate is 1/400 in all three spellings. *)
 simScores[rate_, value_] := With[{m = stimDetectorModel[simMemory2, 3/1000 -> rate]},
-    (m["LogicalErrorRate", #] /. simP -> value) & /@ {{"MaximumLikelihood", 1/1000}, "Matching"}];
+    (m["LogicalErrorRate", #] /. simP -> value) & /@ {{"MaximumLikelihood", 1/1000}, {"Matching", "Approximate" -> True}}];
 
 VerificationTest[
     {simScores[3 simP, 1/1200] === simScores[simP, 1/400], simScores[simP^2, 1/20] === simScores[simP, 1/400]},

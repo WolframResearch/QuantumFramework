@@ -783,7 +783,7 @@ Table[
 (* Matching on the distance-3 surface code: order r^2 as well. *)
 Table[
     VerificationTest[
-        First[qecLeading[qecRateOf["Surface"[3], "Depolarizing"[r], "Decoder" -> "Matching"]]],
+        First[qecLeading[qecRateOf["Surface"[3], "Depolarizing"[r], "Decoder" -> {"Matching", "Approximate" -> True}]]],
         2 First[qecLeading[r]],
         TestID -> "QEC-Rate-scaled-surface-matching-" <> ToString[r, InputForm]
     ],
@@ -793,9 +793,9 @@ Table[
 (* The symbolic rate at a point is the rate of the numeric model at that point. *)
 VerificationTest[
     {qecRateOf["SteaneCode", "Depolarizing"[2 qecP]] /. qecP -> 1/100,
-        qecRateOf["Surface"[3], "Depolarizing"[1000 qecP], "Decoder" -> "Matching"] /. qecP -> 1/100000},
+        qecRateOf["Surface"[3], "Depolarizing"[1000 qecP], "Decoder" -> {"Matching", "Approximate" -> True}] /. qecP -> 1/100000},
     {qecRateOf["SteaneCode", "Depolarizing"[1/50]],
-        qecRateOf["Surface"[3], "Depolarizing"[1/100], "Decoder" -> "Matching"]},
+        qecRateOf["Surface"[3], "Depolarizing"[1/100], "Decoder" -> {"Matching", "Approximate" -> True}]},
     TestID -> "QEC-Rate-scaled-matches-numeric"
 ]
 
@@ -1198,7 +1198,7 @@ VerificationTest[
    reference, and what the reference rate of a decoder is set from. *)
 VerificationTest[
     With[{c = QECCode["BitFlipCode"], b = <|"X" -> qecP, "Y" -> 2 qecP, "Z" -> 3 qecP|>},
-        {c["MeanWeight", b], QECPseudothreshold[c, b, All]["Reference"], QECDecoder[QECCode["Surface"[3]], b, "Method" -> "Matching"]["ReferenceRates"]}],
+        {c["MeanWeight", b], QECPseudothreshold[c, b, All]["Reference"], QECDecoder[QECCode["Surface"[3]], b, "Method" -> {"Matching", "Approximate" -> True}]["ReferenceRates"]}],
     {6 qecP, 6 qecP, {qecP -> 1/6000}},
     TestID -> "QEC-Noise-one-error-probability-of-a-qubit"
 ]
@@ -1229,4 +1229,115 @@ VerificationTest[
     {"InvalidArguments", "InvalidArguments"},
     {QECCode::rates, QECCode::rates},
     TestID -> "QEC-Noise-each-rate-by-its-own-digits"
+]
+
+(* PAULI NOISE IS PROVED.  The right answers come from the superoperator Tr[P_i E(P_j)]/2: it is
+   diagonal for Pauli noise only, and the rates are the characters of its diagonal. *)
+With[{one = IdentityMatrix[2], x = PauliMatrix[1], y = PauliMatrix[2], z = PauliMatrix[3], s = PauliMatrix /@ Range[0, 3],
+      at = {p -> 13/100, q -> 7/100, a -> 3/10, b -> 11/10, g -> 1/5, w -> 4/3, t -> 3/7, l -> 2/9}},
+    {super = Function[ks, With[{k = N[ks /. at, 40]}, Table[Tr[s[[i]] . Total[# . s[[j]] . ConjugateTranspose[#] & /@ k]]/2, {i, 4}, {j, 4}]]],
+     signs = {{1, 1, 1, 1}, {1, 1, -1, -1}, {1, -1, 1, -1}, {1, -1, -1, 1}}},
+    VerificationTest[
+        Function[ks, Max[Abs[N[qecNoise[QuantumChannel[ks]]["Probabilities"] /. at, 30] - signs . Diagonal[super[ks]]/4]] < 10^-13] /@ {
+            (* a flip whose two operators are mixed by a unitary with a phase *)
+            {Cos[a] Sqrt[1 - p] one + Exp[I b] Sin[a] Sqrt[p] y, -Exp[-I b] Sin[a] Sqrt[1 - p] one + Cos[a] Sqrt[p] y},
+            (* a rotation of random sign, by an exact angle and by any angle *)
+            {MatrixExp[-I Pi/5 x], MatrixExp[I Pi/5 x]}/Sqrt[2],
+            {MatrixExp[-I a x/2]/Sqrt[2], MatrixExp[I a x/2]/Sqrt[2]},
+            (* amplitude damping at infinite temperature *)
+            {{{1, 0}, {0, Sqrt[1 - g]}}/Sqrt[2], {{0, Sqrt[g]}, {0, 0}}/Sqrt[2], {{Sqrt[1 - g], 0}, {0, 1}}/Sqrt[2], {{0, 0}, {Sqrt[g], 0}}/Sqrt[2]},
+            (* dephasing with a damped wave, and with a power of the time that is a symbol *)
+            {Sqrt[(1 + Exp[-g t] Cos[w t])/2] one, Sqrt[(1 - Exp[-g t] Cos[w t])/2] z},
+            {Sqrt[(1 + Exp[-(g t)^b])/2] one, Sqrt[(1 - Exp[-(g t)^b])/2] z},
+            (* a root inside the rate: phase damping as a flip, two rates in quadrature *)
+            {Sqrt[(1 + Sqrt[1 - l])/2] one, Sqrt[(1 - Sqrt[1 - l])/2] z},
+            {Sqrt[(1 + Exp[-Sqrt[g^2 + w^2] t])/2] one, Sqrt[(1 - Exp[-Sqrt[g^2 + w^2] t])/2] z},
+            (* a pulse that ends *)
+            {Sqrt[1 - p UnitStep[t - 1/4] UnitStep[2 - t]] one, Sqrt[p UnitStep[t - 1/4] UnitStep[2 - t]] x},
+            (* decimal operators mixed by a rotation, and a rotation by a decimal angle *)
+            N[RotationMatrix[2/5]] . {Sqrt[1 - 0.3 q] one, Sqrt[0.3 q] x},
+            {MatrixExp[-0.15 I t x], MatrixExp[0.15 I t x]}/Sqrt[2],
+            (* decimals inside complex numbers: a phase of random sign, one operator with a phase *)
+            {MatrixExp[-0.35 I t z], MatrixExp[0.35 I t z]}/Sqrt[2],
+            {Exp[0.3 I] Sqrt[1 - p] one, Sqrt[p] x},
+            (* what is left of a sum of decimals next to a rate that decays, and next to three rates *)
+            N[RotationMatrix[2/5]] . {Sqrt[(1 + Exp[-g t])/2] one, Sqrt[(1 - Exp[-g t])/2] x},
+            MatrixExp[I {{0.3, 0.7, 0.2 I}, {0.7, -1.1, 0.4}, {-0.2 I, 0.4, 0.9}}] . {Sqrt[1 - p - 0.2 q] one, Sqrt[p] x, Sqrt[0.2 q] z},
+            (* an exponent with a rounding of its own *)
+            {MatrixExp[-I Sqrt[0.3 t] x], MatrixExp[I Sqrt[0.3 t] x]}/Sqrt[2],
+            (* angles that are real only for some values of the symbols *)
+            {MatrixExp[-I (g t)^b x], MatrixExp[I (g t)^b x]}/Sqrt[2],
+            RotationMatrix[Log[l]] . {Sqrt[1 - p] one, Sqrt[p] x},
+            (* the dephasing of a thermal bath *)
+            {Sqrt[(1 + (Sinh[g t]/(g t))^(-7/50))/2] one, Sqrt[(1 - (Sinh[g t]/(g t))^(-7/50))/2] z},
+            (* numbers only: a flip and a depolarization between decimal gates *)
+            N[HadamardMatrix[2]] . # . N[HadamardMatrix[2]] & /@ {Sqrt[0.9] one, Sqrt[0.1] x},
+            MatrixExp[-0.2 I y] . # . MatrixExp[0.2 I y] & /@ {Sqrt[0.9] one, Sqrt[0.1/3] x, Sqrt[0.1/3] y, Sqrt[0.1/3] z}},
+        ConstantArray[True, 21],
+        TestID -> "QEC-Noise-Pauli-noise-is-proved"
+    ];
+    (* Noise in a rotating frame, and between decimal gates, has the rates it has without them, also as the
+       noise of a pseudothreshold. *)
+    With[{around = Function[{v, ks}, v . # . ConjugateTranspose[v] & /@ ks], rates = Function[ks, qecNoise[QuantumChannel[ks]]["Probabilities"]],
+          noise = Function[{px, py, pz}, {Sqrt[1 - px - py - pz] one, Sqrt[px] x, Sqrt[py] y, Sqrt[pz] z}]},
+        VerificationTest[
+            {rates[around[MatrixExp[-I w t z/2], noise[p, p, q]]], rates[around[MatrixExp[-I w t x/2], noise[p/3, p/3, p/3]]],
+             QECPseudothreshold[QECCode["SteaneCode"], QuantumChannel[around[MatrixExp[-I w t z/2], noise[p/3, p/3, p/3]]]] ===
+                 QECPseudothreshold[QECCode["SteaneCode"], "Depolarizing"[p]]},
+            {{1 - 2 p - q, p, p, q}, {1 - p, p/3, p/3, p/3}, True},
+            TestID -> "QEC-Noise-rotating-frame"
+        ];
+        VerificationTest[
+            With[{gates = {MatrixExp[-1.3 I x], MatrixExp[-0.7 I y] . MatrixExp[-1.3 I x] . MatrixExp[-0.4 I z]}},
+                Max[Abs[(rates[around[#, noise[p/3, p/3, p/3]]] /. p -> 0.12) - {0.88, 0.04, 0.04, 0.04}]] < 10^-14 & /@ gates],
+            {True, True},
+            TestID -> "QEC-Noise-between-decimal-gates"
+        ];
+        (* The operators from the eigenvectors of the Choi matrix of a master equation with weak rates;
+           the probabilities are the characters of the decays Exp[-2 (g_i + g_j)]. *)
+        VerificationTest[
+            With[{g = {2, 1, 5}/1000},
+                {generator = Total[MapThread[#1 (KroneckerProduct[#2, Conjugate[#2]] - IdentityMatrix[4]) &, {N[g], {x, y, z}}]]},
+                {choi = Flatten[Transpose[ArrayReshape[MatrixExp[generator], {2, 2, 2, 2}], {1, 3, 2, 4}], {{1, 2}, {3, 4}}]},
+                Max[Abs[rates[MapThread[Sqrt[Max[#1, 0]] ArrayReshape[#2, {2, 2}] &, Eigensystem[choi]]] -
+                    N[signs . Prepend[Exp[-2 (Total[g] - g)], 1]/4]]] < 10^-13],
+            True,
+            TestID -> "QEC-Noise-operators-of-a-Choi-matrix"
+        ]
+    ];
+    VerificationTest[
+        FailureQ[qecNoise[QuantumChannel[#]]] & /@ {
+            (* a rotation that starts at t = 2, after every value between 0 and 1 *)
+            {Sqrt[9/10] one, Sqrt[1/10] MatrixExp[-I Pi/8 UnitStep[t - 2] x] . z},
+            (* a coherence of 3*10^-16 *)
+            {Sqrt[(1 + 10^-14 p)/2] MatrixExp[-I a x/2], Sqrt[(1 - 10^-14 p)/2] MatrixExp[I a x/2]},
+            {{{1, 0}, {0, Sqrt[1 - g]}}, {{0, Sqrt[g]}, {0, 0}}},
+            (* Pauli noise up to t = 10 only, where ArcSin leaves the real numbers *)
+            With[{h = ArcSin[t/10]/20}, {one/10 + h x, h one - x/10, Sqrt[49/50 - 2 Abs[h]^2] one}],
+            (* a decimal rotation of random sign, one sign more likely by 10^-4 *)
+            {Sqrt[0.50005] MatrixExp[-0.15 I t x], Sqrt[0.49995] MatrixExp[0.15 I t x]},
+            (* a coherence that is tiny near t = 0 and grows: 0.1 at t = 10^16, 0.34 at t = 99 *)
+            {Sqrt[1 - (1.*^-17 t)^2] one + 1.*^-17 I t x},
+            {Sqrt[1 - Exp[2 (t - 100.)]] one + I Exp[t - 100.] x},
+            (* a phase during a pulse of width 10^-6 *)
+            {{{1, 0.}, {0., Exp[0.7 I Exp[-1.*^12 (t - 0.5)^2]]}}},
+            (* no coherence for positive t, but 0.012 at t = -1/2 *)
+            With[{h = t^(1/4)/10}, {one/10 + h x, h one - x/10, Sqrt[49/50 - 2 Abs[h]^2] one}],
+            (* numbers only, a coherence of 10^-13 *)
+            {Sqrt[0.9] MatrixExp[-1.*^-13 I x], Sqrt[0.1] x}},
+        ConstantArray[True, 10],
+        {QECCode::notpauli, QECCode::notpauli, QECCode::notpauli, General::stop},
+        TestID -> "QEC-Noise-a-coherence-is-refused"
+    ]
+]
+
+(* A decimal stands for the simplest fraction that is stored as the same number: no fraction with
+   a smaller denominator is. *)
+VerificationTest[
+    With[{read = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`exactRates"], some = N[{1/3, 1/15, 17/123, 355/1131, 57088241/203980955}]},
+        {read[some], N[read[some]] === some, NoneTrue[Range[1130], N[Round[355 # / 1131] / #] === N[355/1131] &],
+         (* next to 1, where a denominator that is smaller by one is stored as the same number *)
+         read[0.9999999999864968]}],
+    {{1/3, 1/15, 17/123, 355/1131, 57088241/203980955}, True, True, 74056223394/74056223395},
+    TestID -> "QEC-Noise-a-decimal-is-the-simplest-fraction"
 ]

@@ -88,7 +88,7 @@ VerificationTest[
    ((1 - p)/p)^(n - 2 w). *)
 VerificationTest[
     With[{n = 31, p = 1/10, flipped = {{}, {4}, {1, 31}, Range[2, 16, 2], Range[15]}},
-        {model = Symbol[postScope <> "codeCapacityModel"][First[postRep[n]], Symbol[postScope <> "noiseRecord"]["BitFlip"[p]]]},
+        {model = Symbol[postScope <> "codeDetectorModel"][First[postRep[n]], Symbol[postScope <> "noiseRecord"]["BitFlip"[p]], 1]},
         {x = Function[qubits, FirstPosition[model["Locations"], #][[1]] & /@ (DeleteDuplicates[model["Locations"]][[qubits]])]},
         {records = FromDigits[Mod[Total[model["DetectorMatrix"][[x[#]]]] + ConstantArray[0, n - 1], 2], 2] & /@ flipped},
         (DeleteCases[Sort[#], 0] & /@ postFound[{model}, records]) ===
@@ -132,7 +132,7 @@ VerificationTest[
    runs the most probable class fails less often than matching, and the rate is that of the
    default decision. *)
 VerificationTest[
-    With[{rates = (SeedRandom[7]; QECLogicalErrorRate[postSurface, "Circuit"[1/200], 5000, All, "Decoder" -> #]) & /@ {Automatic, "Matching"}},
+    With[{rates = (SeedRandom[7]; QECLogicalErrorRate[postSurface, "Circuit"[1/200], 5000, All, "Decoder" -> #]) & /@ {Automatic, {"Matching", "Approximate" -> True}}},
         {rates[[1, "Rate"]] < rates[[2, "Rate"]], 0.02 < rates[[1, "Rate"]] < 0.045, rates[[1, "Decision", "Rule"]]}],
     {True, True, "MostProbableClass"},
     TestID -> "QEC-Posterior-surface-code-over-three-rounds"
@@ -143,7 +143,7 @@ VerificationTest[
 VerificationTest[
     SeedRandom[5];
     With[{rate = QECLogicalErrorRate[postRep[31], "BitFlip"[3/10], 40000], exact = 1. CDF[BinomialDistribution[31, 7/10], 15],
-          surface = (SeedRandom[5]; QECLogicalErrorRate[QECCode["Surface"[5]], "Depolarizing"[1/20], 20000, "Decoder" -> #]) & /@ {Automatic, "Matching"}},
+          surface = (SeedRandom[5]; QECLogicalErrorRate[QECCode["Surface"[5]], "Depolarizing"[1/20], 20000, "Decoder" -> #]) & /@ {Automatic, {"Matching", "Approximate" -> True}}},
         {Abs[rate - exact] < 5 Sqrt[exact / 40000], surface[[1]] < surface[[2]]}],
     {True, True},
     TestID -> "QEC-Posterior-perfect-checks"

@@ -17,6 +17,12 @@ PackageScope[ratesValidQ]
 PackageScope[ratesChecked]
 PackageScope[demRestrictBasis]
 PackageScope[circuitFaultMechanisms]
+PackageScope[faultLocation]
+PackageScope[depolarizingOutcomes]
+PackageScope[flipOutcomes]
+PackageScope[faultTable]
+PackageScope[oneCycleQ]
+PackageScope[readoutColumns]
 PackageScope[idleMechanisms]
 PackageScope[circuitMechanisms]
 PackageScope[faultEffectsBatch]
@@ -124,35 +130,38 @@ QECDetectorModel::othermodel = "The decoder was built for a different detector m
 
 roundLength[a_Association, rounds_Integer] := Length[codeCircuitInstructions[a, rounds]] / rounds
 
-(* A mechanism is <|"Faults" -> {{index, qubit, {x, z}}, ...}, "Probability" -> p,
-   "Location" -> label|>.  Faults are placed *after* the instruction at the given
-   index; index 0 is before the circuit starts. *)
+(* ONE PLACE WHERE A FAULT CAN HAPPEN, the only form in which noise enters a circuit.  Its outcomes
+   exclude each other, and with the rest of the probability nothing happens.  An outcome is one
+   Pauli {x, z} on each of the qubits, placed after the instruction with the given number, where 0
+   is before the circuit starts.  Every outcome is one row,
+   <|"Faults" -> {{index, qubit, {x, z}}, ...}, "Probability" -> p, "Location" -> label|>. *)
+faultLocation[label_, at_Integer, qubits_List, {paulis_List, rates_List}] := MapThread[
+    <|"Faults" -> MapThread[{at, #1, #2} &, {qubits, #1}], "Probability" -> #2, "Location" -> label|> &,
+    {paulis, rates}
+]
+
+(* {outcomes, probabilities}: X, Y and Z of one qubit with their own probabilities, depolarizing noise on
+   one or two qubits, and a flip. *)
+pauliOutcomes[{_, pX_, pY_, pZ_}] := {List /@ $oneQubitPaulis, {pX, pY, pZ}}
+depolarizingOutcomes[p_, 1] := {List /@ $oneQubitPaulis, ConstantArray[depolarizingWeight[p, 1], 3]}
+depolarizingOutcomes[p_, 2] := {$twoQubitPaulis, ConstantArray[depolarizingWeight[p, 2], 15]}
+flipOutcomes[p_] := {{{{1, 0}}}, {p}}
 
 circuitMechanisms[instr_List, rates_Association] :=
     Catenate @ MapIndexed[instructionMechanisms[#1, First[#2], rates] &, instr]
 
 (* The ways one instruction, the i-th, can fail, by its kind. *)
-instructionMechanisms[{op_, q_, ___}, i_Integer, rates_Association] /; MemberQ[$circuitOneQubitOps, op] := Table[
-    <|"Faults" -> {{i, q, p}}, "Probability" -> depolarizingWeight[rates["OneQubit"], 1], "Location" -> {"OneQubit", i}|>,
-    {p, $oneQubitPaulis}
-]
-
-instructionMechanisms[{op_, c_, t_, ___}, i_Integer, rates_Association] /; MemberQ[$circuitTwoQubitOps, op] := Table[
-    <|"Faults" -> {{i, c, pp[[1]]}, {i, t, pp[[2]]}}, "Probability" -> depolarizingWeight[rates["TwoQubit"], 2], "Location" -> {"TwoQubit", i}|>,
-    {pp, $twoQubitPaulis}
-]
+instructionMechanisms[{op_, q_, ___}, i_Integer, rates_Association] /; MemberQ[$circuitOneQubitOps, op] :=
+    faultLocation[{"OneQubit", i}, i, {q}, depolarizingOutcomes[rates["OneQubit"], 1]]
+instructionMechanisms[{op_, c_, t_, ___}, i_Integer, rates_Association] /; MemberQ[$circuitTwoQubitOps, op] :=
+    faultLocation[{"TwoQubit", i}, i, {c, t}, depolarizingOutcomes[rates["TwoQubit"], 2]]
+instructionMechanisms[{op_, q_, ___}, i_Integer, rates_Association] /; MemberQ[$circuitMeasureOps, op] := wrongReading[i, q, rates["Measurement"]]
+instructionMechanisms[{"R", q_, ___}, i_Integer, rates_Association] := faultLocation[{"Reset", i}, i, {q}, flipOutcomes[rates["Reset"]]]
+instructionMechanisms[_, _Integer, _Association] := {}
 
 (* A WRONG READING of the measurement at index i: an X just before it, which flips the record
    and is then wiped by the next reset. *)
-wrongReading[i_Integer, qubit_Integer] := {{i - 1, qubit, {1, 0}}}
-
-instructionMechanisms[{op_, q_, ___}, i_Integer, rates_Association] /; MemberQ[$circuitMeasureOps, op] :=
-    {<|"Faults" -> wrongReading[i, q], "Probability" -> rates["Measurement"], "Location" -> {"Measurement", i}|>}
-
-instructionMechanisms[{"R", q_, ___}, i_Integer, rates_Association] :=
-    {<|"Faults" -> {{i, q, {1, 0}}}, "Probability" -> rates["Reset"], "Location" -> {"Reset", i}|>}
-
-instructionMechanisms[_, _Integer, _Association] := {}
+wrongReading[i_Integer, qubit_Integer, rate_] := faultLocation[{"Measurement", i}, i - 1, {qubit}, flipOutcomes[rate]]
 
 (* Phenomenological: the data is hit between rounds and a check result can be wrong,
    but the extraction itself is treated as a black box.  The data faults sit at the
@@ -171,22 +180,8 @@ phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_
      (* the first measurement of every check, in every round *)
      reads = First /@ TakeList[Flatten[Position[instr, {"M", ___}, {1}, Heads -> False]], Join @@ ConstantArray[blocks, rounds]]},
     Join[
-        Flatten[Table[
-            <|
-                "Faults" -> {{(r - 1) len, qubit, $oneQubitPaulis[[k]]}},
-                "Probability" -> probs[[k + 1]],
-                "Location" -> {"Data", r, qubit}
-            |>,
-            {r, rounds}, {qubit, a["Qubits"]}, {k, 3}
-        ], 2],
-        Table[
-            <|
-                "Faults" -> wrongReading[i, instr[[i, 2]]],
-                "Probability" -> noiseMeasurementError[noise],
-                "Location" -> {"Measurement", i}
-            |>,
-            {i, reads}
-        ]
+        Catenate @ Flatten[Table[faultLocation[{"Data", r, qubit}, (r - 1) len, {qubit}, pauliOutcomes[probs]], {r, rounds}, {qubit, a["Qubits"]}], 1],
+        Catenate[wrongReading[#, instr[[#, 2]], noiseMeasurementError[noise]] & /@ reads]
     ]
 ]
 
@@ -209,17 +204,7 @@ phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_
 idleMechanisms[_List, _Integer, rates_Association] /; zeroRateQ[rates["Idle"]] := {}
 
 idleMechanisms[instr_List, nq_Integer, rates_Association] := Catenate[
-    Function[slot,
-        Table[
-            <|
-                "Faults" -> {{slot[[1]], slot[[3]], pauli}},
-                "Probability" -> depolarizingWeight[rates["Idle"], 1],
-                "Location" -> {"Idle", slot[[2]], slot[[3]]}
-            |>,
-            {pauli, $oneQubitPaulis}
-        ]
-    ] /@ circuitIdleSlots[instr, nq]
-]
+    faultLocation[{"Idle", #[[2]], #[[3]]}, #[[1]], {#[[3]]}, depolarizingOutcomes[rates["Idle"], 1]] & /@ circuitIdleSlots[instr, nq]]
 
 acceptEitherSpelling[circuitMechanisms, phenomenologicalMechanisms, idleMechanisms];
 
@@ -242,6 +227,7 @@ circuitFaultMechanisms[a_Association, noise_Association, rounds_Integer, ex_Asso
 (* Detector vector of a syndrome record: first round bare, later rounds
    differenced, and a final difference against the noiseless readout of whatever
    Pauli survives on the data. *)
+recordDetectors[_, _, 0, _] := {}   (* a code without checks *)
 recordDetectors[record_List, finalSyndrome_List, m_Integer, rounds_Integer] := With[
     {blocks = Partition[record[[;; rounds m]], m]},
     Join[First[blocks], Flatten[BitXor[Rest[blocks], Most[blocks]]], BitXor[finalSyndrome, Last[blocks]]]
@@ -273,51 +259,58 @@ faultEffectsBatch[a_Association, instr_List, nq_Integer, m_Integer, rounds_Integ
 
 (* ---- assembling the model ---- *)
 
-(* Two kinds of row are dropped.
+(* THE TABLE OF AN EXPERIMENT, whatever its circuit was made from: one row for each outcome of each
+   location, with the detectors, the logical values and the rejecting parities it flips.  more[keep] adds
+   what else there is to say, for the rows that are kept.
 
-   Faults that fire no detector and flip no observable: the ones a reset wipes
-   before they reach anything.  Keeping them only inflates the subset search a
-   decoder has to do.  A fault that fires nothing but *does* flip an observable is
-   kept and is the interesting one -- it is an undetectable logical fault, and its
-   lowest weight is the circuit-level distance.
+   Two kinds of row are dropped.  Outcomes that flip nothing: they belong to the probability that nothing
+   happens.  An outcome that fires no detector but does flip a logical value is kept: it is an
+   undetectable logical fault, and the fewest faults that make one is the circuit-level distance.  And
+   outcomes of probability zero, exact or decimal, since a rule that does not read probabilities could
+   choose them.  A symbolic rate is never dropped, since nothing can be concluded about it. *)
+faultTable[mechanisms_List, effects_List, more_] := With[
+    {keep = Pick[Range[Length[mechanisms]], MapThread[effectfulQ, {Lookup[mechanisms, "Probability", {}], effects}]]},
+    <|
+        "DetectorMatrix" -> effects[[keep, 1]],
+        "ObservableMatrix" -> effects[[keep, 2]],
+        "HeraldMatrix" -> effects[[keep, 3]],
+        (* the default matters when nothing is kept: Lookup reads an empty list as an empty
+           association, not as a list of none *)
+        "Probabilities" -> Lookup[mechanisms[[keep]], "Probability", {}],
+        "Locations" -> Lookup[mechanisms[[keep]], "Location", {}],
+        more[keep]
+    |>
+]
 
-   And faults the channel cannot actually produce, i.e. probability zero, exact or decimal:
-   bit-flip noise never makes a Y or a Z.  These matter more than they look, because
-   the minimum-weight decoder does not read probabilities -- a zero-probability row
-   left in the table can claim a detector pattern that a real fault should have had,
-   and quietly make the decoder worse than the noise deserves.  A symbolic rate is
-   never dropped, since nothing can be concluded about it. *)
+(* A code measured for a number of rounds.  The final reading of the checks has no errors.  When no reading
+   has errors it repeats the last round, so it is left out: perfect checks are the smallest
+   experiment of this kind. *)
 codeDetectorModel[a_Association, noise_Association, rounds_Integer] :=
     codeDetectorModel[a, noise, rounds, "BareAncilla"]
 
 codeDetectorModel[a_Association, noise_Association, rounds_Integer, mode_String] :=
     qecMemoKey[codeDetectorModel[a, noise, rounds, mode]] = With[
     {ex = codeExtraction[a, rounds, mode], m = codeStabilizerCount[a]},
-    {mechanisms = circuitFaultMechanisms[a, noise, rounds, ex]},
+    {mechanisms = circuitFaultMechanisms[a, noise, rounds, ex], detectors = If[noiseLevel[noise] === "CodeCapacity", rounds, rounds + 1] m},
     Replace[
         faultEffectsBatch[a, ex["Instructions"], ex["Qubits"], m, rounds, Lookup[mechanisms, "Faults", {}], ex["BlockSizes"]],
-        effects_List :> With[
-            {keep = Pick[Range[Length[mechanisms]], MapThread[effectfulQ, {Lookup[mechanisms, "Probability", {}], effects}]]},
-            <|
-                "DetectorMatrix" -> effects[[keep, 1]],
-                "ObservableMatrix" -> effects[[keep, 2]],
-                "HeraldMatrix" -> effects[[keep, 3]],
-                "Heralds" -> Count[ex["Instructions"], {"MH", ___}],
-                (* the default matters when nothing is kept: Lookup reads an empty list
-                   as an empty association, not as a list of none *)
-                "Probabilities" -> Lookup[mechanisms[[keep]], "Probability", {}],
-                "Locations" -> Lookup[mechanisms[[keep]], "Location", {}],
-                "Detectors" -> (rounds + 1) m,
-                "Observables" -> 2 codeLogicalQubits[a],
-                "Rounds" -> rounds,
-                "Checks" -> m,
-                "Code" -> a,
-                "Noise" -> noise,
-                "Extraction" -> mode
-            |>
-        ]
+        effects_List :> faultTable[mechanisms, MapAt[Take[#, detectors] &, effects, {All, 1}], <|
+            "Heralds" -> Count[ex["Instructions"], {"MH", ___}],
+            "Detectors" -> detectors,
+            "Observables" -> 2 codeLogicalQubits[a],
+            "Rounds" -> rounds,
+            "Checks" -> m,
+            "Code" -> a,
+            "Noise" -> noise,
+            "Extraction" -> mode,
+            (* {qubit, {x, z}}: with one round of perfect checks a correction is a Pauli on the data *)
+            If[detectors === m, "Errors" -> Lookup[mechanisms[[#]], "Faults", {}][[All, 1, {2, 3}]], Nothing]
+        |> &]
     ]
 ]
+
+(* one round whose checks are read without error: the only record there is, is one syndrome *)
+oneCycleQ[m_Association] := Lookup[m, "Rounds"] === 1 && noiseLevel[Lookup[m, "Noise", <|"Level" -> "Circuit"|>]] === "CodeCapacity"
 
 (* A row that only trips a herald is NOT effectless: it discards the shot, which is
    an outcome the rate has to account for.  So the filter looks at all three. *)
@@ -390,10 +383,8 @@ QECDetectorModel[QECCode[a_Association], spec_ ? noiseQ, rounds : Except[_Rule |
 demRestrictBasis[a_Association, All, _ : "AllChecks"] := a
 
 demRestrictBasis[a_Association, basis : "X" | "Z", results_ : "AllChecks"] := qecMemoKey[demRestrictBasis[a, basis, results]] = With[
-    {k = a["Observables"] / 2, checks = If[results === "ReadoutChecks",
-        Flatten[Position[codeCheckTypes[a["Code"]], basis]], Range[a["Checks"]]]},
-    {dets = Flatten[Outer[Plus, a["Checks"] Range[0, a["Rounds"]], checks]],
-     obs = If[basis === "X", Range[k], Range[k + 1, 2 k]]},
+    {read = readoutColumns[a["Code"], basis, results]},
+    {dets = Flatten[Outer[Plus, Range[0, a["Detectors"] - 1, Max[a["Checks"], 1]], First[read]]], obs = Last[read]},
     {dm = matrixColumns[a["DetectorMatrix"], dets], om = matrixColumns[a["ObservableMatrix"], obs], hm = a["HeraldMatrix"]},
     {rows = Select[Range[Length[dm]], MemberQ[dm[[#]], 1] || MemberQ[om[[#]], 1] || MemberQ[hm[[#]], 1] &]},
     Join[a, <|
@@ -402,12 +393,19 @@ demRestrictBasis[a_Association, basis : "X" | "Z", results_ : "AllChecks"] := qe
         "HeraldMatrix" -> hm[[rows]],
         "Probabilities" -> a["Probabilities"][[rows]],
         "Locations" -> a["Locations"][[rows]],
+        If[KeyExistsQ[a, "Errors"], "Errors" -> a["Errors"][[rows]], Nothing],
         "Detectors" -> Length[dets],
-        "Observables" -> k,
+        "Observables" -> Length[obs],
         "Basis" -> basis,
         "Results" -> results
     |>]
 ]
+
+(* {checks, logical values} through which one round is read, by their numbers *)
+readoutColumns[a_Association, All, _] := {Range[codeStabilizerCount[a]], Range[2 codeLogicalQubits[a]]}
+readoutColumns[a_Association, basis_, results_] := {
+    If[results === "ReadoutChecks", Flatten[Position[codeCheckTypes[a], basis]], Range[codeStabilizerCount[a]]],
+    If[basis === "X", 0, codeLogicalQubits[a]] + Range[codeLogicalQubits[a]]}
 
 matrixColumns[{}, _] := {}
 matrixColumns[mat_List, cols_List] := mat[[All, cols]]
@@ -539,7 +537,7 @@ nearTieCount[a_Association, {"MaximumLikelihood", ref_}] := KeyTake[demMaximumLi
 (* a decoder that is given was chosen with its own noise and between whole classes, whatever
    readout is scored *)
 nearTieCount[_, QECDecoder[d_Association]] /; d["Method"] === "MaximumLikelihood" :=
-    nearTieCount[If[KeyExistsQ[d, "Model"], d["Model"], codeCapacityModel[d["Code"], d["Noise"]]], "MaximumLikelihood"]
+    nearTieCount[If[KeyExistsQ[d, "Model"], d["Model"], codeDetectorModel[d["Code"], d["Noise"], 1]], "MaximumLikelihood"]
 nearTieCount[_, _] := <||>
 
 demDecoderReport[a_Association, dec_] := withDecision[a, dec, Lookup[a, "Basis", All]] @ If[bestEverywhereQ[a, dec],
@@ -577,11 +575,11 @@ QECDetectorModel[a_Association]["LogicalErrorRate", dec : Except[_Integer | All]
 QECDetectorModel[a_Association]["Acceptance"] := demAcceptance[a]
 QECDetectorModel[a_Association]["Failure"] := demReportPart[demExactReport[a], "Failure"]
 
-(* Faults that no detector can see.  Their existence is not a bug: they are the
+(* Faults that no detector can see and that no verification rejects.  Their existence is not a bug: they are the
    circuit-level analogue of a logical operator, and how many faults it takes to
    build one is the circuit-level distance. *)
 QECDetectorModel[a_Association]["UndetectableFaults"] :=
-    Pick[a["Locations"], AllTrue[#, # === 0 &] & /@ a["DetectorMatrix"]]
+    Pick[a["Locations"], AllTrue[#, # === 0 &] & /@ (Join @@@ Transpose[{a["DetectorMatrix"], a["HeraldMatrix"]}])]
 
 
 

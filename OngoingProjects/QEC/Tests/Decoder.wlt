@@ -313,7 +313,7 @@ VerificationTest[
 
 VerificationTest[
     FailureQ[QECLogicalErrorRate[bitFlip, circuit, "Rounds" -> 1,
-        "Decoder" -> QECDecoder[QECDetectorModel[QECCode["Surface"[3]], circuit, 1], "Method" -> "Matching"]]],
+        "Decoder" -> QECDecoder[QECDetectorModel[QECCode["Surface"[3]], circuit, 1], "Method" -> {"Matching", "Approximate" -> True}]]],
     True,
     {QECDetectorModel::othermodel},
     TestID -> "QEC-11-matching-decoder-of-another-experiment-refused"

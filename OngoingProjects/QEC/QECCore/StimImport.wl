@@ -268,7 +268,7 @@ stimRecords[{n_, name_, _, ts_}, records_Integer] := With[{k = stimRecord /@ ts}
 (* ---- noise ---- *)
 
 (* Every mutually exclusive outcome of every location, with the marker replaced:
-   <|"Faults", "Probability", "Location" -> {channel, location number}, "Pauli", "Line"|>.
+   the rows of faultLocation, with {channel, location number} as the location.
    A noise argument other than the marker is refused, and so is a rate that is a
    number but not a probability. *)
 stimMechanisms[_Association, _ -> rate_] /; ! probabilityQ[rate] := qecMessageFailure[QECCircuit::rate, rate]
@@ -281,20 +281,11 @@ stimLocation[{anchor_, channel_, qs_, n_, args_}, k_Integer, marker_, rate_] := 
     If[ Length[args] =!= 1 || stimNumber[First[args]] =!= marker,
         Throw[qecMessageFailure[QECCircuit::othermarker, StringRiffle[args, ", "], channel, n, marker], stimTag]
     ];
-    Function[{pauli, pr},
-        <|
-            "Faults" -> MapThread[{anchor, #1, #2} &, {qs, pauli}],
-            "Probability" -> pr,
-            "Location" -> {channel, k},
-            "Pauli" -> StringJoin[$xzPauliLetter /@ pauli],
-            "Qubits" -> qs - 1,
-            "Line" -> n
-        |>
-    ] @@@ Switch[channel,
-        "X_ERROR", {{{{1, 0}}, rate}},
-        "DEPOLARIZE1", {{#}, depolarizingWeight[rate, 1]} & /@ $oneQubitPaulis,
-        "DEPOLARIZE2", {#, depolarizingWeight[rate, 2]} & /@ $twoQubitPaulis
-    ]
+    faultLocation[{channel, k}, anchor, qs, Switch[channel,
+        "X_ERROR", flipOutcomes[rate],
+        "DEPOLARIZE1", depolarizingOutcomes[rate, 1],
+        "DEPOLARIZE2", depolarizingOutcomes[rate, 2]
+    ]]
 )
 
 
@@ -326,17 +317,8 @@ stimModel[parsed_Association, spec_Rule] := Replace[
          (* the responses of each outcome's X part alone and of its Z part alone *)
          parts = stimEffects[parsed, MapAt[{#[[1]], #[[2]], #[[3]] {1, 0}} &, #, {"Faults", All}] & /@ mechanisms],
          zparts = stimEffects[parsed, MapAt[{#[[1]], #[[2]], #[[3]] {0, 1}} &, #, {"Faults", All}] & /@ mechanisms]},
-        {keep = Pick[Range[Length[mechanisms]], MapThread[
-            ! zeroRateQ[#1] && (MemberQ[#2, 1] || MemberQ[#3, 1]) &,
-            {Lookup[mechanisms, "Probability", {}], eff[[1]], eff[[2]]}
-        ]]},
-        <|
-            "DetectorMatrix" -> eff[[1, keep]],
-            "ObservableMatrix" -> eff[[2, keep]],
-            "HeraldMatrix" -> ConstantArray[{}, Length[keep]],
+        faultTable[mechanisms, Transpose[Append[eff, ConstantArray[{}, Length[mechanisms]]]], Function[keep, <|
             "Heralds" -> 0,
-            "Probabilities" -> Lookup[mechanisms[[keep]], "Probability", {}],
-            "Locations" -> Lookup[mechanisms[[keep]], "Location", {}],
             "Detectors" -> Length[parsed["Detectors"]],
             "Observables" -> Length[parsed["Observables"]],
             "DetectorCoordinates" -> parsed["DetectorCoordinates"],
@@ -347,7 +329,7 @@ stimModel[parsed_Association, spec_Rule] := Replace[
             "Source" -> "Stim",
             "Rate" -> Last[spec],
             "Experiment" -> stimExperiment[parsed]
-        |>
+        |>]]
     ]
 ]
 

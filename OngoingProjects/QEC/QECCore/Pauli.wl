@@ -203,14 +203,15 @@ pauliPhase[p_] := Mod[Last[pauliVector[p]], 4]
 
 (* All Pauli rows of weight exactly k on n qubits, phase 0. Generated as vectors
    rather than strings: the distance search calls this on every weight. *)
-weightKVectors[n_Integer ? Positive, 0] := {pauliIdentity[n]}
+weightKVectors[n_Integer, k_Integer] := weightKVectors[n, k, $oneQubitPaulis]
+weightKVectors[n_Integer ? Positive, 0, _] := {pauliIdentity[n]}
 
-weightKVectors[n_Integer ? Positive, k_Integer ? Positive] /; k <= n := Catenate @ Table[
+weightKVectors[n_Integer ? Positive, k_Integer ? Positive, paulis_List] /; k <= n := Catenate @ Table[
     Normal @ SparseArray[Join[Thread[pos -> letters[[All, 1]]], Thread[(pos + n) -> letters[[All, 2]]]], 2 n + 1],
     {pos, Subsets[Range[n], {k}]},
-    {letters, Tuples[$oneQubitPaulis, k]}
+    {letters, Tuples[paulis, k]}
 ]
 
-weightKVectors[_Integer, _Integer] := {}
+weightKVectors[_Integer, _Integer, _] := {}
 
 weightOneVectors[n_Integer ? Positive] := weightKVectors[n, 1]

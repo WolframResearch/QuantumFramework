@@ -157,7 +157,8 @@ orderedHalves[_, bit_, phase_] := Join[phase, bit]
 (* ---- the proof obligation ---- *)
 
 (* The residual weight left on the data by every single fault in a given region,
-   read the same way Measurement.wl reads it.
+   read the same way Measurement.wl reads it.  A fault of a two-qubit gate can act on both
+   of its qubits.
 
    Over the INTERACTION this is the claim of sec. 12.3.3, and it is the reason
    Steane EC needs no repetition: the classical error is e + f + g, so correcting
@@ -171,7 +172,7 @@ orderedHalves[_, bit_, phase_] := Join[phase, bit]
 steaneResidualWeights[_List, _Integer, _Integer, {}] := {}
 
 steaneResidualWeights[instr_List, nq_Integer, n_Integer, region_List] := With[
-    {frame = framePropagateBatch[instr, nq, List /@ Tuples[{region, Range[nq], $oneQubitPaulis}]]["Frame"]},
+    {frame = framePropagateBatch[instr, nq, Select[Catenate[Values[gadgetLocationFaults[instr, nq]]], MemberQ[region, #[[1, 1]]] &]]["Frame"]},
     DeleteDuplicates @ xzWeight[frame[[1, All, ;; n]], frame[[2, All, ;; n]]]
 ]
 

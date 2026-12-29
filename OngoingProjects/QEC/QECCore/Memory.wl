@@ -19,6 +19,7 @@ PackageScope[exactDecision]
 PackageScope[conditionalReport]
 PackageScope[demSampledReport]
 PackageScope[demTableFor]
+PackageScope[resultsRead]
 
 
 (* ============================================================================ *)
@@ -125,9 +126,10 @@ drawnRuns[a_Association, count_Integer] := With[
 
 (* One cycle of perfect checks: the errors are drawn on the qubits and labelled, which is much
    faster for many qubits than drawing one location after the other. *)
-drawnRuns[m_Association ? oneCycleQ, count_Integer] := With[{a = m["OneCycleOf"]},
-    MapAt[readoutDecision[#, m["Basis"], codeLogicalQubits[a]] &,
-        Append[codeLabelKeys[a, noiseSampleRows[m["Noise"], a["Qubits"], count]], ConstantArray[0, count]], 2]
+drawnRuns[m_Association ? oneCycleQ, count_Integer] := With[
+    {labels = codeErrorLabels[m["Code"], noiseSampleRows[m["Noise"], m["Code"]["Qubits"], count]],
+     read = readoutColumns[m["Code"], Lookup[m, "Basis", All], Lookup[m, "Results", "AllChecks"]]},
+    Append[bitRowsToIntegers[labels[[All, #]]] & /@ {First[read], m["Checks"] + Last[read]}, ConstantArray[0, count]]
 ]
 
 (* What a decision answers to each of the results, -1 where it gives no answer.  A matching
@@ -238,8 +240,10 @@ demRate[a_Association, noise_Association, rounds_Integer, count_, reachSpec_, mo
 ]
 
 (* Matching on a CSS code pairs the results of the X checks and of the Z checks apart, so for
-   one readout it reads one type only, and its rate is that of the smaller model. *)
+   one readout it reads one type only, and its rate is that of the smaller model.  A decoder that
+   is given reads the results of the model it was made for. *)
 resultsRead[a_Association, spec_, "X" | "Z", _] /; codeCSSQ[a] && MatchQ[decoderChoice[spec], {"Matching", _}] := "ReadoutChecks"
+resultsRead[a_Association, QECDecoder[d_Association ? matchingMethodQ], _, results_] /; KeyExistsQ[d, "Model"] := resultsRead[a, d["Method"], Lookup[d["Model"], "Basis", All], results]
 resultsRead[_, _, _, results_] := results
 
 (* THE RATE OF A DECISION on a model that is built, exact (None) or from a number of shots; with
@@ -281,24 +285,23 @@ demSampledReport[dem_Association, count_Integer, spec_, reachSpec_] := Replace[
 
    Maximum likelihood, the default, is the most probable flip given all the results, from
    the exact distribution (Transform.wl, Posterior.wl).  Minimum weight is the correction by
-   the lightest error, for perfect checks.  With perfect checks matching, minimum weight and a
-   decoder that is given name whole logical classes, whatever is scored. *)
+   the lightest error, for perfect checks.  With perfect checks minimum weight and a decoder
+   that is given name whole logical classes, whatever is scored. *)
 decisionTable[m_Association, spec_, reachSpec_] := Replace[decoderChoice[spec], {
     None :> decoderRefusal[spec],
     {"Object", d_ ? symbolicDecoderQ} :> qecMessageFailure[QECDecoder::symbolic, Row[freeSymbols[Lookup[d, "Model", d["Noise"]]], ", "]],
     {"Object", d_} :> givenDecision[m, d],
     {"MaximumLikelihood", ref_} :> demMaximumLikelihoodTable[m, ref],
-    {"Matching", _} :> Replace[If[oneCycleQ[m], codeMatching[m["OneCycleOf"], m["Noise"]], demMatching[m]],
-        graph_Association :> onReadout[matchingLookup[graph], m]],
+    {"Matching", approximate_} :> Replace[demMatching[m, approximate], graph_Association :> matchingLookup[graph]],
     {"MinimumWeight", _} :> If[oneCycleQ[m],
-        onReadout[With[{a = m["OneCycleOf"]}, codeMinimumWeightDecoder[a, decoderReachFor[a, reachSpec]]], m],
+        onReadout[With[{a = m["Code"]}, codeMinimumWeightDecoder[a, decoderReachFor[a, reachSpec]]], m],
         qecMessageFailure[QECLogicalErrorRate::lightest]]
 }]
 
 (* a decision over whole classes as the scored readout it names *)
-onReadout[table_, m_Association] := If[FailureQ[table] || ! oneCycleQ[m] || m["Basis"] === All,
+onReadout[table_, m_Association] := If[FailureQ[table] || ! oneCycleQ[m] || Lookup[m, "Basis", All] === All,
     table,
-    readoutOf[table, m["Basis"], codeLogicalQubits[m["OneCycleOf"]]]
+    readoutOf[table, Lookup[m, "Basis", All], codeLogicalQubits[m["Code"]]]
 ]
 decoderLookup[readoutOf[table_, basis_, k_], results_List] := With[{answers = decoderLookup[table, results]},
     AssociationThread[Keys[answers], readoutDecision[Values[answers], basis, k]]
@@ -327,15 +330,15 @@ demSameShapeQ[m1_Association, m2_Association] := AllTrue[
    maximum likelihood choose the correction from the group alone, so they are built
    again on the scored generators; a matching graph or a decoding function reads the
    generators themselves, and is refused. *)
-givenDecision[m_Association ? oneCycleQ, d_Association] := With[{a = m["OneCycleOf"]}, Which[
+givenDecision[m_Association ? oneCycleQ, d_Association] := With[{a = m["Code"]}, Which[
     KeyExistsQ[d, "Model"],
         qecMessageFailure[QECDecoder::detector],
     d["Code"] =!= a && ! TrueQ[QECCode[d["Code"]] == QECCode[a]],
         qecMessageFailure[QECDecoder::othercode],
     d["Method"] === "MinimumWeight",
         decisionTable[m, "MinimumWeight", d["Reach"]],
-    d["Method"] === "MaximumLikelihood" || d["Method"] === "Matching" && d["Code"] === a,
-        onReadout[decisionTable[codeCapacityModel[a, d["Noise"]], d["Method"], Automatic], m],
+    d["Method"] === "MaximumLikelihood" || matchingMethodQ[d] && d["Code"] === a,
+        onReadout[decisionTable[codeDetectorModel[a, d["Noise"], 1], d["Method"], Automatic], m],
     d["Code"] =!= a,
         qecMessageFailure[QECDecoder::othergens],
     True,

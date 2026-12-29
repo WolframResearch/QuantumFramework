@@ -151,7 +151,7 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    {QECLogicalErrorRate[circStim, "Matching"] === circStim["DetectorModel"]["LogicalErrorRate", "Matching"],
+    {QECLogicalErrorRate[circStim, {"Matching", "Approximate" -> True}] === circStim["DetectorModel"]["LogicalErrorRate", {"Matching", "Approximate" -> True}],
      QECLogicalErrorRate[circMemory, {"MaximumLikelihood", 1/1000}, All] === circMemory["DetectorModel"]["LogicalErrorRate", {"MaximumLikelihood", 1/1000}, All]},
     {True, True},
     TestID -> "QEC-Circuit-rate-is-the-model-rate"

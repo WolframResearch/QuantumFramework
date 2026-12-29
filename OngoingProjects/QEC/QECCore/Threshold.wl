@@ -478,9 +478,7 @@ sampledOver[m_, n_, p_, level_, range_, coarse_, points_, shots_, decoder_, opts
             "DecoderReference" -> None,
             "Shots" -> shots,
             "Range" -> range,
-            "Rounds" -> If[level === "CodeCapacity", perfectCycles[m, OptionValue[QECThreshold, {opts}, "Rounds"]],
-                MapThread[Replace[Replace[OptionValue[QECThreshold, {opts}, "Rounds"], Automatic -> #1], Automatic :> defaultRounds[First[#2]]] &,
-                    {m["Rounds"], m["Codes"]}]],
+            "Rounds" -> memberRounds[m, level, OptionValue[QECThreshold, {opts}, "Rounds"]],
             "Extraction" -> If[level === "CodeCapacity", None, OptionValue[QECThreshold, {opts}, "Extraction"]]
         |>]}]
 ]
@@ -495,13 +493,20 @@ thresholdGrid[{lo_, hi_}, points_Integer] := N @ Exp[Subdivide[Log[lo], Log[hi],
 sampleCurves[m_Association, n_Association, p_, grid_List, shots_Integer, decoder_, opts : OptionsPattern[QECThreshold]] :=
     Catch @ MapThread[
         Function[{code, rounds},
-            With[{sampler = pointSampler[First[code], n, p, Replace[OptionValue[QECThreshold, {opts}, "Rounds"], Automatic -> rounds],
-                    shots, decoder, opts]},
+            With[{sampler = pointSampler[First[code], n, p, rounds, shots, decoder, opts]},
                 curvePoint[sampler[#]] & /@ grid
             ]
         ],
-        {m["Codes"], m["Rounds"]}
+        {m["Codes"], Replace[memberRounds[m, noiseLevel[n], OptionValue[QECThreshold, {opts}, "Rounds"]], None -> ConstantArray[None, Length[m["Codes"]]]]}
     ]
+
+(* The rounds of each member: those asked for, or its size, or for a code given directly the
+   larger of its distances against X and against Z errors, so that a repetition code of size d
+   has d rounds either way.  A code that is not CSS has the rounds of its distance. *)
+memberRounds[m_Association, "CodeCapacity", given_] := perfectCycles[m, given]
+memberRounds[m_Association, _, Automatic] := MapThread[Replace[#1, Automatic :> thresholdRounds[First[#2]]] &, {m["Rounds"], m["Codes"]}]
+memberRounds[m_Association, _, given_] := ConstantArray[given, Length[m["Codes"]]]
+thresholdRounds[a_Association] := If[codeCSSQ[a] && codeLogicalQubits[a] > 0, Max[codeTypeDistances[a]], defaultRounds[a]]
 
 curvePoint[report_Association /; NumericQ[report["Rate"]]] := With[{r = report["Rate"], k = report["Accepted"]},
     Around[r, Sqrt[Max[r (1 - r), 1 / k] / k]]
@@ -520,10 +525,10 @@ pointSampler[a_Association, n_Association, p_, rounds_, shots_Integer, decoder_,
         "Decoder" -> decoder, "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"], "Rounds" -> OptionValue[QECThreshold, {opts}, "Rounds"]]]
 
 pointSampler[a_Association, n_Association, p_, rounds_, shots_Integer, decoder_, opts : OptionsPattern[QECThreshold]] := With[
-    {mode = OptionValue[QECThreshold, {opts}, "Extraction"], r = Replace[rounds, Automatic :> defaultRounds[a]]},
-    Replace[memoryRefusal[a, n, r, mode, All], {
+    {mode = OptionValue[QECThreshold, {opts}, "Extraction"]},
+    Replace[memoryRefusal[a, n, rounds, mode, All], {
         f_ ? FailureQ :> Throw[f],
-        None :> With[{dem = codeDetectorModel[a, n, r, mode]},
+        None :> With[{dem = codeDetectorModel[a, n, rounds, mode]},
             Function[v, demSampledReport[dem /. p -> v, shots, decoder, OptionValue[QECThreshold, {opts}, "DecoderReach"]]]
         ]
     }]

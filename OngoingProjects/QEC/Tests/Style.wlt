@@ -83,7 +83,7 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    With[{dec = QECDecoder[surface3, "Depolarizing"[1/100], "Method" -> "Matching"]},
+    With[{dec = QECDecoder[surface3, "Depolarizing"[1/100], "Method" -> {"Matching", "Approximate" -> True}]},
         dec[{0, 0, 0, 0, 1, 0, 0, 0}] === dec["Decode", {0, 0, 0, 0, 1, 0, 0, 0}]
     ],
     True,

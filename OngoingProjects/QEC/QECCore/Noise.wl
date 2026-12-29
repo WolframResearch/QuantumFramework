@@ -7,7 +7,6 @@ PackageExport[$QECNoiseNames]
 PackageScope[noiseSymbolicQ]
 PackageScope[noiseVariables]
 PackageScope[indexedVariableQ]
-PackageScope[exactDecimals]
 PackageScope[noiseProbeRules]
 PackageScope[rateProbeRules]
 PackageScope[freeSymbols]
@@ -184,29 +183,22 @@ probabilityQ[x_] := FreeQ[x, _DirectedInfinity | Indeterminate] && (! NumericQ[x
    symbolic rate is never taken as zero. *)
 zeroRateQ[x_] := NumericQ[x] && x == 0
 
-(* Each numeric weight is a probability and the four sum to one.  A symbolic total
-   is refused only when it is provably not one, as 1 + p is; a total that merely
-   cannot be simplified to one is taken on trust. *)
+(* Each numeric weight is a probability and the four sum to one.  A symbolic total is refused
+   when it is not one at some point with every symbol between 0 and 1, as 1 + p is; otherwise
+   the weights are the probabilities they are said to be. *)
 validRatesQ[rates : {_, _, _, _}] := AllTrue[rates, probabilityQ] &&
-    (TrueQ[Total[rates] == 1] || ! NumericQ[Total[rates]] && negligibleQ[Total[rates] - 1, If[FreeQ[rates, _Real], 0, $channelRounding]])
-
-(* Zero for all values of the symbols, or no larger than a rounding wherever it is looked at
-   with every symbol between 0 and 1, on every scale from the ends of the range.  The size of a
-   coefficient does not tell, since 10^-26 Exp[60 q] is not small. *)
-negligibleQ[x_, rounding_] := PossibleZeroQ[x] || ! FreeQ[x, $switchingHeads] && zeroOnPiecesQ[x] || rounding > 0 && With[
-    {values = Select[atPoint[exactDecimals[x], #] & /@ rangePoints[freeSymbols[x]], NumericQ]},
-    values =!= {} && AllTrue[values, Abs[#] <= rounding &]
-]
-
-(* Whether an expression that switches is zero on each of its pieces: 1 - Piecewise[...] and the
-   complement written as one Piecewise may differ in the form of their conditions. *)
-zeroOnPiecesQ[x_] := With[{inside = And @@ (0 <= # <= 1 & /@ freeSymbols[x])},
-    PossibleZeroQ[Simplify[PiecewiseExpand[exactDecimals[x], inside], inside]]]
+    (TrueQ[Total[rates] == 1] || ! NumericQ[Total[rates]] &&
+        ! differsAtPointQ[{exactRates[Total[rates]] - 1}, Select[exactPoints[freeSymbols[rates]], AllTrue[Values[#], 0 < # < 1 &] &], If[FreeQ[rates, _Real], 0, $channelRounding]])
 
 (* An exact expression at a point, to 100 digits, with room for 100 more on the way and no
-   further: one plus Exp[-10^16] would otherwise be given all its digits. *)
+   further: one plus Exp[-10^16] would otherwise be given all its digits.  The constants are made
+   decimal one by one and first, so that Cos[Pi/8]^2 + Sin[Pi/8]^2 - 1 is zero to all these digits
+   and not a number whose first digit is looked for. *)
 atPoint[x_, point_] := Block[{$MaxPrecision = 200},
-    N[Replace[x, {Power[E, y_] :> boundedExp[y], (f : $smoothAtZero)[y_] :> valueNearZero[f, y]}, {0, Infinity}] /. point, 100]]
+    N[If[AllTrue[Keys[point], MatchQ[_Symbol]], decimalConstants, onCoefficients[decimalConstants, #] &][
+        Replace[x, {Power[E, y_] :> boundedExp[y], (f : $smoothAtZero)[y_] :> valueNearZero[f, y]}, {0, Infinity}]] /. point, 100]]
+
+decimalConstants[x_] := x /. n : (_[__Integer] | Power[_Integer, _Rational] | Except[E | _Integer | _List, _ ? AtomQ]) ? NumericQ :> With[{d = N[n, 150]}, d /; True]
 
 (* Close to zero these functions are the first term of their series.  It is taken below 10^-1000,
    where the function itself would be worked out with as many digits as there are zeros after
@@ -218,25 +210,6 @@ tinyAsZero[y_ ? NumericQ] := If[TrueQ[Abs[y] < 10^-1000], 0, y]
 (* An exponential, zero where it is below the smallest number there is, and one where its
    argument is below 10^-1000. *)
 boundedExp[y_ ? NumericQ] := If[Re[y] < -10^12, 0, Exp[N[tinyAsZero[y], 100]]]
-boundedExp[y_Interval] := Interval @@ (Replace[List @@ y, {low_, high_} :> {boundedLimit[low, 0], boundedLimit[high, Exp[-N[10^12, 100]]]}, {1}])
-
-(* An end of the range of an exponential.  Below the smallest number there is, the lower end is
-   zero and the upper end is that number, so that the range still holds every value. *)
-boundedLimit[y : Infinity | -Infinity, _] := Exp[y]
-boundedLimit[y_, below_] := If[y < -10^12, below, Exp[N[y, 100]]]
-
-(* Points next to the corners of the unit cube, for up to six symbols, 60 points inside it,
-   spread by the fractional parts of multiples of square roots of primes, and such points
-   drawn towards either end by each power of ten down to 10^-19, for a time in seconds that
-   matters in nanoseconds.  To 100 digits, so that large terms that cancel leave the small
-   difference. *)
-rangePoints[vars_List] := With[{inside = Table[N[FractionalPart[k Sqrt[Prime[i]]], 100], {k, 60}, {i, Length[vars]}]},
-    Thread[vars -> #] & /@ Join[
-        If[Length[vars] <= 6, N[Tuples[{10^-6, 1 - 10^-6}, Length[vars]], 100], {}],
-        inside,
-        Catenate @ Table[With[{x = 10^-e inside[[3 e + {0, 1, 2}]]}, Join[x, 1 - x]], {e, 19}]
-    ]
-]
 
 (* A readout error of zero, exact or a machine number, is the code-capacity level;
    anything else, symbolic included, is phenomenological. *)
@@ -404,631 +377,232 @@ freeSymbols[expr_] := Module[{z, rest, indexed},
     ]
 ]
 
-decimalQ[expr_] := ! FreeQ[expr, _Real] && ! FreeQ[expr /. x_ ? indexedVariableQ -> 0, _Real]
+decimalQ[expr_] := With[{decimal = _Real | _Complex ? InexactNumberQ}, ! FreeQ[expr, decimal] && ! FreeQ[expr /. x_ ? indexedVariableQ -> 0, decimal]]
 
 (* f of an expression with its variables set aside, so that an index such as the 1 of p[1]
    is not taken for one of its numbers. *)
-onCoefficients[f_, expr_] := With[{vars = Select[freeSymbols[Normal[expr, Association]], indexedVariableQ]},
-    If[vars === {}, f[expr], With[{names = Table[Unique["v"], Length[vars]]},
-        f[expr /. Thread[vars -> names]] /. Thread[names -> vars]]]]
+onCoefficients[f_, expr_] := settingAside[Select[freeSymbols[Normal[expr, Association]], indexedVariableQ], f, expr]
+settingAside[{}, f_, expr_] := f[expr]
+settingAside[parts_List, f_, expr_] := With[{names = Table[Unique["v"], Length[parts]]}, f[expr /. Thread[parts -> names]] /. Thread[names -> parts]]
 
 channelPauliProbabilities[qc_] := krausPauliRates[channelKraus[qc]]
 
-(* One-qubit Kraus operators only; anything else has no Pauli rates.  Operators that switch,
-   as a pulse does, have to be Pauli noise between every two switches: a point or a proof
-   for the whole range may pass over a short pulse. *)
-krausPauliRates[given_List /; MatchQ[Dimensions[given], {_, 2, 2}]] := With[{ks = given /. x : (If | Which)[___] :> PiecewiseExpand[x]},
-    {switched = switchBranches[ks]},
-    If[Length[switched] > 1 && ! AllTrue[switched, writtenPauliRates @@ # =!= $Failed &], $Failed, writtenPauliRates[ks, True]]]
+(* One-qubit Kraus operators only; anything else has no Pauli rates.  Operators of numbers that
+   are partly decimal are judged within the rounding of their entries, all others by a proof. *)
+krausPauliRates[given_List /; MatchQ[Dimensions[given], {_, 2, 2}]] := Which[
+    decimalKrausQ[given], decimalPauliRates[given],
+    decimalQ[given], Fold[If[ListQ[#1], #1, symbolicDecimalRates[#2]] &, $Failed,
+        If[FreeQ[given, _Complex ? InexactNumberQ], Identity, Reverse][DeleteDuplicates[{given, multipliedOut /@ given}]]],
+    True, provenRates[given, 0]]
 krausPauliRates[_] := $Failed
 
-writtenPauliRates[ks_List, region_] := Which[
-    decimalKrausQ[ks], decimalPauliRates[ks],
-    FreeQ[ks, _Real | _Complex ? InexactNumberQ], exactPauliRates[ks, region],
-    True, mixedPauliRates[ks, region]
+symbolicDecimalRates[ks_List] := Replace[provenRates[exponentsWithoutRounding[exactAmplitudes[ks]], $sumRounding],
+    rates_List :> decimalAnswer[Cases[ks, _Rational | Power[_Integer | _Rational, _Rational], {0, Infinity}]] /@ rates]
+
+(* An operator whose decimals stand in products of sums, as those of a matrix exponential do:
+   multiplied out, without a term that is the rounding of the largest one of the same form. *)
+multipliedOut[k_] := With[
+    {terms = Map[Replace[summands[#], {Times[n_ ? NumericQ, rest__] :> {n, Times[rest]}, n_ ? NumericQ :> {n, 1}, rest_ :> {1, rest}}, {1}] &, k, {2}]},
+    {rounding = GroupBy[Flatten[terms, 2], Last -> First, 10^-15 Max[Abs[#]] &]},
+    {kept = Function[{n, rest}, With[{parts = If[Abs[#] <= rounding[rest], 0, #] & /@ {Re[n], Im[n]}}, (parts . {1, I}) rest]]},
+    Map[Total[kept @@@ #] &, terms, {2}]]
+
+(* An exponent without the numbers that are the rounding of the largest one that stands with the
+   same function in an angle or an exponent, as in Exp[-10^-17 Sqrt[t]] Cos[0.5 Sqrt[t]]. *)
+exponentsWithoutRounding[ks_] := With[{largest = Max[Abs[N[#, 30]]] & /@ numbersByForm[DeleteDuplicates[Cases[ks, Power[E, u_] | (Cos | Sin | Cosh | Sinh)[u_] :> u, {0, Infinity}]]]},
+    ks /. e : Power[E, u_] :> With[{numbers = numbersByForm[{u}]}, {kept = Association[KeyValueMap[#1 -> withoutRounding[#2, 10^-15, largest[#1]] &, numbers]]},
+        If[kept === Total /@ numbers, e, E^Total[KeyValueMap[Times, kept]]]]]
+
+(* The rates that are proved for the operators as they are or else with the functions that have to
+   be real, as the angle Log[t] of a rotation, taken for symbols of their own. *)
+provenRates[given_, rounding_] := With[{prove = Catch[provenPauliRates[#, rounding], provenPauliRates] &},
+    Replace[prove[given], $Failed :> With[{parts = realInChannels[channelParts[given], rounding]}, If[parts === {}, $Failed, settingAside[parts, prove, given]]]]]
+
+(* The functions that may leave the real numbers, if the operators are then no channel at any
+   of the points, and none if they still are one at some point. *)
+realInChannels[c_, rounding_] := With[{parts = DeleteDuplicates[Flatten[Last[Reap[c /. f_ ? leavesRealsQ :> (Sow[f]; 0)]]]]},
+    {outside = If[parts === {}, {}, Select[pointsInRange[c, exactPoints[freeSymbols[c]]], Function[at, AnyTrue[atPoint[parts, at], TrueQ[Im[#] != 0] &]]]]},
+    If[outside === {} || ! AllTrue[outside, TrueQ[Abs[atPoint[Total[Abs[c]^2, 2] - 1, #]] > Max[rounding, 10^-30]] &], {}, parts]]
+
+(* THE PROOF.  The amplitudes c[k, s] of the four Paulis s in each operator k give the matrix
+   chi = Transpose[c].Conjugate[c].  Its diagonal holds the probabilities, which add up to one, and
+   its other entries, the coherences, vanish.  Both are shown for real values of the symbols; what
+   is not shown is refused, and one exact point with a coherence is enough to refuse.
+
+   What stands under a square root may be negative, as in the frequency of an underdamped
+   oscillator, and the root is then imaginary.  So the proof is made for every choice of the signs
+   of these quantities.  A choice for which the total is not one belongs to no channel. *)
+provenPauliRates[given_List, rounding_] := With[
+    {c = channelParts[given /. {x : (If | Which)[___] :> PiecewiseExpand[x], HeavisideTheta -> UnitStep, HeavisidePi -> UnitBox, HeavisideLambda -> UnitTriangle,
+        Power[Power[E, u_], n_Rational] /; FreeQ[u, _Complex] :> E^(n u)}]},
+    {vars = freeSymbols[c], points = exactPoints[freeSymbols[c]],
+     roots = DeleteDuplicates[Cases[c, Power[x_, _Rational] /; ! NumericQ[x] && FreeQ[x, _Complex] :> x, {0, Infinity}]]},
+    (* within the last digit of the decimals only when no choice gives one exactly *)
+    {channels = possibleSigns[vars] @ Fold[
+        Function[{found, allowed}, If[found === {}, Select[Thread[roots -> #] & /@ Tuples[{1, -1}, Length[roots]], channelSignsQ[c, #, points, vars, allowed] &], found]],
+        {}, DeleteDuplicates[{0, rounding}]]},
+    If[ channels === {} || ! AllTrue[channels, incoherentQ[c /. moduli[#], conjugated[c, #] /. moduli[#], #, points, vars, rounding] || ! signsPossibleQ[vars, 2][#] &],
+        $Failed,
+        With[{signs = If[Length[channels] === 1, First[channels], None]}, simplestRate[vars, Replace[signs, None -> {}]][rateOf[#, signs, rounding]] & /@ Transpose[c]]]
 ]
 
-(* The forms that operators take, each with the region where they take it: one for every way
-   to choose a piece of each switch by symbols between 0 and 1.  Only a region
-   that is shown to be empty is left out.  A step whose value at the jump is not defined is
-   read as the one that has a value there. *)
-$switchingHeads = Piecewise | UnitStep | HeavisideTheta | HeavisidePi | UnitBox | UnitTriangle | HeavisideLambda | Ramp | Boole | If | Which | Sign | Max | Min | Clip | Floor | Ceiling | Round | FractionalPart | IntegerPart | Mod | KroneckerDelta | DiscreteDelta | Abs | RealAbs | SquareWave | SawtoothWave | TriangleWave;
-
-switchBranches[ks_List] /; FreeQ[ks, $switchingHeads] := {{ks, True}}
-switchBranches[ks_List] := With[
-    {vars = freeSymbols[ks]},
-    {inside = And @@ (0 <= # <= 1 & /@ vars)},
-    {pieces = ks /. {HeavisideTheta -> UnitStep, HeavisidePi -> UnitBox, HeavisideLambda -> UnitTriangle} /.
-        x : ($switchingHeads)[___] :> piecesOf[x, inside]},
-    choosePieces[vars][pieces, inside]
-]
-
-(* A modulus keeps its argument as it is written: a short pulse expanded into powers of the time
-   is a product of numbers beyond the range there is. *)
-piecesOf[x_, inside_] := With[{expanded = PiecewiseExpand[x, inside]},
-    Replace[x, {(Abs | RealAbs)[u_] /; FreeQ[u, $switchingHeads] && Head[expanded] === Piecewise :> Piecewise[{{- u, u < 0}}, u], _ -> expanded}]]
-
-(* The innermost switch is settled first, so that no condition has a switch in it.  A piece holds
-   where its condition does and none before it did, and the last one in what is left. *)
-choosePieces[vars_][ks_, region_] := Replace[FirstCase[ks, _Piecewise, None, {0, Infinity}], {
-    None :> {{ks, region}},
-    switch : HoldPattern[Piecewise[choices_, other_ : 0]] :> With[
-        {split = FoldPairList[
-            {reducedRegion[vars][#1 && #2], outsideRegion[vars][#1, #2]} &,
-            region, Append[choices[[All, 2]], True]]},
-        Catenate[MapThread[
-            If[#2 === False, {}, choosePieces[vars][ks /. switch -> #1, #2]] &,
-            {Append[choices[[All, 1]], other], split}]]]
-}]
-
-(* What is left of a region outside a condition, one alternative of the condition at a time:
-   the negation of twenty intervals at once would be written out in 3^20 cases. *)
-outsideRegion[_][_, True] := False
-outsideRegion[vars_][region_, condition_] := Fold[reducedRegion[vars][#1 && ! #2] &, region, If[Head[condition] === Or, List @@ condition, {condition}]]
-
-(* A region written with as few conditions as can be found soon, or as it is. *)
-reducedRegion[vars_][region_] := With[{exact = exactDecimals[region]},
-    Replace[TimeConstrained[Reduce[exact, vars, Reals], 3, exact], _Reduce -> exact]]
-
-(* Exact operators, the symbols being rates between 0 and 1: the channel is Pauli noise when
-   the Pauli mixture with the weights q_s has its superoperator.  A coherence that is seen at one
-   point settles that it is not, with no proof to look for. *)
-exactPauliRates[ks_List, region_] := If[coherentSomewhereQ[ks, region], $Failed, provenPauliRates[ks, region]]
-
-coherentSomewhereQ[ks_List, region_] := freeSymbols[ks] =!= {} && With[{parts = channelParts[ks]},
-    AnyTrue[regionPoints[region, freeSymbols[ks], ks], AnyTrue[Rest[channelNumbers[atPoint[parts, #]]], TrueQ[Abs[#] > 10^-20] &] &]]
-
-provenPauliRates[ks_List, region_] := With[
-    {assume = region && And @@ (0 <= # <= 1 & /@ freeSymbols[ks])},
-    {q = Function[s, Simplify[ComplexExpand[Total[Abs[Tr[s . #]]^2 & /@ ks] / 4], assume]] /@ Rest[$channelPaulis]},
-    {rates = Prepend[q, Simplify[1 - Total[q], assume]]},
-    If[pauliMixtureQ[ks, rates, assume], rates, $Failed]
-]
-
-(* Points at smooth pulses, which may lie between the others.  In each symbol a pulse is looked
-   for where an exponent such as -(t - 0.5)^2/10^-8, or the base of a high power, is stationary;
-   where an exponent or the argument of a modulus or a hyperbolic function is zero, which is
-   the edge of a pulse; and half way between two such places.  The others are at a few inner
-   values to begin with, and then at the pulses found, one more symbol at each step.  Added to
-   them are the places where an exponent is stationary in all the symbols together. *)
-pulsePoints[ks_List] := pulsePoints[ks, {}]
-pulsePoints[ks_List, starts_List] := With[
-    {vars = freeSymbols[ks], exact = exactDecimals[ks]},
-    {exponents = Cases[exact, Power[_ ? NumericQ, u_] :> u, {0, Infinity}],
-     bases = Cases[exact, Power[b_, n_ ? NumericQ] /; Abs[n] >= 50 :> b, {0, Infinity}],
-     arguments = Cases[exact, (Abs | RealAbs | Sech | Tanh | Cosh | Sinh | Coth | Csch | Erf | Erfc | ArcTan | LogisticSigmoid)[u_] :> u, {0, Infinity}]},
-    If[ vars === {} || Join[exponents, bases, arguments] === {}, {},
-        With[{equations = AssociationMap[Function[s, DeleteCases[DeleteDuplicates[Join[D[Join[exponents, bases], s], exponents, arguments]], e_ /; FreeQ[e, s]]], vars],
-              inner = Join[starts, Thread[vars -> N[#, 100]] & /@ {1/3, 1/2, 2/3}]},
-            {found = Module[{places},
-                places[s_, others_] := places[s, others] = pulsePlaces[equations[s] /. others, s];
-                Rest[FoldList[
-                    Function[{points, step}, Take[DeleteDuplicates[Catenate[Function[point, Catenate[
-                        Function[s, movedPoint[point, s -> #] & /@ places[s, KeySort[<|DeleteCases[point, s -> _]|>]]] /@ vars]] /@ points]], UpTo[400]]],
-                    inner, Range[Length[vars]]]]]},
-            DeleteDuplicates[Join[Catenate[found],
-                Function[point, Join[point, Thread[Complement[vars, Keys[point]] -> N[1/2, 100]]]] /@ Catenate[jointPulsePoints /@ DeleteDuplicates[exponents]]]]]]
-]
-
-(* The roots of the equations in one symbol, between 0 and 1, and the middle of each two that
-   are next to each other. *)
-pulsePlaces[equations_List, s_] := With[{roots = Union[Select[N[Catenate[pulseRoots[#, s] & /@ equations], 100], 0 <= # <= 1 &]]},
-    If[roots === {}, {}, Join[roots, (Most[roots] + Rest[roots])/2]]] /; equations =!= {}
-pulsePlaces[{}, _] := {}
-
-(* None where the exponent is stationary along a whole curve, which the search in one symbol
-   at a time meets. *)
-jointPulsePoints[u_] := With[{vars = freeSymbols[u]},
-    {f = Rationalize[D[u, {vars}], 0]},
-    {found = If[Length[vars] > 1 && VectorQ[f, PolynomialQ[#, vars] &] && FreeQ[PolynomialGCD @@ f, Alternatives @@ vars], TimeConstrained[NSolve[f == 0 && And @@ (0 < # < 1 & /@ vars), vars, Reals, WorkingPrecision -> 60], 2, {}], {}]},
-    Select[Replace[found, Except[_List] -> {}], ContainsExactly[Keys[#], vars] && VectorQ[Values[#], NumericQ] &] /. x_Real :> N[x, 100]
-]
-
-(* The roots of an equation in one symbol.  A pulse inside another function is left out, since
-   its own places are looked for, and so is a factor i. *)
-pulseRoots[equation_, _] /; ! FreeQ[equation, Power[_, n_ ? NumericQ] /; Abs[n] >= 50] ||
-    ! FreeQ[equation, Power[E, _] | Derivative | Abs | RealAbs | Sech | Tanh | Cosh | Sinh | Coth | Csch | Erf | Erfc | ArcTan | LogisticSigmoid] := {}
-pulseRoots[equation_, s_] := With[{f = Numerator[Together[Rationalize[equation, 0] /. Complex[0, y_] :> y]]},
-    {found = Which[
-        PolynomialQ[f, s] && Exponent[f, s] > 0, NSolve[f == 0, s, Reals, WorkingPrecision -> 60],
-        (* a pulse in Log[t] or Sin[t] has its middle at a root of another kind *)
-        ! PolynomialQ[f, s],
-            TimeConstrained[NSolve[f == 0 && 0 < s < 1, s, Reals, WorkingPrecision -> 60], 2, {}],
-        True, {}]},
-    If[MatchQ[found, {{___Rule} ...}], Cases[s /. found, _ ? NumericQ], {}]]
-
-(* The points in a region, and some of its own, since it may lie between all the others: as they
-   are, and with one symbol at the middle of a pulse, since a window in one symbol may hold a
-   pulse in another.  The points as they are when none of its own can be found. *)
-regionPoints[True, _, ks_List] := Join[rangePoints[freeSymbols[ks]], pulsePoints[ks]]
-regionPoints[region_, vars_List, ks_List] := With[
-    {own = TimeConstrained[FindInstance[region, freeSymbols[{vars, region}], Reals, 5], 2, {}]},
-    If[ MatchQ[own, {{__Rule} ..}],
-        With[{inside = Map[N[#, 100] &, own, {3}]},
-            Join[inside, Select[Join[rangePoints[freeSymbols[ks]], pulsePoints[ks, inside]], TrueQ[region /. #] &]]],
-        regionPoints[True, vars, ks]]
-]
-
-(* A point with one of its symbols given another value. *)
-movedPoint[point_List, s_ -> value_] := Append[DeleteCases[point, s -> _], s -> value]
-
-channelSuperoperator[ks_List] := Total[KroneckerProduct[#, Conjugate[#]] & /@ ks]
-
-pauliMixtureQ[ks_List, rates_List, assume_] := AllTrue[
-    Flatten @ ComplexExpand[channelSuperoperator[ks] - channelSuperoperator[MapThread[Sqrt[#1] #2 &, {rates, $channelPaulis}]]],
-    PossibleZeroQ[Simplify[#, assume]] &
-]
-
-(* Symbolic operators with decimal numbers in them, such as Sqrt[0.5 q].  The weights are read
-   off the amplitudes as they are written, with no other algebra unless it removes a symbol
-   that has no effect, and none is dropped: one that is small here may be large for other
-   values.  Whether the channel is Pauli is decided at many values of the symbols: at each,
-   the coherences between two Paulis, and the total less one, are no larger than the
-   roundings of the decimals can make them there.  A point is passed over only when it
-   belongs to no channel: the argument of a square root, positive elsewhere, is negative
-   there, as 0.9 - q is beyond 0.9, and the total is not one.  Decays so fast that they are
-   zero at most of these values are first given relative to a common one. *)
-mixedPauliRates[given_List, region_] := With[
-    {ks = If[AnyTrue[Cases[given, Power[E, u_] :> u, {0, Infinity}], Function[u, AnyTrue[regularGrid[u], TrueQ[Abs[N[exactDecimals[u] /. #, 30]] > 10^11] &]]],
-        Replace[given, x : Except[_List] :> withoutCommonFall[x], {3}], given]},
-    {points = regionPoints[region, freeSymbols[given], ks], assume = And @@ (0 <= # <= 1 & /@ freeSymbols[ks]),
-     defect = channelDefect[ks],
-     roots = DeleteDuplicates[Cases[exactDecimals[ks], Power[x_, _Rational] /; ! NumericQ[x] :> x, {0, Infinity}]]},
-    {changing = Select[roots, Function[x, With[{v = atPoint[x, #] & /@ points}, AnyTrue[v, positiveQ] && AnyTrue[v, positiveQ[-#] &]]]]},
-    {inside = Select[points, Function[v, NoneTrue[atPoint[changing, v], positiveQ[-#] &] || defect[v, 1 ;; 1]]]},
-    If[ inside =!= {} && AllTrue[inside, defect[#, All] &],
-        With[{amplitudes = Transpose[withoutZeros[channelParts[ks]]]},
-            {others = outcomeRate[assume] /@ Rest[amplitudes]},
-            Prepend[others, identityRate[assume][First[amplitudes], others]]],
-        $Failed
-    ]
-]
-
-(* The weight of one Pauli from its amplitudes in the operators: the sum of their squared
-   moduli.  Algebra on the real and imaginary parts finds the symbols that drop out.  The
-   answer is that algebraic form too, except for an amplitude in which it divides by
-   something that may be extremely small or large, where squares would run out of the range of
-   the numbers: that one stays |c|^2 with c as it is written, or, if that has squares out of
-   the range too, it is simplified, as to 0.3/(1 + Exp[242 t]). *)
-outcomeRate[assume_][given_List] := With[{amplitudes = withoutCommonFall /@ given},
-    {algebraic = algebraicSquare[assume] /@ amplitudes},
-    withoutIdleSymbols[assume][writtenRate[assume][algebraic, amplitudes], Total[algebraic]]
-]
-
-(* For each amplitude the first of these that keeps to the range of the numbers: the algebraic
-   square, simplified in the terms that divide by the square of a root that may be extremely
-   small or zero, as Exp[-400 t]/Sqrt[Exp[-800 t] + Exp[-802 t]] and (1 - t)^4/(1 - 1. t)^4 do; |c|^2; the same two for the simplified amplitude, where a small factor common to
-   what is divided and what it is divided by is gone; the simplified square; and |c|^2. *)
-writtenRate[assume_][algebraic_, amplitudes_] := Total[MapThread[
-    Function[{square, c}, Which[
-        extremeRatioQ[c] || dividedInRangeQ[square], square,
-        steadyQ[square, c], If[Head[square] === Plus, Map[termInRange[assume], square], termInRange[assume][square]],
-        inRangeQ[Abs[c]^2], Abs[c]^2,
-        True, With[{short = shortDecimals[shortened[exactDecimals[c], assume]]}, {shortSquare = squaredModulus[assume][short]}, Which[
-            steadyQ[shortSquare, short] && inRangeQ[shortSquare], shortSquare,
-            inRangeQ[Abs[short]^2], Abs[short]^2,
-            True, With[{last = shortDecimals[shortened[exactDecimals[square], assume]]},
-                If[steadyQ[last, c] && inRangeQ[last], last,
-                    SelectFirst[{Abs[c]^2, Abs[short]^2, shortSquare, last}, ! lostSomewhereQ[#] &, Abs[c]^2]]]]]
-    ]],
-    {algebraic, amplitudes}
-]]
-
-(* Fractions that stand for worked-out decimals as decimals again. *)
-shortDecimals[x_] := x /. r_Rational /; Denominator[r] > 10^6 :> N[r]
-
-(* Whether every exponential, every number and everything divided by in |c|^2 stays in the range
-   of machine numbers.  Where a factor is taken out of the modulus it is squared by itself, and
-   Exp[-368 t]^2 is zero at t = 1. *)
-inRangeQ[x_] := AllTrue[
-    Cases[x /. Re[y_] :> y, e : Power[E, _] | (_Real | _Rational | _Integer) | Power[_, _ ? Negative] :> e, {0, Infinity}],
-    With[{e = If[MatchQ[#, Power[Except[E], _]], First[#]^-Last[#], #]},
-        MatchQ[e, 0 | 0.] || machineRangeQ[e]] &
-]
-
-(* Whether everything divided by in a squared modulus, with its power, is shown to lie between
-   10^-280 and 10^280, or is divided by in the amplitude just so, as in an exponent, or stood
-   there under a square root, and so is not squared. *)
-steadyQ[square_, amplitude_] := With[
-    {divided = Cases[{square}, Power[b_, e_ ? Negative] /; ! NumericQ[b] :> {b, e}, {0, Infinity}],
-     rooted = Join @@ Cases[{amplitude}, Power[b_, e_ ? Negative] :> {{b, e}, If[e >= -1/2, {b, 2 e}, Nothing]}, {0, Infinity}]},
-    AllTrue[Complement[divided, rooted], machineRangeQ[First[#]^-Last[#]] &]
-]
-
-(* Only a term that needs it is simplified, so that the others stay as they are written. *)
-termInRange[assume_][x_] := If[dividedInRangeQ[x], x,
-    With[{short = shortDecimals[shortened[exactDecimals[x], assume]]}, If[dividedInRangeQ[short], short, x]]]
-
-(* An amplitude in which a sum that is divided by leaves the range of machine numbers, as
-   a^2 + b^2 does for a = t Exp[-400 t] and b = (1 - t) Exp[-400 t], with every sum given
-   relative to a common exponential, so that those above and below a fraction cancel.  Nothing
-   else is rewritten, so that no digits are lost near a zero of t or 1 - t. *)
-withoutCommonFall[c_] := With[
-    (* 1/(1 + Exp[u]) for a large u is zero, as it should be; Exp[u]/(1 + Exp[u]) has to be one *)
-    {most = If[AnyTrue[Cases[{c /. Power[_Plus, _ ? Negative] -> 1}, Power[E, _], {0, Infinity}], MatchQ[realRange[#], {_, high_} /; high > 10^140] &], 10^280, Infinity],
-     divided = Cases[{c}, Power[d : _Plus | _Times | Power[E, _], e_ ? Negative] /; ! FreeQ[d, Power[E, _]] :> {d, -2 e}, {0, Infinity}]},
-    If[ AnyTrue[divided, outOfRangeSomewhereQ[#[[1]], #[[2]], most] &],
-        With[{split = splitFall[most, 2][c]}, E^shorter[First[split]] Last[split]],
-        c]
-]
-
-(* An exponent multiplied out only where something cancels, so that 10^5 (t - 0.4) stays. *)
-shorter[u_] := With[{x = Expand[u]}, If[LeafCount[x] < LeafCount[u], x, u]]
-
-(* An expression as {u, r}, equal to E^u r, where u is real.  It is built up from the parts:
-   exponents add up in a product, are multiplied by a power, and go through a modulus.  The terms of a sum are given
-   relative to one of them when each has an exponential, or when the sum, to the power e that
-   it has in a squared modulus, leaves the range. *)
-splitFall[_, _][x_] /; FreeQ[x, Power[E, _]] := {0, x}
-splitFall[_, _][Power[E, u_]] := If[realQ[u], {u, 1},
-    With[{terms = Replace[Expand[u], {p_Plus :> List @@ p, x_ :> {x}}]}, {real = Total[decayPart /@ terms]}, {real, E^(Total[terms] - real)}]]
-splitFall[most_, e_][x_Times] := With[{parts = splitFall[most, e] /@ List @@ x}, {Total[parts[[All, 1]]], Times @@ parts[[All, 2]]}]
-splitFall[most_, e_][(size : Abs | Re | Im | Conjugate)[b_]] := With[{part = splitFall[most, e][b]}, {First[part], size[Last[part]]}]
-splitFall[most_, e_][Power[b_, n_ ? NumericQ]] := With[{part = splitFall[most, e Abs[n]][b]}, {n First[part], Last[part]^n}] /; FreeQ[n, _Complex]
-splitFall[most_, e_][x_Plus] := With[{parts = splitFall[most, e] /@ List @@ x}, {sum = Total[Last[#] E^shorter[First[#]] & /@ parts]},
-    If[ FreeQ[shorter /@ parts[[All, 1]], 0] || outOfRangeSomewhereQ[sum, e, most],
-        With[{fall = commonFall[parts, e, regularGrid[x]]}, {fall, Total[Last[#] E^shorter[First[#] - fall] & /@ parts]}],
-        {0, sum}]
-]
-splitFall[_, _][x_] := {0, x}
-
-(* The part of a term that is real for certain; the rest of an exponent is left as a phase. *)
-decayPart[term_] := Which[
-    realQ[term], term,
-    MatchQ[term, _Complex | Times[_Complex, __]] && realQ[term / First[Cases[{term}, _Complex, 2]]], Re[First[Cases[{term}, _Complex, 2]]] term / First[Cases[{term}, _Complex, 2]],
-    True, 0
-]
-
-(* Whether an expression is real for all values of the symbols between 0 and 1.  A root counts
-   only if what stands under it is shown not to be negative: in the exponent of an underdamped
-   oscillator, (-g + Sqrt[g^2 - w^2]) t, it is imaginary. *)
-realQ[x_ ? NumericQ] := FreeQ[x, _Complex] && TrueQ[Im[N[x, 30]] == 0]
-realQ[_Symbol] := True
-realQ[x : _Plus | _Times] := AllTrue[List @@ x, realQ]
-realQ[Power[E, u_]] := realQ[u]
-realQ[Power[b_, _Integer]] := realQ[b]
-realQ[Power[b_, n_]] := realQ[b] && realQ[n] && MatchQ[realRange[b], {low_, _} /; low >= 0]
-realQ[(Sin | Cos | Tanh | Sinh | Cosh | ArcTan)[y_]] := realQ[y]
-realQ[(Abs | Re | Im)[_]] := True
-realQ[x_] := MemberQ[freeSymbols[x], x]
-
-(* The exponent that is lowest on the average, preferably one that is below all others on the
-   grid and whose factor has no zero there.  When the terms differ so much that relative to it
-   the others would leave the range, it is the highest, beside which the others may as well be
-   zero, or, if the highest is not the same one everywhere or can be zero itself, half way
-   between the lowest and the highest, which leaves both sides the same room. *)
-commonFall[parts_, e_, grid_] := With[{falls = parts[[All, 1]]},
-    {values = Function[u, N[exactDecimals[u] /. grid, 30]] /@ falls,
-     zeros = Function[factor, Boole[AnyTrue[grid, logSize[factor, #] === -Infinity &]]] /@ parts[[All, 2]]},
-    {lowest = MapThread[Min, values], highest = MapThread[Max, values]},
-    {top = First[Ordering[Mean /@ values, -1]]},
-    If[ e Max[highest - lowest] > 300,
-        If[zeros[[top]] == 0 && TrueQ[And @@ Thread[values[[top]] >= highest]], falls[[top]], (falls[[First[Ordering[Mean /@ values, 1]]]] + falls[[top]]) / 2],
-        falls[[First[Ordering[Table[{Boole[! TrueQ[And @@ Thread[values[[k]] <= lowest]]], zeros[[k]], Mean[values[[k]]]}, {k, Length[falls]}], 1]]]]]
-]
-
-gridOf[symbols_] := If[Length[symbols] <= 3, Tuples[{0, 1/9, 1/2, 8/9, 1}, Length[symbols]], ConstantArray[#, Length[symbols]] & /@ {0, 1/9, 1/2, 8/9, 1}]
-
-(* The logarithm of the size of an expression at a point, a sum with exponentials too
-   small or too large to be worked out counting as its largest term. *)
-logSize[x_Plus, at_] := With[{sizes = DeleteCases[logSize[#, at] & /@ List @@ x, -Infinity]},
-    If[AllTrue[sizes, Abs[#] < 10^4 &], logNumber[x, at, 100 + Ceiling[Max[0, Abs[sizes]]]], Max[sizes]]]
-logSize[x_Times, at_] := Total[logSize[#, at] & /@ List @@ x]
-logSize[Power[E, u_], at_] := Re[N[exactDecimals[u] /. at, 30]]
-logSize[Power[b_, n_ ? NumericQ], at_] := Re[n] logSize[b, at]
-logSize[x_, at_] := logNumber[x, at, 100]
-
-(* To so many digits that a small term beside others that cancel is still there. *)
-logNumber[x_, at_, digits_] := With[
-    {size = Block[{$MaxPrecision = 2 digits}, Abs[exactDecimals[x] /. Append[Thread[at[[All, 1]] -> N[at[[All, 2]], digits]], E -> N[E, digits]]]]},
-    If[TrueQ[size == 0], -Infinity, N[Log[size], 30]]]
-
-(* The points of the grid at which nothing is divided by zero. *)
-regularGrid[x_] := With[{symbols = freeSymbols[x], bases = Cases[{x}, Power[b_, _ ? Negative] :> b, {0, Infinity}]},
-    Select[Thread[symbols -> #] & /@ gridOf[symbols], Function[at, NoneTrue[bases, logSize[#, at] === -Infinity &]]]]
-
-(* Whether d^e leaves the range of machine numbers somewhere on the grid without being zero. *)
-outOfRangeSomewhereQ[d_, e_, most_ : 10^280] := AnyTrue[regularGrid[d],
-    With[{size = logSize[d, #]}, TrueQ[-Infinity < size < Infinity && (e size < -280 Log[10] || e size > Log[most])]] &]
-
-lostSomewhereQ[x_] := AnyTrue[Cases[{x}, Power[b_, e_ ? Negative] /; ! NumericQ[b] :> {b, -e}, {0, Infinity}], outOfRangeSomewhereQ @@ # &]
-
-dividedInRangeQ[x_] := AllTrue[Cases[{x}, Power[b_, e_ ? Negative] /; ! NumericQ[b] :> b^-e, {0, Infinity}], machineRangeQ]
-
-(* A ratio of extremely small or extremely large numbers, as 10^-196 q/(10^-196 q - I 10^-196 t),
-   has squares outside the range of machine numbers.  It is squared and simplified in exact
-   numbers, and only then are what is divided and what it is divided by given in units of the
-   largest number divided by.  Under a square root the numbers are not squared, and nothing of
-   this is needed. *)
-algebraicSquare[assume_][c_] := If[ extremeRatioQ[c],
-    inUnits[shortened[squaredModulus[assume][exactDecimals[c]], assume]],
-    squaredModulus[assume][c]
-]
-
-extremeRatioQ[c_] := With[
-    {squared = c /. Power[_, _Rational] -> 1,
-     numbers = Cases[{#}, Power[E, _] | (_Real | _Rational | _Integer), {0, Infinity}] &},
-    {divided = Cases[{squared}, Power[b_, e_] /; TrueQ[e <= -1] && ! NumericQ[b] :> {b, -e}, {0, Infinity}]},
-    (* a number in something divided by counts with the power it is divided by *)
-    divided =!= {} && AnyTrue[
-        Join[numbers[squared], Join @@ (numbers[First[#]]^Last[#] & /@ divided)],
-        MatchQ[realRange[#], {low_, high_} /; 0 < Max[Abs[{low, high}]] < 10^-140 || low > 10^140 || high < -10^140] &]
-]
-
-inUnits[x_] := With[{above = termList[Numerator[x]], below = termList[Denominator[x]]},
-    (* a term with an exponential of a symbol takes its number into the exponent *)
-    {plain = Select[below, FreeQ[# / numberIn[#], Power[E, _]] &]},
-    {unit = Max[N[Abs[numberIn[#]], 30] & /@ If[plain === {}, below, plain]]},
-    Total[numberMerged[# / unit] & /@ above] / Total[numberMerged[# / unit] & /@ below]
-]
-
-termList[x_] := With[{y = Expand[x]}, If[Head[y] === Plus, List @@ y, {y}]]
-
-numberIn[t_] := Which[NumericQ[t], t, Head[t] === Times, Times @@ Select[List @@ t, NumericQ], True, 1]
-
-(* The number in a term as one decimal, or, when that is extremely small or large, added to the
-   exponent beside it: Exp[-450] Exp[450 t] is Exp[-450. + 450 t]. *)
-numberMerged[t_] := With[{n = numberIn[t]}, {rest = t / n},
-    If[ 10^-100 < Abs[n] < 10^100 || FreeQ[rest, Power[E, _]],
-        N[n] rest,
-        N[n / Abs[n]] With[{shift = SetPrecision[N[Log[Abs[n]]], Infinity]},
-            Replace[rest, {Power[E, u_] :> E^(u + shift), Times[a___, Power[E, u_], b___] :> a b E^(u + shift)}]]]
-]
-
-(* Shown to be of one sign and of a size between 10^-280 and 10^280. *)
-machineRangeQ[x_] := MatchQ[realRange[x], {low_, high_} /; (low > 0 || high < 0) && Max[Abs[{low, high}]] <= 10^280 && Min[Abs[{low, high}]] >= 10^-280]
-
-(* The weight of the identity is one minus the others where that is shown to stay away from
-   zero.  Otherwise it is read from the operators, since the difference of nearly equal numbers
-   can come out below zero.  A symbol that is in none of the others has no effect on it.  For
-   an operator Sqrt[0.9 - q] I it is 0.9 - q and not its modulus: beyond q = 0.9 there is no
-   channel.  What is read has to make the four add up to one for all values of the symbols, and
-   otherwise it is one minus the others after all. *)
-identityRate[assume_][given_, others_] := With[{rest = 1 - Total[others], amplitudes = withoutCommonFall /@ given},
-    If[ MatchQ[realRange[rest], {low_, _} /; low >= 10^-3], rest,
-        With[{direct = writtenRate[assume][algebraicSquare[assume] /@ amplitudes, amplitudes]}, {read = Fold[#1 /. #2 -> quietValue[#1, #2] &, direct, Complement[freeSymbols[direct], freeSymbols[rest]]]},
-            {signed = read /. Abs[y_] /; FreeQ[y, _Complex] :> y},
-            SelectFirst[{signed, read}, negligibleQ[# - rest, $channelRounding] &, rest]]]
-]
-
-(* Whether the total less one (part 1) and the coherences (the other parts) vanish at a point,
-   each within what the roundings of the decimals can do to that one.  A decimal is moved up
-   and down by its rounding, in all its places together, and the changes are added up.  A
-   decimal of up to eight digits, such as 0.3 or 1., is the number that was typed, or the
-   nearest there is to one, as 1. is to 1 - 10^-17: a few units in the last place.  One with
-   more was worked out, as 0.547722557505166 was from Sqrt[0.3]. *)
-channelDefect[ks_List] := Module[{d},
-    With[{numbers = DeleteDuplicatesBy[Cases[ks, _Real | _Complex ? InexactNumberQ, {0, Infinity}], allDigits]},
-        {stored = Flatten[{Re[#], Im[#]} & /@ numbers], names = Array[d, 2 Length[numbers]]},
-        {values = exactDecimal /@ stored, roundings = Rationalize[If[typedDecimalQ[#], 2 $MachineEpsilon Abs[#], numberRounding[#]], 0] & /@ stored,
-         parts = With[{place = PositionIndex[allDigits /@ numbers]}, channelParts[ks /. {
-            r_Real :> d[2 First[place[allDigits[r]]] - 1],
-            z_Complex ? InexactNumberQ :> With[{k = First[place[allDigits[z]]]}, d[2 k - 1] + I d[2 k]]}]]},
-        {moving = Flatten[Position[roundings, Except[0], {1}, Heads -> False]],
-         at = Function[{v, x}, channelNumbers[atPoint[parts, Join[v, Thread[names -> x]]]]]},
-        Function[{v, which},
-            With[{here = at[v, values]},
-                {left = Abs[here[[which]]],
-                 change = Function[k, MapThread[Max, Abs[(at[v, ReplacePart[values, k -> values[[k]] + # roundings[[k]]]] - here)[[which]]] & /@ {1, -1}]]},
-                {within = Function[sum, AllTrue[Transpose[{left, sum}], TrueQ[#[[1]] == 0] || TrueQ[#[[1]] <= #[[2]]] &]]},
-                within @ First @ NestWhile[
-                    {First[#] + change[moving[[Last[#]]]], Last[#] + 1} &,
-                    {0 left, 1},
-                    ! within[First[#]] && Last[#] <= Length[moving] &]]]
-    ]
-]
-
-(* A number with every digit it is stored with: two decimals that differ in the last place are
-   the same to SameQ. *)
-allDigits[x_] := If[Precision[x] === MachinePrecision, SetPrecision[x, 60], {x, Precision[x]}]
-
-(* Compared by subtraction, since SameQ passes over the last digit. *)
-typedDecimalQ[x_] := Precision[x] === MachinePrecision && (x == 0 || N[eightDigits[x]] - x == 0)
-
-eightDigits[x_] := Round[SetPrecision[x, 60], 10^(Floor[Log10[Abs[x]]] - 7)]
-
-(* The number a decimal stands for: the one that was typed, or else the stored one, to its
-   last binary digit.  Rationalize[x, 0] would give 1 for 1 - 2^-53. *)
-exactDecimal[x_] := Which[x == 0, 0, typedDecimalQ[x], eightDigits[x], Precision[x] === MachinePrecision, SetPrecision[x, Infinity], True, Rationalize[storedNumber[x], 0]]
-
-(* The amplitudes of the four Paulis in each operator; from their values, the total less one
-   and the six coherences. *)
 channelParts[ks_List] := Outer[Tr[#2 . #1] / 2 &, ks, $channelPaulis, 1, 1]
 
-channelNumbers[c_] := With[{chi = Transpose[c] . Conjugate[c]}, Prepend[Extract[chi, Subsets[Range[4], {2}]], Tr[chi] - 1]]
+(* Points spread by the fractional parts of multiples of square roots of primes: positive ones on
+   every scale, and others with each two symbols of equal and of opposite sign. *)
+exactPoints[{}] = {};
+exactPoints[vars_List] := With[{n = Length[vars]},
+    {spread = Table[N[FractionalPart[k Sqrt[Prime[Range[n]]]], 150], {k, 3}],
+     signs = Rest[Outer[(-1)^DigitCount[BitAnd[##], 2, 1] &, Range[0, 2^BitLength[n] - 1], Range[n]]]},
+    Thread[vars -> #] & /@ Join[Catenate[Outer[Times, {1, 4, 40, 10^-6, 10^-12, 10^-18}, spread, 1, 1]], - spread, Catenate[{# First[spread], 3 # Last[spread]} & /@ signs]]]
 
-(* A weight without the symbols that algebra shows to have no effect on it, as the angle in
-   q Cos[0.5 t]^2 + q Sin[0.5 t]^2.  The algebra, on a form of the weight that suits it, only
-   finds them.  The weight stays as it is
-   written, with all of them given a value at once, since a rewritten one, expanded near a
-   resonance say, can lose the digits that the written one keeps. *)
-withoutIdleSymbols[assume_][x_, algebraic_] := With[{idle = idleSymbols[algebraic, assume]},
-    {values = Thread[idle -> (quietValue[algebraic, #] & /@ idle)]},
-    {exact = exactDecimals[x] /. values},
-    Which[
-        idle === {}, x,
-        (* a number such as Exp[-432]^2, common to what is divided and what it is divided by,
-           goes before it is a decimal *)
-        AllTrue[Cases[{exact}, n_ ? NumericQ /; FreeQ[n, _Complex] && n =!= 0, {0, Infinity}], machineRangeQ],
-            wholeShares[allDigits /@ Cases[x, _Real, {0, Infinity}]][withoutZeros[x /. values]],
-        True, shortDecimals[shortened[exact, assume]]
-    ]
+(* The points where no exponential leaves the range of numbers; an exponent inside another is
+   looked at first. *)
+pointsInRange[x_, points_] := With[{exponents = DeleteDuplicates[Cases[{x}, Power[E, y_] :> y, {0, Infinity}]]},
+    Select[points, Function[at, AllTrue[exponents, TrueQ[Abs[atPoint[#, at]] < 10^12] &]]]]
+
+(* The points where the quantities under roots have the given signs, as far as they are real. *)
+pointsWith[signs_, points_] := Select[pointsInRange[Keys[signs], points], Function[at, AllTrue[signs,
+    With[{v = atPoint[First[#], at]}, If[TrueQ[Im[v] == 0], TrueQ[Last[#] v > 0], True]] &]]]
+
+(* Whether the total is one for a choice of signs.  A quantity under a root that is not real for
+   this choice, as t^(3/2) for a negative t, is looked at where the signs are such.  Operators that
+   are one Pauli each have no coherences, so there only a root can make it so. *)
+channelSignsQ[c_, signs_, points_, vars_, rounding_] := With[
+    {parts = Append[Flatten[c conjugated[c, signs]], -1] /. moduli[signs], single = AllTrue[c, Count[#, Except[0]] <= 1 &], all = {ConstantArray[1, Length[c]]}},
+    If[ AllTrue[Select[Keys[signs], If[single, ! FreeQ[#, Power[_, _Rational]], conjugated[#, signs] =!= #] &], With[{d = # - conjugated[#, signs]}, ! differsAtPointQ[{d}, points] && shownZeroQ[d, True]] &],
+        With[{at = If[SubsetQ[{-1/2, 1/2}, Cases[c, Power[x_ /; KeyExistsQ[signs, x], n_Rational] :> n, {0, Infinity}]], points, pointsWith[signs, points]]},
+            ! beyondRoundingQ[{Total[parts]}, all, c, at, rounding] && (AnyTrue[totalAssumptions[signs, vars, pointsWith[signs, points] =!= {}], shownZeroQ[parts, #, rounding] &] || ! single && undecided[signs, vars])],
+        beyondRoundingQ[{Total[Abs[c]^2, 2] - 1}, all, c, pointsWith[signs, points], rounding] || single || undecided[signs, vars]; False]
 ]
+(* symbols between 0 and 1, or the signs themselves when one is negative and a point has them *)
+totalAssumptions[signs_, vars_, witnessed_] := Join[{And @@ (0 <= # <= 1 & /@ vars)}, If[MemberQ[Values[signs], -1] && witnessed, {Element[vars, Reals] && And @@ (Last[#] First[#] > 0 & /@ signs)}, {}]]
+(* A choice that is not decided ends the proof, unless no real symbols allow it. *)
+undecided[signs_, vars_] := If[signsPossibleQ[vars, 2][signs], Throw[$Failed, provenPauliRates], False]
 
-(* A decimal zero adds nothing, but would keep a sum from being read as a product. *)
-withoutZeros[x_] := x /. r_Real /; r == 0 -> 0
+(* The choices of signs that real symbols allow, asked only when there is more than one. *)
+possibleSigns[_][channels : {_} | {}] := channels
+possibleSigns[vars_][channels_] := Select[channels, signsPossibleQ[vars, 1/4]]
+signsPossibleQ[vars_, seconds_][signs_] := With[{conditions = Last[#] First[#] > 0 & /@ signs, real = Element[vars, Reals]},
+    {simple = Select[conditions, polynomialConditionsQ[#, vars] &]},
+    (* polynomials are decided exactly; the others one by one, then together *)
+    TimeConstrained[Reduce[And @@ simple, vars, Reals], 5, True] =!= False && (Length[simple] === Length[conditions] ||
+        With[{others = TimeConstrained[Simplify[#, real], seconds, #] & /@ Complement[conditions, simple]},
+            FreeQ[others, False, {1}] && With[{e = TimeConstrained[Simplify[And @@ Join[simple, others], real], seconds, True]},
+                e =!= False && (! polynomialConditionsQ[e, vars] || TimeConstrained[Reduce[e, vars, Reals], 5, True] =!= False)]])]
+polynomialConditionsQ[e_, vars_] := AllTrue[If[Head[e] === And, List @@ e, {e}], MatchQ[#, (Less | LessEqual | Greater | GreaterEqual)[__]] && PolynomialQ[Total[List @@ #], vars] &]
 
-(* The shares of a whole add up to one, up to their rounding.  Only a factor or a term of the
-   weight that came out of giving the symbol its value is read so: a number that was already
-   there, or that stands inside a function or a power, is a number of the channel. *)
-wholeShares[written_][x : _Plus | _Times] := wholeShares[written] /@ x
-wholeShares[written_][r_Real] /; Round[r] != 0 && Abs[r - Round[r]] <= 4 $MachineEpsilon && ! MemberQ[written, allDigits[r]] := Round[r]
-wholeShares[_][x_] := x
+(* The complex conjugate for real symbols; the root of a quantity with the sign -1 is imaginary,
+   and a function that may leave the real numbers, as ArcSin[t] does beyond t = 1, keeps its
+   conjugate. *)
+conjugated[x_, signs_] := x /. {
+    e : (Abs | Re | Im | Arg)[_] :> e, Conjugate[y_] :> y, z_ ? NumericQ :> Conjugate[z],
+    Power[r_, n_Rational] /; KeyExistsQ[signs, r] :> Lookup[signs, Key[r]]^(-2 n) Power[r, n],
+    f_ ? leavesRealsQ :> Conjugate[f]}
+leavesRealsQ[Power[r_, n_]] := ! MatchQ[n, _Integer | _Rational] && ! TrueQ[r > 0]
+leavesRealsQ[f : h_Symbol[___]] := ! MemberQ[{Plus, Times}, h] && MemberQ[Attributes[h], NumericFunction] &&
+    ! realForRealsQ[MapIndexed[If[NumericQ[#1], #1, Indexed[\[FormalX], #2]] &, f]]
+leavesRealsQ[_] := False
+realForRealsQ[f_] := realForRealsQ[f] = TrueQ[Simplify[Element[f, Reals], Element[Indexed[\[FormalX], _], Reals]]]
+moduli[signs_] := Flatten[{Abs[First[#]] -> Times @@ #, Abs[Expand[-First[#]]] -> Times @@ #} & /@ signs]
 
-(* Zero, or one half for a symbol inside something divided by, or inside a logarithm. *)
-quietValue[x_, s_] := If[MemberQ[x, (Power[b_, e_] /; ! FreeQ[b, s] && ! MatchQ[e, _Integer ? Positive | _Rational ? Positive]) | (Log[b_] /; ! FreeQ[b, s]), {0, Infinity}], 1/2, 0]
+(* A coherence of decimals may differ from zero by the rounding of the numbers in each operator. *)
+incoherentQ[c_, conjugate_, signs_, points_, vars_, rounding_] := With[
+    {pairs = Select[Subsets[Range[4], {2}], Function[pair, AnyTrue[c[[All, pair]], FreeQ[#, 0, {1}] &]]]},
+    {entries = c[[All, #[[1]]]] conjugate[[All, #[[2]]]] & /@ pairs, both = Function[pair, Boole[FreeQ[#, 0, {1}]] & /@ c[[All, pair]]] /@ pairs},
+    ! beyondRoundingQ[Total /@ entries, both, c, pointsWith[signs, points], rounding] && AllTrue[entries, shownZeroQ[#, Element[vars, Reals], rounding, Flatten[c conjugate]] &]]
 
-(* The symbols that have no effect on a weight: by exact algebra, each decimal standing as a
-   letter or as the number it is, or because the effect is shown to be no more than
-   rounding. *)
-idleSymbols[x_, assume_] := Module[{c, letters = <||>, letter, short},
-    letter[r_] := With[{key = {allDigits[r], Sign[r]}}, Lookup[letters, Key[key], letters[key] = c[Length[letters] + 1]]];
-    short = {
-        With[{e = x /. r_Real :> letter[r]},
-            shortened[e, assume && And @@ KeyValueMap[If[Last[#1] > 0, #2 > 0, #2 <= 0] &, letters]]],
-        shortened[exactDecimals[x], assume]};
-    Select[freeSymbols[x], Function[s, AnyTrue[short, FreeQ[#, s] &] || constantQ[exactDecimals[x], s, True] || constantQ[exactDecimals[x], s, False]]]
-]
+(* Whether one of the sums differs from zero at a point by more than the rounding of the operators
+   it is made of, which are marked with 1. *)
+beyondRoundingQ[{}, __] := False
+beyondRoundingQ[sums_, marked_, c_, points_, rounding_] := AnyTrue[pointsInRange[{sums, c}, points], Function[at,
+    AnyTrue[Transpose[{atPoint[sums, at], If[rounding === 0, 0 sums, rounding marked . Total[Abs[atPoint[c, at]]^2, {2}]]}],
+        TrueQ[Abs[First[#]] > Last[#]] && Precision[First[#]] > 5 &]]]
 
-$weightRounding = 10^-14;
+(* |c|^2, factor by factor.  A quantity under a root keeps its sign when only one is possible. *)
+squaredSize[signs_][c_Times] := squaredSize[signs] /@ c
+squaredSize[None][Power[r_, n_Rational]] /; FreeQ[r, _Complex | Power[_, _Rational]] := Abs[r]^(2 n)
+squaredSize[None][c_] := If[FreeQ[c, _Complex | Power[_, _Rational]] && conjugated[c, {}] === c, c^2, Abs[c]^2]
+squaredSize[signs_][c_] := With[{square = c conjugated[c, signs]}, If[FreeQ[square, _Complex | _Conjugate], square, Abs[c]^2]]
 
-(* Whether a weight changes with a symbol by no more than $weightRounding, for all symbols
-   between 0 and 1: at every point next to the weight there, or everywhere next to the largest
-   value it has.  The weight less its value at one value of the symbol is put over a common
-   denominator, which leaves a polynomial in the symbols and in the functions of them that
-   occur, and the sizes of its terms, at the largest values of what is in them, are added up.
-   For the first comparison a factor that all terms of the change and of the weight share is
-   set aside in both, and the change is held against the least size of what remains of the
-   weight; for the second nothing is set aside, and the change is divided by the least value
-   of the denominator.  Both are bounds, not estimates: where neither can be shown to be small
-   the symbol stays.  With whole, a sum without the symbol that multiplies other factors is
-   kept in one piece. *)
-constantQ[x_, s_, whole_] := Module[{f, b, functions = <||>, bases = <||>, polynomial, factor, atom, at, weight, difference, power, variables, rules, shared, largest, least},
-    atom[e_] := Lookup[functions, Key[e], functions[e] = f[Length[functions] + 1]];
-    factor[e_Plus] /; whole && FreeQ[e, s] := atom[e];
-    factor[e_] := polynomial[e];
-    polynomial[e_ ? NumericQ] := e;
-    polynomial[e_Symbol] := e;
-    polynomial[e_Plus] := polynomial /@ e;
-    polynomial[e_Times] := factor /@ e;
-    polynomial[Power[Sin[y_], n_Integer ? EvenQ]] /; n > 0 := (1 - polynomial[Cos[y]]^2)^(n/2);
-    polynomial[Power[e_, n_Integer ? Positive]] := factor[e]^n;
-    polynomial[Power[e_, n_Integer ? Negative]] /; ! FreeQ[e, s] := Lookup[bases, Key[e], bases[e] = b[Length[bases] + 1]]^n;
-    polynomial[e_] := atom[e];
-    at = s -> quietValue[x, s];
-    weight = Expand[polynomial[x]];
-    difference = Expand[weight - (weight /. Join[
-        KeyValueMap[#2 -> polynomial[#1 /. at] &, bases], KeyValueMap[#2 -> polynomial[#1 /. at] &, Select[functions, Function[v, ! FreeQ[First[Keys[Select[functions, # === v &]]], s]]]], {at}])];
-    (* what is divided by is multiplied out, one after the other, since a fraction may stand in it *)
-    power = NestWhile[
-        With[{k = Length[#] + 1}, {base = Keys[bases][[k]], name = Values[bases][[k]]}, {n = Max[0, -Exponent[difference, name, Min]], sum = polynomial[base]},
-            {weight, difference} = Expand[Expand[# name^n] /. name -> sum] & /@ {weight, difference};
-            Append[#, n]] &,
-        {}, Length[#] < Length[bases] &];
-    If[difference === 0, Return[True, Module]];
-    variables = Join[freeSymbols[x], Values[functions]];
-    If[! PolynomialQ[difference, variables] || ! PolynomialQ[weight, variables], Return[False, Module]];
-    rules = CoefficientRules[difference, variables];
-    shared = Min /@ Transpose[Join[rules, CoefficientRules[weight, variables]][[All, 1]]];
-    With[{values = Join[freeSymbols[x], Keys[functions]], whole = CoefficientRules[weight, variables]},
-        largest = If[# === $Failed, Infinity, Max[Abs[#]]] & /@ (realRange /@ values);
-        least = If[# === $Failed || Times @@ Sign[#] <= 0, 0, Min[Abs[#]]] & /@ (realRange /@ Keys[bases]);
-        If[MemberQ[least, 0], Return[False, Module]];
-        With[{sizes = Function[out, Total[Function[r, largestSize[atPoint[Last[r], {}]] Times @@ MapThread[If[#2 == 0, 1, #1^#2] &, {largest, First[r] - out}]] /@ rules]]},
-            (* at every point, next to the weight there: the denominator is the same for both *)
-            With[{rest = realRange[Total[Function[r, Last[r] Times @@ (values^(First[r] - shared))] /@ whole]]},
-                rest =!= $Failed && Times @@ Sign[rest] > 0 && TrueQ[sizes[shared] <= $weightRounding Min[Abs[rest]]]] ||
-            (* everywhere, next to a value that the weight has somewhere *)
-            TrueQ[sizes[0 shared] / Times @@ (least^power) <= $weightRounding Max[0, Abs[atPoint[x, #]] & /@ Take[rangePoints[freeSymbols[x]], UpTo[64]]]]
-        ]
-    ]
-]
+(* The probability of one Pauli.  With decimals the imaginary parts of |c|^2 cancel only within
+   their rounding, and the sum is then written with real numbers where that is possible. *)
+rateOf[c_, signs_, rounding_] := With[{rate = Total[squaredSize[signs] /@ c]},
+    If[ rounding === 0 || signs === None || FreeQ[rate, _Complex], rate,
+        With[{sum = Total[KeyValueMap[#1 withoutRounding[#2, rounding] &, numbersByForm[c conjugated[c, signs] /. moduli[signs]]]]}, If[FreeQ[sum, _Complex | _Conjugate], sum, rate]]]]
+withoutRounding[numbers_, rounding_] := withoutRounding[numbers, rounding, Total[Abs[N[numbers, 30]]]]
+withoutRounding[numbers_, rounding_, size_] := With[{limit = rounding size, z = Total[numbers]}, (If[Abs[N[#, 30]] < limit, 0, #] & /@ {Re[z], Im[z]}) . {1, I}]
 
-(* The size of a number with what its digits leave open added: a sum whose terms cancel to all
-   the digits kept is not zero but somewhere below the last of them. *)
-largestSize[x_] := Abs[x] + If[Precision[x] === Infinity, 0, 10`100^(1 - Floor[Accuracy[x]])]
+(* A symbol that drops out of a rate when it is simplified has no effect on it, and is given a
+   value, so that the rate stays as it was written, without the modulus of a quantity whose sign is
+   known.  The simplified form itself is taken for a
+   rate that divides by an exponential, which may be too small for a decimal. *)
+simplestRate[{}, _][x_] := TimeConstrained[Simplify[x], 1, x]
+simplestRate[vars_, signs_][given_] := With[{x = given /. moduli[signs], complex = Abs | Conjugate | _Complex},
+    {y = TimeConstrained[Simplify[If[FreeQ[x, _Complex], x, ComplexExpand[x, TargetFunctions -> {Re, Im}]], Element[vars, Reals] && If[FreeQ[x, complex], True, And @@ (Last[#] First[#] > 0 & /@ signs)]], 1, x]},
+    {idle = Complement[freeSymbols[x], freeSymbols[y]]},
+    {z = x /. Map[# -> If[FreeQ[x, Power[b_, _ ? Negative] /; ! FreeQ[b, #]], 0, 1/2] &, idle]},
+    If[! FreeQ[z, complex] && FreeQ[y, complex] || ! FreeQ[z, Power[d_ /; ! FreeQ[d, Power[E, _]], _ ? Negative]] && LeafCount[y] < LeafCount[z], y, z]]
 
-positiveQ[x_] := TrueQ[Im[x] == 0 && Re[x] > 0]
+(* Zero for all values of the symbols that are assumed.  With decimals a sum, given by its parts,
+   counts as zero when what is left of it is a rounding of the numbers that were added, or of the
+   probabilities of the same operators. *)
+shownZeroQ[parts_List, assume_, rounding_ : 0, probabilities_ : {}] := With[
+    {sizes = If[rounding === 0, <||>, TimeConstrained[Total[Abs[#]] & /@ numbersByForm[Join[parts, probabilities]], 1, <||>]]},
+    AnyTrue[
+        {Expand, Simplify[#, TimeConstraint -> Infinity] &, Simplify[#, assume, TimeConstraint -> Infinity] &,
+         FullSimplify[PiecewiseExpand[#, assume], assume, TimeConstraint -> Infinity] &},
+        With[{e = TimeConstrained[#[Total[parts]], 1, 1]}, e === 0 || rounding > 0 && TrueQ[TimeConstrained[roundingOnlyQ[e, sizes, rounding], 1]]] &]]
+shownZeroQ[x_, rest__] := shownZeroQ[{x}, rest]
 
-(* |c|^2 and |c| of an expression, factor by factor: the modulus of a power is the power of the
-   modulus, and a phase drops out.  That a factor is real, or never negative, is used only
-   when it is proved for symbols between 0 and 1, by the bounds of interval arithmetic or by
-   algebra.  Otherwise the real and imaginary parts, or
-   Abs, stay in the answer, which is right for every value of the symbols. *)
-squaredModulus[assume_][c_] := Which[
-    NumericQ[c], Abs[c]^2,
-    MatchQ[c, _Times], squaredModulus[assume] /@ c,
-    MatchQ[c, _Power], modulus[assume][c]^2,
-    realRange[c] =!= $Failed || provedQ[Element[c, Reals], assume], c^2,
-    True, Total[complexParts[assume][c]^2]
-]
+(* Whether each number in x is a rounding of the numbers that stood with the same function, or,
+   for a function that is at most one, of the operators themselves; or whether it is one of the
+   number that stands with this function in the denominator.  Two numbers that are both too small
+   to be told from zero are no rounding of each other. *)
+roundingOnlyQ[x_, sizes_, rounding_] := smallNextToQ[numbersByForm[{x}], sizes, rounding, atMostOneQ] ||
+    With[{e = Together[x]}, {bottom = numbersByForm[{Denominator[e]}]}, Keys[bottom] =!= {1} && smallNextToQ[numbersByForm[{Numerator[e]}], Abs[Total[#]] & /@ bottom, rounding, False &]]
+smallNextToQ[numbers_, sizes_, rounding_, one_] := And @@ KeyValueMap[Total[#2] === 0 || Abs[N[Total[#2], 30]] < rounding N[Max[Lookup[sizes, Key[#1], 0], Boole[one[#1]]], 30] &, numbers]
+atMostOneQ[1] := True
+atMostOneQ[x_Times] := AllTrue[List @@ x, atMostOneQ]
+atMostOneQ[Power[x_, _Integer ? Positive]] := atMostOneQ[x]
+atMostOneQ[(Cos | Sin)[u_]] := conjugated[u, {}] === u
+atMostOneQ[Power[E, u_]] := conjugated[u, {}] === - u
+atMostOneQ[_] := False
 
-modulus[assume_][x_] := Which[
-    NumericQ[x], Abs[x],
-    MatchQ[x, _Times], modulus[assume] /@ x,
-    MatchQ[x, Power[E, _]], Exp[realPart[assume][Last[x]]],
-    MatchQ[x, Power[_, _ ? EvenQ]] && realRange[First[x]] =!= $Failed, x,
-    MatchQ[x, Power[_, e_ /; NumericQ[e] && Im[e] == 0]], modulus[assume][First[x]]^Last[x],
-    MatchQ[realRange[x], {_ ? NonNegative, _}] || provedQ[x >= 0, assume], x,
-    MatchQ[realRange[x], {_, _ ? NonPositive}] || provedQ[x <= 0, assume], -x,
-    provedQ[Element[x, Reals], assume], Abs[x],
-    True, Sqrt[Total[complexParts[assume][x]^2]]
-]
+(* The terms of a sum: each function of the symbols with the numbers that stand with it. *)
+numbersByForm[parts_List] := GroupBy[numberTimesRest /@ Catenate[summands /@ parts], First -> Last]
+summands[x_] := Replace[Expand[x], {0 -> {}, s_Plus :> List @@ s, t_ :> {t}}]
+numberTimesRest[t_] := With[
+    {pairs = Replace[Replace[t, {p_Times :> List @@ p, f_ :> {f}}], {
+        n_ ? NumericQ :> {n, 1},
+        Power[E, u_] :> With[{parts = GroupBy[summands[u], NumericQ, Total]}, {Exp[Lookup[parts, True, 0]], Exp[Lookup[parts, False, 0]]}],
+        f_ :> {1, f}}, {1}]},
+    Times @@ pairs[[All, 2]] -> Times @@ pairs[[All, 1]]]
 
-realPart[assume_][y_] := Which[
-    realRange[y] =!= $Failed || provedQ[Element[y, Reals], assume], y,
-    provedQ[ComplexExpand[Re[y]] == 0, assume], 0,
-    True, First[complexParts[assume][y]]
-]
+(* Not zero: a number that is not shown to be, or a value at a point to all the digits left. *)
+differsAtPointQ[given_, points_, rounding_ : 0] := With[{numbers = Select[given, freeSymbols[#] === {} &]},
+    {entries = Complement[given, numbers]},
+    AnyTrue[numbers, ! shownZeroQ[#, True, rounding] &] ||
+        AnyTrue[pointsInRange[entries, points], Function[at, AnyTrue[atPoint[entries, at], TrueQ[Abs[#] > rounding] && Precision[#] > 5 &]]]]
 
-(* The real and imaginary parts, term by term and factor by factor, with every real piece left
-   as it is written: 1 + I d with d = 10^8 (t - 1/2) gives 1 and d.  Multiplied out, d^2 would
-   be a small difference of large terms. *)
-complexParts[assume_][x_] := Which[
-    NumericQ[x], {Re[x], Im[x]},
-    realRange[x] =!= $Failed, {x, 0},
-    MatchQ[x, _Plus], Total[complexParts[assume] /@ List @@ x],
-    MatchQ[x, _Times], Fold[{#1[[1]] #2[[1]] - #1[[2]] #2[[2]], #1[[1]] #2[[2]] + #1[[2]] #2[[1]]} &, complexParts[assume] /@ List @@ x],
-    MatchQ[x, Power[E, _]], With[{p = complexParts[assume][Last[x]]}, Exp[p[[1]]] {Cos[p[[2]]], Sin[p[[2]]]}],
-    MatchQ[x, Power[_, _Integer ? Negative]], With[{p = complexParts[assume][First[x]^-Last[x]]}, {p[[1]], -p[[2]]} / Total[p^2]],
-    MatchQ[x, Power[_, _Integer]], complexParts[assume][First[x]^Quotient[Last[x], 2]] // Function[p,
-        With[{square = {p[[1]]^2 - p[[2]]^2, 2 p[[1]] p[[2]]}},
-            If[EvenQ[Last[x]], square, With[{one = complexParts[assume][First[x]]},
-                {square[[1]] one[[1]] - square[[2]] one[[2]], square[[1]] one[[2]] + square[[2]] one[[1]]}]]]],
-    provedQ[Element[x, Reals], assume], {x, 0},
-    True, functionParts[assume][x]
-]
+(* An amplitude is the square root of a probability, so of the decimal and its square the one
+   that is the simpler fraction is read: 0.5477225575051661 is the root of 3/10. *)
+exactAmplitudes[ks_] := onCoefficients[ReplaceAll[{
+    x_Real :> With[{a = exactAmplitude[x]}, a /; True],
+    z_Complex ? InexactNumberQ :> With[{a = exactAmplitude[Re[z]] + I exactAmplitude[Im[z]]}, a /; True]}], ks]
+exactAmplitude[x_] := With[{a = exactRates[x], square = If[Abs[x] < 10^-150, 0, exactRates[x^2]]}, Which[
+    x == 0 || square === 0 || shortDecimalQ[a], a,
+    shortDecimalQ[square] || Denominator[square] < Denominator[a], Sign[x] Sqrt[square],
+    True, a]]
+(* a fraction that is a decimal of at most 12 digits *)
+shortDecimalQ[r_] := IntegerQ[r 10^(12 - Last[MantissaExponent[N[r, 20]]])]
 
-(* The same for a function or a fractional power of complex arguments, as Sqrt[1 + I d]: its
-   parts are worked out for arguments u + I v, and the parts of the arguments, as they are
-   written, are put in for u and v afterwards. *)
-functionParts[assume_][x_] := Module[{u, v},
-    With[{places = Select[Range[Length[x]], ! NumericQ[x[[#]]] &]},
-        {parts = complexParts[assume][x[[#]]] & /@ places},
-        ComplexExpand[{Re[#], Im[#]}] & [
-            ReplacePart[x, MapThread[#1 -> If[Last[#2] === 0, u[#1], u[#1] + I v[#1]] &, {places, parts}]]] /.
-            Flatten[MapThread[{u[#1] -> First[#2], v[#1] -> Last[#2]} &, {places, parts}]]
-    ]
-] /; Length[x] > 0
-functionParts[_][x_] := ComplexExpand[{Re[x], Im[x]}]
-
-(* Bounds on an expression for all symbols between 0 and 1, by interval arithmetic to 100
-   digits: they enclose its values and may be wider.  No bound is taken as zero for being
-   small, since what multiplies it may be large, as in Exp[-120 - t]/(Exp[-120] +
-   Exp[-120 - t]): where the digits do not settle a sign it is left open.  $Failed where the
-   expression is not shown to be real. *)
-realRange[x_] := Block[{$MaxPrecision = 200},
-    With[{r = Replace[exactDecimals[x], {Power[E, y_] :> boundedExp[y], (wave : Sin | Cos)[y_] :> waveRange[wave, y], n_Rational :> N[n, 100]}, {0, Infinity}] /.
-            Thread[freeSymbols[x] -> Interval[{0, 1}]]},
-        If[ NumericQ[r] && Im[r] == 0 || MatchQ[r, Interval[{_, _} ..]] && AllTrue[Flatten[List @@ r], MatchQ[#, Infinity | -Infinity] || NumericQ[#] && Im[#] == 0 &],
-            N[MinMax[Flatten[If[NumericQ[r], {r}, List @@ r]]], 100],
-            $Failed
-        ]
-    ]
-]
-
-(* The range of a sine or a cosine: from -1 to 1 over a whole period or more, whose place among
-   the periods would need as many digits as the argument has. *)
-waveRange[wave_, y_Interval] /; TrueQ[Max[y] - Min[y] >= 2 Pi] := Interval[{-1, 1}]
-waveRange[wave_, y : _Interval | _ ? NumericQ] := wave[y]
-
-provedQ[statement_, assume_] := TrueQ[shortened[exactDecimals[statement], assume]]
-
-(* Simplify for a few seconds at most, and then the expression as it is: what is not shown is
-   not used. *)
-shortened[x_, assume_] := TimeConstrained[Simplify[x, assume, TimeConstraint -> Infinity], 3, x]
-
-exactDecimals[x_] := x /. {r_Real :> exactDecimal[r], c_Complex ? InexactNumberQ :> exactDecimal[Re[c]] + I exactDecimal[Im[c]]}
+(* The fractions that decimals were read as, decimal again.  Those that were given stay, and so
+   does one that is out of the range of decimals. *)
+decimalAnswer[given_][x_] := x /. {
+    Power[r : _Integer | _Rational, e_Rational] /; ! MemberQ[given, Power[r, e]] :> inRangeDecimal[Power[r, e]],
+    Power[b_, e_Rational] :> Power[decimalAnswer[given][b], e], r_Rational /; ! MemberQ[given, r] :> inRangeDecimal[r]}
+inRangeDecimal[r_] := If[10^-300 < Abs[r] < 10^300, N[r], r]
 
 (* The largest probability is one minus the others, so that a small one next to it keeps its
    digits. *)
@@ -1049,6 +623,9 @@ largestAsComplement[q_List] := With[{k = First[Ordering[N[q], -1]]}, ReplacePart
    limit holds for the decimals inside symbolic entries too. *)
 $channelRounding = 10^-12;
 
+(* The rounding of a sum of machine numbers, relative to the numbers that were added. *)
+$sumRounding = 32 2^-52;
+
 roughKrausQ[ks_List] := AnyTrue[
     Flatten[{Re[#], Im[#]} & /@ Cases[ks, _Real | _Complex, {0, Infinity}]],
     numberRounding[#] > $channelRounding Max[1, Abs[#]] &]
@@ -1056,9 +633,11 @@ roughKrausQ[ks_List] := AnyTrue[
 decimalKrausQ[ks_List] := MatrixQ[Flatten[ks, 1], NumericQ] && Precision[ks] =!= Infinity
 
 decimalPauliRates[ks_List] := With[{entries = decimalEntries[ks]},
-    {vectors = Join[Re[#], Im[#]] & /@ (Flatten /@ entries)},
+    {vectors = Join[Re[#], Im[#]] & /@ (Flatten /@ entries),
+     sizes = Sqrt[Total[Abs[N[channelParts[entries]]]^2]]},
+    {limits = If[Precision[ks] === MachinePrecision, Min[$sumRounding, Times @@ sizes[[#]] / 1000] & /@ Subsets[Range[4], {2}], ConstantArray[0, 6]]},
     (* no coherence between two Paulis, and a total of one *)
-    If[ AllTrue[$coherenceForms, vanishingFormQ[#, 0, vectors] &] && vanishingFormQ[IdentityMatrix[8] / 2, 1, vectors],
+    If[ AllTrue[Transpose[{$coherenceForms, Catenate[{#, #} & /@ limits]}], vanishingFormQ[First[#], 0, vectors, Last[#]] &] && vanishingFormQ[IdentityMatrix[8] / 2, 1, vectors],
         largestAsComplement[Total /@ Transpose[Outer[Total[resolvedAmplitude[krausTerms[#1, #2]]^2] &, entries, $channelPaulis, 1, 1]]],
         $Failed
     ]
@@ -1073,13 +652,17 @@ $coherenceForms = Catenate @ Map[
     Subsets[$channelPaulis, {2}]
 ];
 
-(* Whether Sum_x x.form.x equals a value within rounding.  Entries off by at most d change
-   x.form.x by at most 2 |form.x|.d + d.|form|.d; an entry that enters twice is moved once. *)
-vanishingFormQ[form_, value_, vectors_List] := With[
+(* Whether Sum_x x.form.x equals a value within rounding, or within a limit.  Entries off by at
+   most d change x.form.x by at most 2 |form.x|.d + d.|form|.d; an entry that enters twice is moved
+   once.  The limit is for operators that were computed together, as the eigenvectors of a Choi
+   matrix, where each has the rounding of the largest.  A coherence of that size is a rounding if it
+   is also a small part of what the two probabilities allow, Sqrt[p_s p_t]; amplitude damping,
+   however weak, reaches all of it. *)
+vanishingFormQ[form_, value_, vectors_List, limit_ : 0] := With[
     {stored = Map[storedNumber, vectors, {2}]},
     {total = Total[# . form . # & /@ stored] - value,
-     change = Total @ MapThread[Function[{x, d}, 2 Abs[form . x] . d + d . Abs[form] . d], {stored, Map[numberRounding, vectors, {2}]}]},
-    Abs[total] <= change
+     change = Total @ MapThread[Function[{x, d}, 2 Abs[form . x] . d + d . Abs[form] . d], {stored, operatorRoundings /@ vectors}]},
+    Abs[total] <= Max[change, limit]
 ]
 
 (* Exact irrational entries are read to more digits than any decimal one has. *)
@@ -1095,9 +678,13 @@ storedNumber[x_] := If[Precision[x] === Infinity, x, SetPrecision[x, 100 + 2 Cei
    of a machine number, twice the stated uncertainty of any other decimal. *)
 numberRounding[x_] := Switch[Precision[x],
     Infinity, 0,
-    MachinePrecision, 32 $MachineEpsilon Abs[x],
+    MachinePrecision, $sumRounding Abs[x],
     _, 2 N[10^-Round[Accuracy[x], 1/100], 20]
 ]
+
+(* The roundings of the entries of one operator.  Its machine numbers come from sums of numbers as
+   large as its largest entry. *)
+operatorRoundings[entries_] := With[{machine = numberRounding[N[Max[Abs[entries]]]]}, If[MachineNumberQ[#], machine, numberRounding[#]] & /@ entries]
 
 (* The terms that add up to the amplitude of a Pauli matrix in an operator. *)
 krausTerms[k_, s_] := Flatten[Transpose[s] k] / 2

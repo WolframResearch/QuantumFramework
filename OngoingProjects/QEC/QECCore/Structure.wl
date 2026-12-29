@@ -7,6 +7,7 @@ PackageScope[swapPermutation]
 PackageScope[codeStabilizerElement]
 PackageScope[codeLogicalVectors]
 PackageScope[codeMinimumLogical]
+PackageScope[codeTypeDistances]
 PackageScope[codeCheckTypes]
 PackageScope[cssChecks]
 
@@ -166,11 +167,37 @@ codeLogicalOperators[a_Association] := Map[pauliString, codeLogicalVectors[a], {
    candidate, and only the zero-syndrome survivors are tested for membership. *)
 codeMinimumLogical[a_Association] /; codeLogicalQubits[a] === 0 := {Infinity, Missing["NoLogicalOperators"]}
 
-codeMinimumLogical[a_Association] := qecMemoKey[codeMinimumLogical[a]] = With[
-    {witness = First[MinimalBy[Catenate[Values[codeLogicalVectors[a]]], pauliWeight]]},
+codeMinimumLogical[a_Association] := qecMemoKey[codeMinimumLogical[a]] =
+    minimumLogical[a, Catenate[Values[codeLogicalVectors[a]]], $oneQubitPaulis]
+
+(* The distances of a CSS code against X errors alone and against Z errors alone; the distance is
+   the smaller one. *)
+codeTypeDistances[a_Association] := {typeDistance[a, "X", "Z"], typeDistance[a, "Z", "X"]}
+
+(* Errors of one type are seen by the checks of the other.  Where every qubit is in at most two of
+   these, an error that no check sees is a set of closed paths through the checks and the
+   boundary, a step for each qubit; otherwise the weights are searched from one up. *)
+typeDistance[a_Association, type_, other_] := With[{checks = cssChecks[a, other], known = codeLogicalVectors[a]},
+    If[ Max[0, Total[checks]] <= 2,
+        Min[shortestOddPath[checks, #] & /@ xzParts[known[other]][[other /. {"X" -> 1, "Z" -> 2}]]],
+        First[minimumLogical[a, known[type], {type /. {"X" -> {1, 0}, "Z" -> {0, 1}}}]]]
+]
+
+(* The fewest qubits on a closed path that meets a logical operator an odd number of times: the
+   distance between the two copies of a check, where a qubit of that operator leads from one copy
+   of the checks to the other. *)
+shortestOddPath[checks_List, logical_List] := With[{m = Length[checks] + 1, n = Length[logical]},
+    {ends = If[m === 1, ConstantArray[{1, 1}, n], PadRight[Flatten[Position[#, 1]], 2, m] & /@ Transpose[checks]]},
+    {graph = Graph[Range[2 m], DeleteDuplicates[Catenate[MapThread[
+        {UndirectedEdge[#1[[1]], #1[[2]] + m #2], UndirectedEdge[#1[[1]] + m, #1[[2]] + m (1 - #2)]} &, {ends, logical}]]]]},
+    Min[GraphDistance[graph, #, # + m] & /@ DeleteDuplicates[Pick[ends[[All, 1]], logical, 1]]]]
+
+(* the search among the operators made of the given one-qubit Paulis *)
+minimumLogical[a_Association, known_List, paulis_List] := With[
+    {witness = First[MinimalBy[known, pauliWeight]]},
     With[{bound = pauliWeight[witness]},
         Replace[
-            NestWhile[{First[#] + 1, lowWeightLogical[a, First[#] + 1]} &, {0, Missing[]}, MissingQ[Last[#]] && First[#] < bound - 1 &],
+            NestWhile[{First[#] + 1, lowWeightLogical[a, First[#] + 1, paulis]} &, {0, Missing[]}, MissingQ[Last[#]] && First[#] < bound - 1 &],
             {{_, _Missing} :> {bound, witness}, found_ :> found}
         ]
     ]
@@ -178,7 +205,7 @@ codeMinimumLogical[a_Association] := qecMemoKey[codeMinimumLogical[a]] = With[
 
 (* A logical operator of weight exactly w, or Missing: the zero-syndrome candidates of
    that weight, as one matrix product, then the first outside the stabilizer group. *)
-lowWeightLogical[a_Association, w_Integer] := With[{candidates = weightKVectors[a["Qubits"], w]},
+lowWeightLogical[a_Association, w_Integer, paulis_List] := With[{candidates = weightKVectors[a["Qubits"], w, paulis]},
     SelectFirst[
         Pick[candidates, Total[codeSyndromes[a, candidates], {2}], 0],
         MissingQ[codeStabilizerElement[a, #]] &

@@ -53,7 +53,9 @@ surface3 = QECCode["Surface"[3]];
 bitFlip = "BitFlip"[qecP];
 circuit500 = "Circuit"[1/500];
 
-surfaceDecoder = QECDecoder[surface3, "Depolarizing"[1/100], "Method" -> "Matching"];
+(* a Y on the surface code fires more than two checks, which matching can only approximate *)
+qecApproximate = {"Matching", "Approximate" -> True};
+surfaceDecoder = QECDecoder[surface3, "Depolarizing"[1/100], "Method" -> qecApproximate];
 surfaceModel = QECDetectorModel[surface3, circuit500, 3];
 
 (* Sample a detector model the way the sampled rate does, decode with matching,
@@ -77,7 +79,7 @@ perObservableFailure[dem_QECDetectorModel, count_Integer] := Module[
     ];
     detectors = Fold[BitXor, 0, detectors];
     observables = Fold[BitXor, 0, observables];
-    predicted = Lookup[qecDecoderLookup[qecMatchingLookup[qecDemMatching[a]], detectors], detectors, -1];
+    predicted = Lookup[qecDecoderLookup[qecMatchingLookup[qecDemMatching[a, True]], detectors], detectors, -1];
     Table[
         N @ Mean[MapThread[Boole[BitAnd[#1, 2^b] =!= BitAnd[#2, 2^b]] &, {predicted, observables}]],
         {b, 0, 1}
@@ -135,7 +137,7 @@ VerificationTest[
 VerificationTest[
     {surfaceDecoder["Method"], Head[surfaceDecoder["Graph"]], Length[surfaceDecoder["Table"]],
      surfaceDecoder["Decode", {0, 0, 0, 0, 1, 0, 0, 0}]},
-    {"Matching", Graph, 256, "XIIIIIIII"},
+    {{"Matching", "Approximate" -> True}, Graph, 256, "XIIIIIIII"},
     TestID -> "QEC-Matching-decoder-object"
 ]
 
@@ -146,7 +148,7 @@ VerificationTest[
 
 (* Detector (round, i) is check i; surface-code checks 1-4 are X type, 5-8 Z. *)
 VerificationTest[
-    With[{m = qecDemMatching[First[surfaceModel]]},
+    With[{m = qecDemMatching[First[surfaceModel], True]},
         With[{zType = Function[det, Mod[det - 1, 8] + 1 > 4]},
             {m["Detectors"], m["DroppedMechanisms"],
              Count[Keys[m["Edges"]], {u_, v_} /; v <= 32 && zType[u] =!= zType[v]]}
@@ -169,16 +171,16 @@ VerificationTest[
 ]
 
 VerificationTest[
-    With[{dec = QECDecoder[surfaceModel, "Method" -> "Matching"]},
+    With[{dec = QECDecoder[surfaceModel, "Method" -> qecApproximate]},
         {dec["Method"], dec["Decode", ConstantArray[0, 32]], Head[dec["DetectorModel"]]}
     ],
-    {"Matching", {0, 0}, QECDetectorModel},
+    {{"Matching", "Approximate" -> True}, {0, 0}, QECDetectorModel},
     TestID -> "QEC-Matching-detector-model-decoder-object"
 ]
 
 VerificationTest[
     BlockRandom[SeedRandom[12];
-        0.004 < QECLogicalErrorRate[surface3, circuit500, 50000, "Rounds" -> 3, "Decoder" -> "Matching"] < 0.012
+        0.004 < QECLogicalErrorRate[surface3, circuit500, 50000, "Rounds" -> 3, "Decoder" -> qecApproximate] < 0.012
     ],
     True,
     TestID -> "QEC-Matching-rate-through-the-public-entry-point"
@@ -304,23 +306,25 @@ VerificationTest[
     TestID -> "QEC-08-split-outcome-does-not-matter"
 ]
 
-(* Read in both bases, the X part of each fault goes to the Z-check edges.  On the
-   bit-flip code every check is a Z check, so the edges are those of the Z
-   experiment, X and Y of one location still adding. *)
+(* Read in both bases, the approximation sends the X part of each fault to the Z-check edges.
+   On the bit-flip code every check is a Z check, so the edges are those of the Z experiment,
+   X and Y of one location still adding.  Without it X and Y are two faults on that edge, with
+   different logical flips, each with the probability q of an independent fault,
+   (1 - 2 q)^2 = 1 - 4/100. *)
 VerificationTest[
     With[{both = First[QECDetectorModel[QECCode["BitFlipCode"], {"Depolarizing"[3/100], "MeasurementError" -> 199/10000}, 2]]},
-        qecDemMatching[both]["Edges"][{1, 7}]["Probability"]
+        qecDemMatching[both, #]["Edges"][{1, 7}]["Probability"] & /@ {True, False}
     ],
-    0.02,
-    SameTest -> (Abs[#1 - #2] < 10^-12 &),
+    {0.02, (1 - Sqrt[0.96]) / 2},
+    SameTest -> (Max[Abs[#1 - #2]] < 10^-12 &),
     TestID -> "QEC-08-both-bases-keep-exclusive-outcomes"
 ]
 
-(* A fault that lights three detectors is split into graph edges.  Its outcome and
+(* A fault that lights three detectors is split, in the approximation, into graph edges.  Its outcome and
    another outcome of the same location on one of those edges are exclusive, so
    their probabilities add there; at a separate location they combine by parity. *)
 VerificationTest[
-    With[{graph = qecMatchingFromMechanisms[3, #]["Edges"] &},
+    With[{graph = qecMatchingFromMechanisms[3, #, True]["Edges"] &},
         {graph[{{{1, 2}, 0, 1/10, 0, "a", 1}, {{3}, 0, 1/10, 0, "b", 2}, {{1, 2, 3}, 0, 1/20, 0, "a", 3}}][{1, 2}]["Probability"],
          graph[{{{1, 2}, 0, 1/10, 0, "a", 1}, {{3}, 0, 1/10, 0, "b", 2}, {{1, 2, 3}, 0, 1/20, 0, "c", 3}}][{1, 2}]["Probability"]}
     ],
@@ -351,11 +355,11 @@ VerificationTest[
 ]
 
 
-(* The two outcomes of one edge have probabilities 3/100 and 3/100 + 3/10^18: the larger one
-   decides the correction, so that IZ is put right and XI is not. *)
+(* The check fires for X on the first qubit and for Z on the second, which has the larger
+   probability by 3/10^18: it decides the correction, so that IZ is put right and XI is not. *)
 VerificationTest[
     With[{c = QECCode[{"ZX"}]},
-        {d = QECDecoder[c, <|"X" -> 1/100, "Y" -> 1/50, "Z" -> 1/100 + 3/10^18|>, "Method" -> "Matching"]},
+        {d = QECDecoder[c, <|"X" -> 1/50, "Y" -> 1/100, "Z" -> 1/50 + 3/10^18|>, "Method" -> "Matching"]},
         {d[{1}], QECLogicalErrorRate[c, "PhaseFlip"[1/2], "Decoder" -> d]}],
     {"IZ", 1/2},
     TestID -> "QEC-Matching-the-larger-probability-to-the-last-digit"
@@ -364,7 +368,7 @@ VerificationTest[
 
 (* A Y error that never happens, written 0 or 0., leaves Z the likelier error. *)
 VerificationTest[
-    QECDecoder[QECCode[{"ZX"}], <|"X" -> 1/100, "Y" -> #, "Z" -> 1/100 + 10^-20|>, "Method" -> "Matching"][{1}] & /@ {0, 0.},
+    QECDecoder[QECCode[{"ZX"}], <|"X" -> 1/100, "Y" -> #, "Z" -> 1/100 + 10^-20|>, "Method" -> qecApproximate][{1}] & /@ {0, 0.},
     {"IZ", "IZ"},
     TestID -> "QEC-Matching-a-decimal-zero-hides-nothing"
 ]
@@ -374,8 +378,106 @@ VerificationTest[
    that error on one qubit, 3 p against 5 p here. *)
 VerificationTest[
     With[{n = <|"X" -> 1/100, "Y" -> 2/100, "Z" -> 3/100|>},
-        Union[Round[PropertyValue[QECDecoder[QECCode[#], n, "Method" -> "Matching"]["Graph"], EdgeWeight], 10.^-8]] & /@ {"BitFlipCode", "PhaseFlipCode"}],
+        Union[Round[PropertyValue[QECDecoder[QECCode[#], n, "Method" -> qecApproximate]["Graph"], EdgeWeight], 10.^-8]] & /@ {"BitFlipCode", "PhaseFlipCode"}],
     {{Log[97/3]}, {Log[95/5]}},
     SameTest -> (Max[Abs[#1 - #2]] < 10^-7 &),
     TestID -> "QEC-Matching-the-error-that-spoils-the-readout"
+]
+
+
+(* ============================================================================
+   What matching promises: the most likely set of independent faults
+   ============================================================================ *)
+
+qecIndependentRates = Symbol[First[Names["Wolfram`QuantumFramework`QEC`*`independentRates"]]];
+qecDecodeKey = Symbol[qecScope <> "matchingDecodeKey"];
+
+(* The law of the sum mod 2 of independent faults, one for each nonzero string of bits, by
+   adding them one after the other. *)
+qecSumLaw[rates_List] := Fold[
+    {law, t} |-> (1 - rates[[t]]) law + rates[[t]] law[[BitXor[Range[0, Length[rates]], t] + 1]],
+    Normal[UnitVector[Length[rates] + 1, 1]], Range[Length[rates]]]
+
+(* Exclusive outcomes and the independent faults that replace them have the same law: errors X,
+   Y, Z of one qubit, the fifteen of a two-qubit gate, and errors more likely than none. *)
+VerificationTest[
+    Max[Abs[N[qecSumLaw[qecIndependentRates[#]] - #, 30]]] < 10^-25 & /@
+        {{97, 1, 1, 1}/100, Prepend[ConstantArray[1/1500, 15], 99/100], {1, 7, 1, 1}/10, {1, 9}/10, {3, 80, 5, 12}/100},
+    {True, True, True, True, True},
+    TestID -> "QEC-Matching-independent-faults-have-the-law-of-the-outcomes"
+]
+
+(* X or Z, never both and never Y: no independent faults do that. *)
+VerificationTest[
+    {qecIndependentRates[{98, 1, 1, 0}/100],
+     Head[QECDecoder[QECCode["BitFlipCode"], <|"X" -> 1/100, "Z" -> 1/100|>, "Method" -> "Matching"]]},
+    {None, Failure},
+    {QECDecoder::notgraphlike},
+    TestID -> "QEC-Matching-refuses-outcomes-that-exclude-each-other"
+]
+
+(* Four detectors, the last a parity observed as 0 in every run that is kept, and a random choice
+   of the faults that fire one or two of them, some more likely than not.  Matching names the
+   logical flip of the most likely set of faults, found here by trying all sets. *)
+qecMostLikelyFlip[faults_List] := With[
+    {sets = Tuples[{0, 1}, Length[faults]]},
+    {seen = Mod[sets . Table[Boole[MemberQ[f[[1]], d]], {f, faults}, {d, 4}], 2],
+     flips = Mod[sets . faults[[All, 2]], 2],
+     weights = Times @@@ Transpose[MapThread[{s, q} |-> s q + (1 - s) (1 - q), {Transpose[sets], faults[[All, 3]]}]]},
+    Function[key, Replace[
+        Transpose[{weights, flips}][[Flatten[Position[seen, Append[IntegerDigits[key, 2, 3], 0], {1}]]]],
+        {{} -> Missing["UndecodableSyndrome"], found_ :> Last[First[MaximalBy[found, First]]]}]] /@ Range[0, 7]
+]
+VerificationTest[
+    BlockRandom[SeedRandom[5];
+        Table[
+            With[{faults = {#, RandomInteger[1], RandomChoice[{4, 1} -> {RandomInteger[{1, 400}], RandomInteger[{600, 999}]}]/1000} & /@
+                    RandomSample[Join[List /@ Range[4], Subsets[Range[4], {2}]], 7]},
+                {graph = qecMatchingFromMechanisms[3, Append[#, 0] & /@ faults, False, 1]},
+                (qecDecodeKey[graph, #] & /@ Range[0, 7]) === qecMostLikelyFlip[faults]],
+            {40}]],
+    ConstantArray[True, 40],
+    TestID -> "QEC-Matching-names-the-most-likely-set-of-faults"
+]
+
+(* One readout of the surface code: matching reads the checks that see its errors, whether or not
+   the others are in the model. *)
+VerificationTest[
+    SameQ @@ (QECDetectorModel[surface3, "Circuit"[1/100], 1, "Basis" -> "Z", "Results" -> #]["LogicalErrorRate", "Matching"] & /@ {"AllChecks", "ReadoutChecks"}),
+    True,
+    TestID -> "QEC-Matching-one-readout-needs-only-its-checks"
+]
+
+(* With the approximation the report says so. *)
+VerificationTest[
+    QECLogicalErrorRate[surface3, "Depolarizing"[1/20], All, "Decoder" -> #]["Decision"]["Rule"] & /@
+        {qecApproximate, "MaximumLikelihood"},
+    {{"Matching", "Approximate" -> True}, "MostProbableClass"},
+    TestID -> "QEC-Matching-the-report-names-the-approximation"
+]
+
+(* The report says which checks were read.  For one readout matching reads those of one type: a Y on
+   one of three qubits with probability 1/10 is then seen only by the ZZ checks, and three X flips
+   go unseen by the readout of X; the most probable readout uses all checks. *)
+VerificationTest[
+    With[{code = QECCode["Repetition"[3]], y = <|"Y" -> 1/10|>},
+        {QECLogicalErrorRate[code, y, All, "Basis" -> "X", "Decoder" -> "Matching"]["Decision"]["Results"],
+         QECDetectorModel[code, {y, "MeasurementError" -> 1/50}, 1, "Basis" -> "X"]["LogicalErrorRate", "Matching", All]["Decision"]["Results"],
+         QECLogicalErrorRate[code, y, All, "Basis" -> "X", "Decoder" -> "Matching", "Rounds" -> 2]["Decision"]["Results"],
+         QECLogicalErrorRate[code, y, All, "Basis" -> "X"]["Decision"]["Results"],
+         QECLogicalErrorRate[code, y, All, "Decoder" -> "Matching"]["Decision"]["Results"]}],
+    {"ReadoutChecks", "ReadoutChecks", "ReadoutChecksOfOneCycle", "AllChecks", "AllChecks"},
+    TestID -> "QEC-Matching-the-report-names-the-checks-that-were-read"
+]
+
+(* A decoder that is given is reported by its own rule and by the checks of its own model. *)
+VerificationTest[
+    With[{code = QECCode["Repetition"[3]], noise = {"BitFlip"[1/10], "MeasurementError" -> 1/50}},
+        {model = QECDetectorModel[code, noise, 1, "Basis" -> "Z"]},
+        Lookup[#["Decision"], {"Results", "Rule"}] & /@ {
+            QECLogicalErrorRate[code, "BitFlip"[1/10], All, "Decoder" -> QECDecoder[code, "BitFlip"[1/10], "Method" -> "Matching"]],
+            QECLogicalErrorRate[code, "BitFlip"[1/10], All, "Decoder" -> QECDecoder[code, "BitFlip"[1/10], "Method" -> {"Matching", "Approximate" -> True}]],
+            model["LogicalErrorRate", QECDecoder[model, "Method" -> "Matching"], All]}],
+    {{"AllChecks", "Matching"}, {"AllChecks", {"Matching", "Approximate" -> True}}, {"ReadoutChecks", "Matching"}},
+    TestID -> "QEC-Matching-the-report-of-a-decoder-that-is-given"
 ]

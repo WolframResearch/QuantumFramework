@@ -79,7 +79,7 @@ VerificationTest[
 
 VerificationTest[
     BlockRandom[SeedRandom[3];
-        With[{th = QECThreshold["Repetition"[{3, 5, 7}], bitFlip, All, "Shots" -> 20000, "Decoder" -> "Matching", "Range" -> {0.3, 0.7}]},
+        With[{th = QECThreshold["Repetition"[{3, 5, 7}], bitFlip, All, "Shots" -> 20000, "Decoder" -> "MinimumWeight", "DecoderReach" -> 3, "Range" -> {0.3, 0.7}]},
             {th["Method"], Head[th["Value"]], Abs[th["Value"]["Value"] - 1/2] < 3 th["Value"]["Uncertainty"],
              th["Value"]["Uncertainty"] < 0.03}
         ]
@@ -280,7 +280,7 @@ VerificationTest[
 VerificationTest[
     {
         QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP]],
-        MatchQ[BlockRandom[SeedRandom[3]; QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], "Shots" -> 4000, "Decoder" -> "Matching", "Range" -> {1/5, 7/10}]], Around[v_, u_] /; Abs[v - 1/2] < 6 u],
+        MatchQ[BlockRandom[SeedRandom[3]; QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], "Shots" -> 4000, "Decoder" -> "MinimumWeight", "DecoderReach" -> 2, "Range" -> {1/5, 7/10}]], Around[v_, u_] /; Abs[v - 1/2] < 6 u],
         QECThreshold["Repetition"[{3, 5}], "Depolarizing"[qecP]],
         QECPseudothreshold[QECCode["Repetition"[3]], "PhaseFlip"[qecP]],
         QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All]["Value"],
@@ -297,4 +297,26 @@ VerificationTest[
     {True, True},
     {QECThreshold::codes, QECThreshold::codes},
     TestID -> "QEC-Threshold-refusal-is-a-failure-with-and-without-the-report"
+]
+
+(* The rounds are those of the sizes whether the codes are named or given: 3 and 5 for repetition
+   codes, whose distance is 1 because of one phase flip.  The same random
+   numbers then give the same curves. *)
+VerificationTest[
+    With[{noise = {"BitFlip"[p], "MeasurementError" -> p}, named = "Repetition"[{3, 5}]},
+        {given = QECCode["Repetition"[#]] & /@ {3, 5}},
+        {of = Function[codes, BlockRandom[SeedRandom[3]; QECThreshold[codes, noise, All, "Decoder" -> "Matching", "Range" -> {1/20, 1/5}, "Shots" -> 2000]]]},
+        {of[named]["Rounds"], of[given]["Rounds"], of[named]["Rates"] === of[given]["Rates"],
+         BlockRandom[SeedRandom[3]; QECThreshold[given, noise, All, "Decoder" -> "Matching", "Range" -> {1/20, 1/5}, "Shots" -> 2000, "Rounds" -> 2]["Rounds"]]}],
+    {{3, 5}, {3, 5}, True, {2, 2}},
+    TestID -> "QEC-Threshold-rounds-of-codes-by-name-or-given"
+]
+
+(* The distances against one type of error: 3 and 1 for the bit-flip code, 3 and 3 for the Steane
+   and the Shor code, 1 and 3 for the phase-flip code; the smaller one is the distance. *)
+VerificationTest[
+    With[{of = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`codeTypeDistances"]},
+        {of[First[QECCode[#]]], Min[of[First[QECCode[#]]]] === QECCode[#]["Distance"]} & /@ {"BitFlipCode", "PhaseFlipCode", "SteaneCode", "ShorCode", "Surface"[3], "Surface"[5], "Toric"[3], "Repetition"[41]}],
+    {{{3, 1}, True}, {{1, 3}, True}, {{3, 3}, True}, {{3, 3}, True}, {{3, 3}, True}, {{5, 5}, True}, {{3, 3}, True}, {{41, 1}, True}},
+    TestID -> "QEC-Threshold-distances-against-one-type"
 ]
