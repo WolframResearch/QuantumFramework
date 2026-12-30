@@ -2231,3 +2231,27 @@ VerificationTest[
     <|"Measurement" -> 1, "Reset" -> 1, "TwoQubit" -> 2|>,
     TestID -> "QEC-Corrected-locations-counted-once"
 ]
+
+
+(* ============================================================================
+   Stored answers
+   ============================================================================ *)
+
+(* Whether the checks of a cat state suffice: refused under a small limit, and answered after
+   the limit is raised and the stored answers are cleared. *)
+VerificationTest[
+    QECClearCache[];
+    With[{check := ceScope["catFaultTolerantQ"][4, {{2, 3}}, 1, 1]},
+        {Block[{$QECExactDetectorLimit = 1}, check], QECClearCache[]; check}],
+    {Missing["TooLarge"], True},
+    TestID -> "QEC-Corrected-cat-state-check-is-cleared"
+]
+
+(* Every function that stores its answers does so through the common store, and QECClearCache knows it. *)
+VerificationTest[
+    With[{storing = Select[Names["Wolfram`QuantumFramework`QEC`*"] ~Join~ Names["Wolfram`QuantumFramework`QEC`*`*"],
+            ToExpression[#, InputForm, Function[s, ! FreeQ[DownValues[s], ceScope["qecMemoKey"]] || ! FreeQ[DownValues[s], HoldPattern[s[___] = _]], HoldAll]] &]},
+        {Length[storing] > 50, Complement[ToExpression[storing, InputForm, HoldForm], HoldForm /@ ceScope["$QECMemoisedFunctions"]]}],
+    {True, {}},
+    TestID -> "QEC-Corrected-every-stored-answer-is-cleared"
+]

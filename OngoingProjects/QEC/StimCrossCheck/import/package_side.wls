@@ -21,6 +21,9 @@ models = Association @ Table[r -> First[QECCircuit[File[circuitFile[r]], 3/1000 
 
 (* ---- 1. one fault at a time: every outcome of every location, none dropped ---- *)
 
+(* the Pauli letters of one outcome, in the order of its qubits *)
+letters[outcome_] := StringJoin[Lookup[ps["$xzPauliLetter"], outcome["Faults"][[All, 3]]]];
+
 Do[
     With[{parsed = ps["stimParse"][File[circuitFile[r]]]},
         {mech = ps["stimMechanisms"][parsed, 3/1000 -> p]},
@@ -28,9 +31,9 @@ Do[
         Export[FileNameJoin[{out, "package-responses-r" <> ToString[r] <> ".json"}],
             KeyValueMap[
                 Function[{loc, rows}, <|
-                    "loc" -> loc[[2]], "channel" -> loc[[1]], "qubits" -> mech[[First[rows], "Qubits"]],
+                    "loc" -> loc[[2]], "channel" -> loc[[1]], "qubits" -> mech[[First[rows], "Faults", All, 2]] - 1,
                     "responses" -> Association[
-                        (mech[[#, "Pauli"]] -> {Flatten[Position[eff[[1, #]], 1]] - 1, First[eff[[2, #]]]}) & /@ rows
+                        (letters[mech[[#]]] -> {Flatten[Position[eff[[1, #]], 1]] - 1, First[eff[[2, #]]]}) & /@ rows
                     ]
                 |>],
                 PositionIndex[Lookup[mech, "Location"]]
@@ -66,7 +69,7 @@ Do[
 (* ---- 3. numerical joint laws, the package's own routine ---- *)
 
 Do[
-    {t, law} = AbsoluteTiming[mix["demMixDistribution"][mix["demMixPlan"][models[r], {p -> ToExpression[x]}], ps["demBits"][models[r]], mix["demMixArithmetic"]["Real"]]];
+    {t, law} = AbsoluteTiming[mix["demMixDistribution"][mix["demMixPlan"][models[r], {p -> ToExpression[x]}], ps["demBits"][models[r]], ps["demMixArithmetic"]["Real"]]];
     BinaryWrite[FileNameJoin[{out, "package-law-r" <> ToString[r] <> "-" <> x <> ".f64"}], law, "Real64", ByteOrdering -> -1];
     Close[FileNameJoin[{out, "package-law-r" <> ToString[r] <> "-" <> x <> ".f64"}]];
     say["r = ", r, ", p = ", x, ": numerical law in ", t, " s"],

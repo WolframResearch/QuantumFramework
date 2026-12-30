@@ -6,7 +6,7 @@ from ../import/check.py.  Checks, with Stim and Python only:
   1. the package's matching graph has the same edges, each with the same observable flip,
      as the graph read from Stim's detector_error_model(decompose_errors=True); the edge
      probabilities are reported, and differ because the two split some faults differently;
-  2. the package's decision on every detector pattern is a minimum-weight one: an exact
+  2. the decision of the package's {"Matching", "Approximate" -> True} on every detector pattern is a minimum-weight one: an exact
      minimum-weight pairing in Python (a search over all pairings of the fired detectors,
      with the boundary) on the package's own edge weights gives the same observable flip,
      except on patterns where both flips reach the same minimum weight;

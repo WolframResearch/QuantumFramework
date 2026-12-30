@@ -108,12 +108,12 @@ wordComponents[a_Association, w_] := If[a["Basis"] === "Fock", List @@@ Normal[w
 rawElement[a_Association, wi_, wj_, expr_] :=
     Total[Outer[componentElement[a, #1, #2, expr] &, wordComponents[a, wi], wordComponents[a, wj], 1], 2]
 
-bosonicNorm[a_Association, i_Integer] := bosonicNorm[a, i] =
+bosonicNorm[a_Association, i_Integer] := qecMemoKey[bosonicNorm[a, i]] =
     Sqrt[FullSimplify[rawElement[a, a["Codewords"][[i]], a["Codewords"][[i]], 1], a["Assumptions"]]]
 
 (* The normalized element is cached as computed, with no Chop: a small nonzero entry
    is a violation of the exact condition, and only the decision below may judge it. *)
-bosonicElement[a_Association, i_Integer, j_Integer, expr_] := bosonicElement[a, i, j, expr] =
+bosonicElement[a_Association, i_Integer, j_Integer, expr_] := qecMemoKey[bosonicElement[a, i, j, expr]] =
     With[{ws = a["Codewords"]},
         FullSimplify[
             rawElement[a, ws[[i]], ws[[j]], expr]/(bosonicNorm[a, i] bosonicNorm[a, j]),

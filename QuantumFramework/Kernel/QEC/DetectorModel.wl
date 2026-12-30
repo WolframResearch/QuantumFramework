@@ -294,7 +294,7 @@ QECDetectorModel[QECCode[a_Association], spec_ ? noiseQ, rounds : Except[_Rule |
    detector.  The checks of the other type help too: a Y fault trips checks of both types, so
    its Z part tells where its X part is.  "ReadoutChecks" is the restriction, on a CSS code,
    to the checks of the type of the readout, the only ones that see the errors which change
-   it.  The decision then never does better.  It has half the detectors, so experiments of
+   it.  The decision then never does better.  It can have fewer detectors, so experiments of
    more rounds or qubits are in reach. *)
 demRestrictBasis[a_Association, All, _ : "AllChecks"] := a
 

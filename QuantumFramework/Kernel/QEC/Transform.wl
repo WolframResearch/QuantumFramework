@@ -36,6 +36,7 @@ PackageScope[onPieces]
 PackageScope[progressMap]
 PackageScope[minimumRanges]
 PackageScope[rationalPolynomialsQ]
+PackageScope[whtHadamardBlock]
 
 
 (* EXACT RATES BY THE WALSH-HADAMARD TRANSFORM.  Let x be the N bits of a record: detectors,
@@ -82,7 +83,7 @@ $whtBatchBits = 10;
    place.  Blocks of 6 bits keep each pass a dense matrix product.  For a 0/1 input
    every partial sum is an integer of size at most 2^n, exact in machine arithmetic
    below 2^53, so rounding returns the exact integers. *)
-whtHadamardBlock[b_Integer] := whtHadamardBlock[b] = Nest[KroneckerProduct[#, {{1., 1.}, {1., -1.}}] &, {{1.}}, b]
+whtHadamardBlock[b_Integer] := qecMemoKey[whtHadamardBlock[b]] = Nest[KroneckerProduct[#, {{1., 1.}, {1., -1.}}] &, {{1.}}, b]
 
 whtUnnormalised[x_List, n_Integer] := Fold[
     Flatten[Transpose[whtHadamardBlock[#2] . ArrayReshape[#1, {2^#2, Length[#1] / 2^#2}]]] &,

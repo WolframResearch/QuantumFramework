@@ -16,7 +16,7 @@ this package's **exact** detector firing rates and observable flip rates.
 closed form against Monte Carlo, so a genuine disagreement shows up as a large
 sigma and not as noise.
 
-It also hands each exported circuit to PyMatching. That is a second, structural
+It also hands each exported circuit that `emit.wls` marks for it to PyMatching. That is a second, structural
 check: a malformed circuit does not produce a detector error model that
 decomposes into a matching graph.
 
@@ -36,9 +36,13 @@ shots each. `max sigma` is over every detector in the case.
 58 detector rates and 5 observable rates, all within 2.7 sigma. PyMatching
 decoded every exported circuit unchanged.
 
-`5q-circ` is the one that matters most for the emitter: the 5-qubit code is not
-CSS, its generators carry `Y`, and so it is the only case that exercises the
-sqrt(X) basis change and its round trip through Stim's `SQRT_X`.
+The five-qubit code is not CSS. Its usual checks hold only `X` and `Z`, so the
+case `5q-y-circ` exchanges `X` and `Y`: its checks hold `Y`, and it is the only
+case that uses the sqrt(X) basis change and Stim's `SQRT_X`.
+
+PyMatching joins the changed results in pairs. `emit.wls` marks the codes where
+an error on one qubit can change three checks, the Steane and the five-qubit
+code, and `check.py` compares their rates but does not decode them.
 
 ## Result of the run on 2026-11-03: the scalable families
 
@@ -81,8 +85,7 @@ that is easy to get subtly wrong.
 
 It does not compare logical error rates directly, and deliberately. Stim's
 memory experiment is single-basis by construction -- prepare `|0_L>`, keep it,
-measure `Z-bar` -- while `QECLogicalErrorRate` asks whether the decoder got the
-residual's whole class right, covering logical `X` and logical `Z` damage at
+measure `Z-bar` -- while `QECLogicalErrorRate` by default asks whether the decoder
+got the residual's whole class right, covering logical `X` and logical `Z` damage at
 once. The two are different questions, and the `MWPM` column is answering
-Stim's. Comparing the built-in minimum-weight-over-faults decoder against
-PyMatching on equal terms belongs with the scalable families of roadmap item 4.
+Stim's. The folders `import` and `matching` compare failure rates for one readout.

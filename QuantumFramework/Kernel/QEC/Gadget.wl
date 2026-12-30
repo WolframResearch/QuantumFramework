@@ -20,6 +20,7 @@ PackageScope[publicOp]
 PackageScope[publicInstructionQ]
 PackageScope[zMeasurementQ]
 PackageScope[oldInstructionQ]
+PackageScope[heraldOperator]
 
 
 (* WHAT EVERY OBJECT WITH A CIRCUIT ANSWERS: depth, instruction and gate counts, measurements,

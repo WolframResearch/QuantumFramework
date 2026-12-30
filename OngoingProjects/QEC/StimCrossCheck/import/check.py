@@ -1,4 +1,4 @@
-"""Stim against QECCircuit[File[...]]["DetectorModel"] on Stim's own d = 3 rotated surface-code Z memory.
+"""Stim against QECCircuit[File[...], 3/1000 -> p]["DetectorModel"] on Stim's own d = 3 rotated surface-code Z memory.
 
 Run from the repository root:
 

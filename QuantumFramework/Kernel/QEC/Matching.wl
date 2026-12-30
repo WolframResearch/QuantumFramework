@@ -9,6 +9,8 @@ PackageScope[demMatchingGraph]
 PackageScope[matchingDecodeIndices]
 PackageScope[matchingDecodeKey]
 PackageScope[matchingFromMechanisms]
+PackageScope[matchingEdgePairs]
+PackageScope[matchingGraph]
 
 
 (* MINIMUM-WEIGHT PERFECT MATCHING (Got26 sec. 17.2.1-17.2.2; Dennis, Kitaev, Landahl, Preskill,
@@ -214,12 +216,12 @@ matchedFaults[m_Association, {}] := {0, 0}
    each lit node to its own boundary copy, copy to copy.  The graph depends only on
    k, so it is built once per k and only the weights change from syndrome to
    syndrome. *)
-matchingEdgePairs[k_Integer] := matchingEdgePairs[k] = Join[
+matchingEdgePairs[k_Integer] := qecMemoKey[matchingEdgePairs[k]] = Join[
     Subsets[Range[k], {2}],
     Transpose[{Range[k], k + Range[k]}],
     Subsets[k + Range[k], {2}]
 ]
-matchingGraph[k_Integer] := matchingGraph[k] = Graph[Range[2 k], UndirectedEdge @@@ matchingEdgePairs[k]]
+matchingGraph[k_Integer] := qecMemoKey[matchingGraph[k]] = Graph[Range[2 k], UndirectedEdge @@@ matchingEdgePairs[k]]
 
 (* The weights are C - w with C above any total, so the matching is perfect and of
    minimum w; ties fall the same way as on a graph built with those weights. *)

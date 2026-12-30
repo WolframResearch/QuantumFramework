@@ -32,6 +32,7 @@ PackageScope[noiseCircuitRates]
 PackageScope[$QECCircuitLocations]
 PackageScope[krausChannel]
 PackageScope[$channelPaulis]
+PackageScope[realForRealsQ]
 
 
 (* NOISE.  In the simplest model every qubit suffers I, X, Y or Z independently with fixed
@@ -442,7 +443,7 @@ leavesRealsQ[Power[r_, n_]] := ! MatchQ[n, _Integer | _Rational] && ! TrueQ[r > 
 leavesRealsQ[f : h_Symbol[___]] := ! MemberQ[{Plus, Times}, h] && MemberQ[Attributes[h], NumericFunction] &&
     ! realForRealsQ[MapIndexed[If[NumericQ[#1], #1, Indexed[\[FormalX], #2]] &, f]]
 leavesRealsQ[_] := False
-realForRealsQ[f_] := realForRealsQ[f] = TrueQ[Simplify[Element[f, Reals], Element[Indexed[\[FormalX], _], Reals]]]
+realForRealsQ[f_] := qecMemoKey[realForRealsQ[f]] = TrueQ[Simplify[Element[f, Reals], Element[Indexed[\[FormalX], _], Reals]]]
 moduli[signs_] := Flatten[{Abs[First[#]] -> Times @@ #, Abs[Expand[-First[#]]] -> Times @@ #} & /@ signs]
 
 (* A coherence of decimals may differ from zero by the rounding of the numbers in each operator. *)

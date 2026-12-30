@@ -33,7 +33,7 @@ gateMatrix[gate_String] := Normal[Wolfram`QuantumFramework`QuantumOperator[gate]
 (* The table of a gate on k qubits.  A Pauli {x1..xk, z1..zk} is entry 1 + x1 + 2 x2 + 4 x3 + ...
    "Bits" holds the 2k bits of the images, one line for each bit, and "Phase" their powers of i.
    "Rows" and "Parities" are the rule without signs as sums of bits, for the bits that change. *)
-gateTable[gate_ ? cliffordGateQ] := gateTable[gate] = With[{u = gateMatrix[gate]},
+gateTable[gate_ ? cliffordGateQ] := qecMemoKey[gateTable[gate]] = With[{u = gateMatrix[gate]},
     {k = Log2[Length[u]]},
     {patterns = Reverse /@ Tuples[{0, 1}, 2 k]},
     {paulis = Normal[pauliRowMatrix[Append[#, 0]]] & /@ patterns},

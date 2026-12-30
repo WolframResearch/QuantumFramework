@@ -16,12 +16,21 @@ QECClearCache[];
 out = Replace[$ScriptCommandLine[[2 ;;]], {{d_String, ___} :> d, _ -> FileNameJoin[{DirectoryName[$InputFileName], "out"}]}];
 If[! DirectoryQ[out], CreateDirectory[out, CreateIntermediateDirectories -> True]];
 
+(* PyMatching joins the changed results in pairs, so an X or a Z on one qubit may change at most
+   two checks.  Unless every check is made of X only or of Z only, the same must hold for a Y. *)
+pairableQ[code_] := With[
+    {x = code["CheckMatrix"][[All, ;; code["Qubits"]]], z = code["CheckMatrix"][[All, code["Qubits"] + 1 ;;]]},
+    Max[Total[x], Total[z], If[Max[Total[x, {2}] Total[z, {2}]] == 0, 0, Total[BitXor[x, z]]]] <= 2
+]
+
 cases = {
     {"bf-circ",     QECCode["BitFlipCode"], "Circuit"[1/200], 2},
     {"bf-phen",     QECCode["BitFlipCode"], {"Depolarizing"[1/100], "MeasurementError" -> 1/50}, 2},
     {"steane-circ", QECCode["SteaneCode"],  "Circuit"[1/500], 2},
     {"shor-phen",   QECCode["ShorCode"],    {"Depolarizing"[1/50], "MeasurementError" -> 1/100}, 1},
     {"5q-circ",     QECCode["5QubitCode"],  "Circuit"[1/500], 2},
+    (* the five-qubit code with X and Y exchanged: its checks hold Y *)
+    {"5q-y-circ",   QECCode[{"YZZYI", "IYZZY", "YIYZZ", "ZYIYZ"}], "Circuit"[1/500], 2},
     {"surface3-circ", QECCode["Surface"[3]], "Circuit"[1/500], 3},
     {"toric3-phen",   QECCode["Toric"[3]],   {"Depolarizing"[1/100], "MeasurementError" -> 1/100}, 2},
     (* the X-basis memory, a rate small enough to need an exponent, and no noise *)
@@ -37,8 +46,7 @@ Do[
         dem = QECDetectorModel[code, noise, r];
         Export[FileNameJoin[{out, name <> ".json"}], <|
             "name" -> name, "rounds" -> r, "basis" -> basis,
-            (* matching decodes only codes whose single faults trip at most two checks *)
-            "decode" -> If[Symbol["Wolfram`QuantumFramework`QEC`PackageScope`codeGraphlikeQ"][First[code]], "Required", "Unsupported"],
+            "decode" -> If[pairableQ[code], "Required", "Unsupported"],
             "detectors" -> dem["Detectors"], "faults" -> dem["Faults"],
             "detectorRates" -> N[dem["DetectorRates"]],
             "observableRates" -> N[dem["ObservableRates"]]

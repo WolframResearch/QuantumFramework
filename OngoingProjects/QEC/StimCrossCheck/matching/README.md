@@ -1,6 +1,6 @@
 # Matching on Stim's surface-code memory
 
-This checks the package's matching decoder on Stim's distance-three rotated Z memory, one and two rounds, with every noise rate at p = 0.003. Run from the repository root, after `../import/check.py` has written its response files:
+This checks the package's approximate matching decoder, `{"Matching", "Approximate" -> True}`, on Stim's distance-three rotated Z memory, one and two rounds, with every noise rate at p = 0.003. Run from the repository root, after `../import/check.py` has written its response files:
 
     wolframscript -file OngoingProjects/QEC/StimCrossCheck/matching/package_side.wls < /dev/null
     python3 OngoingProjects/QEC/StimCrossCheck/matching/check.py

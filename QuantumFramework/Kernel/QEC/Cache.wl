@@ -28,18 +28,19 @@ QECClearCache::usage = "QECClearCache[] clears the memoised results of the QEC c
 $QECMemoisedFunctions := {
     codeBasis, codeSpanData, codeStandardForm, cssForm,
     codeLogicalVectors, codeMinimumLogical, codeSwapped, codeSyndromeTable,
-    codeDecoderToWeight, codeDecoder, codeEncodingGates, codeCircuitInstructions,
+    codeDecoderToWeight, codeEncodingGates, codeCircuitInstructions,
     codeLabelMatrix, codeDetectorModel, demRowKeys, demGroups,
     classRepresentatives, codeCosetRepresentatives,
     codeMinimumWeightDecoder, codeLogicalWires,
     gateTable, blockCode, blockLogicals,
-    transversalCliffordWords, transversalGateNames,
+    transversalCliffordWords, transversalGateNames, catFaultTolerantQ,
     ftGateWord, codeExtraction, magicWire, magicGate,
     codeEncoderMatrix, codeSyndromeProjectors, codeLogicalClassPaulis, demExactReport,
     codeStabilizerGroup, hierarchyPaulis, demMatchingGraph,
     exRecMalignantCounts, exRecMalignantSingles, blockTables, cssCorrectionTable, correctionResidualWeights, hadamardIsLogicalQ,
     demRestrictBasis, demMaximumLikelihoodData, demRunDecision, frameSensitivities, heraldOperator,
-    bosonicElement, bosonicNorm
+    bosonicElement, bosonicNorm,
+    matchingEdgePairs, matchingGraph, genericNumber, realForRealsQ, whtHadamardBlock
 };
 
 (* A cached answer is a rule whose left-hand side holds no pattern: its arguments

@@ -3,6 +3,7 @@
 Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageScope[magicGate]
+PackageScope[magicWire]
 PackageScope[magicStateInstructions]
 PackageScope[magicTestInstructions]
 PackageScope[magicTestHeraldChecks]
