@@ -1,86 +1,68 @@
 #!/usr/bin/env wolframscript
 
-(* Evaluate the example cells of a documentation source, in order, in one kernel,
-   and print each result next to the expected value recorded in its `<!-- => ... -->`
-   comment.  The point is to catch a stale hint before the build bakes it into a
-   notebook: MarkdownToNotebook caches outputs by content hash, so a page whose
-   cells were never run against the current package can build clean and be wrong.
+(* Runs every example of the documentation pages, in order, one fresh kernel for each page, and
+   compares each result with the one printed below the example.
 
-   Cells are evaluated dynamically rather than written out as a script, because the
-   first cell is what puts the QEC context on $ContextPath -- a static script would
-   resolve every later symbol into the wrong context at parse time.
+     wolframscript -file docs/validate.wls page.md          compare
+     wolframscript -file docs/validate.wls page.md write    write the results into the page
 
-   Usage: wolframscript -file docs/validate.wls [pathOrPattern]
-   Default is every docs/**/*.md. *)
+   An example is a block that opens with ```wl.  Its result is the block that follows, opened with
+   ```text, or a picture, ![words](img/name.png).  An example that ends with a semicolon has no result.
+   The first example loads the package; the folder it names is replaced by the one this file is in. *)
 
-$here = AbsoluteFileName[DirectoryName[$InputFileName]];
-$repo = ParentDirectory[$here, 3];
+$repo = ParentDirectory[AbsoluteFileName[DirectoryName[$InputFileName]], 3];
+$page = AbsoluteFileName[$ScriptCommandLine[[2]]];
+$write = Last[$ScriptCommandLine] === "write";
+say[text__] := WriteString["stdout", text, "\n"];
 
-PacletDirectoryLoad[FileNameJoin[{$repo, "QuantumFramework"}]];
-Needs["Wolfram`QuantumFramework`"];
+(* The page as a list of prose and example[code, result as printed, name of the picture] *)
+$parts = StringSplit[Import[$page, "Text"],
+    RegularExpression["(?s)```wl\\n(.*?)\\n```(?:\\n\\n```text\\n(.*?)\\n```|\\n\\n(!\\[[^\\]]*\\]\\(img/([^)]*)\\)))?"] :>
+        example["$1", "$2", "$3", "$4"]];
 
-$arg = If[Length[$ScriptCommandLine] > 1, $ScriptCommandLine[[2]], ""];
+pictureQ[r_] := MatchQ[r, _Graphics | _Legended | _Graph | _Graphics3D | _Image | _GraphicsGrid | _GraphicsRow]
 
-$sources = Select[
-    FileNames["*.md", $here, Infinity],
-    $arg === "" || StringContainsQ[#, $arg, IgnoreCase -> True] &
-];
+(* A result as text: tables in columns, failures by their name, everything else as input *)
+shown[f_Failure] := "Failure[\"" <> f["Tag"] <> "\", ...]"
+shown[r : _TableForm | _Column | _Grid] := StringTrim[StringReplace[ToString[r, OutputForm, PageWidth -> Infinity], "\n" .. -> "\n"], "\n" ..]
+shown[r_] := ToString[r, InputForm, PageWidth -> 110, CharacterEncoding -> "UTF-8"]
+trimmed[text_] := StringRiffle[StringTrim[StringSplit[text, "\n", All], WhitespaceCharacter .. ~~ EndOfString], "\n"]
 
-(* A cell is a ```wl fence; the hint, if any, is the first `<!-- => ... -->` after it.
-   Directive lines (#| ...) are stripped, and #| eval: false marks a cell not to run. *)
-cells[file_] := Module[{text, blocks},
-    text = Import[file, "Text"];
-    blocks = StringCases[
-        text,
-        "```wl" ~~ Shortest[body__] ~~ "```" ~~ Shortest[after___] ~~ ("```wl" | EndOfString) :>
-            {body, StringCases[after, "<!-- =>" ~~ Shortest[h__] ~~ "-->" :> StringTrim[h], 1]},
-        Overlaps -> True
-    ];
-    (* the pattern above double-counts; take the fences directly instead *)
-    blocks = StringCases[text, "```wl\n" ~~ Shortest[body__] ~~ "\n```" :> body];
-    MapThread[
-        <|"Code" -> #1, "Hint" -> #2|> &,
-        {blocks, hintsFor[text, blocks]}
-    ]
-];
+(* The value of a piece of code and the text of its messages *)
+evaluate[code_] := Module[{file = CreateFile[], stream, value, text},
+    stream = OpenWrite[file, PageWidth -> Infinity];
+    value = Block[{$Messages = {stream}}, ToExpression[StringReplace[code, "\"/path/to/QuantumFramework\"" -> ToString[$repo, InputForm]]]];
+    Close[stream]; text = StringTrim[ReadString[file] /. EndOfFile -> ""]; DeleteFile[file];
+    {value, text}
+]
 
-(* The hint belonging to a cell is the first `<!-- => ... -->` between the end of that
-   cell and the start of the next one. *)
-hintsFor[text_, blocks_] := Module[{positions, spans},
-    positions = First[StringPosition[text, "```wl\n" <> # <> "\n```", 1]] & /@ blocks;
-    spans = Table[
-        {positions[[i, 2]] + 1, If[i < Length[positions], positions[[i + 1, 1]] - 1, StringLength[text]]},
-        {i, Length[positions]}
-    ];
-    Function[span,
-        Replace[
-            StringCases[StringTake[text, span], "<!-- =>" ~~ Shortest[h__] ~~ "-->" :> StringTrim[h], 1],
-            {{h_} :> h, _ -> None}
-        ]
-    ] /@ spans
-];
+picture[r_] := UsingFrontEnd[Rasterize[Style[r, LightDark -> "Light"], "Image", ImageResolution -> 144, Background -> White]]
 
-report[file_] := Module[{cs, skipped = 0},
-    cs = cells[file];
-    Print["=== " <> FileNameTake[file] <> ": " <> ToString[Length[cs]] <> " cells ==="];
-    Do[
-        Module[{code = cs[[i, "Code"]], hint = cs[[i, "Hint"]], body, result},
-            If[ StringContainsQ[code, "#| eval: false"],
-                skipped++;
-                Print["[", i, "] SKIPPED (eval: false)"];
-                Continue[]
-            ];
-            body = StringRiffle[Select[StringSplit[code, "\n"], ! StringStartsQ[StringTrim[#], "#|"] &], "\n"];
-            result = Quiet @ Check[ToExpression[body], "$EVALUATION FAILED"];
-            Print["[", i, "] ", StringReplace[StringTake[body, UpTo[70]], "\n" -> " / "]];
-            If[hint =!= None, Print["    expected: ", hint]];
-            Print["    got:      ", StringTake[ToString[Short[result, 6], InputForm], UpTo[300]]];
-            Print[];
-        ],
-        {i, Length[cs]}
-    ];
-    Print["--- " <> ToString[Length[cs]] <> " cells, " <> ToString[skipped] <> " skipped ---"];
-    Print[];
-];
+(* Two pictures are the same when they have the same size and nearly the same pixels *)
+sameImageQ[file_, image_] := FileExistsQ[file] && With[{old = Import[file]},
+    ImageDimensions[old] === ImageDimensions[image] && ImageDistance[old, image, DistanceFunction -> "MeanSquaredEuclideanDistance"] < 10^-3]
 
-report /@ $sources;
+$count = 0; $wrong = 0;
+run[part_String] := part
+run[example[code_, printed_, line_, name_]] := Module[{time, value, messages, file, result, right},
+    $count++;
+    {time, {value, messages}} = AbsoluteTiming[evaluate[code]];
+    file = FileNameJoin[{DirectoryName[$page], "img", name}];
+    result = Which[
+        pictureQ[value] && name === "", "a picture without a name",
+        pictureQ[value], "",
+        value === Null, messages,
+        True, trimmed[StringRiffle[DeleteCases[{messages, shown[value]}, ""], "\n"]]];
+    right = If[pictureQ[value] && name =!= "",
+        With[{image = picture[value]}, If[$write, Export[file, image]; True, sameImageQ[file, image]]],
+        name === "" && result === printed];
+    If[! right, $wrong++];
+    say["[", ToString[$count], "] ", If[right, "same", If[$write, "WRITTEN", "DIFFERENT"]], "  ", ToString[Round[time, 0.1]], " s  ", StringTake[StringReplace[code, "\n" -> " "], UpTo[90]]];
+    If[! right, say["  now:     ", StringTake[result, UpTo[1500]]]; If[! $write, say["  printed: ", StringTake[printed, UpTo[1500]]]]];
+    "```wl\n" <> code <> "\n```" <> Which[line =!= "", "\n\n" <> line, result === "", "", True, "\n\n```text\n" <> result <> "\n```"]
+]
+
+$new = StringJoin[run /@ $parts];
+If[$write, Export[$page, $new, "Text", CharacterEncoding -> "UTF-8"]];
+say[FileNameTake[$page], ": ", ToString[$count], " examples, ", ToString[$wrong], If[$write, " written", " different"]];
+Exit[If[$wrong > 0 && ! $write, 1, 0]];

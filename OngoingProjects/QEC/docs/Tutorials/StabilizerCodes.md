@@ -1,2710 +1,991 @@
 ---
 Template: TechNote
 Name: StabilizerCodes
-Title: Stabilizer Codes in the Quantum Framework
+Title: Quantum Error Correction
 Context: Wolfram`QuantumFramework`
 Paclet: Wolfram/QuantumFramework
 URI: Wolfram/QuantumFramework/tutorial/StabilizerCodes
-Keywords: [quantum error correction, stabilizer code, syndrome, decoder, logical operator, code distance, encoding circuit, CSS code, concatenation, noise model, logical error rate, syndrome extraction, detector error model, circuit-level noise, memory experiment, Stim]
+Keywords: [quantum error correction, stabilizer code, syndrome, decoder, logical operator, code distance, CSS code, surface code, noise, logical error rate, detector error model, pseudothreshold, threshold, matching, Stim]
 RelatedGuides: [WolframQuantumComputationFramework]
+RelatedTutorials: [FaultTolerantGadgets]
 ---
 
-The framework's stabilizer engine holds a *state*: an $n$-qubit state stored as the Pauli
-operators that fix it, pushed through Clifford gates in the Heisenberg picture. This layer
-holds a *code*: a subspace fixed by a commuting group of Pauli checks, chosen so that the
-errors we care about push a state out of that subspace in a way we can detect and undo.
+This tech note shows how to study quantum error correction with the QuantumFramework. You choose a code, the noise, and how errors are looked for. You get the probability that the correction fails. Error rates can be symbols, and then the answer is an exact formula in them.
 
-The difference matters. A stabilizer state is fixed by $n$ independent checks and is a single
-point. A stabilizer code is fixed by $m < n$ of them, so it is a subspace of dimension $2^{n-m}$,
-and the $k = n - m$ qubits' worth of room inside it is where the protected information lives.
-Everything below follows from that one shift.
+You need to know qubits, Pauli operators and quantum circuits. The ideas of error correction are explained where they first appear.
 
-What this note covers, in order: the code object and how it is stored; the Pauli layer beneath
-it; the structural quantities (logical operators, distance); syndromes and decoding; encoding
-circuits; building codes out of other codes; noise; and the figure of merit the whole subject is
-about — whether a logical qubit survives. Then the same question asked honestly: the circuit that
-measures the checks, the faults inside it, detectors, and a memory experiment run over several
-rounds — ending with the whole thing written out in Stim's syntax and checked against it.
+Four objects describe an experiment:
 
-One thing here is not available anywhere else, and it is worth naming up front. Because the noise
-rate may be left symbolic, the logical error rate comes back as an **exact polynomial** rather
-than a sampled estimate. A fast simulator answers "about 0.0022 at p = 0.01"; this answers
-"$10p^2 - 200p^3/9 + 160p^4/9 - 128p^5/27$, for every p". That is what exactness and symbolic
-generality buy, and it is the one move a Monte Carlo simulator structurally cannot make. It holds
-all the way up: even with every gate, reset and readout of the syndrome-extraction circuit
-failing, the answer is still a closed-form polynomial, and the last sections use that to say two
-things about fault tolerance that are awkward to state any other way.
+<!-- #| style: DefinitionBox -->
+|   |   |
+|---|---|
+| `QECCode` | the code: how the state of a few qubits is spread over many |
+| `QECCircuit` | the experiment: the circuit that looks for errors, together with its noise |
+| `QECDetectorModel` | a table of everything that can go wrong, with the effect and the probability of each fault |
+| `QECDecoder` | the decision: which correction to make for each set of measurement results |
 
-## Definition
+Three functions give numbers from them:
 
-The code layer is a development package under `OngoingProjects/QEC/`, not yet part of the
-paclet, so this page loads both the framework and the layer itself. Symbols introduced in this
-section stay bound for the whole note.
+<!-- #| style: DefinitionBox -->
+|   |   |
+|---|---|
+| `QECLogicalErrorRate` | the probability that the correction fails |
+| `QECPseudothreshold` | the error rate below which one code is better than an unprotected qubit |
+| `QECThreshold` | the error rate below which a larger code of the same kind is better than a smaller one |
 
-Two notes on why this cell exists at all, since documentation pages normally have no setup code.
-A reference page gets an `ExampleInitialization` cell from its template, and the converter fills
-it from the frontmatter `Context:`; the tech-note template has no such cell, so the converter has
-nothing to fill and a reader opening the notebook cold would find no context loaded. And the code
-layer is not in any paclet yet, so no context declaration could load it. Both lines go away when
-the layer moves into the paclet.
+Every calculation takes the same three steps:
 
-Load the framework and locate the code layer. The cell reports whether it worked, because a
-setup cell that fails quietly leaves every later cell showing an unevaluated symbol — which looks
-like a broken package rather than a path that did not resolve:
+1. **Carry back.** Follow each measurement result backwards through the circuit. This shows which faults change it.
+2. **Combine.** Put the probabilities of all faults together. This gives the probability of every set of results.
+3. **Decide.** For each set of results, choose the correction that is most likely to restore the state.
+
+## Load the package
+
+The error correction functions are not yet part of the installed QuantumFramework. Download the [repository](https://github.com/WolframResearch/QuantumFramework), put its location in the first line, and load both parts:
 
 ```wl
+repo = "/path/to/QuantumFramework";
+PacletDirectoryLoad[FileNameJoin[{repo, "QuantumFramework"}]];
 Needs["Wolfram`QuantumFramework`"];
-
-qecCore = SelectFirst[
-    {
-        (* beside this notebook: docs/Tutorials/ up two levels *)
-        Quiet @ Check[FileNameJoin[{ParentDirectory[NotebookDirectory[], 2], "QECCore", "QECCore.wl"}], $Failed],
-        (* from a repo checkout of the framework, when that is the one loaded *)
-        FileNameJoin[{ParentDirectory[DirectoryName[FindFile["Wolfram`QuantumFramework`"], 2]],
-            "OngoingProjects", "QEC", "QECCore", "QECCore.wl"}],
-        (* from the working directory *)
-        FileNameJoin[{Directory[], "QECCore", "QECCore.wl"}]
-    },
-    StringQ[#] && FileExistsQ[#] &,
-    $Failed
-];
-
-If[ qecCore === $Failed,
-    Failure["QECCoreNotFound", <|"MessageTemplate" ->
-        "Could not locate QECCore/QECCore.wl. Get it by hand, then run the rest of the page."|>],
-    Get[qecCore];
-    MemberQ[$ContextPath, "Wolfram`QuantumFramework`QEC`"]
-]
+Get[FileNameJoin[{repo, "OngoingProjects", "QEC", "QECCore", "QECCore.wl"}]];
 ```
 
-<!-- => True -->
+## A first example
 
-A `True` there means the layer is loaded and its symbols are on the context path, so every cell
-below runs. A `Failure` means only that the file was not where this page guessed: `Get` the
-`QECCore/QECCore.wl` beside it by hand and continue from the next cell.
-
-## The code object
-
-A code is built from its stabilizer generators, given as Pauli strings. The constructor checks
-what a code needs: equal length, pairwise commuting, independent.
-
-The five-qubit code, from its four checks:
+Store one bit in three qubits, 0 as $|000\rangle$ and 1 as $|111\rangle$. A superposition $a|0\rangle+b|1\rangle$ becomes $a|000\rangle+b|111\rangle$. This is the bit-flip code:
 
 ```wl
-QECCode[{"XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"}]
+bitFlip = QECCode["BitFlipCode"];
+bitFlip["Generators"]
 ```
 
----
+```text
+{"ZZI", "IZZ"}
+```
 
-The textbook codes are available by name:
+These two operators are the checks of the code. $ZZI$ asks whether qubits 1 and 2 agree, and $IZZ$ asks the same for qubits 2 and 3. Neither question reveals $a$ or $b$, so the checks can be measured without destroying the superposition.
+
+Let every qubit flip with probability $p$, and measure the checks without error. The probability that the correction fails:
 
 ```wl
-QECCode["SteaneCode"]["Generators"]
+QECLogicalErrorRate[bitFlip, "BitFlip"[p]]
 ```
 
-<!-- => {"IIIXXXX", "XIXIXIX", "IXXIIXX", "IIIZZZZ", "ZIZIZIZ", "IZZIIZZ"} -->
+```text
+Piecewise[{{3*p^2 - 2*p^3, p <= 1/2}}, 1 - 3*p^2 + 2*p^3]
+```
 
+You can check the first line by hand. The correction fails when two or three qubits flip, and this has probability $3p^2(1-p)+p^3=3p^2-2p^3$.
 
----
-
-Names follow the framework's convention for named objects, the one of `QuantumState["GHZ"[3]]` and
-`QuantumChannel["BitFlip"[p]]`: a family's parameters go inside its name, `QECCode["Surface"[5]]`,
-`QECCode["Repetition"[7]]`, `QECCode["CSS"[hx, hz]]`, and the same holds for noise,
-`QECNoiseModel["Depolarizing"[p]]`. A bare family name is its default member, and `$QECCodeNames`
-lists every name:
+The second line holds for $p>1/2$. A qubit is then more likely to flip than not, so the best correction is another one. The decoder shows it. When the first check reports an error and the second does not, there are two explanations, a flip of qubit 1 or a flip of qubits 2 and 3:
 
 ```wl
-{QECCode["Surface"]["Parameters"], $QECCodeNames}
+QECDecoder[bitFlip, "BitFlip"[p]][{1, 0}]
 ```
 
-<!-- => {{9, 1, 3}, {"BitFlipCode", "PhaseFlipCode", "ShorCode", "5QubitCode", "SteaneCode", "7QubitCode", "9QubitCode", "Repetition", "PhaseRepetition", "DistanceTwo", "Hamming", "CSS", "Surface", "Toric"}} -->
+```text
+Piecewise[{{"XII", p <= 1/2}}, "IXX"]
+```
 
-A name that is not a code, or a family given the wrong parameters, comes back as a `Failure`, as
-it would from `QuantumState`:
+The code helps when it fails less often than one unprotected qubit, which fails with probability $p$ if nothing is done to it. In the plot this is so for every $p$ between 0 and 1 except $p=1/2$, where both fail half of the time. In practice the range $p<1/2$ matters:
 
 ```wl
-QECCode["Surface"[1]]
+Plot[Evaluate[{QECLogicalErrorRate[bitFlip, "BitFlip"[p]], p}], {p, 0, 1},
+ PlotLegends -> {"three qubits", "one qubit"}, AxesLabel -> {"p", "failure rate"}, ImageSize -> 360]
 ```
 
----
+![Failure rate of the bit-flip code against that of one qubit. The curves touch at p = 1/2, where the best correction changes.](img/StabilizerCodes-first.png)
 
-Its parameters are the $[[n, k, d]]$ of the literature — physical qubits, logical qubits, distance:
+## Codes
+
+### Checks
+
+A stabilizer code is given by Pauli operators that commute with each other, called its generators. The code consists of the states for which every generator has the value $+1$. With $n$ qubits and $m$ independent generators there is room for $k=n-m$ protected qubits, called logical qubits.
+
+The five-qubit code from its four generators:
 
 ```wl
-QECCode["SteaneCode"]["Parameters"]
+five = QECCode[{"XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"}];
+five["Parameters"]
 ```
 
-<!-- => {7, 1, 3} -->
+```text
+{5, 1, 3}
+```
 
-A code is stored the way the engine stores a tableau, and for the same reason: not as Pauli
-strings but as a check matrix of binary symplectic rows plus a separate list of phases. Strings
-are an input and output convention, never the thing computations run on.
+The three numbers are the number of qubits $n$, the number of logical qubits $k$ and the distance $d$, which is explained below. In the literature this is an $[[5,1,3]]$ code.
 
-The check matrix of the Steane code, X half on the left, Z half on the right:
+Operators that do not commute have no common values, so they are refused:
 
 ```wl
-ArrayPlot[QECCode["SteaneCode"]["CheckMatrix"], Mesh -> All, ImageSize -> 260]
+QECCode[{"XX", "ZI"}]
 ```
 
-The block structure is visible: three generators with support only in the X half, three only in
-the Z half. That is what makes it a CSS code, and it is a property the object will confirm
-directly.
+```text
+QECCode::noncomm: Generators XX and ZI do not commute.
+Failure["noncomm", ...]
+```
+
+Known codes have names, and families of codes take their size in brackets:
+
+<!-- #| style: DefinitionBox -->
+|   |   |
+|---|---|
+| `QECCode["BitFlipCode"]`, `QECCode["PhaseFlipCode"]` | three qubits against $X$ errors, or against $Z$ errors |
+| `QECCode["5QubitCode"]` | the smallest code that corrects every error on one qubit |
+| `QECCode["SteaneCode"]`, `QECCode["ShorCode"]` | the codes of Steane on 7 qubits and of Shor on 9 qubits, also `"7QubitCode"` and `"9QubitCode"` |
+| `QECCode["Repetition"[n]]`, `QECCode["PhaseRepetition"[n]]` | the first two codes with *n* qubits |
+| `QECCode["Surface"[d]]`, `QECCode["Toric"[d]]` | the surface code on $d^2$ qubits and the toric code on $2d^2$ qubits, both with distance *d* |
+| `QECCode["DistanceTwo"[n]]` | two generators, $X\cdots X$ and $Z\cdots Z$, on an even number *n* of qubits |
+| `QECCode["Hamming"[r]]` | the code made from the classical Hamming code on $2^r-1$ bits |
+| `QECCode["CSS"[hx, hz]]` | $X$ checks from the rows of the matrix *hx* and $Z$ checks from those of *hz* |
+| `QECCode["Concatenated"[outer, inner]]` | every qubit of the code *outer* encoded again with *inner* |
+| `QECCode["QubitRemoved"[code, q]]` | *code* without qubit *q*, with two generators fewer |
+| `QECCode["Pasted"[c1, c2, s1, s2]]` | two codes side by side; the first *s1* and *s2* generators stay alone, the others are multiplied in pairs |
+| `QECCode[ps]` | the code whose generators are those of a [PauliStabilizer]() |
+
+### Building a code from others
+
+A code whose generators contain only $X$ or only $Z$ is called a CSS code. It is enough that the generators can be chosen in this way. It is given by two matrices of 0s and 1s, one for the $X$ checks and one for the $Z$ checks. Each row is one check, and the 1s mark its qubits. The row $\{0,0,0,1,1,1,1\}$ of the first matrix stands for $IIIXXXX$. Every row of one matrix must share an even number of 1s with every row of the other, so that the checks commute. Such matrices come from classical codes, where each row says which bits have an even sum. The matrix of the classical Hamming code, used for both kinds of check, gives the Steane code:
 
 ```wl
-QECCode["SteaneCode"]["CSSQ"]
+hamming = {{0, 0, 0, 1, 1, 1, 1}, {0, 1, 1, 0, 0, 1, 1}, {1, 0, 1, 0, 1, 0, 1}};
+QECCode["CSS"[hamming, hamming]] == QECCode["SteaneCode"]
 ```
 
-<!-- => True -->
+```text
+True
+```
 
-## Codes and states
+Two codes are equal when their generators produce the same group of operators, with the same signs.
 
-It is worth being precise about where this layer sits, because the engine already represents
-stabilizer *states* and the two objects are easy to confuse.
-
-A [PauliStabilizer]() holds $n$ independent commuting generators on $n$ qubits. That pins a single
-state — there is exactly one joint $+1$ eigenvector — and the engine's job is to push it through
-Clifford gates and measure it. A `QECCode` holds $m < n$ generators. That does not pin a state; it
-pins a $2^{n-m}$-dimensional subspace, and the questions worth asking about it are different:
-which operators act on the space without leaving it, how far apart its members are, what circuit
-prepares one.
-
-The two meet constantly, and deliberately in one direction: the code hands work to the engine
-rather than reimplementing it. Completing a code's generators to a full set of $n$ pins one
-fiducial codeword, and that codeword is an engine object:
+Encode each qubit of the phase-flip code with the bit-flip code. The result has the parameters of Shor's code:
 
 ```wl
-Head[QECCode["SteaneCode"]["PauliStabilizer"]]
+QECCode["Concatenated"[QECCode["PhaseFlipCode"], bitFlip]]["Parameters"]
 ```
 
-<!-- => PauliStabilizer -->
+```text
+{9, 1, 3}
+```
 
----
-
-That is how an encoding circuit is validated, how the physical correction cycle runs, and how
-syndromes are cross-checked: the answer computed here symplectically is compared against the
-answer the engine measures on an actual state. The two agree because they share a row format, not
-because they were written to agree.
-
-The division of labour also runs the other way. Anything genuinely about a state at scale — long
-Clifford circuits, measurement, entanglement entropy — belongs in the engine, where it has a
-compiled bulk path; the encoder here delegates its gate application to exactly that path rather
-than folding gates one at a time.
-
-## Paulis and phases
-
-Underneath the code object, a Pauli is a row of bits: $x_1 \ldots x_n$, then $z_1 \ldots z_n$,
-then a phase. It is the same layout the stabilizer engine uses internally, so the two halves of
-the framework speak one format.
-
-A Pauli is one object, `QECPauli`. It is built from a string or a row, prints as its string, and
-holds the row:
+Remove one qubit from the five-qubit code. This gives a code with two logical qubits:
 
 ```wl
-QECPauli["XZZXI"]
+smaller = QECCode["QubitRemoved"[five]];
+{smaller["Parameters"], smaller["Generators"]}
 ```
 
-<!-- => QECPauli["XZZXI"] -->
+```text
+{{4, 2, 2}, {"XZZX", "YXXY"}}
+```
 
-Its properties are the forms and facts a Pauli has — `"String"`, `"Vector"`, `"Weight"`,
-`"Phase"`, `"Support"`, `"Matrix"`, `"QuantumOperator"` — and the two relations, `"CommuteQ"` and
-`"Product"` (also written `**`). The row, for one:
+Two codes side by side, each on its own qubits:
 
 ```wl
-QECPauli["XZZXI"]["Vector"]
+QuantumTensorProduct[QECCode["SteaneCode"], five]["Parameters"]
 ```
 
-<!-- => {1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0} -->
+```text
+{12, 2, 3}
+```
 
----
+### Syndromes
 
-One deliberate difference from the engine: the phase lives in $\mathbb{Z}_4$, meaning an overall
-factor $i^e$, where the engine's tableau carries a single sign bit. The reason is that the Pauli
-group is not closed under multiplication with a sign alone.
+A Pauli error that anticommutes with a generator changes the value of that check from $+1$ to $-1$. The list of changed checks, written with 1 for a change, is the syndrome. It is all that the checks tell about an error.
 
-The product of X and Z is not Y:
+The syndromes of the three errors on the first qubit of the five-qubit code:
 
 ```wl
-(QECPauli["X"] ** QECPauli["Z"])["String"]
+five["Syndrome", #] & /@ {"XIIII", "YIIII", "ZIIII"}
 ```
 
-<!-- => "-iY" -->
+```text
+{{0, 0, 0, 1}, {1, 0, 1, 1}, {1, 0, 1, 0}}
+```
 
----
-
-A sign bit cannot express that factor, so a package that tracks signs only must either drop the
-phase or refuse to multiply. Carrying $\mathbb{Z}_4$ costs one integer per Pauli and makes the
-algebra closed:
+There are 15 errors on a single qubit and $2^4-1=15$ syndromes that report an error. In this code each error has its own syndrome, so every error on one qubit can be found and undone. The property `"SyndromeTable"` lists the syndromes of these errors, and all 15 are different:
 
 ```wl
-(QECPauli["XIX"] ** QECPauli["IZZ"])["String"]
+CountDistinct[Values[five["SyndromeTable"]]]
 ```
 
-<!-- => "-iXZY" -->
+```text
+15
+```
 
-Hermitian Paulis — every stabilizer generator, every error — have even phase, and half of it is
-exactly the engine's sign bit, so nothing is lost in translation.
+### Logical operators and distance
 
----
-
-Commutation is the symplectic product of two rows, which is what makes it cheap:
+An operator that commutes with all generators is not seen by any check. If it is a product of generators, it does nothing to the code. If not, it acts on the logical qubit. The logical $X$ and $Z$ of the five-qubit code:
 
 ```wl
-Outer[QECPauli[#1]["CommuteQ", #2] &, {"XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"}, {"XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"}]
+{five["LogicalX"], five["LogicalZ"]}
 ```
 
-<!-- => 4x4 array of True -->
+```text
+{{"ZIIZX"}, {"ZZZZZ"}}
+```
 
-## Logical operators and distance
+The distance $d$ is the smallest number of qubits on which a logical operator acts. A code of distance $d$ corrects every error on up to $(d-1)/2$ qubits.
 
-The logical information lives in the Paulis that commute with every check but are not themselves
-in the check group — the normalizer modulo the stabilizer, $N(S) \setminus S$. Finding a
-canonical pair is done on the standard form of the check matrix, following the closed formulas
-of Gottesman's thesis, section 4.1.
-
-The logical X of the five-qubit code, which is the operator that thesis reports:
+The distance can be found by counting. In the first polynomial below, the coefficient of $x^w$ is the number of products of generators that act on $w$ qubits. In the second it is the number of all operators on $w$ qubits that commute with the generators, up to a phase. The difference counts the logical operators:
 
 ```wl
-QECCode["5QubitCode"]["LogicalX"]
+{five["WeightEnumerator", x], five["DualWeightEnumerator", x]}
 ```
 
-<!-- => {"ZIIZX"} -->
+```text
+{1 + 15*x^4, 1 + 30*x^3 + 15*x^4 + 18*x^5}
+```
 
----
+There is no difference for one or two qubits. On three qubits there are 30 operators in the second and none in the first. These are logical operators, so the distance is 3.
 
-And its logical Z:
+An error and its correction together can form a logical operator. Then every check is satisfied, and yet a logical error remains. The bit-flip code does this for a single $Z$, because no check of this code sees it:
 
 ```wl
-QECCode["5QubitCode"]["LogicalZ"]
+bitFlip["CorrectionCycle", "ZII"]
 ```
 
-<!-- => {"ZZZZZ"} -->
+```text
+<|"Error" -> "ZII", "Syndrome" -> {0, 0}, "Correction" -> "III", "Residual" -> "ZII",
+ "Outcome" -> "LogicalError", "Success" -> False|>
+```
 
----
+`"Residual"` is the product of the error and its correction, which is left on the qubits. Here it is a logical operator, so the correction has failed. A logical error need not change every state: this one leaves $|000\rangle$ as it is, but not a superposition. The probability of a logical error is what `QECLogicalErrorRate` calculates.
 
-The distance is the minimum weight of a logical operator, and it is the number that says how
-many errors the code can correct: $\lfloor (d-1)/2 \rfloor$ of them.
+### Encoding
+
+A circuit that prepares the logical state $|0\rangle$ from qubits in $|0\rangle$, here for the phase-flip code:
 
 ```wl
-QECCode["SteaneCode"]["Distance"]
+QECCode["PhaseFlipCode"]["EncodingCircuit"]["Diagram"]
 ```
 
-<!-- => 3 -->
+![Encoding circuit of the phase-flip code](img/StabilizerCodes-encoding.png)
 
----
+### The surface code
 
-Computing it exactly is NP-hard in general, so the search is a search. Two things keep it honest
-on the codes that fit. The logical operators from the standard form are themselves in
-$N(S) \setminus S$, so their minimum weight is an upper bound and the scan never runs past it;
-and the syndromes of a whole weight class are computed as one matrix product rather than one call
-per candidate. The witness that realises the distance is available, so the answer can be checked
-rather than trusted:
+The checks of the surface code act on neighbours of a square grid. This makes it practical on a chip. In the picture for $d=5$, each dot is a qubit. Red areas are $X$ checks, and blue areas are $Z$ checks, on the qubits at their corners. The code only draws the picture and can be skipped:
 
 ```wl
-QECCode["5QubitCode"]["MinimumWeightLogical"]
+position[check_] := {Mod[# - 1, 5], -Quotient[# - 1, 5]} & /@ Flatten[Position[Characters[check], "X" | "Z"]]
+shape[{a_, b_, c_, d_}] := Polygon[{a, b, d, c}]
+shape[{a_, b_}] := With[{n = Cross[b - a]/2}, Polygon[{a, b, (a + b)/2 + n Sign[n . (a - {2, -2})]}]]
+color[check_] := If[StringContainsQ[check, "X"], Lighter[Red, 0.5], Lighter[Blue, 0.6]]
+Graphics[{{color[#], shape[position[#]]} & /@ QECCode["Surface"[5]]["Generators"],
+  Black, PointSize[0.03], Point[Tuples[{Range[0, 4], -Range[0, 4]}]]}, ImageSize -> 240]
 ```
 
-<!-- => "ZIIZX" -->
+![The surface code of distance 5. Checks of four qubits fill the grid like a checkerboard, and checks of two qubits lie on its border.](img/StabilizerCodes-surface.png)
 
-On this code the witness is the logical X itself, which is a coincidence of the five-qubit code
-being as tight as it is: there is no lighter operator anywhere in $N(S) \setminus S$ than the
-canonical pair the standard form produces.
-
----
-
-That witness is a logical operator, and its weight is the distance:
+A logical operator of one kind runs from top to bottom, one of the other kind from left to right. A larger grid therefore has a larger distance:
 
 ```wl
-{QECPauli[QECCode["5QubitCode"]["MinimumWeightLogical"]]["Weight"],
- QECCode["5QubitCode"]["LogicalPauliQ", QECCode["5QubitCode"]["MinimumWeightLogical"]]}
+Table[QECCode["Surface"[d]]["Parameters"], {d, 2, 4}]
 ```
 
-<!-- => {3, True} -->
-
-## Weight enumerators
-
-The distance is one number about the code. The **weight enumerator** keeps the whole distribution
-it was read from: $A_j$ is the number of stabilizer elements of weight $j$, and $B_j$ the number of
-normalizer elements of weight $j$ (Got26 sec. 7.4.1). As polynomials, for the five-qubit code:
-
-```wl
-With[{five = QECCode["5QubitCode"]}, {five["WeightEnumerator", x], five["DualWeightEnumerator", x]}]
+```text
+{{4, 1, 2}, {9, 1, 3}, {16, 1, 4}}
 ```
-
-<!-- => {1 + 15 x^4, 1 + 30 x^3 + 15 x^4 + 18 x^5} -->
-
----
-
-The dual enumerator is not enumerated. The quantum MacWilliams identity,
-$B(x) = \frac{K}{2^n}(1+3x)^n A\!\left(\frac{1-x}{1+3x}\right)$, gives it from $A$ alone, so it only
-ever costs the $2^{n-k}$ elements of the stabilizer and never the $2^{n+k}$ of the normalizer. The
-tests enumerate the normalizer directly on small codes and check the identity against it.
-
-The two enumerators agree below the distance and first disagree at it (Theorem 7.7(c)) — a second
-route to the distance, independent of the search, and the two are checked against each other:
-
-```wl
-Table[With[{c = QECCode[name]},
-    {LengthWhile[c["DualWeightEnumerator"] - c["WeightEnumerator"], # === 0 &], c["Distance"]}],
-    {name, {"BitFlipCode", "5QubitCode", "SteaneCode", "ShorCode"}}]
-```
-
-<!-- => {{1, 1}, {3, 3}, {3, 3}, {3, 3}} -->
-
----
-
-$A(x)$ counts Paulis and forgets their signs. That is right for the distance and wrong for the
-question chapter 13 asks of it: how likely is it that $n$ copies of a one-qubit state land in the
-code space? That probability is
-$\mathrm{tr}[\rho^{\otimes n}\Pi] = 2^{-(n-k)}\sum_{M\in S}\mathrm{phase}(M)\prod_q \mathrm{tr}(\rho M_q)$ (eq. 13.36),
-and the sign of each stabilizer element is in it. The layer keeps a signed enumerator beside the
-plain one, and they differ as soon as a generator carries a sign:
-
-```wl
-With[{c = QECCode[{"XX", "-ZZ"}]}, {c["WeightEnumerator", x], c["SignedWeightEnumerator", x]}]
-```
-
-<!-- => {1 + 3 x^2, 1 + x^2} -->
-
----
-
-`code["CodespaceProbability", ρ]` computes that trace from the stabilizer group, for any one-qubit
-state or Bloch vector, symbolic or not, without forming a $2^n$ matrix. Protocol 13.5 distills the
-magic state $|R\rangle$ by projecting five copies onto the five-qubit code, and accepts one time in
-six:
-
-```wl
-QECCode["5QubitCode"]["CodespaceProbability", {1, 1, 1}/Sqrt[3]]
-```
-
-<!-- => 1/6 -->
-
-For an arbitrary Bloch vector it is a polynomial — the acceptance of the protocol for any input
-state, in one line:
-
-```wl
-QECCode["5QubitCode"]["CodespaceProbability", {a, b, c}]
-```
-
-<!-- => (1 + 5 b^2 c^2 + 5 a^2 (b^2 + c^2))/16 -->
-
-## Syndromes and decoding
-
-An error either commutes or anticommutes with each check. The pattern of anticommutations is the
-syndrome, and it is the only thing a measurement is allowed to reveal.
-
-That last clause is the whole trick, and it is worth spelling out. Measuring a check operator on a
-codeword is a projective measurement, and on a state already in the code space it returns $+1$
-with certainty and disturbs nothing. On a state that an error has pushed out, it returns $-1$ —
-but the outcome depends only on whether the error anticommutes with *that* check, and every
-logical operator commutes with every check by construction. So the measurement cannot distinguish
-$|0_L\rangle$ from $|1_L\rangle$, or any superposition of them, no matter how many checks are
-measured. The syndrome carries information about the error and none about the logical state.
-Reading it is free.
-
-What the syndrome does not do is identify the error. Two errors differing by a stabilizer produce
-the same syndrome and need the same correction — they are genuinely the same problem, and a code
-where many errors share a coset is called degenerate. Two errors differing by a *logical* operator
-also produce the same syndrome and need different corrections, and no measurement can tell them
-apart. That ambiguity is the entire difficulty of decoding, and the distance is the measure of how
-much room the code leaves before it bites.
-
-The syndrome of a single X error on the Steane code:
-
-```wl
-QECCode["SteaneCode"]["Syndrome", "XIIIIII"]
-```
-
-<!-- => {0, 0, 0, 0, 1, 0} -->
-
----
-
-A sign on the error cannot change which checks it anticommutes with, so the syndrome ignores it:
-
-```wl
-QECCode["SteaneCode"]["Syndrome", "-XIIIIII"] === QECCode["SteaneCode"]["Syndrome", "XIIIIII"]
-```
-
-<!-- => True -->
-
----
-
-Decoding is the inverse problem: given the syndrome, infer the error. The simplest honest answer
-is a table from syndrome to a minimum-weight error producing it, built out to the weight the code
-actually guarantees:
-
-```wl
-(QECPauli[#]["String"] &) /@ QECCode["BitFlipCode"]["Decoder"]
-```
-
-<!-- => <|{0, 0} -> "III", {1, 0} -> "XII", {1, 1} -> "IXI", {0, 1} -> "IIX"|> -->
-
----
-
-Running the full cycle — syndrome, inference, correction — reports what happened rather than a
-bare success flag:
-
-```wl
-Dataset[QECCode["SteaneCode"]["CorrectionCycle", "YIIIIII"]]
-```
-
----
-
-The distinction the report draws matters. A residual that lands in the stabilizer group is a
-correction that worked; one that lands in $N(S) \setminus S$ is a **silent logical error**, the
-failure mode the whole subject exists to bound; and a syndrome the table cannot decode is a third
-thing again. On the bit-flip code, a Z error is invisible to every check:
-
-```wl
-QECCode["BitFlipCode"]["CorrectionCycle", "ZII"]["Outcome"]
-```
-
-<!-- => "LogicalError" -->
-
-## Encoding circuits
-
-A code is not useful until something prepares a codeword. The encoder follows Procedure 6.6 of
-Gottesman's 2026 book, with the gate-to-row-operation dictionary of its Table 6.1.
-
-The construction is worth understanding, because it is the one place where a linear-algebra fact
-turns directly into a circuit. Write the $m$ generators as the columns of a $2n \times m$ binary
-matrix, the X parts stacked above the Z parts. Left-multiplying by a Clifford gate is then a *row
-operation* on that matrix, and the dictionary is small and fixed: a Hadamard on qubit $q$ swaps
-the $q$-th X row with the $q$-th Z row; a phase gate adds the X row into the Z row; a CNOT adds
-one X row to another and one Z row back the other way; a controlled-Z crosses X into Z between two
-qubits. Relabelling which product of generators counts as a generator is a *column* operation,
-and costs no gate at all.
-
-So the problem becomes Gaussian elimination with two kinds of move, and the target is the matrix
-of the trivial code — every generator a single Z. Reduce to it, record the gates used, and the
-encoder is that sequence run backwards, since every gate in the dictionary is its own inverse
-except the phase gate, whose inverse is three of itself.
-
-One step remains after inverting. Reducing and re-inflating gets the *group* right but not
-necessarily the *signs*: the prepared state is stabilized by each generator up to a minus. A Pauli
-correction fixes it, and finding it is again linear algebra — solve over GF(2) for the Pauli whose
-symplectic products with the generators match the pattern of wrong signs, then apply it.
-
-The book's own recipe for that fixup is to prepend an X on each qubit whose generator came out
-negative; the package instead solves the general system, which handles the completed generator set
-in one step. Both are correct and produce circuits of the same length, on every code tested.
-
-The encoding circuit of the five-qubit code:
-
-```wl
-QECCode["5QubitCode"]["EncodingCircuit"]
-```
-
----
-
-The reduction can only ever emit the five gates of that dictionary, so the circuit's vocabulary is
-fixed in advance — here, four of them:
-
-```wl
-DeleteDuplicates[First /@ QECCode["SteaneCode"]["EncodingGates"]]
-```
-
-<!-- => {"H", "CZ", "SWAP", "CNOT"} -->
-
----
-
-The sign fixup is the one thing that can add to that vocabulary, and on codes that need it a
-Pauli appears alongside the Cliffords:
-
-```wl
-DeleteDuplicates[First /@ QECCode["5QubitCode"]["EncodingGates"]]
-```
-
-<!-- => {"H", "CZ", "CNOT", "X"} -->
-
----
-
-Reducing and inverting prepares a state stabilized by each generator up to sign; a Pauli fixup
-solved over GF(2) corrects the signs that came out wrong. Whether the result is really a codeword
-is checked against the engine, by measuring every check on the prepared state:
-
-```wl
-AllTrue[{"BitFlipCode", "PhaseFlipCode", "ShorCode", "5QubitCode", "SteaneCode"},
-    QECCode[#]["EncodingCircuitValidQ"] &]
-```
-
-<!-- => True -->
-
-## Building codes from other codes
-
-Three constructions of Gottesman's thesis, section 3.5, plus the CSS construction of chapter 5 of
-the book, all return the same code object, so everything above works on the result unchanged.
-
-A CSS code is built from classical parity-check matrices: rows of one become X-type checks, rows
-of the other Z-type, and they commute exactly when the matrices are orthogonal over GF(2). Fed the
-classical Hamming matrix, the construction reproduces the Steane code:
-
-```wl
-QECCode["CSS"[{{0, 0, 0, 1, 1, 1, 1}, {0, 1, 1, 0, 0, 1, 1}, {1, 0, 1, 0, 1, 0, 1}}]]["Parameters"]
-```
-
-<!-- => {7, 1, 3} -->
-
----
-
-"Reproduces" deserves care: the generators come out in a different order, so the claim is about
-the stabilizer *group*, checked in both directions and with signs:
-
-```wl
-Module[{css = QECCode["CSS"[{{0, 0, 0, 1, 1, 1, 1}, {0, 1, 1, 0, 0, 1, 1}, {1, 0, 1, 0, 1, 0, 1}}]], steane = QECCode["SteaneCode"]},
-    AllTrue[steane["GeneratorVectors"], css["StabilizerMemberQ", #] &] &&
-    AllTrue[css["GeneratorVectors"], steane["StabilizerMemberQ", #] &]
-]
-```
-
-<!-- => True -->
-
----
-
-Concatenation re-encodes each qubit of an outer code with an inner one. The phase-flip code inside
-the bit-flip code is the Shor code, which is how Shor found it:
-
-```wl
-QECConcatenate[QECCode["PhaseFlipCode"], QECCode["BitFlipCode"]]["Parameters"]
-```
-
-<!-- => {9, 1, 3} -->
-
----
-
-Distances multiply only as a lower bound, not an equality. The bit-flip code has quantum distance
-1, yet concatenating it under the five-qubit code buys distance 5, not 3, because it still corrects
-bit flips at weight 3:
-
-```wl
-QECConcatenate[QECCode["5QubitCode"], QECCode["BitFlipCode"]]["Parameters"]
-```
-
-<!-- => {15, 1, 5} -->
-
----
-
-Qubit removal is surgery: recombine the generators so that exactly one ends in X and one in Z at
-the removed qubit, drop those two — they become the new logical pair — and truncate the rest. On
-the five-qubit code it produces the $[[4,2,2]]$ code, with the generators Gottesman reports:
-
-```wl
-QECRemoveQubit[QECCode["5QubitCode"]]["Generators"]
-```
-
-<!-- => {"XZZX", "YXXY"} -->
-
----
-
-Two codes side by side, each on its own qubits, is the framework's `QuantumTensorProduct`, which
-joins codes as it joins states and operators. The distance is the smaller of the two:
-
-```wl
-QuantumTensorProduct[QECCode["SteaneCode"], QECCode["5QubitCode"]]["Parameters"]
-```
-
-<!-- => {12, 2, 3} -->
-
-## Codes that scale
-
-Every code so far has a fixed size. The codes used in practice come in **families** whose distance
-grows with the number of qubits, and whose checks stay local — each touches a few neighbouring
-qubits, whatever the size — which is what lets them be built on a chip. The two families of
-Got26 ch. 17 are constructors of the same code object, so everything above works on them.
-
-`QECCode["Surface"[d]]` is the rotated surface code, $[[d^2, 1, d]]$: data qubits on a
-$d \times d$ grid, a check on each corner of a $2 \times 2$ block, alternating X and Z like a
-checkerboard, and half-checks of weight two on the boundary — X on the top and bottom, Z on the
-left and right. Those are the two kinds of boundary of sec. 17.1.4, and they are why the code
-holds one logical qubit: logical X runs down a column, from one X-checked side to the other, and
-logical Z along a row, between the Z-checked sides. Drawn at $d = 5$, with data qubits as dots,
-red X checks, blue Z checks, and the weight-two boundary checks as triangles pointing out of the
-grid:
-
-```wl
-With[{d = 5, code = QECCode["Surface"[5]]},
-    Graphics[{
-        Table[
-            With[{cells = QuotientRemainder[# - 1, d] & /@ QECPauli[g]["Support"], x = StringContainsQ[g, "X"]},
-                {If[x, RGBColor[0.95, 0.6, 0.55], RGBColor[0.55, 0.7, 0.95]], EdgeForm[White],
-                 If[Length[cells] == 4,
-                    Polygon[{#[[2]], -#[[1]]} & /@ cells[[{1, 2, 4, 3}]]],
-                    (* a boundary half-check: a triangle pointing out of the grid *)
-                    With[{pts = {#[[2]], -#[[1]]} & /@ cells},
-                        Polygon[Append[pts, Mean[pts] + 0.5 Which[
-                            cells[[1, 1]] == cells[[2, 1]] == 0, {0, 1},
-                            cells[[1, 1]] == cells[[2, 1]], {0, -1},
-                            cells[[1, 2]] == cells[[2, 2]] == 0, {-1, 0},
-                            True, {1, 0}]]]]]}],
-            {g, code["Generators"]}],
-        Black, PointSize[0.03], Point[Flatten[Table[{c, -r}, {r, 0, d - 1}, {c, 0, d - 1}], 1]]},
-        ImageSize -> 260]
-]
-```
-
----
-
-`QECCode["Toric"[L]]` is the toric code of sec. 17.1.1, $[[2L^2, 2, L]]$: qubits on the edges of
-an $L \times L$ lattice on a torus, Z on the four edges of each face, X on the four edges of each
-vertex. The product of all faces is the identity, and so is the product of all vertices
-(eq. 17.3), so one of each is left out; two logical qubits remain, one per way around the torus.
-
-The parameters are not asserted by the construction — they come out of the layer's own rank and
-exact distance search:
-
-```wl
-Dataset @ Association @ Join[
-    Table["Surface " <> ToString[d] -> QECCode["Surface"[d]]["Parameters"], {d, 2, 4}],
-    Table["Toric " <> ToString[l] -> QECCode["Toric"[l]]["Parameters"], {l, 2, 4}]]
-```
-
-<!-- => Surface 2, 3, 4 -> {4,1,2}, {9,1,3}, {16,1,4}; Toric 2, 3, 4 -> {8,2,2}, {18,2,3}, {32,2,4} -->
-
----
-
-On nine qubits the whole error set is still enumerable, so the distance-3 surface code gets an
-exact logical error rate — leading order $p^2$, as a distance-3 code owes — and an exact
-pseudothreshold:
-
-```wl
-With[{s3 = QECCode["Surface"[3]]},
-    <|"bit-flip rate" -> Expand[QECLogicalErrorRate[s3, QECNoiseModel["BitFlip"[p]]]],
-      "pseudothreshold, depolarizing" -> N[QECPseudothreshold[s3, QECNoiseModel["Depolarizing"[p]]]["Value"]]|>]
-```
-
-<!-- => <|"bit-flip rate" -> 18 p^2 - 70 p^3 + 99 p^4 - 6 p^5 - 168 p^6 + 240 p^7 - 144 p^8 + 32 p^9, "pseudothreshold, depolarizing" -> 0.0974664|> -->
-
----
-
-The circuits are checked against Stim like every other code in the layer: the distance-3 surface
-code at circuit level and the $L = 3$ toric code at phenomenological level, two million shots each,
-agree with this layer's exact detector rates to within 2.5 sigma on every detector, and PyMatching
-decodes both exported circuits unchanged.
-
-What does not scale is everything that enumerates. The exact rate needs all $4^n$ errors, so it
-stops at $d = 3$, and the distance search takes seconds at $d = 5$ and is out of reach at $d = 7$.
-The decoder does scale: the surface code's own decoder, minimum-weight perfect matching, is built
-in, and [Decoding by matching](#decoding-by-matching) below takes these codes past $d = 3$.
 
 ## Noise
 
-None of the above says anything about whether a code *works*, because a code only means something
-relative to a noise model. The simplest honest one is code-capacity noise: each qubit independently
-suffers X, Y or Z with fixed probabilities, between rounds, with perfect check measurements. That
-last assumption is a real one, and the sections after the next give it up.
+Noise is written as a short description. The rates may be numbers or symbols.
 
-Depolarizing noise, with the rate left symbolic:
+<!-- #| style: DefinitionBox -->
+|   |   |
+|---|---|
+| `"BitFlip"[p]`, `"PhaseFlip"[p]`, `"BitPhaseFlip"[p]` | each qubit suffers $X$, or $Z$, or $Y$, with probability *p* |
+| `"Depolarizing"[p]` | each qubit suffers $X$, $Y$ or $Z$, each with probability *p*/3 |
+| `<\|"X" -> px, "Y" -> py, "Z" -> pz\|>` | the three probabilities one by one |
+| a one-qubit [QuantumChannel]() | the same, read from the channel; it must consist of Pauli errors. `QuantumChannel["Depolarizing"[q]]` gives each error probability *q*/4, so it equals `"Depolarizing"[p]` for *q* = 4*p*/3 |
+| `{noise, "MeasurementError" -> q}` | any of these, and each check result is wrong with probability *q* |
+| `"Circuit"[p]` | every gate, reset and measurement of the circuit fails with probability *p* |
+| `"Circuit"[<\|"TwoQubit" -> p, ...\|>]` | separate rates for `"OneQubit"`, `"TwoQubit"`, `"Measurement"`, `"Reset"` and `"Idle"`; a missing one is 0 |
 
-```wl
-QECNoiseModel["Depolarizing"[p]]["Probabilities"]
-```
-
-<!-- => {1 - p, p/3, p/3, p/3} -->
-
----
-
-Because the errors are independent and identically distributed, the probability of a specific
-error depends only on how many X, Y and Z it carries — never on where they sit. That collapses a
-sum over $4^n$ errors into a sum over the far smaller set of weight profiles, and it is what makes
-everything in the next section exact rather than sampled:
-
-```wl
-QECNoiseModel["Depolarizing"[p]]["ErrorProbability", "XIIIIII"]
-```
-
-<!-- => ((1 - p)^6 p)/3 -->
+A faulty one-qubit gate is followed by $X$, $Y$ or $Z$, each with a third of its rate. A faulty two-qubit gate is followed by one of the 15 Pauli errors on its two qubits, each with a fifteenth of its rate. A faulty measurement gives the wrong result, and a faulty reset gives $|1\rangle$. `"Idle"` is the rate for a qubit that waits while others are used. It is zero in `"Circuit"[p]`, so set it yourself when waiting matters.
 
----
+The single errors, the list of three probabilities and the channel describe errors of the qubits only. The checks are then perfect, and one round of them tells everything. With `"MeasurementError"` and `"Circuit"` the results of the checks can be wrong too. The next section treats this case.
 
-The model is not a private random-number generator: it maps onto the engine's own channels, so
-the probabilities can be checked against what the engine actually does to a stabilizer state.
-Note that the conventions differ — the engine's depolarizing parameter gives each Pauli a quarter
-of it, this model spreads its rate over three — so the constructor converts, and this is the test
-that the conversion is right:
+## Checks that can be wrong
 
-```wl
-Module[{noise = QECNoiseModel["Depolarizing"[p]]},
-    Simplify[Sort[noise["QuantumChannel", {1}][PauliStabilizer[1]][[All, 1]]] == Sort[noise["Probabilities"]]]
-]
-```
+### The experiment
 
-<!-- => True -->
+Checks are measured with extra qubits, and their results can be wrong. So they are measured again and again. `QECCircuit` describes such an experiment. The state is prepared without error. Then come rounds of noise and checks. A last round of checks without error ends the experiment.
 
----
+One round for the bit-flip code. The qubits flip with probability $p$, and each check result is wrong with probability $q$:
 
-For codes too large to enumerate, the model samples. A bit-flip channel can only produce X errors,
-and does:
-
 ```wl
-BlockRandom[SeedRandom[7]; QECNoiseModel["BitFlip"[1/3]]["RandomErrors", 6, 5]]
+circuit = QECCircuit[bitFlip, {"BitFlip"[p], "MeasurementError" -> q}, 1];
+circuit["Diagram"]
 ```
-
-## The logical error rate
-
-This is the question the subject is about. Prepare a codeword, hit it with an error drawn from the
-noise, measure the checks, decode, correct, and ask whether the logical qubit got flipped.
 
-One observation makes it exact. Label every Pauli error by two things: which checks it
-anticommutes with (its syndrome) and which logical operators it anticommutes with (its class).
-Both are the same question, so both are one matrix product over GF(2). Two errors sharing a label
-differ by a stabilizer, so the label's fibre *is* the coset; decoding is guessing the class half
-from the syndrome half; and a correction succeeds exactly when the guess was right. No residual
-algebra per trial — the label already decides it.
+![One round of checks. Qubit 4 measures whether qubits 1 and 2 agree, qubit 5 whether qubits 2 and 3 agree.](img/StabilizerCodes-circuit.png)
 
-The exact logical error rate of the five-qubit code under depolarizing noise:
+Qubits 1 to 3 hold the state. Qubits 4 and 5 each collect the answer to one check and are measured.
 
-```wl
-Expand[QECLogicalErrorRate[QECCode["5QubitCode"], QECNoiseModel["Depolarizing"[p]]]]
-```
+### Step 1: what each fault changes
 
-<!-- => 10 p^2 - (200 p^3)/9 + (160 p^4)/9 - (128 p^5)/27 -->
+A check result alone does not show when an error happened. An error that happened once changes the result in every later round. So each result is compared with the one of the round before. The answer to this comparison is called a detector: 0 if the two agree and 1 if they differ. The first round is compared with the values of the prepared state. Without faults, all detectors are 0.
 
----
+The table of all faults of this experiment:
 
-The leading term is not a fit. The five-qubit code is perfect, so every weight-one error is
-corrected and every weight-two error fails; there are $9\binom{5}{2} = 90$ of the latter, each of
-probability $(p/3)^2(1-p)^3$, giving exactly $10p^2$. The polynomial is checkable by hand.
-
-The Steane code, which is not perfect, so some weight-two errors survive:
-
 ```wl
-Normal[Series[QECLogicalErrorRate[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[p]]], {p, 0, 3}]]
+model = circuit["DetectorModel"];
+TableForm[
+ Transpose[{model["Locations"], model["DetectorMatrix"], model["ObservableMatrix"], model["Probabilities"]}],
+ TableHeadings -> {None, {"fault", "detectors", "logical X, Z", "probability"}}, TableDepth -> 2]
 ```
-
-<!-- => (49 p^2)/3 - 56 p^3 -->
 
----
-
-The strongest check available on any of this is a closed form that owes the package nothing. The
-repetition code under bit-flip noise fails exactly when a majority of its qubits flips, which is a
-binomial tail:
-
-```wl
-Simplify[
-    QECLogicalErrorRate[QECCode["Repetition"[5]], QECNoiseModel["BitFlip"[p]]] ==
-        Sum[Binomial[5, j] p^j (1 - p)^(5 - j), {j, 3, 5}]
-]
+```text
+   fault              detectors      logical X, Z   probability
+   {Data, 1, 1}       {1, 0, 0, 0}   {0, 0}         p
+   {Data, 1, 2}       {1, 1, 0, 0}   {0, 0}         p
+   {Data, 1, 3}       {0, 1, 0, 0}   {0, 1}         p
+   {Measurement, 4}   {1, 0, 1, 0}   {0, 0}         q
+   {Measurement, 8}   {0, 1, 0, 1}   {0, 0}         q
 ```
-
-<!-- => True -->
 
----
+There are four detectors: checks 1 and 2 in the noisy round, then checks 1 and 2 in the last round. `{Data, 1, 3}` is a flip in round 1 on qubit 3. `{Measurement, 4}` is a wrong result of the measurement that is number 4 in the list of instructions.
 
-With an exact rate per code, the threshold — the rate below which adding qubits helps and above
-which it hurts — stops being a fit to sampled curves and becomes a crossing of polynomials. For
-repetition codes under bit flips it sits at exactly one half:
+A flip of qubit 1 changes check 1 for good, so only the first comparison differs. A wrong result of check 1 differs from the round before and again from the round after, so two detectors are 1. The two kinds of fault can be told apart.
 
-```wl
-Plot[
-    Evaluate[Table[QECLogicalErrorRate[QECCode["Repetition"[n]], QECNoiseModel["BitFlip"[p]]], {n, {3, 5, 7}}]],
-    {p, 0, 1},
-    PlotLegends -> {"n = 3", "n = 5", "n = 7"},
-    AxesLabel -> {"physical error rate", "logical error rate"},
-    ImageSize -> 380
-]
-```
+The next column says whether the fault changes the value of the logical $X$ or the logical $Z$. The package calls these two operators the observables. For this code the logical $Z$ is $Z$ on qubit 3, so only a flip of that qubit changes it.
 
-Below one half the longer code is better and the gap widens with n; above it the order reverses.
-That crossing is the whole argument for error correction, and here it is an exact statement about
-three polynomials rather than a claim about three sampled curves.
+The package finds the table by going backwards. The result on qubit 4 is the value of $Z$ on that qubit at the end. Before the two CNOT gates, this is the value of $Z$ on qubits 1, 2 and 4 together. So a flip of qubit 1, 2 or 4 at that moment changes the result. One pass through the circuit in this way covers all possible faults.
 
----
+### Step 2: the probability of every set of results
 
-For codes past the enumeration limit the same quantity is estimated by drawing errors, and the two
-routes are independent implementations that check each other:
-
-```wl
-BlockRandom[SeedRandom[3];
-    {N[QECLogicalErrorRate[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[1/20]]]],
-     QECLogicalErrorRate[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[1/20]], 100000]}
-]
-```
+The table is all that is needed. Write one set of results as a list $r$ of six bits: the four detectors and the changes of the logical $X$ and $Z$. Choose some of these bits, written as another list $g$ of six bits with a 1 for each chosen one. Let $M(g)$ be the mean value of the sign $(-1)^{g\cdot r}$, which is $+1$ if an even number of the chosen bits are 1 and $-1$ if an odd number are.
 
----
+A fault reverses this sign if it changes an odd number of the chosen bits. The faults are independent, so $M(g)$ is a product with one factor $1-2p_f$ for every such fault $f$, where $p_f$ is its probability. If several errors are possible at one place, they exclude each other, and there is one factor for the place, with the total probability of the errors that reverse the sign. The probability of each set of results is then
 
-The decoder is maximum likelihood: for each syndrome it picks the coset carrying the most
-probability, not the lightest representative. The `"Decoder"` option chooses. The lookup table
-that `QECDecoder[code]` builds stores corrections only up to weight one on these distance-three
-codes, and a syndrome with no entry counts as a failure. On the nine-qubit Shor code under
-symmetric noise that table answers 22 of the 256 syndromes, and its rate starts at $31p^2$ against
-$13p^2$ for maximum likelihood. The whole gap is coverage: a table that goes up to weight three
-(`"DecoderReach" -> 3`) answers every syndrome and gives the maximum-likelihood polynomial exactly,
-so this comparison shows nothing about degeneracy. On the Steane code under biased noise, as on real
-hardware, with Z ten times likelier than X, the weight-one table gives $756p^2/25$ and maximum
-likelihood $651p^2/25$. A complete table gives $273p^2/10$ when it keeps the first of several equally
-light errors for a syndrome in the order I, X, Y, Z, which puts the rarer X ahead of Z, and exactly the maximum-likelihood polynomial when it keeps the one with
-the most Z's. What likelihood adds here is that it takes that choice from the noise model's
-probabilities instead of needing a rule chosen by hand. On a perfect code like the five-qubit one every syndrome already has a weight-one
-answer, and all three agree exactly.
+$$P(r)=\frac{1}{2^6}\sum_g(-1)^{g\cdot r}\,M(g).$$
 
-The biased case:
+In the code, `outcomes` lists all 64 lists of six bits and serves for both $g$ and $r$. `means` holds the $M(g)$, and `law` gives $P(r)$ for each $r$:
 
 ```wl
-Coefficient[
-    Normal[Series[
-        QECLogicalErrorRate[QECCode["SteaneCode"], QECNoiseModel[<|"X" -> p/10, "Y" -> p/10, "Z" -> p|>]],
-        {p, 0, 2}]],
-    p, 2]
+faults = Join[model["DetectorMatrix"], model["ObservableMatrix"], 2];
+outcomes = Tuples[{0, 1}, 6];
+means = Times @@ (1 - 2 model["Probabilities"] Mod[faults . Transpose[outcomes], 2]);
+law = AssociationThread[outcomes, (-1)^(outcomes . Transpose[outcomes]) . means/2^6];
+Simplify[law[{1, 0, 0, 0, 0, 0}]]
 ```
 
-<!-- => 651/25 -->
-
-## Pseudothresholds
-
-Because the rate is an exact polynomial, the point where encoding stops paying — the logical rate
-rising through the probability that an unencoded qubit has an error — is a root, found exactly.
-Under depolarizing noise that probability is $p$ itself:
-
-```wl
-ps = QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[p]]];
-{ps["Value"], N[ps["Value"]]}
+```text
+(-1 + p)^2*p*(-1 + q)^2
 ```
-
-<!-- => {Root[81 - 1161 #1 + 2142 #1^2 - 1824 #1^3 + 608 #1^4 &, 1, 0], 0.0810819} -->
 
----
+This is the probability that only the first detector is 1 and no logical operator is changed. One way is a flip of qubit 1 and nothing else, which gives $p(1-p)^2(1-q)^2$. No other set of faults has this result.
 
-That is why the result is an object rather than a number. A pseudothreshold compares one level of
-encoding against none, at one point of the noise space, for one decoder; sec. 14.7.6's own example
-is a pseudothreshold lying *outside* the true threshold surface. The object carries the polynomial
-it came from, the code, noise, decoder, rounds and extraction, and says what it is not:
+### Step 3: the correction
 
-```wl
-ps["Caveats"]
-```
+The last two bits of a set of results say whether the logical $X$ and $Z$ have changed. Call them the logical effect. Faults with the same detectors can have different logical effects, and the detectors do not show which one is there. So the decision has to choose. The best choice is the effect with the largest probability. The correction sets the checks right and undoes this effect.
 
-<!-- => three sentences: not a threshold (Got26 sec. 14.7.6), tied to this code, noise model and decoder, and compared with the unencoded error probability -->
+The runs in which another effect was present fail. So the failure rate is one minus the sum of the largest probabilities, one for each set of detectors. The code groups the results by their first four bits, the detectors, and takes the largest probability in each group:
 
----
-
 ```wl
-ps["Plot"]
+largest = Total[Max /@ GroupBy[Normal[law], Take[First[#], 4] &, Map[Last]]];
+Table[1 - largest, {p, {1/100, 1/10}}, {q, {1/100, 1/10}}]
 ```
-
----
-
-It also refuses to answer the wrong question. On the bare-ancilla extraction the rate starts at
-$32p/15$, so encoding hurts at low noise; the polynomial still crosses $p$ further up, but that is
-where encoding *starts* to help, not where it stops, and it is reported as a crossing, not as the
-pseudothreshold:
 
-```wl
-With[{ps = QECPseudothreshold[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[p]], "Rounds" -> 1]},
-    <|"value" -> ps["Value"], "low-noise ratio" -> ps["LowNoiseRatio"], "crossings" -> N[ps["Crossings"]]|>]
+```text
+{{149/500000, 149/500000}, {7/250, 7/250}}
 ```
-
-<!-- => <|"value" -> Missing["EncodingDoesNotHelp"], "low-noise ratio" -> 32/15, "crossings" -> {0.816}|> -->
-
-A circuit has no single unencoded error probability, so there the comparison is with the noise
-parameter $p$ itself, and the caveats say so.
-
----
 
-At code capacity the unencoded error probability is $1 - p_I$, the chance that the single-qubit
-channel does anything at all, and it equals the parameter only for channels built that way. Under
-the biased noise above it is $6p/5$, and the channel is physical only while $p \le 5/6$. The
-crossing is computed against $6p/5$ on that range; each crossing is labelled by whether encoding
-stops or starts helping there:
+`QECLogicalErrorRate` does the three steps in one call:
 
 ```wl
-With[{ps = QECPseudothreshold[QECCode["SteaneCode"], QECNoiseModel[<|"X" -> p/10, "Y" -> p/10, "Z" -> p|>],
-        "Decoder" -> "MaximumLikelihood"]},
-    <|"reference" -> ps["Reference"], "value" -> N[ps["Value"]], "unencoded error" -> N[ps["PhysicalErrorRate"]],
-      "directions" -> ps["CrossingDirections"]|>]
+Table[QECLogicalErrorRate[bitFlip, {"BitFlip"[p], "MeasurementError" -> q}, "Rounds" -> 1], {p, {1/100, 1/10}}, {q, {1/100, 1/10}}]
 ```
-
-<!-- => <|"reference" -> 6p/5, "value" -> 0.0640244, "unencoded error" -> 0.0768292, "directions" -> {"LossOfAdvantage", "GainOfAdvantage"}|> -->
-
----
-
-A threshold *surface* in this layer's terms is the same question along rays: give the noise with
-one free rate in a fixed direction — say two-qubit gates at $p$ and everything else at $c\,p$ — and
-map over the direction. Each ray is one root. It is still a pseudothreshold surface, one level
-against none, and is labelled as one.
-
-## The code as quantum operations
-
-Everything so far has been symplectic: rows, syndromes, cosets. The same code is also a set of
-ordinary quantum objects — an encoding isometry, a code-space projector, a syndrome measurement,
-recovery channels, and one effective channel on the logical qubit — and those are what the rest of
-the framework composes with. The code gives them directly.
 
-The encoder is the isometry $V$ from the logical qubit into the physical ones:
-
-```wl
-QECCode["BitFlipCode"]["Encoder"]
+```text
+{{149/500000, 149/500000}, {7/250, 7/250}}
 ```
 
-<!-- => a QuantumOperator from 1 input qubit to 3 output qubits -->
+The rate does not depend on $q$. All flips happen before the noisy round, so the perfect last round already shows everything about them.
 
----
+With more rounds, the noise acts again in every round. The rate is then the probability of a logical error at the end of the whole experiment, not the probability for each round. Compare rates only for the same number of rounds. The option `"Rounds"` sets this number. Without it, there is one round if the checks have no error, and otherwise as many as the distance of the code. The bit-flip code has distance 1, because it does not see a single $Z$, so give the number yourself for this code.
 
-Its columns are the codewords, and they are stated in the code's own logical basis: $|0_L\rangle$
-is the $+1$ eigenstate of the $\bar{Z}$ that `code["LogicalZ"]` reports, $|1_L\rangle$ the $-1$ one.
-That is not automatic. The encoding circuit of the five-qubit code sends $|00000\rangle$ to the
-$-1$ eigenstate of that $\bar{Z}$ — still a valid encoder, but with its own labels — so the
-codewords are moved into the code's basis before they are handed out:
+With two rounds the rate does depend on $q$. The first round then shows which flips came early, if its results can be trusted. The failure rates at $p=1/100$, for results that are wrong with probability 0, 1/1000, 1/100 and 1/2:
 
 ```wl
-With[{five = QECCode["5QubitCode"]},
-    With[{z = Normal[QECPauli[First[five["LogicalZ"]]]["Matrix"]]},
-        Simplify[Conjugate[#] . z . #] & /@ (Normal[#["StateVector"]] & /@ five["Codewords"])
-    ]
-]
+Table[N[QECLogicalErrorRate[bitFlip, {"BitFlip"[1/100], "MeasurementError" -> q}, "Rounds" -> 2]], {q, {0, 1/1000, 1/100, 1/2}}]
 ```
-
-<!-- => {1, -1} -->
-
----
-
-The syndrome measurement is a `QuantumMeasurementOperator` with one projector
-$\prod_i (1 + (-1)^{s_i} g_i)/2$ per syndrome, outcome $i$ being the syndrome
-`IntegerDigits[i - 1, 2, m]`. An $X$ on the middle qubit of the bit-flip code trips both checks,
-syndrome $\{1, 1\}$, the fourth outcome, with certainty — and the recovery for that syndrome puts the
-codeword back:
 
-```wl
-Module[{bf = QECCode["BitFlipCode"], zero, hit},
-    zero = First[bf["Codewords"]];
-    hit = QuantumOperator["IXI"][zero];
-    <|"syndrome" -> bf["Syndrome", "IXI"],
-      "outcome probabilities" -> Values[Normal[bf["SyndromeMeasurement"][hit]["Probabilities"]]],
-      "recovered" -> Chop[Normal[bf["Recovery", {1, 1}][QuantumState[hit["DensityMatrix"]]]["DensityMatrix"]] -
-          Normal[zero["DensityMatrix"]]] == ConstantArray[0, {8, 8}]|>
-]
+```text
+{0.000595822392, 0.00067184804016, 0.001160595216, 0.001160595216}
 ```
-
-<!-- => <|"syndrome" -> {1, 1}, "outcome probabilities" -> {0, 0, 0, 1}, "recovered" -> True|> -->
-
----
-
-These four are dense — $2^n$-sized — and stop at `$QECDenseQubitLimit` (10 qubits by default)
-with a message naming the cheap route. The next one is not dense, and it is the one that matters.
-
-Encode, apply the noise, measure the syndrome, recover, decode: the whole cycle is one channel on
-the logical qubit. Taken literally that composition runs through a $4^n$-dimensional superoperator.
-But for Pauli noise on a stabilizer code the cycle's net effect is always a logical Pauli — the
-error times the correction lies in the normalizer — so the logical channel is a Pauli channel with
-$4^k$ weights, and those weights are exactly the coset probabilities the maximum-likelihood decoder
-already computes. So it comes out exact and symbolic:
 
-```wl
-QECCode["BitFlipCode"]["LogicalPauliProbabilities", QECNoiseModel["BitFlip"[p]]]
-```
+A result that is wrong half of the time says nothing. Already at $q=p$ the first round no longer helps. Suppose qubit 1 flips in the first round and qubit 2 in the second. The same results appear if only qubit 3 flips, in the second round, and one result of the first round is wrong. The first explanation needs two flips, the second one flip and one wrong result. At $q=p$ both are equally probable. In all such cases the decision that the last round alone suggests is then as good as any other.
 
-<!-- => <|"I" -> Piecewise[{{(-1 + p)^2 (1 + 2 p), p <= 1/2}}, (3 - 2 p) p^2], "X" -> Piecewise[{{(3 - 2 p) p^2, p <= 1/2}}, (-1 + p)^2 (1 + 2 p)], "Y" -> 0, "Z" -> 0|> -->
+## The decision
 
-The correction is the most probable one at every value of $p$. Above $p=1/2$ it is more probable that
-two bits flipped than one, so the correction changes there, and so does the formula. To keep the
-correction of small rates at all rates, name a rate: `"Decoder" -> {"MaximumLikelihood", 1/1000}` gives
-one polynomial. With several symbols in the noise the answer is a sum of terms, each with the
-condition for its correction, and it can be long.
+### The default
 
----
+If you name no decision, the package takes the best one: for every set of results, it undoes the logical effect that is most probable at the error rates of the experiment. It uses the results of all checks in all rounds together. If two effects are equally probable, it takes the first in a fixed order, which does not change the failure rate. No other decision that uses the same results fails less often.
 
-and the logical error rate is nothing but one minus its identity weight — on the Steane code, to the
-last coefficient:
+A rate belongs to its decision. With `All` as the last argument, the answer states it:
 
 ```wl
-With[{steane = QECCode["SteaneCode"], noise = QECNoiseModel["Depolarizing"[p]]},
-    Simplify[1 - steane["LogicalPauliProbabilities", noise]["I"] - QECLogicalErrorRate[steane, noise], 0 <= p <= 1]
-]
+QECLogicalErrorRate[bitFlip, "BitFlip"[1/10], All]
 ```
-
-<!-- => 0 -->
-
----
 
-`code["LogicalChannel", noise]` is the same thing as a `QuantumChannel` on the logical qubits, ready
-to compose with anything else in the framework. It is a code-capacity object: at circuit level the
-checks themselves are noisy, the cycle is not one channel, and the rate comes from the detector model
-instead.
-
-Noise can be given in the framework's own terms, too. A one-qubit `QuantumChannel` that is a Pauli
-channel reads back as a noise model — its Kraus operators reduced to Pauli weights, then checked
-against the channel's superoperator — and is accepted wherever a noise model is:
-
-```wl
-{QECNoiseModel[QuantumChannel["Depolarizing"[q]]]["Probabilities"],
- Expand[QECLogicalErrorRate[QECCode["Repetition"[3]], QuantumChannel["BitFlip"[p]]]]}
+```text
+<|"Rate" -> 7/250, "Acceptance" -> 1, "Failure" -> 7/250, "NearTies" -> 0,
+ "Decision" -> <|"Results" -> "AllChecks", "Rule" -> "MostProbableClass", "Tie" -> "LowestClass",
+   "Rates" -> "Physical", "Kept" -> All|>|>
 ```
 
-<!-- => {{1 - 3 q/4, q/4, q/4, q/4}, 3 p^2 - 2 p^3} -->
+`"Decision"` describes the rule. A class is all errors with the same results and the same logical effect. `"Physical"` says that the probabilities are those of the experiment itself.
 
-A channel that is not Pauli — amplitude damping is the usual one — is refused with its reason
-rather than twirled silently: its effect on a stabilizer code is not a distribution over Paulis, and
-choosing to approximate it by one is a modelling decision.
+`"Acceptance"` is the part of the runs that is kept. It is 1 here. It is smaller for circuits that test themselves and throw away a run when the test fails, which are treated in the next tech note. `"Failure"` is the probability that a run is kept and fails, and `"Rate"` is `"Failure"` divided by `"Acceptance"`. `"NearTies"` counts cases in which the arithmetic could not separate two probabilities.
 
----
+If the rate is a symbol, the best decision is taken at every value of it. This is why a formula can have several lines.
 
-The question under all of this — does the code correct this set of errors? — is the
-Knill–Laflamme condition, $\langle W_i | E_a^\dagger E_b | W_j\rangle = h_{ab}\,\delta_{ij}$. For
-Pauli errors it is decided by where $E_a^\dagger E_b$ sits: anticommuting with a check gives 0, in
-the stabilizer gives its phase, a nontrivial logical breaks the condition. So it is computed on rows,
-at any size, and the dense definition is only its test:
-
-```wl
-With[{bf = QECCode["BitFlipCode"]},
-    {bf["KnillLaflammeMatrix", {"III", "XII", "IXI", "IIX"}],
-     bf["KnillLaflammeMatrix", {"XII", "IXX"}]}
-]
-```
+### Other decisions
 
-<!-- => {IdentityMatrix[4], Missing["NotCorrectable", <|"Errors" -> {"XII", "IXX"}, "Product" -> "XXX"|>]} -->
+Another decision is used only if you name it with the option `"Decoder"`:
 
----
+<!-- #| style: DefinitionBox -->
+|   |   |
+|---|---|
+| [Automatic]() or `"MaximumLikelihood"` | the default |
+| `{"MaximumLikelihood", p0}` | the most probable effect at the rate *p0*, kept for all other rates, as in a laboratory that fixes its corrections in advance |
+| `"MinimumWeight"` | the error on the fewest qubits, whatever its probability. It gives up when this needs more than $(d-1)/2$ errors, or more than one for a large code, unless `"DecoderReach"` is larger; only for checks without error |
+| `"Matching"` | the most likely set of faults, found by pairing detectors |
+| a `QECDecoder` | your own rule |
 
-The failure names the pair and the logical operator their product is. Asked of every error up to a
-weight, it reads the distance off:
+To compare two decisions, the first term of the rate at small $p$ is often enough. A rate can have several lines, each for its own range of $p$. This function keeps the line that holds near zero and expands it up to the power $n$:
 
 ```wl
-Table[QECCode["SteaneCode"]["CorrectableQ", "Weight"[t]], {t, 0, 2}]
+leading[rate_, n_] := Normal[Series[Refine[rate, 0 < p < 10^-6], {p, 0, n}]]
 ```
-
-<!-- => {True, True, False} -->
 
-These are the spellings the bosonic branch of the project uses for the same questions —
-`"Codewords"`, `"KnillLaflammeMatrix"`, `"CorrectableQ"` — so a qubit code and an oscillator code
-answer them alike.
+The decision matters. Shor's code with equally likely $X$, $Y$ and $Z$ errors, first with the default, then with `"MinimumWeight"`:
 
-## Decoders as objects
-
-The decoders behind the rate can be held. `QECDecoder[code]` is the minimum-weight table,
-and `QECDecoder[code, noise]` and `QECDecoder[dem]` name the most probable class given all the
-results, for a noise model and for a detector model; `"Method" -> "Matching"` on the last
-two is the matching decoder of [Decoding by matching](#decoding-by-matching):
-
 ```wl
-With[{d = QECDecoder[QECCode["SteaneCode"]]}, {d["Method"], d[{0, 0, 0, 1, 1, 1}]}]
+Table[leading[QECLogicalErrorRate[QECCode["ShorCode"], "Depolarizing"[p], "Decoder" -> d], 2],
+ {d, {"MaximumLikelihood", "MinimumWeight"}}]
 ```
-
-<!-- => {"MinimumWeight", "IIIIIIX"} -->
 
----
-
-If the error rate is a symbol, the decoder answers for every value of it. When the first check of the
-bit-flip code fires and the second does not, either the first bit flipped or the other two did, and
-which of the two is more probable depends on $p$:
-
-```wl
-QECDecoder[QECCode["BitFlipCode"], "BitFlip"[p]][{1, 0}]
+```text
+{13*p^2, 31*p^2}
 ```
-
-<!-- => Piecewise[{{"XII", p <= 1/2}}, "IXX"] -->
-
-A number may be put into the decoder, as in `decoder /. p -> 1/10`, and drawn runs need one. A decimal
-is best put there and not into the answer: with several symbols, or with rates such as $p/(1+p)$ that
-are not polynomials, the answer has exact conditions, and where two corrections are equally probable a
-decimal put into them can round to the wrong side. A long
-symbolic calculation shows what it is doing and how much of it is done. If it needs more than
-`$QECSymbolicLimit` numbers, the package says so and asks for a number.
 
----
+The second rate is higher because this rule often gives up. `QECDecoder` with a code and no noise gives the same rule. It looks only for errors on up to one qubit, because that is what a code of distance 3 surely corrects. There are 27 such errors, but not all have different syndromes. In Shor's code a $Z$ on any of the three qubits of one block has the same syndrome and the same effect, so one correction serves for all three. That leaves 9 syndromes for $X$, 9 for $Y$, 3 for $Z$ and one for no error, 22 of 256. The other syndromes have no answer and count as failures:
 
-The fourth constructor is the seam for everything else. `QECDecoder[code, f]` wraps any function
-from a syndrome to a correction — PyMatching through `ExternalEvaluate`, a neural decoder, a lookup —
-and the rate scores it with the same machinery as the built-ins, through `"Decoder" -> dec`. The
-decoder that never corrects anything, on the bit-flip code, fails whenever anything happened:
-
 ```wl
-Simplify[QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[p]],
-    "Decoder" -> QECDecoder[QECCode["BitFlipCode"], If[# === {0, 0}, "III", Missing[]] &]]]
+{QECDecoder[QECCode["ShorCode"]]["Reach"], Length[QECDecoder[QECCode["ShorCode"]]["Table"]]}
 ```
-
-<!-- => p (3 - 3 p + p^2), which is 1 - (1 - p)^3 -->
-
----
-
-`QECLogicalErrorRate` returns the rate and only the rate. The full report — the rate, the
-probability of acceptance, and the joint failure probability — is one argument away, with the same
-keys whether or not anything was post-selected:
 
-```wl
-QECLogicalErrorRate[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[1/10]], All]
+```text
+{1, 22}
 ```
-
-<!-- => <|"Rate" -> 13147289/113906250, "Acceptance" -> 1, "Failure" -> 13147289/113906250|> -->
-
-The detector model answers the same questions as `dem["LogicalErrorRate"]`, `dem["Acceptance"]` and
-`dem["Failure"]`; they differ from the plain rate only when a gadget rejects shots, which is where the
-next sections go.
-
-## Noisy syndrome extraction
-
-Everything so far has assumed the checks are read out perfectly. That assumption is the one a
-hardware person will not grant, and giving it up is what the rest of this note is about.
 
-There are three levels, and they are the same object with different keys set. At **code
-capacity** the data is hit between rounds and the checks are exact — that is everything above. At
-the **phenomenological** level the checks additionally lie with some probability, which is the
-first point at which repeating the measurement means anything. At **circuit level** there are no
-"checks" at all: the extraction is written out as a subcircuit and every gate, reset and readout
-in it can fail; faults attach to circuit *locations* with one rate per location type, which is a
-Pauli specialisation of the basic model of Gottesman's §10.1.1.
+With the option `"DecoderReach" -> 3` it looks for errors on up to three qubits and has an answer for every syndrome. For this noise it then fails as rarely as the default, up to $p=3/4$:
 
-Each level drops an assumption the one before it made, but they are not three estimates of one
-number, and the middle one has a name in the literature that is worth carrying: Gottesman's §10.4
-introduces the phenomenological model as the standard example of an **optimistic** assumption,
-not of a more realistic one.
-
-The level is derived from what you set, not declared:
-
 ```wl
-{QECNoiseModel["Depolarizing"[p]]["Level"],
- QECNoiseModel["Depolarizing"[p], "MeasurementError" -> q]["Level"],
- QECNoiseModel["Circuit"[p]]["Level"]}
+leading[QECLogicalErrorRate[QECCode["ShorCode"], "Depolarizing"[p], "Decoder" -> "MinimumWeight", "DecoderReach" -> 3], 2]
 ```
-
-<!-- => {"CodeCapacity", "Phenomenological", "Circuit"} -->
-
----
-
-A circuit-level model puts a rate on each kind of location. One number spreads over all of them;
-an Association sets them separately, and a missing key is zero, which is a clean way to ask what
-one kind of failure does on its own:
 
-```wl
-QECNoiseModel["Circuit"[<|"TwoQubit" -> p, "Measurement" -> q|>]]["Rates"]
+```text
+13*p^2
 ```
-
-<!-- => <|"OneQubit" -> 0, "TwoQubit" -> p, "Measurement" -> q, "Reset" -> 0, "Idle" -> 0|> -->
-
-Idling is modelled but stays at zero by default, and the next section says why that default is
-optimistic rather than neutral.
-
-## The extraction circuit
-
-To measure a Pauli generator with an ancilla: rotate each data qubit in the generator's support
-so that its letter there becomes $Z$, CNOT those data qubits into the ancilla, rotate back, and
-measure the ancilla. The ancilla ends up holding the parity of the rotated qubits, which is the
-generator's eigenvalue.
 
-This is the circuit of Gottesman's §12.1.1, figure 12.1a, and that section's title is worth
-quoting: *Non-Fault-Tolerant Measurement of Paulis*. The book's version puts the ancilla in
-$|+\rangle$ and applies controlled-$P$ from ancilla to data; conjugating each data qubit by the
-rotation that sends its letter to $Z$ turns that into a controlled-$Z$ ladder, and since
-$H \cdot CZ \cdot H = CNOT$ the ancilla's Hadamards are absorbed into the ladder. Gate for gate it
-is the same circuit with the basis change written out rather than folded into "controlled-$P$".
+A rule of your own is a function from the syndrome to a correction. It may give `Missing[]` when it has no answer, and such a run counts as a failure. This rule gives up whenever a check reports an error. It answers only if no qubit flips or if all three do. Three flips are a logical error, so only the runs without any flip succeed. Their probability is $(1-p)^3$:
 
-The rotation is $H$ for an $X$, the engine's `"V"` — the square root of $X$, which sends $Y$ to
-$Z$ — for a $Y$, and nothing at all for a $Z$. A single generator carrying all three letters
-shows every case at once:
-
 ```wl
-QECCode[{"XYZ"}]["SyndromeCircuit"]["Instructions"]
+never = QECDecoder[bitFlip, If[# === {0, 0}, "III", Missing[]] &];
+Factor[1 - QECLogicalErrorRate[bitFlip, "BitFlip"[p], "Decoder" -> never]]
 ```
-
-<!-- => {"Reset" -> 4, "H" -> 1, "V" -> 2, "CNOT" -> {1, 4}, "CNOT" -> {2, 4}, "CNOT" -> {3, 4}, "H" -> 1, SuperDagger["V"] -> 2, "Measurement" -> 4} -->
-
----
-
-The bit-flip code's generators are pure $Z$, so its circuit is nothing but CNOTs and
-measurements — one ancilla per generator, reset before use:
 
-```wl
-QECCode["BitFlipCode"]["SyndromeCircuit"]["Instructions"]
+```text
+-(-1 + p)^3
 ```
-
-<!-- => {"Reset" -> 4, "CNOT" -> {1, 4}, "CNOT" -> {2, 4}, "Measurement" -> 4, "Reset" -> 5, "CNOT" -> {2, 5}, "CNOT" -> {3, 5}, "Measurement" -> 5} -->
 
----
+### One readout
 
-The ancillas are reset and reused between rounds, so a long experiment does not need more of
-them. Five rounds of the Steane code run on the same thirteen qubits as one:
+Often only one result has to be protected, for example that of measuring the logical $Z$. The option `"Basis" -> "Z"` counts only errors that change this result. The default decision still uses all checks. For the Steane code with equally likely errors, the first terms for the whole qubit and for this readout:
 
 ```wl
-{QECCode["SteaneCode"]["SyndromeCircuit", 1]["Qubits"],
- QECCode["SteaneCode"]["SyndromeCircuit", 5]["Qubits"]}
+steane = QECCode["SteaneCode"];
+Table[leading[QECLogicalErrorRate[steane, "Depolarizing"[p], "Basis" -> b], 2], {b, {All, "Z"}}]
 ```
-
-<!-- => {13, 13} -->
-
----
-
-What the whole thing costs, which is also the number of places a fault can happen:
 
-```wl
-QECCode["SteaneCode"]["SyndromeCircuit", 3]["GateCounts"]
+```text
+{(49*p^2)/3, (28*p^2)/3}
 ```
-
-<!-- => <|"Reset" -> 18, "H" -> 72, "CNOT" -> 72, "Measurement" -> 18|> -->
-
----
-
-Two limits are worth stating, and the first is not a rough edge. The ancillas are bare rather
-than cat-state-verified, and that is the difference between fault tolerant and not, not a detail
-alongside gate scheduling: §12.1.1 says of this exact circuit that "a single faulty gate can
-cause multiple data errors, even if the fault doesn't directly affect the data block". The fix is
-a verified ancilla feeding Shor (§12.2), Steane (§12.3) or Knill (§12.4) error correction. Using
-the bare version anyway is a sourced choice rather than a shortcut — §12.5.1: "Frequently people
-using surface codes don't even bother with Shor EC, instead using the non-FT measurement
-technique of section 12.1.1 instead" — but that concession belongs to the surface-code setting
-and is not a general licence.
-
-The second: generators are extracted one after another rather than interleaved into parallel
-layers, so the circuit is deeper than a real one, and the `"Idle"` rate is zero. Do not read that
-as idling being undefined here. §15.5.2 resolves an ill-defined time step by *defining* one, the
-longest gate, and charging the padding as storage error; and §15.5.1 shows that less parallelism
-means *more* waiting, multiplying the storage rate, with the flat statement that "to have a
-threshold, it is essential to do parallel gates, at least when the storage error rate $p_S$ is
-non-zero". Zero idle noise is an optimistic simplification, and it is optimistic in exactly the
-direction this circuit is already weakest.
-
-Nothing in this circuit is taken on trust. Pushing a Pauli through the emitted instructions and
-reading the ancilla measurements has to reproduce `code["Syndrome", …]`, which is a matrix
-product that knows nothing about circuits; the same circuit is also run as an actual stabilizer
-state on the engine and its checks read by expectation. Both agree, for every weight-one and
-weight-two error on all five named codes.
-
-## Detectors
-
-Once a check can lie, a syndrome bit on its own is worthless: it can be wrong because the data
-was hit or because the readout misreported, and one round cannot tell those apart. Repeating the
-extraction is the old fix (§12.2.2). Decoding the *differences* rather than the syndromes is a
-newer one, from the topological-code literature — Dennis, Kitaev, Landahl and Preskill,
-*Topological quantum memory* ([arXiv:quant-ph/0110143](https://arxiv.org/abs/quant-ph/0110143)),
-where repeated noisy measurement turns the history into a lattice in one more dimension:
-
-$$D_1 = S_1, \qquad D_r = S_r \oplus S_{r-1}, \qquad D_{R+1} = S_{\mathrm{final}} \oplus S_R$$
-
-A detector is a parity that is deterministically zero when nothing goes wrong, so a fired
-detector is unambiguous evidence of a fault. The last one closes the experiment against a
-noiseless final readout, where $S_{\mathrm{final}}$ is the syndrome of whatever Pauli is left on
-the data.
 
-Two things follow from "deterministically zero" that are easy to skip past. It assumes the data
-enters *inside* the code space — $D_1 = S_1$ is a detector only because the experiment prepares a
-codeword first — so what is modelled here is a memory experiment, not an error-correction gadget
-handed a block that already carries errors. And this is not the book's rule. Gottesman's answer to
-an untrustworthy syndrome is repeat and *agree*: trust a run of $t+1$ consecutive identical
-syndromes, since at least one of them was taken with no faults, discard the rest, and look that
-single syndrome up (§12.2.2, §12.2.3). He raises the differencing strategy and sets it aside —
-"it is difficult to analyze such strategies in the completely general case" — so what follows
-computes exactly the thing the standard reference declines to analyse in general, and inherits
-none of its fault-tolerance guarantees.
+The readout fails less often, because $Z$ errors do not change it. Only $X$ and $Y$ count, with probability $2p/3$ together. Each of the 21 pairs of qubits with two such errors fails, which gives $21\,(2p/3)^2=\frac{28}{3}p^2$.
 
-`QECDetectorModel` is the map from each individual fault to what it does: which detectors it
-fires, which logical operators it flips, and with what probability. On the bit-flip code with one
-round it is small enough to read in full — three data faults and two readout faults, four
-detectors:
+If checks can be wrong, the number of possible sets of results grows quickly. For a CSS code the calculation can be made smaller. Only errors with an $X$ part change the logical $Z$, and only the $Z$ checks see them. With `"Results" -> "ReadoutChecks"` the decision uses these checks alone. It leaves out some information, so the rate is the same or higher. Every generator that is measured then has to contain only $X$ or only $Z$.
 
-```wl
-Module[{dem, bits},
-    dem = QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[p], "MeasurementError" -> q], 1];
-    bits[v_] := StringJoin[ToString /@ v];
-    Grid[
-        Prepend[
-            MapThread[
-                {StringRiffle[ToString /@ #1, " "], bits[#2], bits[#3], #4} &,
-                {dem["Locations"], dem["DetectorMatrix"], dem["ObservableMatrix"], dem["Probabilities"]}
-            ],
-            {"fault", "detectors", "observables", "probability"}
-        ],
-        Frame -> All,
-        FrameStyle -> GrayLevel[0.85],
-        Alignment -> Left,
-        Background -> {None, {GrayLevel[0.94]}},
-        ItemSize -> {{Automatic, 8, 8, Automatic}, Automatic}
-    ]
-]
-```
+## How good is a code?
 
----
+### Exact rates
 
-That table is the point of the construction, and it is worth reading twice. A data error fires
-its checks in round one and is *still there* at the final readout, so the difference detectors
-stay quiet: one fired detector. A readout error fires its check in its own round and again in the
-difference against the next one: two fired detectors, and nothing left on the data. The two
-failures no longer look alike.
+The five-qubit code with equally likely $X$, $Y$ and $Z$ errors:
 
 ```wl
-Module[{dem = QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[p], "MeasurementError" -> q], 1]},
-    {dem["DetectorMatrix"][[1]], dem["DetectorMatrix"][[4]]}
-]
+QECLogicalErrorRate[five, "Depolarizing"[p]]
 ```
-
-<!-- => {{1, 0, 0, 0}, {1, 0, 1, 0}} -->
-
----
 
-The detector half of a data fault's row is exactly the syndrome computed the old way, which is
-the cheapest check there is that the circuit measures what it claims to:
-
-```wl
-Module[{code = QECCode["SteaneCode"], dem},
-    dem = QECDetectorModel[code, QECNoiseModel["BitFlip"[p], "MeasurementError" -> q], 1];
-    dem["DetectorMatrix"][[1, 1 ;; 6]] == code["Syndrome", "XIIIIII"]
-]
+```text
+Piecewise[{{10*p^2 - (200*p^3)/9 + (160*p^4)/9 - (128*p^5)/27, p <= 3/4}},
+ 1 - (10*p^2)/3 + (200*p^3)/27 - (160*p^4)/27 + (128*p^5)/81]
 ```
 
-<!-- => True -->
+The first term can be counted by hand. Every error on one qubit is corrected, and every error on two qubits fails. There are $\binom52\cdot 3^2=90$ of these, each with probability $(p/3)^2(1-p)^3$, which gives $10p^2$ at small $p$.
 
----
+For the repetition code, the exact rate is known. It fails when more than half of the qubits flip:
 
-Some faults fire nothing at all and still move the logical qubit. Their existence is not a bug:
-they are the circuit-level analogue of a logical operator. Under depolarizing noise the bit-flip
-code has exactly three of them — the single $Z$ errors — which is the circuit-level way of saying
-it has no phase protection:
-
 ```wl
-QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["Depolarizing"[p], "MeasurementError" -> q], 1]["UndetectableFaults"]
+Simplify[QECLogicalErrorRate[QECCode["Repetition"[5]], "BitFlip"[p]] == Sum[Binomial[5, j] p^j (1 - p)^(5 - j), {j, 3, 5}], 0 < p < 1/2]
 ```
-
-<!-- => {{"Data", 1, 1}, {"Data", 1, 2}, {"Data", 1, 3}} -->
-
----
 
-Every detector's firing rate is available in closed form, which is the natural quantity to check
-an external simulator against — it is basis-free and every detector is a separate test. With the
-data noise switched off, each detector fires exactly when its own readout lies:
-
-```wl
-Simplify @ QECDetectorModel[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[0], "MeasurementError" -> q], 1]["DetectorRates"]
+```text
+True
 ```
-
-<!-- => {q, q, q, q} -->
-
-## The memory experiment
-
-Prepare a codeword, run $r$ rounds of noisy extraction, read the data out perfectly at the end,
-decode the whole detector history, and ask whether the logical qubit survived.
 
-`"Rounds"` says how many and defaults to the code distance. That is the topological-memory
-convention: fewer rounds than the distance protects the time direction less than the space ones,
-which quietly caps the whole thing. It is deliberately not the book's criterion, and the two
-should not be conflated — §12.2.2 asks instead for a run of $t+1$ *agreeing* syndrome
-measurements, proves $(t+1)^2$ repetitions enough to find one, and explicitly rejects $2t+1$
-repetitions with a majority vote, "since there are $2^{n-k}$ possible values of the syndrome …
-There might not be a majority". That criterion buys a fault-tolerance guarantee; this default
-buys a memory experiment whose time and space directions are equally protected.
+Errors are often not equally likely. The Steane code when $Z$ is ten times as likely as $X$ or $Y$:
 
-The identity that ties all of this to the earlier sections: a phenomenological model with perfect
-readout, run for one round, *is* code-capacity noise. Its rate had better be the same polynomial,
-and it is:
-
 ```wl
-Simplify[
-    QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[p], "MeasurementError" -> 0], "Rounds" -> 1] ==
-        QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[p]]]
-]
+biased = <|"X" -> p/10, "Y" -> p/10, "Z" -> p|>;
+leading[QECLogicalErrorRate[steane, biased], 2]
 ```
-
-<!-- => True -->
-
-That one line exercises the circuit emitter, the frame propagation, the detector definition, the
-fault enumeration and the exact sum at once, against an answer already checked against a binomial
-tail.
-
----
-
-The rate is still exact, and now in two variables. Setting either to zero recovers a limit worth
-knowing: $q = 0$ gives back $3p^2 - 2p^3$, and $p = 0$ gives $q^2$ — with no data errors at all, a
-single readout lie is recognised by its two-detector signature and corrected, so failure needs
-two of them:
 
-```wl
-Expand @ QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["BitFlip"[p], "MeasurementError" -> q], "Rounds" -> 1]
+```text
+(651*p^2)/25
 ```
-
-<!-- => 3 p^2 - 2 p^3 + 6 p q - 12 p^2 q + 6 p^3 q + q^2 - 6 p q^2 + 9 p^2 q^2 - 4 p^3 q^2 -->
-
----
-
-This is the part no sampling simulator can do, and it is worth saying how it is possible.
-Enumerating fault configurations would mean $2^{\text{faults}}$ of them, which is hopeless. Instead
-the *distribution over effects* is carried — a vector indexed by the possible detector-and-observable
-patterns — and the locations are folded in one at a time,
 
-$$P'[s] = P[s]\left(1 - \sum_i p_i\right) + \sum_i p_i \, P[s \oplus \sigma_i]$$
-
-the inner sum running over the mutually exclusive outcomes of a single location, so a three-way
-depolarizing channel is handled exactly rather than as three independent coins. The cost is
-locations times state space rather than $2^{\text{faults}}$, and the state space —
-$2^{(r+1)m + 2k}$ — is what bounds it, through `$QECExactDetectorLimit`. The fold is how the exact route
-started; [Exact rates at scale](#exact-rates-at-scale) shows the transform that replaced it, which
-gives the same polynomial and moves that bound from $2^{16}$ to $2^{24}$.
-
-Past that bound the same quantity is sampled, and the two routes check each other. The Steane
-code at circuit level, exactly and then over two hundred thousand shots:
-
-```wl
-BlockRandom[SeedRandom[11];
-    {N @ QECLogicalErrorRate[QECCode["SteaneCode"], QECNoiseModel["Circuit"[1/1000]], "Rounds" -> 1],
-     QECLogicalErrorRate[QECCode["SteaneCode"], QECNoiseModel["Circuit"[1/1000]], 200000, "Rounds" -> 1]}
-]
-```
+Most of this comes from two $Z$ errors, which fail on each of the 21 pairs of qubits and give $21p^2$. The Steane code treats $X$ and $Z$ alike, so it gains little from $X$ being rare.
 
----
+### Against one unprotected qubit
 
-Because all three levels give polynomials, the price of honesty about noise is a picture rather
-than an argument. The same code, the same rate $p$, three noise models:
+A code helps when it fails less often than an unprotected qubit. The error rate at which this ends is called the pseudothreshold:
 
 ```wl
-Module[{bf = QECCode["BitFlipCode"], capacity, phenomenological, circuit},
-    capacity = QECLogicalErrorRate[bf, QECNoiseModel["BitFlip"[p]]];
-    phenomenological = QECLogicalErrorRate[bf, QECNoiseModel["BitFlip"[p], "MeasurementError" -> p], "Rounds" -> 1];
-    circuit = QECLogicalErrorRate[bf, QECNoiseModel["Circuit"[p]], "Rounds" -> 1];
-    Plot[
-        Evaluate[{capacity, phenomenological, circuit}], {p, 0, 1/5},
-        PlotLegends -> {"code capacity", "phenomenological", "circuit"},
-        AxesLabel -> {"physical error rate", "logical error rate"},
-        ImageSize -> 380
-    ]
-]
+limits = QECPseudothreshold[#, "Depolarizing"[p]] & /@ {five, steane}
 ```
 
-Code capacity and the phenomenological level are both quadratic in $p$ and differ by a constant
-factor — $3p^2$ against $10p^2$. The circuit-level curve is a different shape entirely, and the
-next section is about why.
-
-One caveat on that figure, and it is the book's: "A threshold in a phenomenological model should
-not be confused with the threshold derived from a full circuit model; they are not at all
-comparable" (§10.4). The three curves share an axis but not a quantity — the phenomenological $p$
-is a rate per qubit per round, the circuit-level $p$ a rate per location, and the
-phenomenological model ignores how many gates a syndrome bit costs. Read the picture as one code
-losing ground as assumptions are dropped, not as three thresholds being compared.
-
-## What circuit-level noise actually costs
-
-Two facts fall out of these polynomials that are hard to state without them. Both are about the
-extraction circuit rather than the code, and both are exact.
-
-**Duality is a property of the codes, not of the circuits that measure them.** The bit-flip and
-phase-flip codes are the same code with $X$ and $Z$ exchanged; both are $[[3,1,1]]$, and under
-depolarizing noise at code capacity their rates are identical. At circuit level they are not:
-
-```wl
-Module[{lead = Normal[Series[#, {p, 0, 1}]] &},
-    {lead @ QECLogicalErrorRate[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[p]], "Rounds" -> 1],
-     lead @ QECLogicalErrorRate[QECCode["PhaseFlipCode"], QECNoiseModel["Circuit"[p]], "Rounds" -> 1]}
-]
+```text
+{(3 - Sqrt[6])/4, Root[81 - 1161*#1 + 2142*#1^2 - 1824*#1^3 + 608*#1^4 & , 1, 0]}
 ```
-
-<!-- => {32 p/15, 112 p/15} -->
 
----
-
-The asymmetry is entirely the rotations. The phase-flip code's generators are $X$-type, so its
-extraction needs eight $H$ gates that the bit-flip code's does not, and each is a fresh
-depolarizing location sitting on a data qubit. Switch the one-qubit-gate noise off and the two
-codes agree again, to the coefficient:
-
 ```wl
-Module[{noise = QECNoiseModel["Circuit"[<|"TwoQubit" -> p, "Measurement" -> p, "Reset" -> p|>]],
-        lead = Normal[Series[#, {p, 0, 1}]] &},
-    {lead @ QECLogicalErrorRate[QECCode["BitFlipCode"], noise, "Rounds" -> 1],
-     lead @ QECLogicalErrorRate[QECCode["PhaseFlipCode"], noise, "Rounds" -> 1]}
-]
+N[limits]
 ```
-
-<!-- => {32 p/15, 32 p/15} -->
 
----
-
-**This extraction circuit stops a distance-three code correcting single faults.** The five-qubit
-code has distance 3, so at code capacity and at the phenomenological level its logical error rate
-starts at $p^2$: any one error is corrected. With this circuit it starts at $p$:
-
-```wl
-Normal @ Series[
-    QECLogicalErrorRate[QECCode["5QubitCode"], QECNoiseModel["Circuit"[p]], "Rounds" -> 1],
-    {p, 0, 1}
-]
+```text
+{0.13762756430420553, 0.08108189622828849}
 ```
-
-<!-- => 8 p/3 -->
 
----
+Both limits are exact. For the Steane code the answer is a `Root` object, a solution of the polynomial equation inside it. The decimal values say that the five-qubit code helps up to an error rate of about 14%, and the Steane code up to about 8%. With `All` you get a report, which includes a plot:
 
-Note the phrasing: this is a defect of the *gadget*, not a property of circuit-level noise.
-Gottesman's §10.2 exists precisely so that circuit noise need not cost the exponent — a gadget
-satisfying its propagation properties keeps a distance-three code at $p^2$ under circuit noise.
-Order $p$ is the signature of a construction that does not satisfy them.
-
-The mechanism is the *hook error*, and it is worth being exact about, because the direction of the
-CNOTs here is the mirror of figure 12.1b's and the obvious transcription is wrong. With the
-ancilla as target, an $X$ on the ancilla reaches no data qubit at all — CNOT carries $X$ only from
-control to target, so it sits there and flips one readout. The fault that spreads is a $Z$ (hence
-also a $Y$): CNOT carries $Z$ from target back to control, the ancilla keeps its $Z$, and it lands
-on every data qubit the ladder has **still to touch**. After the un-rotation the residual is
-exactly the un-extracted tail of the generator — a mid-ladder $Z$ on the five-qubit code's
-`XZZXI` leaves `IZZXI`, `IIZXI` or `IIIXI` — and, being a sub-product of the generator, it does
-not fire that generator's own check in the round it happened. A $Z$ before the first CNOT leaves
-the whole generator, which is a stabilizer and harmless; after the last, nothing. Only mid-ladder
-hurts.
-
-Count what that does to the decoder's job. At the phenomenological level every single fault has
-its own detector signature, so no single fault is ever ambiguous. With this circuit the signatures
-collide, and some of the colliding faults do different things to the logical qubit — at which
-point no decoder reading detectors alone can tell them apart.
-
 ```wl
-Module[{ambiguity},
-    ambiguity[code_, noise_] := Module[{dem, d, o, grouped},
-        dem = QECDetectorModel[code, noise, 1];
-        d = dem["DetectorMatrix"]; o = dem["ObservableMatrix"];
-        grouped = GroupBy[Range[Length[d]], d[[#]] &, DeleteDuplicates[o[[#]] & /@ #] &];
-        <|"faults" -> Length[d], "distinct signatures" -> Length[grouped],
-          "ambiguous signatures" -> Count[grouped, alternatives_ /; Length[alternatives] > 1]|>
-    ];
-    Dataset @ <|
-        "phenomenological" -> ambiguity[QECCode["5QubitCode"], QECNoiseModel["Depolarizing"[1/1000], "MeasurementError" -> 1/1000]],
-        "circuit" -> ambiguity[QECCode["5QubitCode"], QECNoiseModel["Circuit"[1/1000]]]
-    |>
-]
+QECPseudothreshold[steane, "Depolarizing"[p], All]["Plot"]
 ```
-
-Nineteen faults, nineteen distinct signatures, none ambiguous — against 288 faults collapsing
-onto 71 signatures of which 29 carry conflicting logical effects. The code did not get worse; the
-circuit measuring it is not fault tolerant.
-
-This is the gap that verified ancillas exist to close, and the book spends a chapter on it: cat
-states (§12.1.2–12.1.3) feeding Shor error correction (§12.2), Steane error correction (§12.3),
-Knill error correction (§12.4), with §12.5 comparing their costs.
 
-Three of those are now built, and they close the gap in the direction the number above measures.
-`QECCatState` prepares and verifies the cat, with the set of checks derived rather than assumed.
-`QECPauliMeasurement` spends it on a transversal controlled-$P$ and repeats with a majority vote
-(§12.1.4, Theorem 12.1); measuring the same generator the same circuit-level way, one fault now
-leaves at most **one** data error where the bare ancilla leaves **four**. `QECErrorCorrection`
-is Steane EC, and it fills the slot between repetitions that Theorem 12.1 needs, chosen for the
-reason §12.3.3 gives: its ancilla and measurement errors enter additively, so it needs no
-repeated syndrome measurement at all.
+![Failure rate of the Steane code and of an unprotected qubit. They meet at the pseudothreshold.](img/StabilizerCodes-pseudothreshold.png)
 
-Two things are still missing, and both are named rather than implied. Shor and Knill EC are not
-built. And the encoded $|0\rangle$ and $|+\rangle$ that Steane EC consumes are prepared here by
-the code's own non-fault-tolerant encoder, so the gadget is fault tolerant *given a clean
-ancilla* — which is precisely the part §12.3.1 calls "the complicated part of Steane EC" and
-defers to chapter 13. That cost is measured rather than waved at: a fault in the interaction
-leaves one data error, a fault in the preparation leaves up to four.
+### Against a larger code
 
-The next three sections are those gadgets from the outside.
+A family of codes is useful when larger members fail less often. The repetition code with 3, 5 and 7 qubits:
 
-## Verified cat states
-
-A cat state $|0\ldots0\rangle + |1\ldots1\rangle$ is the ancilla that makes the controlled-$P$
-transversal: one ancilla qubit per letter of $P$, each touching one data qubit, so a single fault
-cannot reach several of them. `QECCatState[m]` gives the preparation circuit together with the
-parity checks that verify it.
-
 ```wl
-QECCatState[4]["Instructions"]
+Plot[Evaluate[Table[QECLogicalErrorRate[QECCode["Repetition"[n]], "BitFlip"[p]], {n, {3, 5, 7}}]], {p, 0, 1},
+ PlotLegends -> {"n = 3", "n = 5", "n = 7"}, AxesLabel -> {"p", "failure rate"}, ImageSize -> 360]
 ```
 
-<!-- => {"Reset" -> 1, "Reset" -> 2, "Reset" -> 3, "Reset" -> 4, "H" -> 1, "CNOT" -> {1, 2}, "CNOT" -> {2, 3}, "CNOT" -> {3, 4}, "Reset" -> 5, "CNOT" -> {2, 5}, "CNOT" -> {3, 5}, QuantumMeasurementOperator[...] (the herald, on qubit 5)} -->
+![Failure rates of three repetition codes. Longer codes fail less often, and all curves touch at p = 1/2.](img/StabilizerCodes-repetition.png)
 
----
+`QECThreshold` takes a family with a list of sizes. It gives the end of the range, starting at zero, in which the larger of the two largest codes fails less often:
 
-Which pairs to check is the interesting question, and the book leaves the set open — "if we do
-this on enough pairs of qubits, any single fault in the circuit originally constructing the cat
-state will be picked up by the checks". Here it is derived instead, by propagating every single
-fault of the preparation and keeping the $X$ patterns that matter. Two reductions make the set
-small: $X^{\otimes m}$ stabilises the cat, so a pattern and its complement are one error, and a
-canonical weight of one is a single data error, which the code corrects.
-
 ```wl
-QECCatState[4]["DangerousPatterns"]
+QECThreshold["Repetition"[{3, 5, 7}], "BitFlip"[p]]
 ```
-
-<!-- => {{0, 0, 1, 1}} -->
-
-That single pattern is the book's own figure 12.3b, recovered rather than transcribed.
 
----
-
-`"ChecksCoverQ"` is the proof obligation rather than a remark: a `False` says the chosen pairs miss
-a dangerous pattern, which means the gadget is not fault tolerant. The count follows a rule the
-book does not state — $m - 3$ checks suffice, and $m = 2$ and $m = 3$ need none at all:
-
-```wl
-Dataset @ Association @ Table[
-    m -> With[{cat = QECCatState[m]},
-        <|"checks" -> Length[cat["Pairs"]], "dangerous" -> Length[cat["DangerousPatterns"]],
-          "covered" -> cat["ChecksCoverQ"]|>],
-    {m, 2, 7}]
+```text
+1/2
 ```
-
-The check outcomes are heralds, not syndrome bits — a nonzero one means discard the attempt — which
-is why, when a gadget post-selects, the logical error rate is conditional on acceptance and its
-report, `QECLogicalErrorRate[code, noise, All]`, carries the acceptance alongside it.
-
-## Fault-tolerant measurement of a Pauli
 
-`QECPauliMeasurement[code, P]` spends the cat. One attempt applies the transversal controlled-$P$
-and reads the eigenvalue out with a Hadamard transform, so the *parity of the weight* of the
-measured string is the answer; the whole gadget repeats that $2t + 1$ times with a fresh cat each
-time and takes the majority (Theorem 12.1).
+For the surface codes of distance 3 and 5, an exact calculation would be too large. Both rates are then estimated from random runs at several values of $p$, with 20,000 runs for each. The answer is the point where the curves cross, with its standard error:
 
 ```wl
-Module[{m = QECPauliMeasurement[QECCode["5QubitCode"], "ZZZZZ"]},
-    AssociationMap[m, {"Weight", "Repetitions", "CatQubits", "Qubits", "Measurements", "Heralds"}]]
+SeedRandom[1];
+QECThreshold["Surface"[{3, 5}], "BitFlip"[p]]
 ```
 
-<!-- => <|"Weight" -> 5, "Repetitions" -> 3, "CatQubits" -> {6, 7, 8, 9, 10}, "Qubits" -> 11, "Measurements" -> 15, "Heralds" -> 6|> -->
-
----
-
-The number the construction exists for, against the bare-ancilla circuit measuring the *same*
-operator. `"DataWeights"` is the residual weight on the data over every single fault the gadget
-admits, and it is a conditional statement in two ways that the property handles rather than hides:
-only runs the cat checks *accept* are counted, and the residual is read modulo $P$, because
-$X^{\otimes m}$ stabilises the cat and so a pattern and its complement leave the same physical
-state.
-
-```wl
-Module[{m = QECPauliMeasurement[QECCode["5QubitCode"], "XZZXI", 1]},
-    {m["TransversalQ"], m["DataWeights"]}]
+```text
+Around[0.09796250231574578, 0.0034406454628746106]
 ```
 
-<!-- => {True, {0, 1}} -->
+The threshold of a family is a statement about codes that grow without limit. A few sizes can suggest its value but cannot prove it, and the crossing of small codes lies somewhat off. For the surface code and bit flips, the best decision reaches a threshold of about 10.9% ([Dennis et al. 2002](https://arxiv.org/abs/quant-ph/0110143)).
 
-One fault, one data error — where the same generator measured with one shared bare ancilla leaves
-four. That is the hook error gone, in the units the section above priced it in.
+## Gates that can fail
 
----
+### Two similar codes, two different rates
 
-What repetition does *not* fix is the honest boundary, and the gadget says so. If the codeword
-already carries an error $E$ with $EP = -PE$, every repetition reads the flipped eigenvalue alike
-and the majority is confidently wrong — "no matter how many times we repeat it" (§12.1.4). So
-`"MeasurementCorrectQ"` is `False` until an error-correction sub-gadget is spliced between
-repetitions, and `"OpenAssumptions"` names what is still assumed:
+The bit-flip and the phase-flip code differ only in the exchange of $X$ and $Z$. With perfect checks and equally likely errors they fail equally often. Now let every gate, reset and measurement fail with probability $p$, and take one round. The first terms at small $p$:
 
 ```wl
-Module[{m = QECPauliMeasurement[QECCode["SteaneCode"], "IZIZIZI"]},
-    {m["MeasurementCorrectQ"], m["ErrorCorrection"], m["OpenAssumptions"]}]
+leading[QECLogicalErrorRate[QECCode[#], "Circuit"[p], "Rounds" -> 1], 1] & /@ {"BitFlipCode", "PhaseFlipCode"}
 ```
 
-## Steane error correction
-
-`QECErrorCorrection[code]` is the gadget that fills that slot. It is CSS-only, and for a reason
-rather than by restriction: the construction runs on transversal CNOT being the logical CNOT.
-
-Two halves. The bit-flip half puts an ancilla block in encoded $|+\rangle$ and runs transversal
-CNOT from data to ancilla — on the encoded states $\mathrm{CNOT}|\psi\rangle|+\rangle =
-|\psi\rangle|+\rangle$, so nothing happens logically, but the gate still copies bit flips into the
-ancilla where measuring them is harmless. The phase half uses encoded $|0\rangle$, the CNOT the
-other way, and a transversal Hadamard so the same $Z$-basis readout sees phase errors.
-
-```wl
-Module[{ec = QECErrorCorrection[QECCode["SteaneCode"]]},
-    AssociationMap[ec, {"DataQubits", "AncillaQubits", "Qubits", "Measurements", "TransversalQ"}]]
+```text
+{(32*p)/15, (112*p)/15}
 ```
-
-<!-- => <|"DataQubits" -> 7, "AncillaQubits" -> {8, 9, 10, 11, 12, 13, 14}, "Qubits" -> 14, "Measurements" -> 14, "TransversalQ" -> True|> -->
 
----
+Both can be counted by hand. The bit-flip code cannot correct $Z$ errors, so a fault that leaves a $Z$ on one of the first three qubits is a failure. Each check uses two CNOT gates with the extra qubit as target. After the second gate, the harmful errors have $Z$ or $Y$ on the qubit of the code and anything on the extra qubit. These are 8 of the 15. After the first gate, a $Z$ part on the extra qubit matters too, because the second gate passes it on to the next qubit of the code. If both qubits have a $Z$ part, the code ends with $Z$ on two qubits. This is the check itself and does no harm. So the harmful errors have a $Z$ part on exactly one of the two qubits, and these are again 8. With four gates the rate is $4\cdot\frac{8}{15}p=\frac{32}{15}p$.
 
-Why this gadget and not Shor EC: §12.3.3 asks whether Steane EC needs repeating and answers no,
-because the errors are **additive**. The measured classical error is $e + f + g$ — the true data
-error, the ancilla's, and the measurement's — so correcting by it leaves $f + g$, and "a
-single-qubit error in the ancilla can only produce a single-qubit error in the final state. This
-is in contrast to Shor EC, where a single ancilla error changing one bit of the error syndrome
-could totally change the error we deduce."
+The phase-flip code measures $X$ checks. The package does this with the same CNOT gates and a Hadamard gate on the qubit of the code before and after each of them. These are eight more gates. Two of the three errors of each do harm, which adds $8\cdot\frac23p=\frac{16}{3}p$. The sum is $\frac{112}{15}p$.
 
-That is a claim to check rather than quote, and the gadget reports both halves of the answer:
+Without faults of one-qubit gates, the two codes agree again:
 
 ```wl
-Module[{ec = QECErrorCorrection[QECCode["SteaneCode"]]},
-    AssociationMap[ec, {"RepetitionsNeeded", "DataWeights", "PreparationDataWeights"}]]
+twoQubitNoise = "Circuit"[<|"TwoQubit" -> p, "Measurement" -> p, "Reset" -> p|>];
+leading[QECLogicalErrorRate[QECCode[#], twoQubitNoise, "Rounds" -> 1], 1] & /@ {"BitFlipCode", "PhaseFlipCode"}
 ```
 
-<!-- => <|"RepetitionsNeeded" -> 1, "DataWeights" -> {0, 1}, "PreparationDataWeights" -> {0, 1, 2, 3, 4}|> -->
-
-One fault in the interaction leaves one data error. One fault in the ancilla **preparation** leaves
-up to four, because that preparation is still the code's non-fault-tolerant encoder. The split is
-the open assumption made quantitative, and `"OpenAssumptions"` states it in words.
-
----
-
-Splicing it in completes the structure Theorem 12.1 asks for. The composed gadget still leaves one
-data error per fault, and inherits the sub-gadget's open assumption rather than hiding it behind
-that `True`:
-
-```wl
-Module[{p = First[QECCode["SteaneCode"]["LogicalZ"]]},
-    {QECPauliMeasurement[QECCode["SteaneCode"], p]["MeasurementCorrectQ"],
-     QECPauliMeasurement[QECCode["SteaneCode"], p, "ErrorCorrection" -> "Steane"]["MeasurementCorrectQ"],
-     QECPauliMeasurement[QECCode["SteaneCode"], p, "ErrorCorrection" -> "Steane"]["DataWeights"]}]
+```text
+{(32*p)/15, (32*p)/15}
 ```
 
-<!-- => {False, True, {0, 1}} -->
+A circuit has no single error rate for an unprotected qubit. `QECPseudothreshold` then compares with $p$ itself. At small $p$ the bit-flip code fails with probability $\frac{32}{15}p$, which is larger. So there is no pseudothreshold, and the answer says why:
 
----
-
-And the CSS restriction is enforced rather than documented. The five-qubit code can have a cat
-measurement, since that works for any code, but not Steane error correction:
-
 ```wl
-QECErrorCorrection[QECCode["5QubitCode"]]
+QECPseudothreshold[bitFlip, "Circuit"[p], "Rounds" -> 1]
 ```
 
-## Handing the rate machinery a different extraction
-
-Everything above measures the bare-ancilla circuit, because that is the circuit
-`QECDetectorModel` and `QECLogicalErrorRate` route through. `"Extraction"` is the option that
-changes it, and it is on both:
-
-```wl
-QECDetectorModel[QECCode["5QubitCode"], QECNoiseModel["Circuit"[1/1000]], 1,
-    "Extraction" -> "Transversal"]["Faults"]
+```text
+Missing["EncodingDoesNotHelp"]
 ```
 
-<!-- => 624 -->
+### One fault can become several errors
 
-Only half the fault-tolerant construction can cross over, and the reason is worth stating because
-it is a property of the formalism rather than of the implementation. **A detector error model is a
-matrix**: the effect of a set of faults is the XOR of their rows, and the exact fold, the decoder
-table and the Stim export all rest on that. Theorem 12.1's gadget takes a **majority** over $2t+1$
-repetitions, and majority is not linear, so it cannot sit inside a detector model at all.
+The five-qubit code corrects every error on one qubit. With noisy gates its failure rate still begins with $p$ and not with $p^2$:
 
-What can is **transversality** — which is the half that fixes the hook error anyway, repetition
-never having been what cured it. A cat readout's syndrome bit is the *parity* of its $m$ bits
-(eqs. 12.1–12.3), and parity is linear. Repetition then stays where it already was, across rounds,
-handled by the detectors. So `"Transversal"` is not a weaker `"FaultTolerant"`; it is the
-composition the detector formalism admits, and therefore the one whose rate can be computed.
-
----
-
-What that buys, counted the same way the section above counted it. With the bare ancilla, 288
-faults collapse onto 71 detector signatures of which 29 carry conflicting logical effects. With a
-transversal extraction — **more than twice as many fault locations** — 624 faults collapse onto 72
-signatures of which only 4 do:
-
 ```wl
-Module[{ambiguity},
-    ambiguity[dem_] := Module[{d = dem["DetectorMatrix"], o = dem["ObservableMatrix"], grouped},
-        grouped = GroupBy[Range[Length[d]], d[[#]] &, DeleteDuplicates[o[[#]] & /@ #] &];
-        <|"faults" -> Length[d], "signatures" -> Length[grouped],
-          "ambiguous" -> Count[grouped, alt_ /; Length[alt] > 1]|>];
-    Dataset @ <|
-        "bare ancilla" -> ambiguity[QECDetectorModel[QECCode["5QubitCode"], QECNoiseModel["Circuit"[1/1000]], 1]],
-        "transversal" -> ambiguity[QECDetectorModel[QECCode["5QubitCode"], QECNoiseModel["Circuit"[1/1000]], 1,
-            "Extraction" -> "Transversal"]]|>]
+leading[QECLogicalErrorRate[five, "Circuit"[p], "Rounds" -> 1], 1]
 ```
-
----
 
-And the four that survive are all shots the experiment throws away. Every one is a fault in the
-cat's own preparation that leaves a weight-two $X$ pattern — exactly what the verification check
-is there to catch. Condition on the checks **accepting**, which is the only case that is kept, and
-no single fault is ambiguous at all:
-
-```wl
-Module[{dem, d, o, h, keep, grouped},
-    dem = QECDetectorModel[QECCode["5QubitCode"], QECNoiseModel["Circuit"[1/1000]], 1,
-        "Extraction" -> "Transversal"];
-    d = dem["DetectorMatrix"]; o = dem["ObservableMatrix"]; h = dem["HeraldMatrix"];
-    keep = Select[Range[Length[d]], Total[h[[#]]] === 0 &];
-    grouped = GroupBy[keep, d[[#]] &, DeleteDuplicates[o[[#]] & /@ #] &];
-    <|"accepted faults" -> Length[keep], "signatures" -> Length[grouped],
-      "ambiguous" -> Count[grouped, alt_ /; Length[alt] > 1]|>]
+```text
+(8*p)/3
 ```
-
-<!-- => <|"accepted faults" -> 484, "signatures" -> 67, "ambiguous" -> 0|> -->
-
-That zero is the fault-tolerance property. The decision has to match it: only accepted runs are
-decoded, so a single fault that trips a verification check cannot explain one, and the probabilities
-that are compared are those of the results together with silent checks. It is the same condition as
-the one the measurement gadget puts on its residual weight, and both are wrong if it is dropped on
-one side only.
-
----
 
-So, the number this layer was built to produce. The five-qubit code has distance three, so at code
-capacity its rate starts at $p^2$: any one error is corrected. With the bare-ancilla extraction it
-starts at $p$. With a transversal one the exponent comes back — measured, by evaluating the rate at
-two physical rates a factor of two apart and reading the slope off:
+The reason lies in the circuit. One extra qubit collects the answer from four qubits, one after the other. A $Z$ or $Y$ error on the extra qubit halfway through spreads to all qubits that come after it. One fault then causes errors on several qubits. Count how many faults of the circuit have the same detectors, and how often such faults differ in their logical effect:
 
 ```wl
-Module[{exponent, five = QECCode["5QubitCode"]},
-    exponent[opts___] := N @ Log[
-        QECLogicalErrorRate[five, QECNoiseModel["Circuit"[1/1000]], "Rounds" -> 1, opts] /
-        QECLogicalErrorRate[five, QECNoiseModel["Circuit"[1/2000]], "Rounds" -> 1, opts]
-    ] / Log[2];
-    Dataset @ <|"bare ancilla" -> exponent[],
-                "transversal" -> exponent["Extraction" -> "Transversal"]|>]
+faultGroups[model_] := With[{groups = GroupBy[Transpose[{model["DetectorMatrix"], model["ObservableMatrix"]}], First -> Last, CountDistinct]},
+  <|"faults" -> Length[model["DetectorMatrix"]], "different results" -> Length[groups], "with several effects" -> Count[groups, n_ /; n > 1]|>]
+faultGroups /@ {QECDetectorModel[five, {"Depolarizing"[p], "MeasurementError" -> p}, 1], QECDetectorModel[five, "Circuit"[p], 1]}
 ```
 
-One and two. That is the hook error shown to be a defect of the *gadget* rather than a property of
-circuit-level noise — which is what §10.2 exists to make possible, and what the $8p/3$ two
-sections above was the price of not having.
-
-Two things that number is not. It is a **post-selected** rate, and the acceptance travels with it —
-about 0.98 at $p = 10^{-3}$, and the layer reports it rather than quietly dividing it out:
-
-```wl
-N @ QECLogicalErrorRate[QECCode["5QubitCode"], QECNoiseModel["Circuit"[1/1000]], All,
-    "Rounds" -> 1, "Extraction" -> "Transversal"]
+```text
+{<|"faults" -> 19, "different results" -> 19, "with several effects" -> 0|>,
+ <|"faults" -> 288, "different results" -> 71, "with several effects" -> 29|>}
 ```
-
-<!-- => <|"Rate" -> 0.00205, "Acceptance" -> 0.980, "Failure" -> 0.00201|> -->
-
-The rate is the failure divided by the acceptance. And it
-still rests on the ancilla preparation being clean, since the cat is built by a non-fault-tolerant
-chain and only its dangerous patterns are checked; that is the same chapter-13 assumption Steane EC
-names, and it is why the four ambiguous signatures existed to be conditioned away in the first
-place.
 
-## Several blocks, and the gate between them
+In the first experiment only qubits and results are faulty, and each fault can be recognized. In the second, 29 sets of results belong to faults with different logical effects. No decision can correct them all.
 
-Everything so far lives on one block. A `QECCode` is $n$ physical qubits carrying $k$ logical ones,
-and a circuit numbers its qubits $1 \ldots n$ with ancillas after — which is enough for a memory
-experiment, and is why the $p^2$ above could be measured without any of this. It is not enough for
-anything that computes.
+The harm depends on the order in which the extra qubit visits the others. In the surface code, an error that spreads to two qubits is dangerous if both belong to the same shortest logical operator. The package chooses an order that avoids this, and `code["CheckOrder"]` shows it. For distance 3, every single fault can then be corrected, and the failure rate begins with second powers.
 
-**A logical qubit is a block.** So a logical two-qubit gate is a gate between two blocks, and
-Theorem 13.2 needs $2m$ blocks for a gate touching $m$ of them. `QECRegister` is where blocks
-become addressable. Block $b$ owns qubits $(b-1)n+1 \ldots bn$, stated once so that nothing has to
-guess it:
+The next example shows this with two symbols, `pC` for the rate of the CNOT gates and `pM` for that of the measurements. The best decision for all values of both would be too large to calculate. So the decision is made once, with both rates equal to $1/1000$, and kept. To collect all terms of second order, both rates are multiplied by $t$, the result is expanded in $t$, and $t$ is set to 1:
 
 ```wl
-Module[{reg = QECRegister[QECCode["SteaneCode"], 2]},
-    AssociationMap[reg, {"Blocks", "BlockQubits", "Qubits", "StabilizerCount", "LogicalQubits"}]]
+surface = QECCode["Surface"[3]];
+rate = QECLogicalErrorRate[surface, "Circuit"[<|"TwoQubit" -> pC, "Measurement" -> pM|>], "Rounds" -> 1, "Decoder" -> {"MaximumLikelihood", 1/1000}];
+Expand[Normal[Series[rate /. {pC -> t pC, pM -> t pM}, {t, 0, 2}]] /. t -> 1]
 ```
 
-<!-- => <|"Blocks" -> 2, "BlockQubits" -> 7, "Qubits" -> 14, "StabilizerCount" -> 12, "LogicalQubits" -> 2|> -->
-
----
-
-A single-block circuit moves into a block with `"Lift"`, which touches the qubit slots and nothing
-else:
-
-```wl
-QECRegister[QECCode["SteaneCode"], 2]["Lift", {"Reset" -> 1, "H" -> 2, "CNOT" -> {1, 2}}, 2]
+```text
+(2438*pC^2)/45 + (pC*pM)/5
 ```
-
-<!-- => {"Reset" -> 8, "H" -> 9, "CNOT" -> {8, 9}} -->
 
-A register of one block is the identity on all of it — same label matrix, same generators, same
-circuits — which is what keeps the rest of the layer unaffected by this existing.
+There is no term $p_M^2$: with one noisy round, two wrong results alone cannot cause a failure. For other codes, better circuits for measuring checks remove the problem. They are the subject of the tech note [Fault-Tolerant Circuits](FaultTolerantGadgets.md).
 
----
+## The code as a quantum channel
 
-The one gate between blocks is the **transversal CNOT**: a CNOT applied qubit by qubit, so each
-qubit of one block touches exactly the corresponding qubit of the other and nothing else. That is
-the property that stops a single fault from spreading inside either block, and it is the one Steane
-error correction already rested on two sections ago.
+### The noise that remains
 
-It was cited there. Here it is checked, by conjugating the logical operators through the gate and
-reading the images off:
+Encoding, noise, checks and correction together act on the logical qubit as a quantum channel. For Pauli noise it is a Pauli channel. Its four probabilities for the five-qubit code at $p=1/10$:
 
 ```wl
-QECRegister[QECCode["SteaneCode"], 2]["LogicalAction", 1, 2]
+five["LogicalPauliProbabilities", "Depolarizing"[1/10]]
 ```
 
-$\bar{X}_1 \to \bar{X}_1 \bar{X}_2$, $\bar{X}_2 \to \bar{X}_2$, $\bar{Z}_1 \to \bar{Z}_1$,
-$\bar{Z}_2 \to \bar{Z}_1 \bar{Z}_2$ — which is the action of a CNOT on the logical pair.
-
----
-
-Acting correctly on the logical operators is only half of it. The gate also has to map the
-stabilizer group to itself, or it takes the state out of the code space and its logical action is
-beside the point. For the Steane code none of the twelve register generators leaves the group; for
-the five-qubit code, which is not CSS, **all eight of them do**:
-
-```wl
-Module[{images},
-    images[r_] := Module[{instr = r["TransversalCNOT", 1, 2], nq = r["Qubits"], group},
-        group = QECCode[r["Generators"]];
-        Count[
-            QECPauli[Wolfram`QuantumFramework`QEC`PackageScope`registerConjugate[instr, nq, QECPauli[#]["Vector"]]]["String"] & /@ r["Generators"],
-            g_ /; ! group["StabilizerMemberQ", g]]];
-    Dataset @ <|
-        "Steane (CSS)" -> images[QECRegister[QECCode["SteaneCode"], 2]],
-        "five-qubit (not CSS)" -> images[QECRegister[QECCode["5QubitCode"], 2]]|>]
+```text
+<|"I" -> 155333/168750, "X" -> 13417/506250, "Y" -> 13417/506250, "Z" -> 13417/506250|>
 ```
 
-<!-- => Dataset with "Steane (CSS)" -> 0 and "five-qubit (not CSS)" -> 8 -->
+The last three numbers add up to about 0.08, so an error is now less likely than the $1/10$ of an unprotected qubit. The three kinds of error are still equally likely.
 
-That is the restriction `QECErrorCorrection` enforces, seen at its source rather than at the gadget
-that inherits it.
+The remaining noise is also available as a [QuantumChannel](), which can be applied to a state. A smaller example is the phase-flip code, when each qubit suffers $Z$ with probability $1/10$. Its channel is applied to $|+\rangle$, and the output is the Bloch vector of the state after correction:
 
----
-
-One detail worth keeping, because it is what makes the group test the one that decides. On the
-five-qubit code the **$Z$ half of the action still comes out right** — $\bar{Z}_2$ does map to
-$\bar{Z}_1\bar{Z}_2$, exactly as a CNOT would. Only the $X$ half breaks:
-
 ```wl
-Module[{reg5 = QECRegister[QECCode["5QubitCode"], 2], act, x, z, prod},
-    act = AssociationMap[
-        QECPauli[Wolfram`QuantumFramework`QEC`PackageScope`registerConjugate[
-            reg5["TransversalCNOT", 1, 2], reg5["Qubits"], reg5["LogicalVectors"][#[[1]]][[#[[2]]]]]]["String"] &,
-        {{"X", 1, 1}, {"Z", 2, 1}}];
-    x = (QECPauli[#]["String"] &) /@ reg5["LogicalVectors"]["X"];
-    z = (QECPauli[#]["String"] &) /@ reg5["LogicalVectors"]["Z"];
-    prod[s1_, s2_] := (QECPauli[s1] ** QECPauli[s2])["String"];
-    <|"Z half behaves" -> (act[{"Z", 2, 1}] === prod[z[[1]], z[[2]]]),
-      "X half behaves" -> (act[{"X", 1, 1}] === prod[x[[1]], x[[2]]])|>]
+Simplify[QECCode["PhaseFlipCode"]["LogicalChannel", "PhaseFlip"[1/10]][QuantumState["+"]]["BlochCartesianCoordinates"]]
 ```
-
-<!-- => <|"Z half behaves" -> True, "X half behaves" -> False|> -->
-
-Checking the logical action alone would have passed half the time and been wrong.
-So `"LogicalAction"` checks the group first, signs included, and gives
-`Missing["NotTransversal"]` for this code.
-
-## The gates a code gives you for free
 
-A code that can only remember is half a code. Chapter 11 asks the other half: which gates can act on
-the encoded qubit *without* letting one fault spread inside a block? For a stabilizer code the
-question turns out to be one about symmetry. Apply the same one-qubit gate $U$ to every qubit of the
-block, separately. If that map sends the stabilizer group to itself, the gate is a valid gadget —
-and whatever it then does to $\bar{X}$ and $\bar{Z}$ is the logical gate you have performed.
-
-`QECTransversalGate` asks both halves and answers with the second. The Hadamard on the seven-qubit
-code:
-
-```wl
-QECTransversalGate[QECCode["SteaneCode"], "H"]["LogicalAction"]
+```text
+{118/125, 0, 0}
 ```
 
-<!-- => <|{"X", 1} -> "Z", {"Z", 1} -> "X"|> -->
+Without noise the vector would be $\{1,0,0\}$. A logical $Z$ reverses it and happens with probability $\frac{7}{250}$, the rate found above for the bit-flip code at $p=1/10$. So its length is $1-2\cdot\frac{7}{250}=\frac{118}{125}$.
 
-$\bar{X} \to \bar{Z}$ and $\bar{Z} \to \bar{X}$: the transversal Hadamard is the logical Hadamard
-(eq. 11.18–11.19).
+### Codewords and recovery
 
----
+For small codes the states and operations are available as objects of the framework. An $X$ error on the second qubit of the bit-flip code gives a definite result of the check measurement, and the recovery for this result restores the state:
 
-Now ask the same of $S$, and the answer is not the one the name suggests:
-
 ```wl
-Module[{s = QECTransversalGate[QECCode["SteaneCode"], "S"]},
-    <|"logical action" -> s["LogicalAction"], "logical gate" -> s["LogicalGate"]|>]
+zero = First[bitFlip["Codewords"]];
+wrong = QuantumOperator["IXI"][zero];
+{bitFlip["Syndrome", "IXI"], Values[Normal[bitFlip["SyndromeMeasurement"][wrong]["Probabilities"]]],
+ QuantumDistance[bitFlip["Recovery", {1, 1}][QuantumState[wrong["DensityMatrix"]]], zero, "Trace"]}
 ```
-
-<!-- => action <|{"X", 1} -> "-Y", {"Z", 1} -> "Z"|>, logical gate "Sdg" -->
 
-**One minus sign, and it is a different gate.** $\bar{X} \to -\bar{Y}$ with $\bar{Z}$ fixed is the
-action of $S^{\dagger}$, not of $S$. The transversal $S$ performs the *inverse* of the gate it is
-built from — so if you want the logical $S$ on this code, you apply the transversal $S^{\dagger}$.
-
-The sign is one line of Pauli algebra, and it is worth seeing on its own:
-
-```wl
-(QECPauli["XXXXXXX"] ** QECPauli["ZZZZZZZ"])["String"]
+```text
+{{1, 1}, {0, 0, 0, 1}, 0}
 ```
-
-<!-- => "iYYYYYYY" -->
-
-$\bar{X}\bar{Z} = i\,Y^{\otimes 7}$, and $\bar{Y} = i\bar{X}\bar{Z}$, so $Y^{\otimes 7} = -\bar{Y}$
-(eq. 11.22). Seven copies of $Y = iXZ$ do not give the logical $Y$; they give minus it.
 
-This is the one place in the layer where a sign carries the answer. Everywhere else — the Pauli
-frame, the detector model, the whole memory experiment — conjugation modulo sign was enough, and the
-frame propagator drops phases for good reasons. Here a sign-blind conjugation reports "S" and is
-wrong, so this file carries the $\mathbb{Z}_4$ phase through every step and asks membership of a
-routine that knows a generator's true phase.
+The four probabilities belong to the syndromes $\{0,0\},\{0,1\},\{1,0\},\{1,1\}$. The last number is the distance between the restored state and the original.
 
----
+### Which errors can be corrected
 
-The $S^{\dagger}$ is not an accident of $S$. The transversal $U$ performs the logical $U^{*}$, the
-complex conjugate, which is visible across the whole one-qubit gate set at once:
+A set of errors $E_a$ can be corrected exactly when $\langle i|E_a^\dagger E_b|j\rangle=\lambda_{ab}\,\delta_{ij}$ for the logical states $|i\rangle$, with numbers $\lambda_{ab}$ that do not depend on the state (the Knill-Laflamme condition). The matrix $\lambda$ for no error and one flip:
 
 ```wl
-Dataset @ AssociationMap[
-    QECTransversalGate[QECCode["SteaneCode"], #]["LogicalGate"] &,
-    {"H", "S", "Sdg", "V", "Vdg", "X", "Y", "Z"}]
+bitFlip["KnillLaflammeMatrix", {"III", "XII", "IXI", "IIX"}]
 ```
 
-<!-- => H -> "H", S -> "Sdg", Sdg -> "S", V -> "Vdg", Vdg -> "V", X -> "X", Y -> "Y", Z -> "Z" -->
-
-Real matrices come back unchanged; the ones with an $i$ in them come back inverted.
-
----
-
-How many gates does that leave? On the seven-qubit code, all of them — every one of the twenty-four
-one-qubit Cliffords is a valid gadget, which is what the chapter singles this code out for. On the
-five-qubit code, exactly half:
-
-```wl
-Dataset @ <|
-    "Steane" -> Length[QECTransversalGate[QECCode["SteaneCode"], All]],
-    "five-qubit" -> Length[QECTransversalGate[QECCode["5QubitCode"], All]]|>
+```text
+{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}
 ```
 
-<!-- => <|"Steane" -> 24, "five-qubit" -> 12|> -->
+The identity matrix says that the four errors lead to orthogonal states, so a measurement can tell them apart.
 
-And half is not none. The five-qubit code has no transversal $H$ and no transversal $S$, but it does
-have the cyclic Clifford $X \to Y \to Z \to X$, which is $S$ followed by $H$:
+A flip of qubit 1 and a flip of qubits 2 and 3 cannot both be corrected. The answer names their product, which is a logical operator:
 
 ```wl
-Module[{five = QECCode["5QubitCode"], g},
-    g = QECTransversalGate[five, {"S", "H"}];
-    <|"H alone" -> QECTransversalGate[five, "H"]["TransversalQ"],
-      "S then H" -> g["TransversalQ"],
-      "its logical action" -> g["LogicalAction"]|>]
+bitFlip["KnillLaflammeMatrix", {"XII", "IXX"}]
 ```
-
-<!-- => <|"H alone" -> False, "S then H" -> True, "its logical action" -> <|{"X", 1} -> "-Y", {"Z", 1} -> "-X"|>|> -->
-
-Which is the useful form of a statement people usually shorten to "the five-qubit code has no
-transversal gates". It has a different set of them, and asking is one call.
-
----
-
-Between two blocks the question has the CNOT as its answer. The previous section checked that modulo
-sign; here the phases are carried, and two more gates come free with the same symmetry:
 
-```wl
-Dataset @ AssociationMap[
-    QECTransversalGate[QECCode["SteaneCode"], #]["LogicalGate"] &, {"CNOT", "CZ", "SWAP"}]
+```text
+Missing["NotCorrectable", <|"Errors" -> {"XII", "IXX"}, "Product" -> "XXX"|>]
 ```
-
-<!-- => <|"CNOT" -> "CNOT", "CZ" -> "CZ", "SWAP" -> "SWAP"|> -->
-
-On the five-qubit code the same gate is not a gadget at all, and section 11.4 says why in one
-direction: demanding that transversal CNOT preserve the stabilizer forces the generators to be
-$X$-only or $Z$-only, which is the definition of a CSS code.
-
-$H$, $S$ and CNOT generate the Clifford group, so the seven-qubit code performs the **whole logical
-Clifford group transversally** — with the caveat above, that each gate arrives conjugated. What is
-missing is everything outside that group: no transversal $T$, on this or any code of this kind, and
-that is chapter 13's problem rather than a gap in this one.
-
-## Beyond the Clifford group
 
-Every transversal gate above is a Clifford, and that is not a coincidence of these two codes: the
-Clifford group is the second level of the **Clifford hierarchy** (Def 13.1),
-$\mathcal{C}_1 = $ Paulis, $\mathcal{C}_k = \{U : U P U^\dagger \in \mathcal{C}_{k-1}\ \forall P\}$.
-The gates that make a computer universal sit above it, and chapter 13 builds them from the third
-level by teleportation. `QECCliffordHierarchyLevel` decides the level by the definition, exactly:
+Can the Steane code correct all errors on up to one qubit, and on up to two?
 
 ```wl
-QECCliffordHierarchyLevel /@ {"X", "H", "CNOT", "T", "Toffoli", "CS"}
+steane["CorrectableQ", "Weight"[#]] & /@ {1, 2}
 ```
 
-<!-- => {1, 2, 2, 3, 3, 3} -->
-
----
-
-The phase gates climb the tower one level per halving of the angle, and an angle that is not a
-dyadic multiple of $\pi$ is in no level at all (the induction after eq. 13.11):
-
-```wl
-Append[
-    Table[QECCliffordHierarchyLevel[DiagonalMatrix[{1, Exp[I Pi/2^k]}], "MaxLevel" -> 6], {k, 0, 4}],
-    QECCliffordHierarchyLevel[DiagonalMatrix[{1, Exp[I/10]}]]]
+```text
+{True, False}
 ```
-
-<!-- => {1, 2, 3, 4, 5, Missing["AboveLevel", 4]} -->
 
-From $\mathcal{C}_3$ on the set is no longer a group, so the test checks the image of every Pauli,
-not only the generators, as the book warns after eq. 13.3.
+## Larger experiments
 
-## Putting the gadgets together: FT(C)
+### Matching
 
-Every gadget so far has been built and checked on its own. Definition 10.6 is the instruction for
-spending them all at once. Take an ideal circuit $C$, replace each of its qubits with a **block** of
-the code, replace each of its locations with the corresponding gadget, and after every preparation,
-gate and storage gadget put an **error correction gadget** on each block involved — never after a
-measurement gadget, because its output is classical and classical circuits are assumed not to fail.
+On the surface code, a bit flip inside the grid changes two checks, and a flip at the border can change only one. Draw every check as a point and every possible flip as a line between the two checks that it changes. A flip that changes one check is a line to the border. The checks that report an error are then the ends of chains of flips. To explain them, join them in pairs or connect them to the border. The most likely way to do this can be found quickly, even for large codes. This decision is called matching. If the rate is a symbol, the pairing is chosen once, for the rates in `decoder["ReferenceRates"]`, and kept for all others.
 
-`QECFaultTolerantCircuit` is that substitution. Here is a four-location circuit — prepare two logical
-qubits, Hadamard one, CNOT them, measure both — made fault tolerant on the seven-qubit code:
+For the surface code of distance 3 and bit flips, the pairing chosen for $p=1/1000$ is as good as the best decision for all $p<1/2$:
 
 ```wl
-QECFaultTolerantCircuit[
-    {"Reset" -> 1, "Reset" -> 2, "H" -> 1, "CNOT" -> {1, 2}, "Measurement" -> 1, "Measurement" -> 2},
-    QECCode["SteaneCode"]]["Gadgets"]
+Simplify[QECLogicalErrorRate[surface, "BitFlip"[p], "Decoder" -> "Matching"] - QECLogicalErrorRate[surface, "BitFlip"[p]], 0 < p < 1/2]
 ```
 
-<!-- => a 13-row Dataset: 2 Preparation, 2 Gate, 1 Storage, 6 ErrorCorrection, 2 Measurement -->
-
-Two of those rows are worth pointing at. The **storage** gadget is block 2 waiting while block 1 gets
-its Hadamard: a wait is a location, the book's storage gadget is "just putting a wait location for
-all physical qubits in the code", and it earns an error correction gadget like any other. It emits
-no instructions and it costs — which is the difference between an honest overhead and a count of
-typed-out gates. And there are **six** corrections, not four: one per live block per layer, stopping
-when the block is measured.
-
----
-
-Definition 10.6 also defines what that costs, in three ratios, so they are properties rather than
-something you assemble yourself:
-
-```wl
-QECFaultTolerantCircuit[
-    {"Reset" -> 1, "Reset" -> 2, "H" -> 1, "CNOT" -> {1, 2}, "Measurement" -> 1, "Measurement" -> 2},
-    QECCode["SteaneCode"]]["Overheads"]
+```text
+0
 ```
-
-<!-- => <|"Size" -> 263, "Qubits" -> 14, "Depth" -> 77/4|> -->
 
-Seven locations become 1841. Fourteen physical qubits per logical one — seven for the block and
-seven for its own error-correction workspace, one workspace per block so that the corrections of a
-layer run in parallel rather than queueing. And nineteen and a quarter times the depth. Those are
-the numbers a fault-tolerance threshold has to beat, and they are why the threshold is a statement
-about *rates* rather than about counts.
+Matching needs faults that change at most two detectors. An error on one qubit of the Steane code can change more, so matching is refused. In the message, a detector "fires" when it is 1:
 
----
-
-Now the detail that makes this more than bookkeeping. The gadget for a logical $S$ is **not** the
-transversal $S$:
-
 ```wl
-Union @ Map[First,
-    QECFaultTolerantCircuit[{"Reset" -> 1, "S" -> 1}, QECCode["SteaneCode"]]["GadgetInstructions", "Gate"]]
+QECDecoder[steane, "Depolarizing"[1/100], "Method" -> "Matching"]
 ```
-
-<!-- => {SuperDagger["S"]} -->
 
-Asked for a logical $S$, the assembler emitted a transversal $S^{\dagger}$ — because that is the
-word whose *logical action* is $S$, as the previous section measured. It never emits "the
-transversal version of the gate it was asked for"; it asks which word performs the requested logical
-gate. A protocol assembled by name would compute the complex conjugate of the intended circuit and
-look perfectly healthy doing it, and on the engine the difference is visible: assembled properly the
-encoded qubit ends in the $+1$ eigenstate of $\bar{Y}$, and assembled by name in the $-1$
-eigenstate.
-
----
-
-The classical side is tracked too. The logical bit of a measurement gadget is the parity of a few of
-its outcomes, and those outcomes sit in a record otherwise full of error-correction syndromes, so a
-decoder has to be told *where*:
-
-```wl
-Module[{ft = QECFaultTolerantCircuit[
-        {"Reset" -> 1, "Reset" -> 2, "H" -> 1, "CNOT" -> {1, 2}, "Measurement" -> 1, "Measurement" -> 2},
-        QECCode["SteaneCode"]]},
-    <|"measurements in the whole circuit" -> ft["Measurements"],
-      "the ones that make logical qubit 1" -> ft["Readouts"][1]|>]
+```text
+QECDecoder::notgraphlike: Matching finds the most likely set of faults only if the faults are independent and each fires at most two detectors. Here one fault fires 4 of them. Use the default, the most probable class, or accept an approximation with {"Matching", "Approximate" -> True}.
+Failure["notgraphlike", ...]
 ```
-
-<!-- => <|"measurements in the whole circuit" -> 98, "the ones that make logical qubit 1" -> {86, 88, 90}| > -->
 
-Three outcomes out of ninety-eight, being the support of $\bar{Z} = IZIZIZI$ inside the seventh-last
-block of measurements.
+### Sampling
 
----
+An exact rate needs the probability of every set of results. If there are too many, give a number of runs as the third argument. The rate is then an estimate from random runs. The surface codes of distance 3, 5 and 7 with bit flips at two rates, below and above the point where their order changes:
 
-What this protocol is not, stated rather than hidden — `ft["OpenAssumptions"]` says all three. The
-preparation gadget is the code's own encoder, which is not fault tolerant, and so are the ancillas
-of every correction: that is chapter 13's work and the same debt the error correction gadget already
-reported. The gate gadgets are transversal, so the gate set is Clifford — Definition 10.5 asks for a
-*universal* set, and a circuit with a $T$ in it is refused rather than approximated. And corrections
-stay in the Pauli frame, so nothing in the emitted circuit is classically conditioned.
-
-## Handing it to Stim
-
-Stim ([arXiv:2103.02202](https://arxiv.org/abs/2103.02202)) is the community's reference
-stabilizer simulator, and the source of the detector error model as an explicit object. The point
-of connecting to it rather than competing with it is that the two are good at different things: it
-samples fast and large, this layer derives exactly and symbolically. Writing the memory experiment out in its syntax buys
-an independent check on all of the above, and a path to the decoders built on top of it.
-
-The emitted circuit encodes first — Stim starts in $|0\ldots0\rangle$, which is not a codeword for
-a general code, and a memory experiment that does not start inside the code space has a
-meaningless first round of detectors — then runs the noisy rounds, then a noiseless one:
-
 ```wl
-Column @ Take[
-    StringSplit[QECStim[QECCode["BitFlipCode"], QECNoiseModel["Circuit"[1/200]], 2], "\n"],
-    14
-]
+SeedRandom[1];
+TableForm[Table[QECLogicalErrorRate[QECCode["Surface"[d]], "BitFlip"[p], 20000, "Decoder" -> "Matching"], {p, {0.05, 0.16}}, {d, {3, 5, 7}}],
+ TableHeadings -> {{"p = 0.05", "p = 0.16"}, {"d = 3", "d = 5", "d = 7"}}]
 ```
-
----
 
-The structure scales as it should: one detector per check per round, plus the final noiseless
-round, and a single logical observable. Three noisy rounds of the Steane code's six checks give
-four layers of six:
-
-```wl
-Module[{source = QECStim[QECCode["SteaneCode"], QECNoiseModel["Circuit"[1/500]], 3]},
-    {StringCount[source, "DETECTOR"], StringCount[source, "OBSERVABLE_INCLUDE"]}
-]
+```text
+           d = 3    d = 5     d = 7
+p = 0.05   0.0354   0.02325   0.0143
+p = 0.16   0.2365   0.2837    0.3122
 ```
-
-<!-- => {24, 1} -->
-
----
 
-One asymmetry is deliberate. `QECLogicalErrorRate` asks whether the decoder got the residual
-error's whole class right, covering logical $X$ and logical $Z$ damage at once, because that is
-the right question for an unknown logical state. A Stim memory experiment is single-basis by
-construction — prepare $|0_L\rangle$, keep it, measure $\bar{Z}$ — so the emitted circuit declares
-one observable and `"Observable"` chooses which. The detector part is basis-independent, and that
-is where the two models are compared.
+At 5% the larger codes are better, and at 16% they are worse. For matching the change is known to be near 10.3% ([Wang, Harrington and Preskill 2003](https://arxiv.org/abs/quant-ph/0207088)). An estimate from $N$ runs has an uncertainty of about $\sqrt{r/N}$, where $r$ is the rate.
 
-That comparison has been run. Five cases — three at circuit level, two at phenomenological,
-including the non-CSS five-qubit code whose $Y$ generators are the only thing exercising the
-square-root-of-$X$ rotation — with 58 detector firing rates and 5 observable flip rates computed
-exactly here and sampled over two million shots there. Everything agrees within 2.7 standard
-errors, and PyMatching decodes every exported circuit unchanged, which is a second and structural
-check: a malformed circuit does not produce a detector error model that decomposes into a matching
-graph.
+Sampling also works with the best decision, which is then calculated for each run that was drawn. The surface code of distance 3 with noisy gates, three rounds, best decision and one readout with matching:
 
-## Decoding by matching
-
-Every decoder above is a table — over errors up to a weight, over cosets, over sets of faults — and
-a table is what stops at $d = 3$. The surface code is decoded in practice by **minimum-weight
-perfect matching** (Got26 sec. 17.2), and `"Method" -> "Matching"` builds that decoder natively.
-
-The idea, simply. On the surface code a single X error trips at most two Z checks. So draw a
-graph: checks are nodes, each possible error is an edge between the checks it trips (or to a
-virtual *boundary* node, if it trips one). A syndrome lights some nodes; an error that explains it
-is a set of paths pairing the lit nodes up, or sending them to the boundary. With independent
-errors of probability $p_e$, the most likely such set minimises $\sum_e w_e$ with
-$w_e = \log\frac{1-p_e}{p_e}$ — a minimum-weight perfect matching on the lit nodes, at
-shortest-path distances. That is Edmonds' problem, solved exactly here by the built-in
-`FindIndependentEdgeSet`.
-
 ```wl
-With[{dec = QECDecoder[QECCode["Surface"[3]], QECNoiseModel["Depolarizing"[1/100]], "Method" -> "Matching"]},
-    {dec["Method"], dec[{0, 0, 0, 0, 1, 0, 0, 0}], dec["Graph"]}]
+SeedRandom[1];
+{QECLogicalErrorRate[surface, "Circuit"[1/500], 20000, "Rounds" -> 3],
+ QECLogicalErrorRate[surface, "Circuit"[1/500], 20000, "Rounds" -> 3, "Basis" -> "Z", "Decoder" -> "Matching"]}
 ```
-
-<!-- => {"Matching", "XIIIIIIII", Graph[...]}: the fifth check is the Z check on qubits 1 and 4, lit alone,
-     so the lightest explanation is one X on its corner qubit, matched to the boundary -->
-
----
 
-Where the answer is already known, matching has to reproduce it. On a line it is majority voting,
-and on the surface code under bit flips — where the X errors are exactly a graph problem — it is
-the maximum-likelihood decoder's equal, polynomial for polynomial:
-
-```wl
-With[{s3 = QECCode["Surface"[3]], noise = QECNoiseModel["BitFlip"[p]]},
-    Simplify[QECLogicalErrorRate[s3, noise, "Decoder" -> "Matching"] - QECLogicalErrorRate[s3, noise]]]
+```text
+{0.00515, 0.0041}
 ```
 
-<!-- => 0 -->
+The two numbers answer different questions. The first counts every logical error, the second only those that change the logical $Z$. With noisy gates, a fault can change more than two detectors, so matching is refused for the whole qubit. For one readout it uses only the checks that see the errors changing this readout, and of these each fault changes at most two. For the whole qubit, `"Decoder" -> {"Matching", "Approximate" -> True}` accepts an approximation instead.
 
----
+### When a calculation is too large
 
-The point is what it does past $d = 3$. Sampled, at code capacity, the bit-flip rates of
-$d = 3, 5, 7$ at four noise levels:
+`QECLogicalErrorRate` never replaces an exact calculation by an estimate. It stops and says what can be done:
 
 ```wl
-BlockRandom[SeedRandom[1];
-    Dataset @ AssociationMap[
-        Function[p, AssociationMap[
-            QECLogicalErrorRate[QECCode["Surface"[#]], QECNoiseModel["BitFlip"[p]], 20000, "Decoder" -> "Matching"] &,
-            {3, 5, 7}]],
-        {1/20, 2/25, 3/25, 4/25}]]
+QECLogicalErrorRate[QECCode["Surface"[5]], "Circuit"[p], "Rounds" -> 5]
 ```
-
-<!-- => p = 0.05: 0.0354, 0.0233, 0.0143    p = 0.08: 0.0849, 0.0776, 0.0688
-        p = 0.12: 0.1576, 0.1781, 0.1982    p = 0.16: 0.2404, 0.2788, 0.3181 -->
-
-Below about $10\%$ the larger code is better, above it worse: the curves cross between $0.08$ and
-$0.12$, around the known $10.3\%$ of matching on this noise. That crossing is the family's
-threshold, a different quantity from the pseudothreshold of one code — and
-[Thresholds of a family](#thresholds-of-a-family) locates it.
-
----
 
-At circuit level the graph comes from the detector model. Two things happen to a fault on the way
-to an edge. On a CSS code it is first **split** into its X part and its Z part: the two are seen by
-disjoint sets of detectors (Z checks see X errors, X checks see Z errors), so a $Y$, or a two-qubit
-fault with both, is two independent edges — never one edge from an X-check detector to a Z-check
-detector, which would be a shortcut the matching takes between unrelated defects. A part that still
-trips more than two detectors is **decomposed** into edges the graph already has, whose
-observables must add up to its own. This is what Stim's `decompose_errors` does for PyMatching.
-
-Matching against the best decision on the distance-3 surface code, circuit noise $1/500$,
-three rounds, two hundred thousand shots:
-
-```wl
-With[{s3 = QECCode["Surface"[3]], noise = QECNoiseModel["Circuit"[1/500]]},
-    BlockRandom[SeedRandom[1];
-        <|"most probable class" -> QECLogicalErrorRate[s3, noise, 200000, "Rounds" -> 3],
-          "matching" -> QECLogicalErrorRate[s3, noise, 200000, "Rounds" -> 3, "Decoder" -> "Matching"]|>]]
+```text
+QECLogicalErrorRate::detbig: The detector model has 144 detectors and 2 observables, so an exact rate, or a table of all decisions, needs 89202980794122492566142873090593446023921664 numbers, above $QECExactDetectorLimit = 16777216. Give a number of samples as a third argument, use fewer rounds, or for one readout of a CSS code let the decision use fewer checks, "Results" -> "ReadoutChecks".
+Failure["detbig", ...]
 ```
 
-<!-- => <|"most probable class" -> 0.0056, "matching" -> 0.0082|> -->
+Only `QECThreshold` changes to random runs by itself, and its answer then comes with an uncertainty. The limits are ordinary variables, listed at the end, and can be raised if there is enough memory.
 
-The most probable class uses the correlation between the X part and the Z part of a fault, which
-matching gives up when it splits them. The class is calculated for each run that was drawn, because a
-table over all patterns of three rounds would be too large. On the same circuit's $\bar{Z}$ observable alone,
-which is what a Stim memory experiment reads, matching fails in $0.439\%$ of shots, and PyMatching on
-Stim's own graph in $0.443\%$ (StimCrossCheck, November 2026). On Stim's decomposed graph the two
-decoders agree shot for shot.
+### Exchange with Stim
 
----
+[Stim](https://github.com/quantumlib/Stim) is a widely used simulator for such circuits. An experiment can be written in its format if its rates are numbers and the options `"Extraction"` and `"Basis"` have their default values. The text contains one readout, the logical $Z$, or the logical $X$ with `circuit["Stim", "Observable" -> "X"]`. The first lines for the bit-flip code:
 
-That comparison found something the code-capacity numbers could not. The bare-ancilla circuit
-touches a check's qubits one CNOT at a time, so a fault on the ancilla halfway through leaves the
-check's letter on the qubits not yet touched — the *hook error* of sec. 12.1.1, a pair of data
-errors from one fault. If the pair lies along the logical operator of the same letter, the
-circuit's distance drops in that basis. Logical X runs down a column and logical Z along a row,
-so `QECCode["Surface"[d]]` carries a **check order**: X checks row by row, Z checks column by column,
-every hook perpendicular to the logical it could have helped build.
-
 ```wl
-QECCode["Surface"[3]]["CheckOrder"]
+Column[Take[StringSplit[QECCircuit[bitFlip, "Circuit"[1/200], 2]["Stim"], "\n"], 16]]
 ```
-
-<!-- => {{2,3}, {1,2,4,5}, {5,6,8,9}, {7,8}, {1,4}, {2,5,3,6}, {4,7,5,8}, {6,9}} -->
 
-With both kinds of check in reading order, $\bar{X}$ failed in $0.98\%$ of shots and fell by only a
-factor of five when the noise fell by four — the linear term of a distance lost. With the order
-it is $0.40\%$, as low as $\bar{Z}$, and falls by thirteen. Any other code is measured in qubit
-order, as before.
-
----
-
-What matching refuses. It needs every single-qubit error to trip at most two checks — on a code
-that is not CSS, every $Y$ too. The Steane code, where one X trips three checks, and the five-qubit
-code, whose $Y$'s trip three, are hypergraphs; pairing their defects is not decoding them, so the
-decoder says so instead, at code capacity and at circuit level alike:
-
-```wl
-QECDecoder[QECCode["SteaneCode"], QECNoiseModel["Depolarizing"[1/100]], "Method" -> "Matching"]
+```text
+# 3 data qubits, 2 check ancillas, 2 noisy rounds, Z-basis memory
+# emitted by QECCircuit
+# --- encode ---
+H 1
+H 0
+CZ 1 2
+H 1
+CZ 0 1
+H 0
+# --- round 1 ---
+R 3
+X_ERROR(0.005) 3
+CX 0 3
+DEPOLARIZE2(0.005) 0 3
+CX 1 3
+DEPOLARIZE2(0.005) 1 3
 ```
-
-<!-- => QECDecoder::notgraphlike: Matching needs every single-qubit error to trip at most two checks;
-     on this code "IIIIIIX" trips 3. ... -> Failure["notgraphlike", ...] -->
-
-The matching is exact but not yet fast. Each distinct syndrome costs one call to
-`FindIndependentEdgeSet` on its lit nodes, remembered afterwards, so a sample pays per distinct
-syndrome rather than per shot; that covers $d \le 7$ comfortably and is no rival to PyMatching's
-sparse blossom at $d = 25$. For that scale the seam of [Decoders as objects](#decoders-as-objects) —
-`QECDecoder[code, f]` around PyMatching itself — is still the way.
-
-## Exact rates at scale
-
-The fold of [The memory experiment](#the-memory-experiment) carries one polynomial for every
-detector-and-observable pattern and expands all of them at every fault location. That is what
-stopped it at $2^{16}$ patterns. The exact route now takes the other side of the same sum. The fold
-is a convolution over bit patterns, and the Walsh–Hadamard transform turns a convolution into a
-product: a location whose mutually exclusive outcomes have probabilities $p_r$ and effects
-$\sigma_r$ contributes, at frequency $k$, the factor
-
-$$f(k) = 1 - 2\sum_{r\,:\,k\cdot\sigma_r\ \text{odd}} p_r ,$$
-
-and a decoder that fails on the patterns of an indicator $W$ fails with probability
 
-$$P_{\text{fail}} = 2^{-N}\sum_k \widehat{W}(k)\prod_{\text{locations}} f(k).$$
+Stim counts qubits from 0, so its qubits 0 to 2 hold the state and qubit 3 is the first extra qubit. The first gates prepare the logical state without noise. In round 1, `R` resets the extra qubit, and `X_ERROR` is the fault of this reset. `CX` is a CNOT gate, and `DEPOLARIZE2` is its fault, one of the 15 Pauli errors on two qubits.
 
-$\widehat{W}$ is the transform of a 0/1 vector, an integer vector computed exactly in machine
-arithmetic. The symbols are all in the product, and it takes very few distinct values: under any
-$k$, exactly none or exactly eight of the fifteen two-qubit Paulis are odd, so a CNOT contributes
-$1$ or $1 - 16p/15$. The $k$ are grouped by how many of each factor they collect, the integers are
-summed within a group, and the symbolic work is a short sum of monomials. The answer is the same
-polynomial the fold gives, symbol for symbol, and `$QECExactDetectorLimit` is now $2^{24}$.
+A circuit in this format can also be read. Only the instructions that Stim uses for its own surface code circuits are known, so a text written by the package, which can contain `CZ`, may be refused. All errors in the text must have the same rate. In the text below, three qubits are reset, flip with probability 0.01, and are measured. `rec[-3]`, `rec[-2]` and `rec[-1]` are the results of the first, second and third qubit, counted back from the latest. The two detectors compare neighbours, and the protected result is that of the third qubit. The rule `0.01 -> p` replaces the number by a symbol, so the answer is a formula, that of the first example:
 
-The setting of the `surface-code.nb` study (November 2026): the distance-3 surface code, one
-noisy round of extraction, every CNOT followed by one of the fifteen two-qubit Paulis with
-probability $p_C/15$ each, and every readout flipped with probability $p_M$:
-
 ```wl
-surfNoise = QECNoiseModel["Circuit"[<|"TwoQubit" -> pC, "Measurement" -> pM|>]];
-surfModel = QECDetectorModel[QECCode["Surface"[3]], surfNoise, 1];
-{surfModel["Faults"], surfModel["Detectors"], surfModel["Observables"]}
+text = "R 0 1 2\nX_ERROR(0.01) 0 1 2\nM 0 1 2\nDETECTOR rec[-3] rec[-2]\nDETECTOR rec[-2] rec[-1]\nOBSERVABLE_INCLUDE(0) rec[-1]";
+QECCircuit[text, 0.01 -> p]["LogicalErrorRate"]
 ```
-
-<!-- => {352, 16, 2} -->
 
-Sixteen detectors and both logical observables make $2^{18}$ patterns, past the old bound. Two
-decisions: maximum likelihood over the whole detector history, its table chosen at
-$p_C = p_M = 1/1000$, and a table that knows only the single faults, which is given to the
-detector model by hand:
-
-```wl
-surfSingles = Append[
-    GroupBy[
-        Transpose[{surfModel["DetectorMatrix"], surfModel["ObservableMatrix"], surfModel["Probabilities"] /. {pC -> 1/1000, pM -> 1/1000}}],
-        First -> Rest,
-        Function[rows, With[{weights = GroupBy[rows, First -> Last, Total]}, First[Sort[MaximalBy[Keys[weights], weights]]]]]],
-    ConstantArray[0, 16] -> {0, 0}];
-surfRates = {
-    surfModel["LogicalErrorRate", surfSingles],
-    surfModel["LogicalErrorRate", {"MaximumLikelihood", 1/1000}]
-};
-Expand[Normal[Series[# /. {pC -> t pC, pM -> t pM}, {t, 0, 2}]] /. t -> 1] & /@ surfRates
+```text
+Piecewise[{{3*p^2 - 2*p^3, p <= 1/2}}, 1 - 3*p^2 + 2*p^3]
 ```
-
-<!-- => {(48326 pC^2)/225 + (2213 pC pM)/15 + 28 pM^2, (2438 pC^2)/45 + (pC pM)/5} -->
 
-Neither has a linear term, so every single fault is corrected. The single-fault table's
-polynomial is the one in `surface-code.nb`. The maximum-likelihood decision's leading terms are
-those of that study's second decoder, which also knew every pair of faults, and its rate is lower
-at every $p$ shown:
+## Details and options
 
-```wl
-LogLogPlot[
-    Evaluate[Append[surfRates /. {pC -> p, pM -> p}, p]], {p, 10^-4, 10^-1.5},
-    PlotStyle -> {Automatic, Automatic, Dotted},
-    PlotLegends -> {"knows every single fault", "maximum likelihood", "logical = physical"},
-    AxesLabel -> {"p", "logical error rate"},
-    ImageSize -> 420
-]
-```
+### Properties
 
----
+Each object lists its properties with `"Properties"`. The most useful ones:
 
-`"Decoder" -> "MaximumLikelihood"` uses the same machinery the other way round. With numeric rates
-the product of factors *is* the transform of the distribution over patterns, so one inverse
-transform gives the probability of every (syndrome, observables) outcome. For each syndrome it
-keeps the most probable observable class, which is the best any decoder of this model can do. With
-symbolic rates the best table is taken at every value of the symbol. `{"MaximumLikelihood", p0}` makes
-one table, at the rate `p0`, and keeps it.
+<!-- #| style: DefinitionBox -->
+| `QECCode` |   |
+|---|---|
+| `"Generators"`, `"CheckMatrix"`, `"Signs"` | the checks as Pauli strings, as a matrix of bits ($X$ part, then $Z$ part), and their signs |
+| `"Parameters"`, `"Qubits"`, `"LogicalQubits"`, `"Distance"` | $\{n,k,d\}$ and the single numbers |
+| `"LogicalX"`, `"LogicalZ"`, `"MinimumWeightLogical"` | the logical operators, and one on the fewest qubits |
+| `"CSSQ"`, `"PerfectQ"` | whether it is a CSS code, and whether errors on up to $(d-1)/2$ qubits use up all syndromes |
+| `"Syndrome"`, *pauli* | the checks that *pauli* changes |
+| `"CorrectionCycle"`, *pauli* | syndrome, correction and outcome for one error |
+| `"ErrorProbability"`, *noise*, *pauli* | the probability of this error on all qubits |
+| `"LogicalPauliProbabilities"`, *noise*; `"LogicalChannel"`, *noise* | the noise that remains after correction |
+| `"KnillLaflammeMatrix"`, *errors*; `"CorrectableQ"`, *errors* | whether these errors can be corrected |
+| `"EncodingCircuit"`, `"Encoder"`, `"Codewords"`, `"SyndromeMeasurement"`, `"Recovery"` | circuits, states and operations as objects of the framework |
+| `"CodespaceProbability"`, *vector* | the probability that *n* copies of a qubit with this Bloch vector are found in the code |
+| `"CheckOrder"` | the order in which each check visits its qubits |
+| `"LogicalAction"`, *gate* | what a gate applied to every qubit does to the logical qubits |
 
-`"Basis" -> "Z"` keeps a memory in one basis: the $\bar{Z}$ observable and the detectors of the Z
-checks, the usual memory experiment. On a CSS code that is an exact marginal of the full model,
-and it halves the bits. One round of the distance-5 code is $24 + 1 = 25$ bits in one basis
-against $50$ in both. That is one bit past the default bound, which is there to keep the memory
-below about 2 GB, so it is raised for this one call:
-
-```wl
-surf5 = Block[{$QECExactDetectorLimit = 2^25},
-    QECLogicalErrorRate[QECCode["Surface"[5]], QECNoiseModel["Circuit"[<|"TwoQubit" -> p, "Measurement" -> p|>]],
-        "Rounds" -> 1, "Basis" -> "Z", "Decoder" -> {"MaximumLikelihood", 1/1000}]
-];
-Normal[Series[surf5, {p, 0, 3}]]
-```
+<!-- #| style: DefinitionBox -->
+| `QECCircuit` |   |
+|---|---|
+| `"Diagram"`, `"Instructions"`, `"GateCounts"`, `"Depth"` | the circuit of all noisy rounds |
+| `"DetectorModel"` | the table of faults, a `QECDetectorModel` |
+| `"Stim"` | the experiment in Stim's format; the rates must be numbers |
 
-<!-- => (42320 p^3)/27 -->
+<!-- #| style: DefinitionBox -->
+| `QECDetectorModel` |   |
+|---|---|
+| `"Locations"`, `"Probabilities"` | where each fault happens, and its probability |
+| `"DetectorMatrix"`, `"ObservableMatrix"` | the detectors and the logical operators that each fault changes |
+| `"DetectorRates"` | how often each detector is 1 |
+| `"UndetectableFaults"` | faults that change a logical operator and no detector |
+| `"LogicalErrorRate"`, `"Acceptance"`, `"Failure"` | as in the report of `QECLogicalErrorRate` |
 
-The leading power is $p^3$, as distance 5 requires.
+<!-- #| style: DefinitionBox -->
+| `QECDecoder` |   |
+|---|---|
+| `QECDecoder[code]` | the error on the fewest qubits, for checks without error |
+| `QECDecoder[code, noise]` | the most probable logical effect for this noise |
+| `QECDecoder[model]` | the same for a `QECDetectorModel` |
+| `QECDecoder[code, f]` | the correction *f*[*syndrome*] |
+| *decoder*[*syndrome*] | the correction, as a Pauli operator |
+| *decoder*[*detectors*] | for a decoder made for checks that can be wrong: one bit for each logical operator of the experiment, with 1 if its value has to be reversed |
+| `"Method"`, `"Reach"`, `"Table"` | the rule, the number of errors it looks for, and all its answers |
 
----
+### Options
 
-What it costs, on a laptop:
+`QECLogicalErrorRate`, `QECPseudothreshold` and `QECThreshold` share these options, except that `QECThreshold` has neither `"Basis"` nor `"Results"`:
 
-| model | patterns | exact rate, maximum likelihood |
+| Option | Default | Meaning |
 |---|---|---|
-| $d = 3$, one round, both bases | $2^{18}$ | 0.3 s |
-| $d = 3$, three rounds, one basis | $2^{17}$ | 0.8 s |
-| $d = 3$, four rounds, one basis | $2^{21}$ | 3 s |
-| $d = 3$, five rounds, one basis | $2^{25}$ | 23 s, with the bound raised |
-| $d = 5$, one round, one basis | $2^{25}$ | 19 s, with the bound raised |
-| $d = 3$, two rounds, both bases | $2^{26}$ | 37 s, with the bound raised |
+| `"Decoder"` | [Automatic]() | the decision |
+| `"Rounds"` | [Automatic]() | number of rounds: one if the checks have no error, otherwise the distance of the code. For a named family, `QECThreshold` takes the size of each code |
+| `"Basis"` | [All]() | count every logical error, or only those that change the logical `"Z"` or `"X"` |
+| `"Results"` | `"AllChecks"` | the results that the decision uses; or `"ReadoutChecks"` |
+| `"Extraction"` | `"BareAncilla"` | how checks are measured: with one extra qubit for each, or `"Transversal"`, with one for each qubit of the check |
+| `"DecoderReach"` | [Automatic]() | the number of errors up to which `"MinimumWeight"` looks |
 
-Every step of the transform is a pass over the $2^N$ patterns, so the time doubles with each bit,
-and the memory does too: about 3 GB at 25 bits. `$QECExactDetectorLimit` is $2^{24}$ by default
-and can be raised when the memory is there. Past that the rate is sampled, and the model behind the sampler
-is built by reading the circuit once, backwards: at every point it records which outputs an X or a
-Z there would flip, so every fault is a lookup. That is how Stim analyses faults, and it builds the
-model of the distance-7 code over seven rounds in seconds where one pass per fault took two minutes.
+`QECThreshold` has three more: `"Shots"`, the number of runs for each point if the curves are sampled, `"Range"`, the interval of rates, and `"Points"`, the number of points in it.
 
-## Thresholds of a family
+### Limits
 
-A pseudothreshold compares one code against no code. A **threshold** compares the members of a
-family against each other: it is the noise rate below which a larger member fails less often than
-a smaller one, so that growing the code drives the logical rate to zero (sec. 17.3.5). Its
-signature is the crossing of the curves seen above. `QECThreshold` takes a family — by name and
-sizes, or as a list of codes — and a noise model with one symbolic rate, and finds the crossing.
+| Variable | Default | Limits |
+|---|---|---|
+| `$QECExactDetectorLimit` | $2^{24}$ | the numbers in one table, for exact rates |
+| `$QECExactEnumerationLimit` | $2^{20}$ | the errors that are listed one by one |
+| `$QECSymbolicLimit` | $2^{24}$ | the numbers in one calculation with symbols |
+| `$QECRunLimit` | $2^{16}$ | the numbers carried for one sampled run |
+| `$QECStabilizerGroupLimit` | $2^{20}$ | the products of generators that are listed |
+| `$QECDenseQubitLimit` | 10 | the qubits for codewords and operations as full matrices |
 
-When every member is small enough for the exact rate, at code capacity, each curve is a polynomial
-and each crossing a root. The repetition code under bit flips crosses at exactly $1/2$, for every
-pair, since $p_L^{(5)} - p_L^{(3)} = 3p^2(1-p)^2(2p-1)$:
+`QECClearCache[]` frees the memory of stored results.
 
-```wl
-th = QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[p]]];
-{th["Value"], th["Crossings"], th["Method"]}
-```
+### What the model leaves out
 
-<!-- => {1/2, <|{3, 5} -> 1/2, {5, 7} -> 1/2|>, "Exact"} -->
+- The noise consists of Pauli errors, and errors at different places are independent. Rotations by a small angle and loss of energy are not Pauli errors, and a channel that describes them is refused.
+- The state is prepared without error, and the last round of checks is perfect.
+- The rate $p$ means something else in each kind of noise: an error on a qubit, or a fault of a gate. Do not compare a threshold for one kind with a threshold for another.
+- The circuit is written check by check. Operations on separate qubits can overlap, but the order is not chosen to save time. A real device needs fewer time steps. This matters when waiting qubits have errors.
 
----
+## Sources
 
-Otherwise each curve is sampled on a grid of $p$, spaced evenly in $\log p$, with the matching
-decoder whenever every member is a graph. Each neighbouring pair gives a crossing: the two grid
-points where the larger code stops being better are joined by a line in $\log p$, and the root
-carries the binomial errors of the four rates it came from. With the default range, a coarse pass
-with a fifth of the shots finds the bracket first, and the full pass is laid around it:
-
-```wl
-BlockRandom[SeedRandom[1];
-    thSurface = QECThreshold["Surface"[{3, 5, 7}], QECNoiseModel["BitFlip"[p]]]];
-{thSurface["Value"], thSurface["Crossings"]}
-```
-
-<!-- => {Around[0.0945, 0.0062], <|{3, 5} -> Around[0.0938, 0.0057], {5, 7} -> Around[0.0945, 0.0062]|>} -->
-
-The large-size value for matching on this noise is $10.3\%$ (Dennis, Kitaev, Landahl and Preskill;
-Wang, Harrington and Preskill), and these small sizes reach it within their error bars:
-
-```wl
-thSurface["Plot"]
-```
-
----
-
-The value reported is the crossing of the two largest members, and the others are kept, because
-pairwise crossings **drift** with size and that drift is information, not noise to average away.
-The repetition code with measurement errors at the same rate as data errors — which is the toric
-code at code capacity in disguise, so its matching threshold is the same $10.3\%$ — shows it:
-
-```wl
-BlockRandom[SeedRandom[1];
-    QECThreshold["Repetition"[{3, 5, 7}], QECNoiseModel["BitFlip"[p], "MeasurementError" -> p], "Shots" -> 10000]["Crossings"]]
-```
-
-<!-- => <|{3, 5} -> Around[0.091, 0.0027], {5, 7} -> Around[0.111, 0.0074]|> -->
-
-At the phenomenological and circuit levels each member is a memory experiment, run for as many
-rounds as its size. The detector model is built once per member with $p$ symbolic and each grid
-value substituted into it — the faults and detectors do not depend on $p$, and building the model
-is most of a point's cost — which is checked to give the very samples a model built at the point
-gives. The distance-3 and distance-5 surface codes on the bare-ancilla circuit:
-
-```wl
-BlockRandom[SeedRandom[2];
-    QECThreshold["Surface"[{3, 5}], QECNoiseModel["Circuit"[p]], "Shots" -> 4000, "Points" -> 5]["Value"]]
-```
-
-<!-- => Around[0.0027, 0.00025] -->
-
-About $0.3\%$, against the $0.5$–$1\%$ usually quoted for the surface code at circuit level. Two
-things pull it down, and they are not separated here. The extraction measures an X check by
-rotating its data qubits with $H$ before and after the CNOTs (sec. 12.1.1), which puts extra
-one-qubit fault locations on the data every round, where the usual circuits prepare the ancilla in
-$|+\rangle$ and leave the data alone. And a crossing of $d = 3$ and $d = 5$ sits below the
-large-size value, as the drift above shows.
-
----
-
-The caveats are assembled from the case. At code capacity the first one is the important one:
-
-```wl
-th["Caveats"]
-```
-
-<!-- => code capacity is not a fault-tolerance threshold; it is the maximum-likelihood decoder's (the best possible);
-     exact roots at small sizes can still differ from the large-size threshold -->
-
-When the larger code wins everywhere in the range, the value is `Missing["AboveRange"]` and the
-caveats say so, rather than a crossing being invented; `"Range"` moves the grid.
-
----
-
-"Threshold" has a second meaning, and the function answers it too. Given a code alone,
-`QECThreshold[code, "Method" -> "Concatenation"]` gives a *rigorous lower bound* on the threshold of
-concatenating its fault-tolerant protocol, from the protocol's extended rectangles and their
-malignant sets (Got26 ch. 14). For the 7-qubit code it is $1.24 \times 10^{-5}$. That is a proof
-that a threshold exists, under adversarial noise, not an estimate of where one lies; section 8 of
-the *Fault-Tolerant Gadgets* tech note builds it.
-
-## Where this comes from
-
-Every claim above is either computed by the package and checked against an independent oracle, or
-taken from one of these. Section numbers are Gottesman's 2026 *Stabilizer Codes and Quantum Error
-Correction* unless the thesis is named.
-
-| Topic | Source |
-|---|---|
-| Stabilizer formalism, standard form, logical operators, distance | Thesis §3.2, §4.1 |
-| Concatenation, qubit removal, pasting | Thesis §3.5 |
-| The $[[n, n-2, 2]]$ family, the quantum Singleton bound | Thesis §8.1 |
-| Repetition codes as neighbouring-pair checks | Thesis §2.2 |
-| The encoder | Book §6.4.1, Procedure 6.6 with Table 6.1 |
-| Circuit-level noise: locations, faults, one rate per location type | Book §10.1.1, Definitions 10.1–10.3 |
-| What fault tolerance formally requires | Book §10.2 |
-| The phenomenological model, and thresholds not being comparable across levels | Book §10.4 |
-| The extraction circuit, and its non-fault-tolerance | Book §12.1.1, figures 12.1a and 12.1b |
-| Measuring the whole syndrome and then repeating | Book §12.2.2, figures 12.6 and 12.7 |
-| How many repetitions a fault-tolerance guarantee needs | Book §12.2.2 |
-| Verified ancillas: cat states, Shor, Steane, Knill | Book §12.1.2–12.1.3, §12.2, §12.3, §12.4, §12.5 |
-| Why surface-code practice uses the non-fault-tolerant circuit anyway | Book §12.5.1 |
-| Reusing ancillas across rounds | Book §15.4, §15.4.3 |
-| Serial extraction, waiting, and why idle noise matters more not less | Book §15.5.1, §15.5.2 |
-| Detectors as differences of repeated noisy syndromes | Dennis, Kitaev, Landahl, Preskill, [arXiv:quant-ph/0110143](https://arxiv.org/abs/quant-ph/0110143) |
-| The detector error model as an object, and the Stim syntax | Gidney, [arXiv:2103.02202](https://arxiv.org/abs/2103.02202) |
-| Decoding the surface code as minimum-weight matching | Book §17.2; Dennis, Kitaev, Landahl, Preskill (above) |
-| Minimum-weight perfect matching | Edmonds, *Can. J. Math.* 17, 449 (1965) |
-| Matching on a detector model, and decomposing its faults into edges | Higgott and Gidney, PyMatching; Gidney (above) |
-| Hook errors and the CNOT order of the surface code | Book §12.1.1; Tomita and Svore, [arXiv:1404.3747](https://arxiv.org/abs/1404.3747) |
-| That the surface-code family has a threshold | Book §17.3.5 |
-| The threshold as the crossing of the family's curves; 10.3 % for matching at code capacity, and the repetition code with measurement errors as the same problem | Dennis, Kitaev, Landahl, Preskill (above); Wang, Harrington, Preskill, [arXiv:quant-ph/0207088](https://arxiv.org/abs/quant-ph/0207088) |
-
-Two places where this note is deliberately outside the sources, and says so rather than implying
-cover it does not have. The exact circuit-level rate is a closed-form polynomial obtained by
-folding fault locations into a distribution over effects; §10.4 lists rigorous proof, simulation,
-analytical estimate and hybrid methods for getting at a threshold, and this is none of them. And
-the decoder names the most probable class given the results of all rounds together, which is the
-strategy §12.2.2 raises and then sets aside as hard to analyse in general, so the numbers here are exact error rates for
-a stated protocol, not fault-tolerance proofs.
-
-## What is exact, and what is not
-
-Five limits are worth stating plainly, because a result that looks exact and is not is worse than
-an estimate.
-
-**Enumeration is capped.** The code-capacity route walks all $4^n$ errors, so it is bounded by
-`$QECExactEnumerationLimit`, which is $4^{10}$ by default. The nine-qubit Shor code takes about a
-second; past ten qubits, pass a sample count instead and get an estimate with error bars you
-control.
-
-**The exact circuit-level route is capped by its state space, not its fault count.** Folding
-locations into a distribution over effects costs $2^{(r+1)m + 2k}$ per step, bounded by
-`$QECExactDetectorLimit`. That grows in the *rounds*, so the Steane code is exact at one round and
-must be sampled at three. Sampling draws the true channels, not the independent-mechanism
-approximation attached to the detector model's rows, so the sampled number is not the weaker
-answer — only the slower-converging one.
-
-**One table, or the best one at every rate.** For a symbolic rate, the failure rate, the logical
-channel and a `QECDecoder` use the most probable class at every value of the symbol, so they are
-written in ranges or with conditions. A table that is kept has to be made at some rate, and
-`{"MaximumLikelihood", p0}` names that rate. The polynomial for such a table is exact at every p, but it belongs to that table and not to the best one at each p.
-
-**The best decision has a size limit too.** For an exact rate it is a table over all results. For
-sampled runs it is calculated for each run that was drawn, which carries about as many bits as a round
-has checks and is bounded by `$QECRunLimit`. Past that bound it is refused, and
-`"Decoder" -> "Matching"` uses minimum-weight matching instead, which has no such limit; its weights are also set at `$QECDecoderProbeRate` when
-the noise is symbolic, and it is the exact minimum-weight matching, not an approximation of one.
-The lightest error, `"Decoder" -> "MinimumWeight"`, is a rule for perfect checks only.
-
-**The default extraction circuit is not fault tolerant, and is not claimed to be.** Its ancillas
-are bare rather than verified, which is what produces the hook errors measured above. That is an
-honest property of the circuit rather than an approximation: the rate reported is the true rate
-*for this circuit*, and §12.1.1 is where to read what it costs. `"Extraction" -> "Transversal"`
-replaces it with one that is — conditionally: the rate it returns is post-selected on the cat
-checks accepting, its report (`QECLogicalErrorRate[…, All]`) carries the acceptance, and the cat
-preparation itself is still the
-non-fault-tolerant chain of §12.1.3 rather than a chapter-13 gadget.
-
-**Zero idle noise is the default, and it is the one optimistic assumption left.** Idling is now
-modelled rather than missing: the schedule is recovered from the instruction list by ASAP list
-scheduling, a qubit no instruction of a time step touches is waiting, and each such slot carries
-its three Paulis. But `"Idle"` still *defaults* to zero, and every circuit-level number in this
-note is computed at that default. Generators are extracted sequentially, so the circuit waits more
-than a parallel one would, not less; §15.5.1 quantifies the storage rate that serialisation
-multiplies, and §15.5.2 says an ill-defined time step is to be defined and its padding charged,
-never dropped. Set `"Idle"` and the numbers get worse, in the direction this circuit is already
-weakest.
-
-## How this is checked
-
-Nothing above is trusted because the package computed it. Every fast routine is cross-checked
-against a slow, obvious one, and the checks run as a suite of 767 tests.
-
-| What | Checked against |
-|---|---|
-| Pauli algebra, products and phases | Dense $2^n \times 2^n$ matrices built from scratch |
-| Row layout | The engine's own tableau, row for row |
-| Syndromes | Expectation values measured on an actual stabilizer state |
-| Encoding circuits | The state they prepare, checked check by check |
-| Structural results | Gottesman's published values — $\bar{X} = ZIIZX$, the $[[4,2,2]]$ generators |
-| CSS and concatenation | The textbook codes they must reproduce, as groups and with signs |
-| Noise probabilities | The mixture the engine's channels actually return |
-| Logical error rate | A closed-form binomial tail, and an independent sampled route |
-| The extraction circuit | `code["Syndrome", …]`, and the circuit run as a state on the engine |
-| Detectors and faults | Stim's own sampler, detector by detector, over two million shots |
-| Circuit-level rate | The code-capacity polynomial it must reduce to, and a sampled route |
-| Idle noise and the schedule | The Stim export, `DEPOLARIZE1` line for line against the model's slots |
-| Cat states | Every single fault propagated through the preparation, against the check set |
-| The encoded ancillas | The engine: $|0_L\rangle$ and $|+_L\rangle$ must stabilise every generator |
-| Fault tolerance of the gadgets | The residual data weight over every single fault, against the bare-ancilla circuit measuring the same operator |
-| That a transversal extraction can go in a detector model at all | Its effect on 200 random fault pairs, against the XOR of their rows |
-| That it restores the exponent | The rate at two physical rates a factor of two apart, slope read off |
-| That a transversal CNOT is the logical CNOT | Conjugating the logical operators through it, and the stabilizer group mapping to itself |
-| That a transversal gate is the gate you think it is | The gate's own matrix, conjugated with the $\mathbb{Z}_4$ phase carried; the logical gate against the complex conjugate of the physical one |
-| That the assembled FT(C) computes C | The engine: the gate gadgets alone, run with no faults, must leave the blocks in the state the ideal circuit would |
-| The exported circuit | PyMatching, which decodes it unchanged |
-| The encoder and codewords | $V^\dagger V = 1$, $V V^\dagger$ against $\prod (1+g)/2$, and $V^\dagger \bar{P} V = P$ for the code's own logical operators |
-| The logical channel | The exact logical error rate, identically, and its action on a state against its own weights |
-| Knill–Laflamme, symplectically | Its dense definition over the codewords |
-| Noise read from a channel | The channel's superoperator, and the named channels' known weights |
-| A decoder object | The engine's own decoding table, entry for entry, herald filter included |
-| The retired names | The value each returned before, and one warning per session |
-| The dual weight enumerator | The normalizer enumerated directly, and the distance it implies (Thm 7.7) |
-| The code-space probability | The dense projector: $1/6$ on five copies of $|R\rangle$ |
-| The Clifford hierarchy level | The book's own placements: $T$, Toffoli, CCZ, $CS$ at 3, and one level per halving of the angle |
-| The pseudothreshold | The binomial tail of the repetition code, which crosses at exactly $1/2$ |
-| The surface and toric codes | Their known parameters from the rank and the exact distance search, locality of every check, and Stim sampling their circuits |
-
-The habit is worth keeping when extending the layer: a result checked only against the code that
-produced it is not checked.
+- D. Gottesman, *Stabilizer Codes and Quantum Error Correction*, [arXiv:quant-ph/9705052](https://arxiv.org/abs/quant-ph/9705052): codes, logical operators, syndromes, and the codes made from others.
+- E. Dennis, A. Kitaev, A. Landahl and J. Preskill, *Topological quantum memory*, [arXiv:quant-ph/0110143](https://arxiv.org/abs/quant-ph/0110143): surface code, repeated checks, matching and thresholds.
+- C. Wang, J. Harrington and J. Preskill, [arXiv:quant-ph/0207088](https://arxiv.org/abs/quant-ph/0207088): the threshold of matching.
+- C. Gidney, *Stim: a fast stabilizer circuit simulator*, [arXiv:2103.02202](https://arxiv.org/abs/2103.02202): detectors and the table of faults.
