@@ -8,8 +8,8 @@ Legend: ✅ works · 🟡 partly works · ⬜ needs development (idea number) ·
 
 | | Rows |
 |---|---|
-| ✅ works now | ~~44~~ ~~47~~ ~~49~~ ~~51~~ ~~52~~ ~~58~~ ~~63~~ ~~64~~ ~~65~~ ~~66~~ 67 (61 of his 127 rows plus 6 Kerr rows beyond them, G-076 to G-081; his 29 class a, plus B-053 via Idea 7, B-020 via Ideas 2 and 5, G-012, G-038, G-041 via Idea 5, B-026, B-027, P-020, C-031, G-024 via Idea 2, G-040, B-106, X-003 via Idea 4, P-017 and G-027 from class d via Idea 2, C-029, C-032, C-050, X-006, P2-024 via Idea 1, C-022, C-054 via Ideas 1 and 2, X-007 via the normal symbol, C-015, C-016, C-030, C-049, C-053 via `SOrderedSymbol`, C-014 from class d via `SOrderedSymbol`, C-028 and P-013 from class d via the position basis, C-019 via Idea 1 and the position basis) |
-| 🟡 partly | ~~3 (P-026, P-030, X-007: one part works)~~ ~~2 (P-026, P-030)~~ ~~3 (P-026, P-030, C-019)~~ 2 (P-026, P-030) |
+| ✅ works now | ~~44~~ ~~47~~ ~~49~~ ~~51~~ ~~52~~ ~~58~~ ~~63~~ ~~64~~ ~~65~~ ~~66~~ ~~67~~ 68 (62 of his 127 rows plus 6 Kerr rows beyond them, G-076 to G-081; his 29 class a, plus B-053 via Idea 7, B-020 via Ideas 2 and 5, G-012, G-038, G-041 via Idea 5, B-026, B-027, P-020, C-031, G-024 via Idea 2, G-040, B-106, X-003 via Idea 4, P-017 and G-027 from class d via Idea 2, C-029, C-032, C-050, X-006, P2-024 via Idea 1, C-022, C-054 via Ideas 1 and 2, X-007 via the normal symbol, C-015, C-016, C-030, C-049, C-053 via `SOrderedSymbol`, C-014 from class d via `SOrderedSymbol`, C-028 and P-013 from class d via the position basis, C-019 via Idea 1 and the position basis, P-026 via symbolic multimode Fock indices) |
+| 🟡 partly | ~~3 (P-026, P-030, X-007: one part works)~~ ~~2 (P-026, P-030)~~ ~~3 (P-026, P-030, C-019)~~ ~~2 (P-026, P-030)~~ 1 (P-030) |
 | ⬜ needs an idea | ~~16~~ ~~13~~ ~~11~~ ~~9~~ ~~4~~ ~~5 (4 of his rows plus G-078, Kerr)~~ ~~4~~ 3 |
 | ➖ out of scope | ~~66~~ ~~65~~ ~~64~~ 63 |
 
@@ -93,7 +93,7 @@ Legend: ✅ works · 🟡 partly works · ⬜ needs development (idea number) ·
 | ✅ G-012 | Susskind–Glogower E E† = 1, E†E = 1 − \|0⟩⟨0\| | E†E ✅ (diagonal {0, 1, 1, …}, symbolic `Piecewise[{{1, n >= 1}}, 0]`); E E† = 1 by `BosonicExpSimplify` (`1d307d37`) | — |
 | ✅ G-038 | resonant Jaynes–Cummings propagator | his 2×2 block U (cos λt√(N+1), −i a sin λt√N/√N, −i a† sin λt√(N+1)/√(N+1), cos λt√N): `BosonicExpSimplify` gives H U entries −i√(N+1) sin λt√(N+1), cos λt√(N+1) a, a† cos λt√(N+1), −i√N sin λt√N; H U − i dU/dt has zero Fock elements m, n ≤ 3; U(0) = 1 | — |
 | ✅ G-041 | Raman number-controlled rotation | U = cos λtN − i sin λtN σ₁ with H = λN σ₁: H U − i dU/dt zero block, U(0) = 1 | — |
-| 🟡 P-026 | SU(2) coherent state expansion | fixed j ✅, since 2026-12-27 also directly: ⟨2j−m, m\|e^{zJ₊}\|2j, 0⟩ = √binom(2j, m) zᵐ from `BosonicMatrixElement` of `Exp[z bd2 ** b1]` (j = 3/2 in the tests); symbolic j ⬜ | 4 |
+| ~~🟡~~ ✅ P-026 | SU(2) coherent state expansion | fixed j ✅, since 2026-12-27 also directly: ⟨2j−m, m\|e^{zJ₊}\|2j, 0⟩ = √binom(2j, m) zᵐ from `BosonicMatrixElement` of `Exp[z bd2 ** b1]` (j = 3/2 in the tests); ~~symbolic j ⬜~~ symbolic j and m ✅ since 2026-12-30, the same call with symbolic indices | 4 |
 | 🟡 P-030 / C-047 | SU(1,1) coherent expansion and overlap | k = 1/4 annihilator `(b**b)/2` ✅ (Idea 7); class-d measure (2k−1)/π ∫_{\|ζ\|<1} d²ζ/(1−\|ζ\|²)² \|ζ;k⟩⟨ζ;k\| = 1 ✅ at k = 3/4, the odd Fock sector of K₊ = a†²/2 (the only oscillator sector with k > 1/2): exact polar `Integrate` of ⟨2m+1\|e^{ζa†²/2}\|1⟩ products gives `IdentityMatrix[3]`, m, n ≤ 2; general k ⬜ | 6 |
 | ⬜ P-028 / C-045 | su(1,1) with label k | | 6 |
 | ⬜ P2-013 | SU(1,1) Riccati equation and phase | | 6 |
@@ -180,7 +180,7 @@ Each in-scope row (his class a, b and c, plus P-017 and G-027 moved from class d
 | G-094 | ✓ | | | | |
 | X-004 / P-025 / C-041 | | ✓ | | | |
 | P-024 / C-038 | ✓ | | | ✓ | |
-| P-026 / C-042 | | ✓ | | ✓ (symbolic j open) | |
+| P-026 / C-042 | | ✓ | | ✓ ~~(symbolic j open)~~ | |
 | C-012 | | | | ✓ | |
 | B-053 | | ✓ | | | |
 | X-003 / G-072 | | ✓ | | ✓ | |
@@ -253,3 +253,4 @@ For P-028, P-030 and P2-013 no bosonic rule is used: conjugation by e^{ζK₊} e
 - 2026-12-13: the balanced-word rewrite also reaches several modes in `BosonicMatrixElement` (Fock basis); the check that an exponent qualifies reads only its ladder words (`balancedWordQ` per mode), so exponents with large exact coefficients are not expanded. Related tests, `GaussianProductOrdering.wlt` 25/25, `RootBranches.wlt` 6/6, related probe lines pass.
 - 2026-12-27: C-019 ✅: a middle e^{c + kN} beside a wing that has to cross it becomes :e^{c + (e^k − 1)N}: (antinormal mirrored), two rules in `numberWingRules`. Products of two general one-mode Gaussians now come out as wing, middle, wing in both orders instead of 7 factors; they take about twice as long (4–5 s with exact coefficients). 333 SecondQuantization tests pass (2 new: `GaussianTimesGaussian`, `BME-Position-GaussianPropagation`). Probe unchanged: 104 of 105 checks pass, and the open line `G-077 zero difference` fails as expected.
 - 2026-12-27: one-way hopping e^{z a₁†a₂} (e^{ζJ₊}) is ordered: the coupled-quadratic rule read only sums, so a single coupling term came back unchanged and its Fock, coherent and vacuum elements stayed unevaluated. Two tests added (`OneWayHopping`, `BME-OneWayHopping-SU2State`); 335 SecondQuantization tests pass. Row count unchanged.
+- 2026-12-30: P-026 ✅: multimode `BosonicMatrixElement` takes symbolic Fock indices, read as the coefficient of xᵐyⁿ in the normal symbol (`symbolElement`); it also gives closed forms for the two-mode squeezed vacuum, displacement, beam splitter and two-mode squeezer elements with one pair of free indices. All four indices of ⟨n₁, n₂\|·\|k₁, k₂⟩ free stays unevaluated. One mode now uses the same `symbolElement`. 338 SecondQuantization tests pass (3 new). Probe adds `P-026 symbolic j`: 105 of 106 checks pass, and the open line `G-077 zero difference` fails as expected.

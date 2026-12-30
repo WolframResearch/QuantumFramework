@@ -781,3 +781,38 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+BeginTestSection["BosonicMatrixElement - symbolic multimode Fock indices"]
+
+(* the SU(2) coherent state e^(z J+)|N, 0> with symbolic N = 2j and m, the two-mode squeezed vacuum and a two-mode displacement *)
+VerificationTest[
+    With[{v2 = {{bd1, bd2}, {b1, b2}}},
+        {BosonicMatrixElement[{{nn - m, m}, {nn, 0}}, Exp[z bd2 ** b1], v2],
+         BosonicMatrixElement[{{n, n}, {0, 0}}, Exp[g bd1 ** bd2], v2],
+         BosonicMatrixElement[{{n, m}, {0, 0}}, Exp[g bd1 + h bd2], v2]}
+    ],
+    {z^m Binomial[nn, m] Sqrt[m!] Sqrt[(nn - m)!]/Sqrt[nn!], g^n, g^n h^m/(Sqrt[n!] Sqrt[m!])},
+    TestID -> "BME-Modes-SymbolicFock"
+]
+
+(* a beam splitter with symbolic N and m has a closed form that gives its integer elements *)
+VerificationTest[
+    With[{v2 = {{bd1, bd2}, {b1, b2}}, u = Exp[th (bd1 ** b2 - bd2 ** b1)]},
+        With[{s = BosonicMatrixElement[{{nn - m, m}, {nn, 0}}, u, v2]},
+            {FreeQ[s, BosonicMatrixElement],
+             Table[Simplify[(s /. {nn -> k, m -> l}) - BosonicMatrixElement[{{k - l, l}, {k, 0}}, u, v2]], {k, 0, 3}, {l, 0, k}]}
+        ]
+    ],
+    {True, Table[0, {k, 0, 3}, {l, 0, k}]},
+    TestID -> "BME-Modes-SymbolicFockBeamSplitter"
+]
+
+(* one mode through the same symbol: a normal-ordered exponential between ladders, and :e^(c ad + d N): on the diagonal *)
+VerificationTest[
+    {Expand[BosonicMatrixElement[{3, 1}, adv ** NormalOrdered[Exp[c GeneralizedPower[NonCommutativeMultiply, adv, 2] + d adv ** av], $v] ** av, $v]],
+     BosonicMatrixElement[{n, n}, NormalOrdered[Exp[c adv + d adv ** av], $v], $v]},
+    {Sqrt[6] c, (1 + d)^n},
+    TestID -> "BME-NormalOrderedSymbolicFock"
+]
+
+EndTestSection[]

@@ -50,6 +50,8 @@ chk["X-004", ! FreeQ[BosonicExpOrder[Exp[x bd1 ** b2 - y bd2 ** b1], v2, "Orderi
 chk["P-024", Simplify[BosonicMatrixElement[{{j + m + 1, j - m - 1}, {j + m, j - m}}, bd1 ** b2, v2] - Sqrt[j - m] Sqrt[j + m + 1]] === 0];
 chk["P-026", zeroQ[BosonicExpSimplify[Exp[z bd1 ** b2] ** bd2 ** Exp[-z bd1 ** b2], v2] - (bd2 - z bd1), v2] ||
     zeroQ[BosonicExpSimplify[Exp[z bd1 ** b2] ** bd2 ** Exp[-z bd1 ** b2], v2] - (bd2 + z bd1), v2]];
+chk["P-026 symbolic j", FullSimplify[BosonicMatrixElement[{{2 j - m, m}, {2 j, 0}}, Exp[z bd2 ** b1], v2] - Sqrt[Binomial[2 j, m]] z^m,
+    Element[{2 j, m}, Integers] && 0 <= m <= 2 j] === 0];
 chk["C-042", zeroQ[BosonicExpSimplify[Exp[z bd1 ** b2] ** (bd2 ** b1) ** Exp[-z bd1 ** b2], v2] - (z bd1 + bd2) ** (b1 - z b2), v2]];
 chk["P-030 k=1/4", zeroQ[BosonicExpSimplify[Exp[z bd ** bd/2] ** ((b ** b)/2) ** Exp[-z bd ** bd/2], v] - ((b - z bd) ** (b - z bd))/2, v]];
 chk["Idea2 <a|D|b>", With[{ov = Function[{x, y}, Exp[Conjugate[x] y - (x Conjugate[x] + y Conjugate[y])/2]]},
