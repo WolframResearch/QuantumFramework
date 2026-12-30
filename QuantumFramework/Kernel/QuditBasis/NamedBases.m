@@ -31,7 +31,10 @@ $QuditBasisCaching = True
 
 QuditBasis[args___] /; $QuditBasisCaching && FreeQ[{args}, "RandomMIC" | "RandomHaarMIC" | "RandomBlochMIC"] := Lookup[
     $QuditBasisCache, Key[{args}],
-    Enclose[$QuditBasisCache[{args}] = Block[{$QuditBasisCaching = False}, Confirm @ QuditBasis[args]]]
+    Enclose @ With[{basis = Block[{$QuditBasisCaching = False}, Confirm @ QuditBasis[args]]},
+        If[! setPrecisionQ[{args}], $QuditBasisCache[{args}] = basis];
+        basis
+    ]
 ]
 
 

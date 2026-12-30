@@ -18,7 +18,7 @@ With[{cache = Unique["shorthandCache$"], unanswered = Unique["shorthandUnanswere
                             Last[hit],
                             Module[{computed, messageFree = True},
                                 Check[computed = Replace[Unevaluated[FromOperatorShorthand[args]], rules], messageFree = False];
-                                If[ messageFree && computed =!= unanswered && FreeQ[computed, $Failed | $Aborted | _Failure],
+                                If[ messageFree && computed =!= unanswered && FreeQ[computed, $Failed | $Aborted | _Failure] && ! setPrecisionQ[held],
                                     cache[key] = {held, computed}
                                 ];
                                 computed

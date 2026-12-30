@@ -117,7 +117,7 @@ PauliStabilizer[qs_QuantumState] := Enclose @ Module[
     {n, v, encodings, signs, nonidIdx, genIdx, stabBits, stabSigns,
      destBits, destSigns, fullTableau, basePS, baseAssoc, baseVec, anchor, phase},
     n = qs["Qudits"];
-    v = Normal @ qs["Computational"]["StateVector"];
+    v = Normal @ computationalPureState[qs]["StateVector"];
 
     {encodings, signs} = Transpose @ ConfirmMatch[
         agStabilizerGroup[v, n],

@@ -6,6 +6,7 @@ PackageExport["QuditBasis"]
 PackageExport["QuditName"]
 
 PackageScope["QuditBasisQ"]
+PackageScope["directSumQuditBases"]
 
 
 
@@ -129,6 +130,21 @@ QuditBasis /: Plus[qb__QuditBasis ? QuditBasisQ] := Module[{
             ]
         },
         Merge[repr, Identity]
+    ]
+]
+
+
+(* direct sum *)
+
+(* One qudit for the direct sum of the whole spaces. The elements of each basis have their own block, in the order given, and
+   the number of the basis as the subscript of their names. The addition above adds the dimensions qudit by qudit instead, and
+   Plus sorts the bases. *)
+directSumQuditBases[qb__QuditBasis ? QuditBasisQ] := With[{
+    elements = blockDiagonalMatrix[SparseArray[Transpose[#["ReducedMatrix"]]] & /@ {qb}]
+},
+    QuditBasis @ AssociationThread[
+        Catenate @ MapIndexed[Thread[Subscript[#1["Names"], First[#2]]] &, {qb}],
+        Table[elements[[n]], {n, Length[elements]}]
     ]
 ]
 

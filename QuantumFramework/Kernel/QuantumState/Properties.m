@@ -6,7 +6,8 @@ PackageScope["lazyClosedForm"]
 PackageScope["exactNumericStateQ"]
 PackageScope["simplifiedExactState"]
 PackageScope["invertibleFrameQ"]
-PackageScope["frameMatrixState"]
+PackageScope["computationalPureState"]
+PackageScope["densityMatrixEigenvalues"]
 
 
 
@@ -118,7 +119,7 @@ QuantumState::undefprop = "property `` is undefined for this state"
 QuantumState::failprop = "property `` failed with ``"
 
 (qs_QuantumState[prop_ ? propQ, args___]) /; QuantumStateQ[Unevaluated[qs]] := With[{
-    result = QuantumStateProp[qs, prop, args]
+    result = cachedProperty[QuantumStateProp[qs, prop, args]]
 },
     If[ TrueQ[$QuantumFrameworkPropCache] && ! cachedPropertyQ[QuantumStateProp[qs, prop, args]] &&
         ! MemberQ[{"Properties", "AllProperties", "Basis", "State"}, prop] &&
@@ -224,7 +225,7 @@ QuantumStateProp[qs_, "PhysicalQ"] := ! qs["UnknownQ"]
 
 (* The closed form of lazy matrix-map amplitudes, cached on the Function, so that
    evaluating it when the operator is built also serves every later read. *)
-lazyClosedForm[state_] := Once[Replace[state @@ Flatten[{First[state]}], a_ ? ArrayQ :> SparseArray[a]]]
+lazyClosedForm[state_] := onceInPrecision[state, Replace[state @@ Flatten[{First[state]}], a_ ? ArrayQ :> SparseArray[a]]]
 
 computableState[qs_] := With[{state = qs["State"]},
     Which[
@@ -233,9 +234,9 @@ computableState[qs_] := With[{state = qs["State"]},
         lazyMatrixMapAmplitudesQ[state],
         lazyClosedForm[state],
         MatchQ[state, _InterpolatingFunction[_]] && ArrayLazyQ[state],
-        Once[If[hermiteInterpolantQ[Head[state]], ExpandInterpolatingFunction[state], ArrayComputable[state]]],
+        onceInPrecision[state, If[hermiteInterpolantQ[Head[state]], ExpandInterpolatingFunction[state], ArrayComputable[state]]],
         True,
-        Once[ArrayComputable[state]]
+        onceInPrecision[state, ArrayComputable[state]]
     ]
 ]
 
@@ -284,6 +285,11 @@ QuantumStateProp[qs_, "StateVector"] := Module[{result},
     result = Enclose @ Which[
         qs["StateType"] === "Vector",
         computableState[qs],
+        skewMatrixStateQ[qs] && nearlyParallelQ[qs["DensityMatrix"], qs["Basis"], All] && qs["PureStateQ"],
+        largestColumnVector[Normal[qs["DensityMatrix"]], qs["Basis"]],
+        (* the eigenvectors are orthonormal in the computational frame *)
+        skewMatrixStateQ[qs] && qs["PureStateQ"],
+        QuantumState[QuantumState[skewPureVector[qs["Computational"]], QuantumBasis[qs["OutputDimensions"], qs["InputDimensions"]]], qs["Basis"]]["State"],
         (* a pure density matrix of 2^10 dimensions or more, whose eigensystem takes seconds, or a minute when exact, gives
            a state vector v with v.v^dagger = rho directly: its column with the largest diagonal entry, divided by the
            square root of that entry *)
@@ -302,6 +308,33 @@ QuantumStateProp[qs_, "StateVector"] := Module[{result},
     result /; !FailureQ[result]
 ]
 
+(* Every column of the matrix D of a pure state v is a multiple of v. The one with the largest entry is taken as it is stored,
+   since a change to the computational basis and back would multiply its roundoff in nearly parallel elements, and scaled
+   to the trace of D. *)
+largestColumnVector[d_, qb_] := With[{column = d[[All, Last @ First @ Position[Abs[d], Max[Abs[d]], {2}, 1]]]},
+    SparseArray[column First @ guarded[read |-> {Sqrt[Abs[Tr[read[d]]]] / Norm[First @ timesElements[{read[column]}, qb, Range[qb["Qudits"]], Transpose, read]]}, d, {qb -> All}]]
+]
+
+(* the state vector of a pure state, scaled by the square root of the trace, from its density matrix in the computational
+   frame: for an exact one its column with the largest diagonal entry, divided by the square root of that entry, and
+   otherwise an eigenvector, where roundoff can leave the matrix short of the purity test *)
+skewPureVector[qs_] /; exactNumericStateQ[qs] := With[{m = Normal @ simplifiedExactState[qs]["DensityMatrix"]},
+    With[{k = First @ Ordering[N @ Re @ Diagonal[m], -1]}, m[[All, k]] / Sqrt[m[[k, k]]]]
+]
+
+skewPureVector[qs_] := Sqrt[qs["Norm"]] With[{state = qs["Normalized"]},
+    If[ state["PureStateQ"],
+        state["StateVector"],
+        With[{m = Normal @ state["DensityMatrix"]}, Normalize @ First @ Eigenvectors[(m + ConjugateTranspose[m]) / 2, 1]]
+    ]
+]
+
+(* The state in the computational basis, from which a state vector is read. A change of basis adds roundoff, after which the
+   matrix of a pure state may not count as pure and has no state vector; the state vector is then found first. *)
+computationalPureState[qs_] := With[{c = qs["Computational"]},
+    If[qs["MatrixQ"] && ! TrueQ[c["PureStateQ"]] && TrueQ[qs["PureStateQ"]], qs["VectorState"]["Computational"], c]
+]
+
 QuantumStateProp[qs_, "AmplitudeList"] := Values @ qs["Amplitude"]
 
 QuantumStateProp[qs_, "AmplitudesList"] := Normal @ qs["StateVector"]
@@ -312,11 +345,11 @@ QuantumStateProp[qs_, "Weights"] := Which[
     qs["PureStateQ"] || qs["VectorQ"] && ! qs["NumericQ"],
     Abs[qs["StateVector"]] ^ 2,
     qs["PhysicalQ"] || ! qs["NumericQ"],
-    Abs @ Diagonal @ qs["DensityMatrix"],
+    Abs @ Diagonal @ ketBraMatrix[qs],
     True,
     (* the repaired state's own diagonal: asking it for "Weights" retests
        PhysicalQ, which roundoff left by the repair can fail again *)
-    Abs @ Diagonal @ qs["Physical"]["DensityMatrix"]
+    Abs @ Diagonal @ ketBraMatrix[qs["Physical"]]
 ]
 
 QuantumStateProp[qs_, "Weight"] := Normalize[qs["Weights"], Total]
@@ -536,6 +569,10 @@ QuantumStateProp[qs_, prop : "Simplify" | "FullSimplify", args___] :=
 
 QuantumStateProp[qs_, "Norm"] := Simplify @ If[qs["StateType"] === "Vector", Norm[qs["StateVector"]], Tr @ qs["DensityMatrix"]]
 
+(* The trace norm of a positive matrix is its trace, the same in every frame; that of any other matrix is the sum of its
+   singular values in an orthonormal one. *)
+QuantumStateProp[qs_, "TraceNorm"] /; skewMatrixStateQ[qs] := If[MatchQ[qs["Type"], "Pure" | "Mixed"], qs["Norm"], qs["Computational"]["TraceNorm"]]
+
 QuantumStateProp[qs_, "TraceNorm"] := Total @ SingularValueList @ qs["DensityMatrix"]
 
 
@@ -587,17 +624,27 @@ QuantumStateProp[qs_, "DensityTensor"] := ReshapeArray[qs["DensityMatrix"], Join
 
 QuantumStateProp[qs_, "DensityMatrixTensor"] := ReshapeArray[qs["DensityMatrix"], Join[#, #] & @ qs["MatrixNameDimensions"]]
 
-QuantumStateProp[qs_, "DensityVectorMatrix"] := ReshapeArray[Transpose[qs["DensityMatrixTensor"], 2 <-> 3], qs["MatrixNameDimensions"] ^ 2]
+(* The density matrix as a vector, and as a map from the bent inputs to the bent outputs, in the basis qs["Basis"]["Bend"]. *)
+QuantumStateProp[qs_, "DensityVectorMatrix"] := ReshapeArray[Transpose[ketBraTensor[qs], 2 <-> 3], qs["MatrixNameDimensions"] ^ 2]
 
-QuantumStateProp[qs_, "DensityVector"] := ArrayVector @ Transpose[qs["DensityMatrixTensor"], 2 <-> 3]
+QuantumStateProp[qs_, "DensityVector"] := ArrayVector @ Transpose[ketBraTensor[qs], 2 <-> 3]
 
-QuantumStateProp[qs_, "Projector"] := QuantumState[Flatten @ qs["DensityMatrix"],
-    QuantumBasis[qs["Basis"],
-        "Output" -> QuantumTensorProduct[qs["Output"], qs["Input"]["Dual"]],
-        "Input" -> QuantumTensorProduct[qs["Output"]["Dual"], qs["Input"]]]
+ketBraTensor[qs_] := If[skewMatrixStateQ[qs], ReshapeArray[ketBraMatrix[qs, All, guardedIn[##, qs["Basis"] -> All, ConjugateTranspose] &], Join[#, #] & @ qs["MatrixNameDimensions"]], qs["DensityMatrixTensor"]]
+
+(* An input qudit has the elements W^-1^T, and among the outputs, or in the projector, W. Unless the two are the same, the
+   state is first written in the computational basis. *)
+QuantumStateProp[qs_, "Projector"] /; ! realInputsQ[qs["Basis"]] := With[{projector = simplifiedExactState[qs["Computational"]]["Projector"]},
+    QuantumState[projector, projectorBasis[qs["Basis"]]]
 ]
 
-QuantumStateProp[qs_, "NormalizedProjector"] := QuantumState[Flatten @ qs["NormalizedDensityMatrix"], QuantumBasis[qs["Basis"], "Input" -> qs["Output"]["Dual"]]]
+QuantumStateProp[qs_, "Projector"] := QuantumState[Flatten @ qs["MatrixState"]["DensityMatrix"], projectorBasis[qs["Basis"]]]
+
+projectorBasis[qb_] := QuantumBasis[qb,
+    "Output" -> QuantumTensorProduct[qb["Output"], qb["Input"]["Dual"]],
+    "Input" -> QuantumTensorProduct[qb["Output"]["Dual"], qb["Input"]]
+]
+
+QuantumStateProp[qs_, "NormalizedProjector"] := QuantumState[Flatten @ qs["MatrixState"]["NormalizedDensityMatrix"], QuantumBasis[qs["Basis"], "Input" -> qs["Output"]["Dual"]]]
 
 QuantumStateProp[qs_, "MatrixDimensions"] := Replace[{qs["Dimension"], qs["Dimension"]}, {0, 0} -> {1, 0}]
 
@@ -606,6 +653,8 @@ QuantumStateProp[qs_, "Eigenvalues"] := Eigenvalues[qs["DensityMatrix"]]
 QuantumStateProp[qs_, "Eigenvectors", opts___] := eigenvectors[qs["DensityMatrix"], opts]
 
 QuantumStateProp[qs_, "Eigensystem", opts___] := eigensystem[qs["DensityMatrix"], opts]
+
+QuantumStateProp[qs_, "Eigenstates", opts___] /; skewMatrixStateQ[qs] := QuantumState[#, qs["Basis"]] & /@ qs["Computational"]["Eigenstates", opts]
 
 QuantumStateProp[qs_, "Eigenstates", opts___] := QuantumState[#, qs["Basis"]] & /@ qs["Eigenvectors", opts]
 
@@ -624,7 +673,7 @@ QuantumStateProp[qs_, "VonNeumannEntropy" | "Entropy", logBase_ ? NumericQ] := E
         qs["PureStateQ"],
         0,
         ConfirmAssert[qs["Dimension"] < 2 ^ 10 || qs["NumericQ"]];
-        Chop[Simplify[Total[- # Log[logBase, #]] & @ Normalize[Select[densityMatrixEigenvalues[qs["DensityMatrix"]], ! NumericQ[#] || # != 0 &], Total]]]
+        Chop[Simplify[Total[- # Log[logBase, #]] & @ Normalize[Select[entropyEigenvalues[qs], ! NumericQ[#] || # != 0 &], Total]]]
     ],
     Indeterminate &
 ]
@@ -640,6 +689,10 @@ QuantumStateProp[qs_, "VonNeumannEntropy" | "Entropy"] := Quantity[qs["VonNeuman
 
 QuantumStateProp[qs_, {"VonNeumannEntropy" | "Entropy", logBase_}] := qs["VonNeumannEntropy", logBase]
 
+
+QuantumStateProp[qs_, "LogicalEntropy"] /; machineSkewStateQ[qs] := With[{d = qs["DensityMatrix"]},
+    If[Precision[d] === Infinity, 1 - Total[d Transpose[d], 2] / Tr[d] ^ 2, N[1 - guardedPurity[d]]]
+]
 
 QuantumStateProp[qs_, "LogicalEntropy"] := 1 - Tr[MatrixPower[qs["NormalizedDensityMatrix"], 2]]
 
@@ -661,6 +714,47 @@ QuantumStateProp[qs_, "Purity"] := Enclose[
     ],
     Indeterminate &
 ]
+
+(* The products in the purity cancel digits in nearly parallel elements, and are taken with many digits where they would
+   otherwise be taken with machine numbers: for a machine-precision matrix and for one of 2^10 dimensions or more. *)
+QuantumStateProp[qs_, "Purity"] /; machineSkewStateQ[qs] := N[Abs[guardedPurity[qs["DensityMatrix"]]]]
+
+(* Positivity is read off a Hermitian matrix, which a density matrix has in an orthonormal frame. Writing it there
+   multiplies the roundoff of a machine-precision matrix, so that a machine matrix not found pure is tested again within
+   the error of the products taken, and its purity is read off the matrix as stored, within the
+   roundoff of its entries. An exact matrix is read in digits, its entries
+   being sums of radicals that are long to simplify, and the eigenvalues of one of 2^7 dimensions or more, which take
+   seconds to minutes with many digits, in machine numbers. A matrix without numeric values, whose positivity is
+   not decided in any frame, is left to the next definition. *)
+QuantumStateProp[qs_, "Type"] /; exactSkewStateQ[qs] && ! ArrayAllZeroQ[qs["DensityMatrix"]] := With[{m = orthonormalFrameMatrix[qs, 60]},
+    Replace[
+        hermitianStateType[Sequence @@ If[Length[m] < 2 ^ 7, {m, 10 ^ -30}, {N[m], 10 ^ -10}], Which[qs["ParameterArity"] > 0, "Parametric", qs["OutputDimension"] == qs["InputDimension"], "Superoperator", True, "Unknown"]],
+        "Pure" /; ! unitPurityQ[qs["DensityMatrix"]] -> "Mixed"
+    ] /; MatrixQ[m]
+]
+
+QuantumStateProp[qs_, "Type"] /; qs["MatrixQ"] && MatrixQ[qs["DensityMatrix"], NumericQ] && skewMatrixStateQ[qs] := With[{
+    type = qs["Computational"]["Type"], d = Normal[qs["DensityMatrix"]], w = Normal[doubledReducedMatrix[qs["Basis"]]]
+},
+    If[ MatchQ[type, "Mixed" | "Superoperator" | "Unknown"] && MatrixQ[w, NumericQ] && (Precision[{d, w}] === MachinePrecision || nearlyParallelQ[d, qs["Basis"], All]) && Abs[Tr[d]] > 0,
+        With[{error = 10 $MachineEpsilon Length[d], trace = Abs[Tr[d]]},
+            Replace[
+                hermitianStateType[
+                    Normal @ qs["Computational"]["DensityMatrix"],
+                    Min[10 ^ -6, error Length[d] Max[Abs[w] . Abs[d] . Abs[frameMatrix[qs["Basis"], Range[qs["Qudits"]], Inverse]]] / trace],
+                    type
+                ],
+                "Pure" | "Mixed" :> If[unitPurityQ[qs, error], "Pure", "Mixed"]
+            ]
+        ],
+        type
+    ]
+]
+
+(* The positivity of a matrix without numeric values is not decided. That such a matrix is not 0 is seen at a sample, where
+   the zero test of its entries can take minutes. *)
+QuantumStateProp[qs_, "Type"] /; qs["MatrixQ"] && skewMatrixStateQ[qs] && ! MatrixQ[qs["DensityMatrix"], NumericQ] && ! zeroAtSampleQ[sampleMatrix[Normal[qs["DensityMatrix"]]]] :=
+    Which[qs["ParameterArity"] > 0, "Parametric", qs["OutputDimension"] == qs["InputDimension"], "Superoperator", True, "Unknown"]
 
 QuantumStateProp[qs_, "Type"] := Which[
     qs["Dimension"] == 0,
@@ -736,8 +830,10 @@ QuantumStateProp[qs_, "SchmidtBasis", dim : _Integer | Automatic : Automatic] /;
    with QuantumState::notpure. Exact numeric entries are simplified first, so that a purity written as radicals is
    read as the 1 it is. A symbolic density matrix fails with QuantumState::symbolicschmidt: a state vector read off
    it holds for some parameter values only. *)
-QuantumStateProp[qs_, "SchmidtBasis", dim : _Integer | Automatic : Automatic] /; qs["MatrixQ"] := With[{c = simplifiedExactState[qs["Computational"]]},
+QuantumStateProp[qs_, "SchmidtBasis", dim : _Integer | Automatic : Automatic] /; qs["MatrixQ"] := With[{c = simplifiedExactState[computationalPureState[qs]]},
     Which[
+        c["VectorQ"],
+        c["SchmidtBasis", dim],
         ! c["NumericQ"],
         Failure["SymbolicDensityMatrix", <|"MessageTemplate" :> QuantumState::symbolicschmidt|>],
         c["PureStateQ"] || c["DegenerateStateQ"],
@@ -753,9 +849,8 @@ QuantumState::symbolicschmidt = "is a symbolic density matrix; its Schmidt basis
 QuantumStateProp[qs_, "PrimeBasis"] := QuantumState[qs, QuantumBasis[primeFactors[qs["OutputDimension"]], primeFactors[qs["InputDimension"]]]]
 
 
-(* The partial trace of a state vector reads its coefficients, so one held in a frame that is not unitary on each
-   qudit is first written in the computational frame; a density matrix, stored by similarity, has the right partial
-   trace in any invertible frame. A state with no density matrix in the computational frame is refused before the
+(* A state vector held in a frame that is not unitary on each qudit is first written in the computational frame; a
+   density matrix, stored by similarity, has the right partial trace in any invertible frame. A state with no density matrix in the computational frame is refused before the
    trace. *)
 QuantumStateProp[qs_, "Bipartition", bipartition : {{_Integer..}, {_Integer..}}] := With[{
     qudits = Catenate @ bipartition,
@@ -778,7 +873,7 @@ QuantumStateProp[qs_, "Bipartition", bipartition : {{_Integer..}, {_Integer..}}]
    computational frame is refused before it. *)
 QuantumStateProp[qs_, "Bipartition", qudits : {_Integer..}] /; ContainsAll[Range[qs["Qudits"]], qudits] := If[
     computationalDensityMatrixQ[qs],
-    qs["Split", qs["Qudits"]]["Permute", FindPermutation[Join[qudits, Complement[Range[qs["Qudits"]], qudits]]]]["Bipartition", Times @@ qs["Dimensions"][[qudits]]],
+    If[realInputsQ[qs["Basis"]], qs, simplifiedExactState[qs["Computational"]]]["Split", qs["Qudits"]]["Permute", FindPermutation[Join[qudits, Complement[Range[qs["Qudits"]], qudits]]]]["Bipartition", Times @@ qs["Dimensions"][[qudits]]],
     Failure["NoDensityMatrix", <|"MessageTemplate" :> QuantumState::nodensitymatrix|>]
 ]
 
@@ -792,7 +887,7 @@ invertibleFrameQ[qb_] := AllTrue[
     With[{m = Normal @ #["ReducedMatrix"]}, SquareMatrixQ[m] && fullRankQ[m]] &
 ]
 
-fullRankQ[m_ /; ArrayQ[m, 2, NumericQ] && Precision[m] === Infinity] := machineRangeQ[m] && MatrixRank[N[m]] == Length[m] || MatrixRank[m] == Length[m]
+fullRankQ[m_ /; ArrayQ[m, 2, NumericQ] && Precision[m] === Infinity] := machineRangeQ[ReIm[m]] && MatrixRank[N[m]] == Length[m] || MatrixRank[m] == Length[m]
 fullRankQ[m_] := MatrixRank[m] == Length[m]
 
 (* The coefficients of a state vector in a frame that is unitary on each qudit are its amplitudes up to a local
@@ -801,19 +896,8 @@ fullRankQ[m_] := MatrixRank[m] == Length[m]
 unitaryFrameQ[qb_] := AllTrue[
     Join[qb["Output"]["Decompose"], qb["Input"]["Decompose"]],
     With[{m = Normal @ #["ReducedMatrix"]},
-        SquareMatrixQ[m] && ArrayQ[m, 2, NumericQ] && With[{n = N[m]}, Max[Abs[n . ConjugateTranspose[n] - IdentityMatrix[Length[n]]]] < 10 ^ -10]
+        SquareMatrixQ[m] && ArrayQ[m, 2, NumericQ] && ! skewElementsQ[m]
     ] &
-]
-
-(* A state whose "DensityMatrix" holds the components of its density matrix as a matrix state stores them, by
-   similarity: the columns change with the inverse of the frame. For a state vector v the outer product of v with its
-   conjugate is that only in a frame unitary on each qudit. In any other invertible frame, as the Wigner one, the vector
-   becomes the matrix state formed in the computational frame and written back in its own; every other state is returned
-   as it is. *)
-frameMatrixState[qs_] := If[
-    qs["VectorQ"] && ! qs["ComputationalQ"] && ! unitaryFrameQ[qs["Basis"]] && invertibleFrameQ[qs["Basis"]],
-    QuantumState[qs["Computational"]["MatrixState"], qs["Basis"]],
-    qs
 ]
 
 QuantumState::nodensitymatrix = "has no density matrix in the computational basis: it is held in the phase-space picture, or as a density matrix in a frame that has no inverse";
@@ -925,6 +1009,8 @@ QuantumStateProp[qs_, "DecomposeWithProbabilities", dims : {_Integer ? Positive 
 
 QuantumStateProp[qs_, "DecomposeWithAmplitudes", dims : {_Integer ? Positive ...} | All] /; qs["VectorQ"] || qs["DegenerateStateQ"] := decompose[qs, dims]
 
+QuantumStateProp[qs_, prop : "DecomposeWithProbabilities" | "DecomposeWithAmplitudes", dims : {_Integer ? Positive ...}] /; skewMatrixStateQ[qs] := qs["Computational"][prop, dims]
+
 QuantumStateProp[qs_, prop : "DecomposeWithProbabilities" | "DecomposeWithAmplitudes", dims : {_Integer ? Positive ...}] /; qs["MatrixQ"] :=
     Enclose @ SubsetMap[Normalize[#, Total] &, {All, 1}] @ Catenate @ MapThread[
         {p, v} |-> If[p == 0,
@@ -1012,17 +1098,23 @@ QuantumStateProp[qs_, "Double"] := With[{out = qs["OutputQudits"], in = qs["Inpu
 QuantumStateProp[qs_, "Unbend"] := Enclose @ With[{out = Sqrt[qs["OutputDimension"]], in = Sqrt[qs["InputDimension"]]},
     If[
         qs["VectorQ"] && IntegerQ[out] && IntegerQ[in],
-        QuantumState[
-            ReshapeArray[
-                Transpose[ReshapeArray[qs["StateVector"], {out, out, in, in}], {1, 3, 2, 4}],
-                Table[out * in, 2]
-            ],
-            (* every key at once, which skips rebuilding the basis once per option rule *)
-            QuantumBasis[<|
+        (* every key at once, which skips rebuilding the basis once per option rule *)
+        With[{basis = QuantumBasis[<|
                 "Input" -> ConfirmBy[qs["Input"]["TakeDimension", in], QuditBasisQ],
                 "Output" -> ConfirmBy[qs["Output"]["TakeDimension", out], QuditBasisQ],
                 qs["Basis"]["Options"]
             |>]
+        },
+            QuantumState[
+                fromKetBraMatrix[
+                    ReshapeArray[
+                        Transpose[ReshapeArray[qs["StateVector"], {out, out, in, in}], {1, 3, 2, 4}],
+                        Table[out * in, 2]
+                    ],
+                    basis
+                ],
+                basis
+            ]
         ],
         qs
     ]
@@ -1044,25 +1136,30 @@ QuantumStateProp[qs_, "Mixed"] := If[qs["MixedStateQ"], qs, qs["Unbend"]]
 
 QuantumStateProp[qs_, "VectorState" | "ToVector" | "Vector"] := If[qs["VectorQ"], qs, QuantumState[qs["StateVector"], qs["Basis"]]]
 
-QuantumStateProp[qs_, "MatrixState" | "ToMatrix"] := If[qs["MatrixQ"], qs, QuantumState[qs["DensityMatrix"], qs["Basis"]]]
+QuantumStateProp[qs_, "MatrixState" | "ToMatrix"] := If[qs["MatrixQ"], qs, QuantumState[fromKet[qs["StateVector"], qs["Basis"]], qs["Basis"]]]
 
-QuantumStateProp[qs_, "Transpose"] := With[{qb = qs["Basis"]["Transpose"]},
-    QuantumState[If[qs["VectorQ"], ArrayVector @ Transpose[qs["StateMatrix"]], ReshapeArray[Transpose[qs["DensityMatrixTensor"], {2, 1, 4, 3}], qb["MatrixDimensions"]]], qb]
+QuantumStateProp[qs_, "Transpose"] := With[{qb = qs["Basis"]["Transpose"], dims = qs["MatrixNameDimensions"]},
+    If[ qs["VectorQ"],
+        QuantumState[ArrayVector @ Transpose[qs["StateMatrix"]], qb],
+        mapKetBra[ReshapeArray[Transpose[ReshapeArray[#, Join[dims, dims]], {2, 1, 4, 3}], qb["MatrixDimensions"]] &, qs, qb]
+    ]
 ]
 
 (* Partial transpose swaps the ket and bra sides of the chosen qudits, so those
    qudits' basis elements are conjugated (dual contraction convention, see
    QuantumBasis "Transpose"); the other qudits keep their elements. *)
 QuantumStateProp[qs_, "Transpose", qudits : {_Integer...}] := With[{out = qs["Basis"]["OutputQudits"]},
-    QuantumState[
+    mapKetBra[
         ReshapeArray[
-            Transpose[ReshapeArray[qs["DensityMatrix"], Join[qs["Dimensions"], qs["Dimensions"]]], Cycles[{#, # + qs["Qudits"]} & /@ qudits]],
+            Transpose[ReshapeArray[#, Join[qs["Dimensions"], qs["Dimensions"]]], Cycles[{#, # + qs["Qudits"]} & /@ qudits]],
             qs["MatrixDimensions"]
-        ],
+        ] &,
+        qs,
         QuantumBasis[qs["Basis"],
             "Output" -> qs["Output"]["Conjugate", Select[qudits, # <= out &]],
             "Input" -> qs["Input"]["Conjugate", Select[qudits, # > out &] - out]
-        ]
+        ],
+        qudits
     ]
 ]
 
@@ -1079,7 +1176,15 @@ QuantumStateProp[qs_, "Trace", qudits : {_Integer...}] := QuantumPartialTrace[qs
 QuantumStateProp[qs_, "Discard", qudits : {_Integer...}] /; ContainsOnly[qudits, Range[qs["OutputQudits"]]] :=
     QuantumOperator["Discard", qudits, qs["OutputDimensions"][[qudits]]][qs]
 
-QuantumStateProp[qs_, prop : "Dual" | "Conjugate", args___] := QuantumState[ArrayConjugate[qs["State"]], qs["Basis"][prop, args]]
+(* the conjugate of D is the matrix of the conjugate state on the qudits whose elements are conjugated *)
+QuantumStateProp[qs_, prop : "Dual" | "Conjugate", args___] /; skewMatrixStateQ[qs] := With[{qb = qs["Basis"][prop, args]}, {
+    conjugated = Pick[Range[qs["Qudits"]], MapThread[Normal[#1["ReducedMatrix"]] =!= Conjugate[Normal[#2["ReducedMatrix"]]] &,
+        {Join[qb["Output"]["Decompose"], qb["Input"]["Decompose"]], Join[qs["Output"]["Decompose"], qs["Input"]["Decompose"]]}][[;; qs["Qudits"]]]]
+},
+    If[conjugated === {}, QuantumState[conjugatedAmplitudes[qs["State"]], qb], mapKetBra[ArrayConjugate, qs, qb, conjugated]]
+]
+
+QuantumStateProp[qs_, prop : "Dual" | "Conjugate", args___] := QuantumState[conjugatedAmplitudes[qs["State"]], qs["Basis"][prop, args]]
 
 QuantumStateProp[qs_, "ConjugateTranspose" | "Dagger"] := simplifyLabel @ QuantumState[qs["Conjugate"]["Transpose"], "Label" -> SuperDagger[qs["Label"]]]
 
@@ -1103,6 +1208,11 @@ QuantumStateProp[qs_, "ConjugateTranspose" | "Dagger"] := simplifyLabel @ Quantu
    magnitude, whatever their sign, and by default ("Normalize" -> True)
    rescales them to trace 1, a rank-n truncation rather than a nearest state. *)
 machineHermitianPart[m_] := If[MatrixQ[m, NumericQ] && Precision[m] === MachinePrecision, (m + ConjugateTranspose[m]) / 2, m]
+
+(* a physical state is returned as it is stored: a basis change there and back would round it *)
+QuantumStateProp[qs_, "Physical"] /; skewMatrixStateQ[qs] && TrueQ[qs["PhysicalQ"]] := qs
+
+QuantumStateProp[qs_, prop : "Physical" | "EigenPrune", args___] /; skewMatrixStateQ[qs] := QuantumState[qs["Computational"][prop, args], qs["Basis"]]
 
 QuantumStateProp[qs_, "Physical"] := If[qs["PhysicalQ"], qs,
 	Block[{d, u},
@@ -1128,6 +1238,15 @@ QuantumStateProp[qs_, "EigenPrune", n : _Integer ? Positive : 1, opts : OptionsP
     ]
 
 
+QuantumStateProp[qs_, prop : "TensorReverseOutput" | "TensorReverseInput", qudits : {_Integer...}] /; skewMatrixStateQ[qs] := With[{
+    legs = qudits + If[prop === "TensorReverseInput", qs["OutputQudits"], 0]
+},
+    mapKetBra[
+        ReshapeArray[Reverse[ReshapeArray[#, Join[qs["Dimensions"], qs["Dimensions"]]], Join[legs, qs["Qudits"] + legs]], qs["MatrixDimensions"]] &,
+        qs, qs["Basis"], legs
+    ]
+]
+
 QuantumStateProp[qs_, "TensorReverseOutput", qudits : {_Integer...}] := QuantumState[
     If[qs["VectorQ"], ArrayVector, ReshapeArray[#, qs["MatrixDimensions"]] &] @
         Reverse[qs["StateTensor"], If[qs["VectorQ"], qudits, Join[qudits, qs["Qudits"] + qudits]]],
@@ -1144,15 +1263,22 @@ QuantumStateProp[qs_, "TensorReverseInput", qudits : {_Integer...}] := QuantumSt
 QuantumStateProp[qs_, "Permute", perm_Cycles] := If[
     perm === Cycles[{}],
     qs,
-    QuantumState[
-        If[ qs["VectorQ"],
-            ArrayVector @ Transpose[qs["StateTensor"], perm],
+    If[ qs["VectorQ"],
+        QuantumState[ArrayVector @ Transpose[qs["StateTensor"], perm], qs["Basis"]["Permute", perm]],
+        (* the qudits that the permutation moves between the outputs and the inputs keep their components *)
+        With[{list = PermutationList[perm, qs["Qudits"]], qb = qs["Basis"]["Permute", perm]}, With[{
+            moved = Select[Range[qs["Qudits"]], (# <= qs["OutputQudits"]) =!= (list[[#]] <= qb["OutputQudits"]) &]
+        },
+        mapKetBra[
             ReshapeArray[
-                Transpose[qs["StateTensor"], PermutationCycles[With[{list = PermutationList[perm, qs["Qudits"]]}, Join[list, list + qs["Qudits"]]]]],
+                Transpose[
+                    ReshapeArray[#, Join[qs["Dimensions"], qs["Dimensions"]]],
+                    PermutationCycles[Join[list, list + qs["Qudits"]]]
+                ],
                 Table[qs["Dimension"], 2]
-            ]
-        ],
-        qs["Basis"]["Permute", perm]
+            ] &,
+            qs, qb, moved, list[[moved]]
+        ]]]
     ]
 ]
 
@@ -1191,6 +1317,11 @@ QuantumStateProp[qs_, "PermuteInput", perm_Cycles] := If[
 QuantumStateProp[qs_, prop : "Permute" | "PermuteOutput" | "PermuteInput", list_List] := qs[prop, FindPermutation[list]]
 
 
+(* The qudits that a split moves to the other side keep their components, as those of a state vector do. *)
+QuantumStateProp[qs_, prop : "Split" | "SplitDual", n_Integer : 0] /; skewMatrixStateQ[qs] := With[{qb = qs["Basis"][prop, n]},
+    mapKetBra[Identity, qs, qb, Range[Min[#] + 1, Max[#]] & @ {qs["OutputQudits"], qb["OutputQudits"]}]
+]
+
 QuantumStateProp[qs_, "Split", n_Integer : 0] := With[{basis = qs["Basis"]["Split", n]},
     QuantumState[qs["State"], basis]
     (* QuantumState[QuantumState[qs["Computational"]["State"], QuantumBasis[basis["OutputDimensions"], basis["InputDimensions"]]], basis] *)
@@ -1199,6 +1330,9 @@ QuantumStateProp[qs_, "Split", n_Integer : 0] := With[{basis = qs["Basis"]["Spli
 QuantumStateProp[qs_, "SplitDual", n_Integer : 0] := With[{basis = qs["Basis"]["SplitDual", n]},
     QuantumState[qs["State"], basis]
 ]
+
+(* the inverse keeps the components, as that of a state vector does *)
+QuantumStateProp[qs_, "Inverse"] /; skewMatrixStateQ[qs] := mapKetBra[Identity, qs, qs["Basis"]["Inverse"]]
 
 QuantumStateProp[qs_, "Inverse"] := QuantumState[qs["State"], qs["Basis"]["Inverse"]]
 
@@ -1224,21 +1358,13 @@ QuantumStateProp[qs_, "StateTensor"] := If[
 QuantumStateProp[qs_, "StateMatrix"] := If[
     qs["VectorQ"],
     ReshapeArray[qs["StateVector"], qs["MatrixNameDimensions"]],
-    ReshapeArray[
-        Transpose[ReshapeArray[stateTensorArray[qs["StateTensor"]], Join[#, #] & @ qs["MatrixNameDimensions"]], 2 <-> 3],
-        qs["MatrixNameDimensions"] ^ 2
-    ]
+    qs["DensityVectorMatrix"]
 ]
-
-(* The state tensor as an array for ReshapeArray: the tensor of a state with no
-   qudits, such as a full trace, is a scalar. *)
-stateTensorArray[t_ /; ArrayDepth[t] == 0] := {t}
-stateTensorArray[t_] := t
 
 
 QuantumStateProp[qs_, "Matrix"] := qs["Computational"]["StateMatrix"]
 
-QuantumStateProp[qs_, "VectorRepresentation"] := qs["Computational"]["StateVector"]
+QuantumStateProp[qs_, "VectorRepresentation"] := computationalPureState[qs]["StateVector"]
 
 QuantumStateProp[qs_, "MatrixRepresentation"] := qs["Computational"]["DensityMatrix"]
 
@@ -1250,7 +1376,7 @@ QuantumStateProp[qs_, "NormalizedMatrixRepresentation"] := normalizeMatrix @ qs[
 (* Bloch sphere *)
 
 QuantumStateProp[qs_, "BlochSphericalCoordinates"] /; qs["Dimension"] == 2 := With[{
-    state = Simplify @ Normal[qs["Computational"]["NormalizedStateVector"]],
+    state = Simplify @ Normal[computationalPureState[qs]["NormalizedStateVector"]],
     matrix = Simplify @ Normal[qs["Computational"]["NormalizedDensityMatrix"]]
 },
     If[
@@ -1283,7 +1409,7 @@ QuantumStateProp[qs_, "BlochVectorWithPhase"] /; qs["Dimension"] == 2 := Append[
 ]
 
 QuantumStateProp[qs_, "BlochCartesianCoordinates"] /; qs["Dimension"] == 2 := With[{
-    state = Simplify @ Normal[qs["Computational"]["NormalizedStateVector"]],
+    state = Simplify @ Normal[computationalPureState[qs]["NormalizedStateVector"]],
     matrix = Simplify @ Normal[qs["Computational"]["NormalizedDensityMatrix"]]
 },
     If[

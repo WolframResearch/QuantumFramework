@@ -47,10 +47,13 @@ QuantumBasis[<|
 
 (* state x state *)
 
-(* Undoubling returns a density matrix, so a state vector is doubled from its density matrix too: in a frame that is not
-   unitary the two have different components. *)
+(* The matrices two matrix states store multiply in any frame. In one that is not orthonormal, doubling them first would
+   take the inverse of the frame and multiply by the frame again, which loses digits when its elements are nearly parallel. *)
+QuantumTensorProduct[qs1_QuantumState, qs2_QuantumState] /; (qs1["MatrixQ"] || qs2["MatrixQ"]) && (skewFrameQ[qs1["Basis"]] || skewFrameQ[qs2["Basis"]]) :=
+    productState[qs1, qs2]
+
 QuantumTensorProduct[qs1_QuantumState, qs2_QuantumState] /; qs1["MatrixQ"] || qs2["MatrixQ"] :=
-    QuantumTensorProduct[frameMatrixState[qs1]["Double"], frameMatrixState[qs2]["Double"]]["Undouble"]
+    QuantumTensorProduct[qs1["Double"], qs2["Double"]]["Undouble"]
 
 QuantumTensorProduct[qs1_QuantumState, qs2_QuantumState] /; qs1["Input"] == qs2["Input"] && qs1["Output"] == qs2["Output"] := Enclose[
     profile["Kronecker"] @ QuantumState[

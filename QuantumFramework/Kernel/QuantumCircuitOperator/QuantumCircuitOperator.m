@@ -195,6 +195,16 @@ quantumCircuitApply[qco_QuantumCircuitOperator, qs_QuantumState, OptionsPattern[
     (Message[QuantumCircuitOperator::dim, qco["InputDimensions"], qs["OutputDimensions"]]; $Failed)
 
 
+(* The circuit takes the qudits of the state on its input wires, in order, and any further ones on the wires after its last.
+   A density matrix held in a basis that is not orthonormal goes through actOnQudits, which leaves the qudits on wires with
+   no element as they are. The environment of a channel, on the wires of "TraceOrder", is not in the result. *)
+(qco_QuantumCircuitOperator ? QuantumCircuitOperatorQ)[qs_QuantumState ? QuantumStateQ, opts : OptionsPattern[quantumCircuitApply]] /; skewMatrixStateQ[qs] := With[{
+    wires = Take[Join[qco["FullInputOrder"], qco["Max"] + Range[qs["OutputQudits"]]], qs["OutputQudits"]],
+    touched = Union @@ Catenate[qco["NormalOrders"]]
+},
+    actOnQudits[qco[#, opts] &, qs, wires, touched, Complement[Union[qco["FullOutputOrder"], Complement[wires, touched]], qco["TraceOrder"]]]
+]
+
 (qco_QuantumCircuitOperator ? QuantumCircuitOperatorQ)[qs_QuantumState ? QuantumStateQ, opts : OptionsPattern[quantumCircuitApply]] :=
     quantumCircuitApply[
         qco /* QuantumCircuitOperator[

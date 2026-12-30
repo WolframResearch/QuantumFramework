@@ -707,12 +707,12 @@ QuantumStatePreparation[qs_QuantumState, opts : OptionsPattern[]] := Enclose @ B
     Switch[method,
         Automatic,
             If[ qubitsQ,
-                QuantumStateMultiplexer[qs["Computational"], FilterRules[{opts}, Options[QuantumStateMultiplexer]]],
+                QuantumStateMultiplexer[computationalPureState[qs], FilterRules[{opts}, Options[QuantumStateMultiplexer]]],
                 QuantumStateBlockDiagonal[qs]
             ],
         "Multiplexer",
             If[ qubitsQ,
-                QuantumStateMultiplexer[qs["Computational"], FilterRules[{opts}, Options[QuantumStateMultiplexer]]],
+                QuantumStateMultiplexer[computationalPureState[qs], FilterRules[{opts}, Options[QuantumStateMultiplexer]]],
                 Message[QuantumCircuitOperator::qubitonly, qs, dims];
                 Confirm @ Failure["QubitOnlyMethod", <|
                     "MessageTemplate" :> QuantumCircuitOperator::qubitonly,
@@ -722,7 +722,7 @@ QuantumStatePreparation[qs_QuantumState, opts : OptionsPattern[]] := Enclose @ B
         "BlockDiagonal",
             QuantumStateBlockDiagonal[qs],
         "Classiq",
-            ClassiqQuantumState[qs["Computational"], FilterRules[{opts}, Options[ClassiqQuantumState]]],
+            ClassiqQuantumState[computationalPureState[qs], FilterRules[{opts}, Options[ClassiqQuantumState]]],
         _,
             Message[QuantumCircuitOperator::badmethod, method];
             Confirm @ Failure["BadMethod", <|
@@ -803,7 +803,7 @@ QuditPrepGates[v_, dims : {__Integer}] := Block[{
    "StatePreparation". The pure-state check lives upstream in QuantumStatePreparation. *)
 QuantumStateBlockDiagonal[qs_QuantumState] := Enclose @ Block[{dims, v},
     dims = qs["Dimensions"];
-    v = qs["Computational"]["StateVector"];
+    v = computationalPureState[qs]["StateVector"];
     QuantumCircuitOperator[Confirm @ QuditPrepGates[Normalize[v], dims]]
 ]
 

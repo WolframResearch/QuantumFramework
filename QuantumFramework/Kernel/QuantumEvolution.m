@@ -9,6 +9,7 @@ PackageExport[LindbladTransitionRates]
 PackageScope[$QuantumEvolveSparseThreshold]
 PackageScope[ExpandInterpolatingFunction]
 PackageScope[hermiteInterpolantQ]
+PackageScope[conjugatedAmplitudes]
 
 
 
@@ -87,6 +88,12 @@ QuantumEvolve[hamiltonian_ ? QuantumOperatorQ, lindblad : {__ ? QuantumOperatorQ
 (* a matrix of rates is a Kossakowski matrix: evolve with the corresponding Liouvillian superoperator *)
 QuantumEvolve[hamiltonian_ ? QuantumOperatorQ, lindblad : {__ ? QuantumOperatorQ} -> gammas_List ? MatrixQ, args___] /; jumpRatesQ[lindblad, gammas] :=
     QuantumEvolve[QuantumOperator["Hamiltonian"[hamiltonian, lindblad, gammas]], args]
+
+(* The equation of a density matrix takes the adjoints of the jump operators, and its propagator rearranges the matrix
+   elements, as in an orthonormal basis: a Hamiltonian held in one that is not is first written in the computational basis. *)
+QuantumEvolve[hamiltonian_ ? QuantumOperatorQ, lindblad : {___ ? QuantumOperatorQ} -> gammas_List ? VectorQ, args___] /;
+    (lindblad =!= {} || hamiltonian["MatrixQ"]) && skewFrameQ[hamiltonian["Basis"]] :=
+    QuantumEvolve[hamiltonian["Computational"], lindblad -> gammas, args]
 
 QuantumEvolve[
     hamiltonian_ ? QuantumOperatorQ,
@@ -168,12 +175,14 @@ QuantumEvolve[
         matrix . s - s . matrix + Total[With[{L = #, Ldg = ConjugateTranspose[#]}, L . s . Ldg - 1 / 2 (Ldg . L . s + s . Ldg . L)] & /@ jumps]
     ]];
     If[ state =!= None && ! phaseSpaceQ,
-        state = state["Split", state["Qudits"]];
+        (* the equation acts on all qudits as outputs; an input whose elements are not real and orthonormal has others as
+           an output, and is written in the computational basis *)
+        state = If[realInputsQ[state["Basis"]], state, state["Computational"]]["Split", state["Qudits"]];
         If[ hamiltonian["MatrixQ"],
             basis = basis["Double"];
             state = QuantumState[state["Double"], basis]
             ,
-            state = QuantumState[state, hamiltonian["Input"]["Dual"]]
+            state = QuantumState[state, hamiltonian["Output"]]
         ]
     ];
     init = If[defaultState === None, IdentityMatrix[Length[matrix], SparseArray], state["State"]];
@@ -286,8 +295,8 @@ QuantumEvolve[
             rearrangedState[
                 solution,
                 If[ ArrayDimensions[solution] == hamiltonian["MatrixNameDimensions"] ^ 2,
-                    QuantumState[ArrayVector[#], hamiltonian["Basis"]["Double"]]["Undouble"] &,
-                    QuantumState[ArrayVector[#], hamiltonian["Basis"]] &
+                    QuantumState[ArrayVector[#], propagatorBasis[hamiltonian["Basis"]]["Double"]]["Undouble"] &,
+                    QuantumState[ArrayVector[#], propagatorBasis[hamiltonian["Basis"]]] &
                 ]
             ],
             hamiltonian["Order"],
@@ -651,6 +660,27 @@ rearrangedState[f_InterpolatingFunction[parameter_], build_] /; hermiteInterpola
 ]
 
 rearrangedState[solution_, build_] := build[solution]
+
+(* The conjugate of the amplitudes of a state. ArrayConjugate conjugates an interpolant by its values alone, which swings far
+   beyond the solution at the edge of a pulse, as rebuilding one from its values does in rearrangedState. The cubic Hermite
+   interpolant that NDSolve returns is built again from the conjugates of its values and of its derivatives, for a real time. *)
+conjugatedAmplitudes[state : f_InterpolatingFunction[parameter_]] /; hermiteInterpolantQ[f] := With[{times = First[f["Coordinates"]]},
+    If[ DuplicateFreeQ[times],
+        Interpolation[Thread[{List /@ times, Conjugate[f["ValuesOnGrid"]], Conjugate[f'["ValuesOnGrid"]]}], InterpolationOrder -> 3][parameter],
+        ArrayConjugate[ExpandInterpolatingFunction[state]]
+    ]
+]
+
+conjugatedAmplitudes[state_] := ArrayConjugate[state]
+
+(* The equation is written in the output basis of the Hamiltonian, on both sides: a propagator is held in the
+   Hamiltonian's own basis when its inputs have the elements of its outputs, and has the output basis on both sides
+   otherwise. *)
+propagatorBasis[qb_] := If[
+    MemberQ[Normal[#["ReducedMatrix"]] & /@ {qb["Input"], qb["Input"]["Dual"]}, Normal[qb["Output"]["ReducedMatrix"]]],
+    qb,
+    QuantumBasis[qb, "Input" -> qb["Output"]["Dual"]]
+]
 
 
 HamiltonianTransitionRate[h_QuantumOperator, args___] := Chop[QuantumPhaseSpaceTransform[QuantumOperator["Hamiltonian"[h]], args]["Matrix"] / I]

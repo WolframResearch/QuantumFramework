@@ -1837,4 +1837,159 @@ VerificationTest[
     TestID -> "DirectSum-shared-parameter-merges-ranges"
 ]
 
+(* The direct sum is the sum of maps from the inputs to the outputs: the n-th input level goes to the n-th summand, held
+   in its own block of the output. dsumPlace gives, from the dimensions alone, the rows that the components of the n-th
+   summand take, so that the reference is a sum of V.rho.V^T over the summands. *)
+dsumPlace[os_, is_, n_] := Flatten[
+    Table[
+        UnitVector[Total[os] Total[is], (Total[os[[;; n - 1]]] + o - 1) Total[is] + Total[is[[;; n - 1]]] + i],
+        {o, os[[n]]}, {i, is[[n]]}
+    ],
+    1
+];
+dsumMatrix[s_] := Normal[s["Computational"]["MatrixState"]["DensityMatrix"]];
+dsumReference[states_] := With[{os = #["OutputDimension"] & /@ states, is = #["InputDimension"] & /@ states},
+    Sum[Transpose[dsumPlace[os, is, n]] . dsumMatrix[states[[n]]] . dsumPlace[os, is, n], {n, Length[states]}]
+];
+dsumRightQ[states__] := With[{sum = QuantumState[states]},
+    {sum["OutputDimensions"], sum["InputDimensions"], AllTrue[Flatten @ Simplify[dsumMatrix[sum] - dsumReference[{states}]], # === 0 &]}
+];
+(* A sum of kets keeps the coherence between them: its amplitudes, and not only its blocks, are those of the summands. *)
+dsumKetsRightQ[states__] := With[{sum = QuantumState[states], os = #["OutputDimension"] & /@ {states}, is = #["InputDimension"] & /@ {states}},
+    {sum["OutputDimensions"], sum["InputDimensions"], AllTrue[
+        Simplify[Normal[sum["Computational"]["StateVector"]] - Sum[Normal[{states}[[n]]["Computational"]["StateVector"]] . dsumPlace[os, is, n], {n, Length[{states}]}]],
+        # === 0 &
+    ]}
+];
+dsumKet = QuantumState[{3, 4 I} / 5];
+dsumPlus = QuantumState[{1, 1} / Sqrt[2]];
+dsumBell = QuantumState[{1, 0, 0, 1} / Sqrt[2], {2, 2}];
+dsumRho = QuantumState[{{2, 1 - I}, {1 + I, 3}} / 5];
+dsumSkew = QuditBasis[<|"u" -> {1, 0}, "v" -> {1, 1}|>];
+dsumComplex = QuditBasis[<|"p" -> {1, I}, "q" -> {1, 2 - I}|>];
+
+VerificationTest[
+    With[{sum = QuantumState[dsumKet, dsumPlus]}, {sum["OutputDimensions"], sum["InputDimensions"], Normal[sum["StateMatrix"]]}],
+    {{4}, {2}, {{3 / 5, 0}, {4 I / 5, 0}, {0, 1 / Sqrt[2]}, {0, 1 / Sqrt[2]}}},
+    TestID -> "DirectSum-kets-map-each-input-to-its-ket"
+]
+
+VerificationTest[
+    Normal[QuantumState[QuantumOperator["X"]["State"], QuantumOperator["Z"]["State"]]["StateMatrix"]],
+    Normal[QuantumOperator["Multiplexer"["X", "Z"]]["Matrix"]],
+    TestID -> "DirectSum-operator-states-follow-Multiplexer"
+]
+
+VerificationTest[
+    {
+        dsumRightQ[dsumKet, dsumRho],
+        dsumRightQ[dsumRho, dsumKet],
+        dsumRightQ[dsumRho, QuantumState[DiagonalMatrix[{1, 3}] / 4]],
+        dsumRightQ[dsumRho, dsumKet, QuantumState[DiagonalMatrix[{1, 2, 3}] / 6, 3]]
+    },
+    {{{4}, {2}, True}, {{4}, {2}, True}, {{4}, {2}, True}, {{7}, {3}, True}},
+    TestID -> "DirectSum-density-matrices"
+]
+
+VerificationTest[
+    dsumRightQ[QuantumState[{a, b}], QuantumState[{{p, c}, {Conjugate[c], 1 - p}}]],
+    {{4}, {2}, True},
+    TestID -> "DirectSum-symbolic-ket-and-density-matrix"
+]
+
+VerificationTest[
+    With[{map = QuantumOperator[QuantumState[dsumKet, dsumRho]]},
+        Simplify[Normal[map[QuantumState[#]]["DensityMatrix"]]] & /@ {"0", "1"}
+    ],
+    {
+        Normal @ ArrayFlatten[{{Normal[dsumKet["DensityMatrix"]], 0}, {0, ConstantArray[0, {2, 2}]}}],
+        Normal @ ArrayFlatten[{{ConstantArray[0, {2, 2}], 0}, {0, Normal[dsumRho["DensityMatrix"]]}}]
+    },
+    TestID -> "DirectSum-density-matrix-acts-as-selector"
+]
+
+VerificationTest[
+    Normal[QuantumPartialTrace[QuantumState[dsumKet, dsumRho], {2}]["DensityMatrix"]],
+    Normal @ ArrayFlatten[{{Normal[dsumKet["DensityMatrix"]], 0}, {0, Normal[dsumRho["DensityMatrix"]]}}],
+    TestID -> "DirectSum-traced-input-is-block-diagonal"
+]
+
+(* A pure state held as a matrix is summed as a matrix, and a zero vector as a vector. *)
+VerificationTest[
+    {
+        dsumRightQ[dsumKet["MatrixState"], dsumPlus["MatrixState"]],
+        dsumRightQ[dsumKet, dsumPlus["MatrixState"]],
+        QuantumState[QuantumState[{0, 0}], dsumKet]["StateType"]
+    },
+    {{{4}, {2}, True}, {{4}, {2}, True}, "Vector"},
+    TestID -> "DirectSum-follows-storage-not-purity"
+]
+
+VerificationTest[
+    {
+        dsumRightQ[QuantumState[dsumKet, dsumSkew], QuantumState[dsumRho, dsumComplex]],
+        dsumRightQ[QuantumState[dsumRho, dsumSkew], QuantumState[dsumKet, dsumComplex]["MatrixState"]]
+    },
+    {{{4}, {2}, True}, {{4}, {2}, True}},
+    TestID -> "DirectSum-non-orthonormal-bases"
+]
+
+(* Summands in different bases keep the order they are given in. *)
+VerificationTest[
+    With[{sum = QuantumState[QuantumState[dsumKet, #1], QuantumState[dsumPlus, #2]]},
+        Simplify @ Normal[sum["Computational"]["StateMatrix"]]
+    ] & @@@ {{QuditBasis["Y"], QuditBasis["X"]}, {QuditBasis["X"], QuditBasis["Y"]}, {dsumSkew, dsumComplex}, {dsumComplex, dsumSkew}},
+    ConstantArray[{{3 / 5, 0}, {4 I / 5, 0}, {0, 1 / Sqrt[2]}, {0, 1 / Sqrt[2]}}, 4],
+    TestID -> "DirectSum-keeps-order-of-different-bases"
+]
+
+(* Several qudits: the dimensions of the whole spaces add. *)
+VerificationTest[
+    {
+        With[{sum = QuantumState[dsumBell, dsumBell]}, {sum["OutputDimensions"], sum["InputDimensions"], Normal[sum["StateMatrix"]]}],
+        dsumRightQ[dsumBell["MatrixState"], dsumRho],
+        dsumRightQ[QuantumState[QuantumState[DiagonalMatrix[{1, 2, 3, 4}] / 10, {2, 2}], QuantumBasis[QuantumTensorProduct[dsumSkew, dsumComplex]]], QuantumState[dsumKet, dsumComplex]]
+    },
+    {
+        {{8}, {2}, Normal @ Transpose[{Join[{1, 0, 0, 1} / Sqrt[2], {0, 0, 0, 0}], Join[{0, 0, 0, 0}, {1, 0, 0, 1} / Sqrt[2]]}]},
+        {{6}, {2}, True},
+        {{6}, {2}, True}
+    },
+    TestID -> "DirectSum-several-qudits"
+]
+
+(* A product of kets, and a named state built as one, has a trivial input for every factor. *)
+VerificationTest[
+    With[{bell = QuantumState["Bell"], product = QuantumTensorProduct[dsumKet, dsumPlus]}, {
+        dsumKetsRightQ[bell, bell],
+        dsumKetsRightQ[product, product],
+        dsumKetsRightQ[QuantumState["GHZ"[3]], bell, dsumKet],
+        dsumRightQ[bell["MatrixState"], dsumRho],
+        dsumRightQ[product["MatrixState"], bell]
+    }],
+    {{{8}, {2}, True}, {{8}, {2}, True}, {{14}, {3}, True}, {{6}, {2}, True}, {{8}, {2}, True}},
+    TestID -> "DirectSum-named-and-product-states"
+]
+
+(* Maps with different input dimensions, the first in non-orthonormal output and input bases. *)
+VerificationTest[
+    With[{
+        map1 = QuantumOperator[QuantumOperator[{{1, 2}, {3, 4 I}}], QuantumBasis["Output" -> dsumSkew, "Input" -> dsumComplex["Dual"]]]["State"],
+        map2 = QuantumOperator[{{1, 2, 3, 4}, {5, 6, 7, 8 I}}, {{1}, {1, 2}}]["State"]
+    },
+        {dsumKetsRightQ[map1, map2], dsumRightQ[map1["MatrixState"], map2]}
+    ],
+    {{{4}, {6}, True}, {{4}, {6}, True}},
+    TestID -> "DirectSum-maps-with-different-inputs"
+]
+
+(* The addition of bases adds the dimensions qudit by qudit, which the positive transform reads for its sign sectors. *)
+VerificationTest[
+    With[{positive = QuantumPositiveTransform[QuantumWignerTransform[QuantumState["Bell"]]]},
+        {(QuditBasis[{2, 2}] + QuditBasis[{2, 2}])["Dimensions"], positive["OutputDimensions"], Length[positive["AmplitudesList"]]}
+    ],
+    {{4, 4}, {8, 8}, 64},
+    TestID -> "Basis-addition-is-qudit-by-qudit"
+]
+
 EndTestSection[]

@@ -3,6 +3,7 @@ Package["Wolfram`QuantumFramework`"]
 PackageExport["QuantumMeasurement"]
 
 PackageScope["QuantumMeasurementQ"]
+PackageScope["measurementWithState"]
 
 
 CategoricalDistribution
@@ -15,6 +16,10 @@ QuantumMeasurementQ[___] := False
 
 
 qm_QuantumMeasurement["ValidQ"] := QuantumMeasurementQ[qm]
+
+
+(* the measurement with another state in its operator, on the same wires and the same target *)
+measurementWithState[qm_, state_] := ReplacePart[qm, {1, 1, 1} -> state]
 
 
 (* constructors *)
@@ -110,7 +115,7 @@ QuantumMeasurement["Properties"] := QuantumMeasurement["Properties"] =
 QuantumMeasurement::undefprop = "QuantumMeasurement property `` is undefined for this basis";
 
 (qm_QuantumMeasurement[prop_ ? propQ, args___]) /; QuantumMeasurementQ[qm] := With[{
-    result = QuantumMeasurementProp[qm, prop, args]
+    result = cachedProperty[QuantumMeasurementProp[qm, prop, args]]
     },
     If[ ! TrueQ[$QuantumFrameworkPropCache] || cachedPropertyQ[QuantumMeasurementProp[qm, prop, args]] ||
         (* don't cache Simulated* results *)
@@ -163,18 +168,33 @@ QuantumMeasurementProp[qm_, "PostMeasurementState"] := QuantumPartialTrace[
     Join[Range[qm["Eigenqudits"]], qm["Eigenqudits"] + Complement[Range[qm["StateQudits"]], qm["Target"]]]
 ]
 
-QuantumMeasurementProp[qm_, "MixedStates"] := With[{rep = If[qm["State"]["StateType"] === "Vector", 1, 2]},
-    Which[
-        MatchQ[qm["LabelHead"], "Computational" | Automatic],
-        QuantumState[QuantumState[ArrayReshape[#, Table[qm["StateDimension"], rep]], QuantumBasis[qm["StateDimensions"]]], qm["StateBasis"]]["Computational"] & /@
-            qm["StateDual"]["StateMatrix"],
-        MatchQ[qm["LabelHead"], "Eigen" | "Eigen"[_]],
-        QuantumState[ArrayReshape[#, Table[qm["StateDimension"], rep]], qm["StateBasis"]] & /@
-            qm["StateDual"]["StateMatrix"],
-        True,
-        QuantumState[ArrayReshape[#, Table[qm["StateDimension"], rep]], qm["StateBasis"]] & /@
-            qm["Canonical"]["StateDual"]["StateMatrix"]
+(* The amplitudes of the branches of a ket, or the blocks of the matrix of a density matrix, one for each pair of outcomes
+   (and of input indices), as the state of the measured system stores them in its basis. The input index is part of the
+   record. An input of a branch of a density matrix is in its first element. *)
+branchArrays[qm_] := If[qm["State"]["StateType"] === "Vector",
+    Normal[qm["StateDual"]["StateMatrix"]],
+    With[{dims = {qm["Eigendimension"], qm["StateDimension"] / qm["InputDimension"], qm["InputDimension"]}},
+        With[{blocks = ArrayReshape[
+            Transpose[ArrayReshape[qm["State"]["DensityMatrix"], Join[dims, dims]], {1, 5, 2, 3, 6, 4}],
+            {dims[[1]] dims[[3]] dims[[1]] dims[[3]], dims[[2]], dims[[2]]}
+        ]},
+            If[dims[[3]] == 1, blocks, KroneckerProduct[#, SparseArray[{1, 1} -> 1, {dims[[3]], dims[[3]]}]] & /@ blocks]
+        ]
     ]
+]
+
+(* An input index is a part of the record, whose elements have to be orthonormal for the weights to be probabilities. *)
+QuantumMeasurementProp[qm_, prop : "MixedStates" | "ProbabilityList" | "ProbabilitiesList"] /;
+    qm["InputQudits"] > 0 && AnyTrue[skewQudits[qm["State"]["Basis"], All], GreaterThan[qm["State"]["OutputQudits"]]] :=
+    measurementWithState[qm, computationalInputs[qm["State"]]][prop]
+
+QuantumMeasurementProp[qm_, "MixedStates"] := Which[
+    MatchQ[qm["LabelHead"], "Computational" | Automatic],
+    QuantumState[#, qm["StateBasis"]]["Computational"] & /@ branchArrays[qm],
+    MatchQ[qm["LabelHead"], "Eigen" | "Eigen"[_]],
+    QuantumState[#, qm["StateBasis"]] & /@ branchArrays[qm],
+    True,
+    QuantumState[#, qm["StateBasis"]] & /@ branchArrays[qm["Canonical"]]
 ]
 
 (* Branch state for outcome m: the diagonal block M_m . rho . ConjugateTranspose[M_m]
@@ -182,7 +202,8 @@ QuantumMeasurementProp[qm_, "MixedStates"] := With[{rep = If[qm["State"]["StateT
    index, so "MixedStates" already lists one branch per outcome and they are returned as
    is. A matrix-stored (density-operator) input carries both pointer indices, so
    "MixedStates" lists the blocks M_i . rho . ConjugateTranspose[M_j] in row-major order,
-   Eigendimension blocks per block-row, and outcome m's branch is the m-th diagonal block.
+   one block per outcome (and input index) in each block-row, and outcome m's branch is the
+   m-th diagonal block.
    Summing a block-row instead would collapse the bra index (Sum_j M_m rho M_j^dag =
    M_m rho), which is not Hermitian. The split is on storage type, not purity: a pure
    state given as a density matrix still carries both pointer indices. *)
@@ -203,13 +224,28 @@ QuantumMeasurementProp[qm_, prop : "ProbabilityList" | "ProbabilitiesList"] := W
     ]},
     {state = record["State"]["Canonical"]},
     (* For an exact joint ket, the diagonal of the reduced record is just
-       the squared norm of each row. Avoid building a d^2 by d^2 matrix of
+       the squared norm of each row, when the measured system has orthonormal
+       elements. Avoid building a d^2 by d^2 matrix of
        algebraic entries and testing its purity for a d-dimensional SIC. *)
-    If[state["VectorQ"] && state["InputDimensions"] === {} && state["NumericQ"] && Precision[state["State"]] === Infinity,
+    If[ state["VectorQ"] && state["InputDimensions"] === {} && state["NumericQ"] && Precision[state["State"]] === Infinity &&
+            AllTrue[skewQudits[state["Basis"], All], LessEqualThan[record["Eigenqudits"]]],
         With[{rows = ArrayReshape[state["StateVector"], {record["Eigendimension"], record["StateDimension"]}]},
             Normalize[Normal[Total[Abs[rows]^2, {2}]], Total]
         ],
-        Normal[record["Eigenstate"][prop]]
+        recordProbabilities[record, prop]
+    ]
+]
+
+(* The outcome m has the probability that is the m-th diagonal entry of the reduced record, among the stored numbers of a
+   density matrix, or among the products of the amplitudes of a ket. The register can be labelled with elements that are not
+   orthonormal, such as those of a later gate, which do not enter it. *)
+recordProbabilities[record_, prop_] /; ! skewFrameQ[record["State"]["Basis"]] := Normal[record["Eigenstate"][prop]]
+recordProbabilities[record_, prop_] := With[{state = record["Eigenstate"]},
+    With[{weights = If[state["MatrixQ"],
+        Normalize[Abs @ Normal @ Diagonal[If[record["State"]["VectorQ"], ketBraMatrix[state], state["DensityMatrix"]]], Total],
+        Normal[state[prop]]
+    ]},
+        If[VectorQ[weights, NumericQ] && Precision[weights] === Infinity, TimeConstrained[Simplify[weights], 3, weights], weights]
     ]
 ]
 

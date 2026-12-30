@@ -257,7 +257,8 @@ TensorNetworkCompile[qco_QuantumCircuitOperator, opts : OptionsPattern[]] := Enc
         circuit = circuit["Bend"];
         openBasis = Automatic;
         If[ TrueQ[OptionValue["Trace"]] && circuit["TraceQudits"] > 0,
-            circuit = circuit /* MapThread["Cap"[#2] -> {#1, #1 + width} &, {circuit["TraceOrder"], circuit["TraceBasis"]["Decompose"]}];
+            (* a bent wire holds the ket and bra components, whose trace takes the inner products of the elements *)
+            circuit = circuit /* MapThread[If[skewFrameQ[QuantumBasis[#2]], QuantumOperator["Trace"[#2]]["Bend"], "Cap"[#2]] -> {#1, #1 + width} &, {circuit["TraceOrder"], circuit["TraceBasis"]["Decompose"]}];
         ]
     ];
     If[TrueQ[OptionValue["ReturnCircuit"]], Return[circuit]];

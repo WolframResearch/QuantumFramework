@@ -944,7 +944,13 @@ QuantumOperator["Marginal"[args__ : 4], opts___] := With[{basis = QuditBasis[arg
 
 QuantumOperator["Discard"[args__ : 4], opts___] := QuantumOperator[QuantumOperator["Spider"[QuantumBasis[QuditBasis[1], QuditBasis[args]]], {1} -> {}], opts, "Label" -> "Discard" ]
 
-QuantumOperator["Trace"[args__ : 2], opts___] := With[{basis = QuditBasis[args]}, QuantumOperator[QuantumOperator["Cap"[basis]]["Unbend"], opts, "Label" -> "Trace"]]
+(* the matrix that a density matrix stores for the trace is the identity in every basis *)
+QuantumOperator["Trace"[args__ : 2], opts___] := With[{basis = QuditBasis[args]}, With[{trace = QuantumOperator["Cap"[basis]]["Unbend"]},
+    QuantumOperator[
+        QuantumOperator[QuantumState[IdentityMatrix[basis["Dimension"], SparseArray], trace["Basis"]], trace["Order"]],
+        opts, "Label" -> "Trace"
+    ]
+]]
 
 (* A reset of n wires to a one-qudit state resets each of them to that state. *)
 QuantumOperator["Reset"[args___ : "0"], order_ ? orderQ, opts___] /; Length[order] > 1 && QuantumState[args]["Qudits"] == 1 :=

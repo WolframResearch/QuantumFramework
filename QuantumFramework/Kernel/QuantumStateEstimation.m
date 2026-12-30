@@ -56,8 +56,9 @@ MeasurementResultQ[___] := False
 (*Measurement Simulation*)
 
 
-QuantumMeasurementSimulation[state_ ? QuantumStateQ, measurementOperators_ ? (VectorQ[#, QuantumMeasurementOperatorQ] &), n_] :=
-	Block[{traces, states},
+(* the POVM elements are matrices in the computational basis *)
+QuantumMeasurementSimulation[qs_ ? QuantumStateQ, measurementOperators_ ? (VectorQ[#, QuantumMeasurementOperatorQ] &), n_] :=
+	Block[{traces, states, state = qs["Computational"]},
 		traces = AssociationMap[Complement[Range[state["Qudits"]], #["Target"]] &, measurementOperators];
 		states = AssociationMap[
 			Developer`ToPackedArray @ N @ Flatten @ If[
