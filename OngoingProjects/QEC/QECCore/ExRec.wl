@@ -11,52 +11,29 @@ PackageScope[concatenationThreshold]
 PackageScope[preparationAttemptLocations]
 
 
-(* ============================================================================ *)
-(* Extended rectangles, and the bound they give (Got26 sec. 14.2, 14.5, 14.7).  *)
-(*                                                                              *)
-(* The threshold theorem is proved one piece of FT(C) at a time.  An EXTENDED   *)
-(* RECTANGLE is a gadget together with the error-correction gadgets right       *)
-(* before and right after it (Def 14.2): a gate or wait gadget with its leading *)
-(* and trailing EC, a preparation with the EC after it, a measurement with the  *)
-(* EC before it.  It is GOOD if it holds at most t faults and BAD otherwise     *)
-(* (Def 14.4), and a good exRec is CORRECT (Theorem 14.1): it does to the       *)
-(* encoded state what the ideal location does.  So a computation can only go    *)
-(* wrong where an exRec is bad, and the probability of that is bounded by a     *)
-(* union over the sets of t + 1 locations it contains (eq. 14.29):              *)
-(*                                                                              *)
-(*     Prob(bad) <= Binomial[A, t + 1] p^(t + 1),   A = the locations it has,   *)
-(*                                                                              *)
-(* divided by (1 - Q)^k when k of its ancillas are post-selected, Q the chance  *)
-(* of at least one fault in one preparation attempt (eq. 14.33).                *)
-(*                                                                              *)
-(* WHAT THIS FILE COUNTS IS THIS LAYER'S OWN CIRCUIT.  The exRec is built from  *)
-(* the same gadgets FT(C) uses -- the Steane EC with verified ancillas of       *)
-(* ErrorCorrection.wl, the transversal gate words of FaultTolerant.wl -- and A  *)
-(* is read off it, location by location: every instruction, and every WAIT.    *)
-(*                                                                              *)
-(* A wait is a qubit that holds a state through a time step in which nothing     *)
-(* touches it: after its first use and before its last, and not between a       *)
-(* measurement and the next reset, when it holds nothing, nor between a reset   *)
-(* and the first gate, since a reset can be done just in time.  The book's      *)
-(* convention -- its EC gadget waits 34 times, not once per idle qubit per step  *)
-(* -- and it is stricter than circuitIdleSlots, which charges every untouched   *)
-(* qubit every step because the detector model wants an idling channel          *)
-(* everywhere.  The two are different questions and are kept apart.            *)
-(*                                                                              *)
-(* To keep the data from waiting on ancillas, each EC gadget of the exRec has a *)
-(* workspace of its own, so the trailing EC's ancillas are prepared while the    *)
-(* leading EC runs, which is the arrangement the book's counts assume ("the     *)
-(* data block doesn't have to wait").                                           *)
-(*                                                                              *)
-(* THE BOOK'S NUMBERS ARE FOR THE BOOK'S CIRCUIT.  Sec. 14.5.3 finds A = 371    *)
-(* for a one-qubit gate exRec of the 7-qubit code and 735 for CNOT, Q = 63 p, *)
-(* and p_T > 3.6 x 10^-6 from the CNOT exRec.  This layer's circuit is the same  *)
-(* protocol laid out by an ASAP schedule rather than by hand, so its counts     *)
-(* differ, and the comparison is made explicitly rather than by tuning.          *)
-(*                                                                              *)
-(* References: Got26 Def 14.2-14.4, Theorem 14.1, sec. 14.5.1-14.5.3 (eqs.       *)
-(* 14.28-14.41), sec. 14.7.4 (eqs. 14.62-14.63, Def 14.10); fig. 13.3, 14.8a.    *)
-(* ============================================================================ *)
+(* EXTENDED RECTANGLES, and the bound they give (Got26 sec. 14.2, 14.5, 14.7).  An extended
+   rectangle is a gadget with the error-correction gadgets right before and after it (Def 14.2).
+   It is good if it holds at most t faults (Def 14.4), and then it does to the encoded state what
+   the ideal location does (Theorem 14.1).  So a calculation goes wrong only where one is bad,
+   with probability at most (eq. 14.29)
+
+       Prob(bad) <= Binomial[A, t + 1] p^(t + 1),   A = the number of its locations,
+
+   divided by (1 - Q)^k when k of its ancillas are post-selected, Q the chance of at least one
+   fault in one attempt to prepare one (eq. 14.33).
+
+   A is counted in the circuit of this package: Steane correction with verified ancillas
+   (ErrorCorrection.wl) and the gates of FaultTolerant.wl.  Every instruction is a location and
+   so is every wait.  A qubit waits when it holds a state through a time step without a gate,
+   which excludes the time between a measurement and the next reset, and between a reset and the
+   first gate.  This is the book's convention.  circuitIdleSlots, for the detector model, counts
+   every untouched qubit in every step.  Each correction gadget has ancillas of its own, so the
+   trailing one prepares them while the leading one runs and the data does not wait.
+
+   The book's circuit has A = 371 for a one-qubit gate of the 7-qubit code and 735 for CNOT, Q =
+   63 p, and p_T > 3.6 x 10^-6 (sec. 14.5.3).  The circuit here is scheduled differently, so its
+   counts differ.  References: Got26 sec. 14.5.1-14.5.3 (eqs. 14.28-14.41), sec. 14.7.4 (eqs.
+   14.62-14.63, Def 14.10). *)
 
 QECCircuit::rectanglecss = "Extended rectangles are built here from Steane error correction, which needs a CSS code with one logical qubit.";
 QECCircuit::malignantsingle = "The `1` extended rectangle with \"Ancilla\" -> \"`2`\" has `3` malignant single location(s), the first at location `4` (`5`): one fault can make it fail, so its failure probability is of order p and no bound starting at order p^2 bounds it, and no threshold follows from it.";

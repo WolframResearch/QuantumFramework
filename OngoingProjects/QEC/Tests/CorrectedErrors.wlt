@@ -2120,3 +2120,120 @@ VerificationTest[
     {0, 0, 0},
     TestID -> "QEC-Corrected-rounds-unanswered-syndromes"
 ]
+
+
+(* ============================================================================
+   A reference rate is a physical rate: the decoder is made where the noise has it
+   ============================================================================ *)
+
+(* Of the two corrections of a syndrome of the bit-flip code, the heavier error is the more
+   probable one above rate 1/2.  A decoder made at 3/4 or 3/5 undoes it, and is right with
+   the probability with which a majority vote is wrong. *)
+ceMajority = 3 #^2 - 2 #^3 &;
+
+VerificationTest[
+    MapThread[
+        Simplify[ceFresh[QECLogicalErrorRate[ceRep[3], "BitFlip"[#1], "Decoder" -> {"MaximumLikelihood", #2}]] - (1 - ceMajority[#1])] &,
+        {{p, Sin[t]^2, Sin[t/2]^2, (1 - Cos[t])/2}, {3/4, 3/4, 3/5, 0.6}}],
+    {0, 0, 0, 0},
+    TestID -> "QEC-Corrected-reference-rate-of-periodic-noise"
+]
+
+(* below 1/2 the same noise gives the majority vote, and the report names the point *)
+VerificationTest[
+    With[{r = ceFresh[QECLogicalErrorRate[ceRep[3], "BitFlip"[Sin[t]^2], All, "Decoder" -> {"MaximumLikelihood", 1/4}]]},
+        {Simplify[r["Rate"] - ceMajority[Sin[t]^2]], r["Decision"]["Rates"]}],
+    {0, {t -> Pi/6}},
+    TestID -> "QEC-Corrected-reference-point-of-periodic-noise"
+]
+
+(* (1 - Exp[-t])/2 stays below 1/2 *)
+VerificationTest[
+    ceTag /@ {QECLogicalErrorRate[ceRep[3], "BitFlip"[(1 - Exp[-t])/2], "Decoder" -> {"MaximumLikelihood", 3/4}],
+        QECDetectorModel[ceRep[3], {"BitFlip"[(1 - Exp[-t])/2], "MeasurementError" -> 1/100}, 1]["LogicalErrorRate", {"MaximumLikelihood", 3/4}]},
+    {"refrate", "refrate"},
+    {QECLogicalErrorRate::refrate, QECLogicalErrorRate::refrate},
+    TestID -> "QEC-Corrected-reference-rate-that-is-never-reached"
+]
+
+
+(* ============================================================================
+   A correction from one syndrome needs checks that are read without error
+   ============================================================================ *)
+
+VerificationTest[
+    {ceTag[ceRep[3]["Decoder", {"BitFlip"[1/10], "MeasurementError" -> 1/100}]], ceRep[3]["Decoder", "BitFlip"[1/10]]},
+    {"noisychecks", <|0 -> "III", 1 -> "IIX", 2 -> "XII", 3 -> "IXI"|>},
+    {QECCode::noisychecks},
+    TestID -> "QEC-Corrected-correction-from-noisy-checks-refused"
+]
+
+(* Bit flips with probability 1/10, a check read wrongly with 1/100, then a perfect round.  The
+   record {1, 0, 0, 0} leaves XII or IXX; the decoder gives the class of the more probable one. *)
+VerificationTest[
+    QECDecoder[ceRep[3], {"BitFlip"[1/10], "MeasurementError" -> 1/100}, "Rounds" -> 1][{1, 0, 0, 0}],
+    {0, 0},
+    TestID -> "QEC-Corrected-decoder-of-noisy-checks"
+]
+
+
+(* ============================================================================
+   Where no run is accepted there is no failure rate
+   ============================================================================ *)
+
+(* Two checks on four qubits, measured with a verified state: every measurement is wrong at
+   p = 1, and a wrong verification rejects the run. *)
+VerificationTest[
+    With[{report = ceFresh[QECLogicalErrorRate[QECCode[{"XXXX", "ZZZZ"}], "Circuit"[<|"Measurement" -> p|>], All, "Rounds" -> 1, "Extraction" -> "Transversal"]]},
+        {Expand[report["Acceptance"] - (1 - p)^2], report["Rate"] /. {{p -> 1/2}, {p -> 1}}}],
+    {0, {0, Indeterminate}},
+    TestID -> "QEC-Corrected-no-rate-where-nothing-is-accepted"
+]
+
+
+(* ============================================================================
+   Two codewords that are the same state under the assumptions
+   ============================================================================ *)
+
+VerificationTest[
+    {QECBosonicCode[{<|0 -> 1, 2 -> a|>, <|0 -> 1, 2 -> Conjugate[a]|>}, Assumptions -> a > 0],
+     Head[QECBosonicCode[{<|0 -> 1, 2 -> a|>, <|0 -> 1, 2 -> Conjugate[a]|>}]]},
+    {$Failed, QECBosonicCode},
+    {QECBosonicCode::dependent},
+    TestID -> "QEC-Corrected-equal-Fock-words-refused"
+]
+
+
+(* ============================================================================
+   Two samples at one rate are one larger sample
+   ============================================================================ *)
+
+VerificationTest[
+    With[{point = ceScope["sampledPoint"], pooled = ceScope["pooledPoint"]},
+        MapThread[
+            With[{both = pooled[MapThread[point[#1/#2, #2] &, {#1, #2}]], one = point[Total[#1]/Total[#2], Total[#2]]},
+                Max[Abs[{both["Value"] - one["Value"], both["Uncertainty"] - one["Uncertainty"]}]] < 10^-12] &,
+            {{{0., 4.}, {0., 0.}, {1950., 410.}, {1000., 200.}}, {{1000, 1000}, {1000, 5000}, {20000, 4000}, {1000, 200}}}]],
+    {True, True, True, True},
+    TestID -> "QEC-Corrected-two-samples-pooled"
+]
+
+
+(* ============================================================================
+   What a report says about the calculation
+   ============================================================================ *)
+
+(* A sampled threshold makes the matching again at every rate. *)
+VerificationTest[
+    SeedRandom[1];
+    QECThreshold["Repetition"[{3, 5}], "BitFlip"[p], All, "Range" -> {2/10, 7/10}, "Points" -> 3, "Shots" -> 100, "Decoder" -> "Matching"]["Decision"]["Rates"],
+    "Physical",
+    TestID -> "QEC-Corrected-rates-of-a-sampled-matching-threshold"
+]
+
+(* One check ZZ: a reset, two gates and a measurement, whatever number of errors each can have. *)
+VerificationTest[
+    KeySort[QECDetectorModel[QECCode[{"ZZ"}], "Circuit"[1/100], 1]["LocationCounts"]],
+    <|"Measurement" -> 1, "Reset" -> 1, "TwoQubit" -> 2|>,
+    TestID -> "QEC-Corrected-locations-counted-once"
+]

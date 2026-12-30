@@ -11,44 +11,23 @@ PackageScope[codeDualWeightEnumerator]
 PackageScope[codeCodespaceProbability]
 
 
-(* ============================================================================ *)
-(* Weight enumerators (Got26 sec. 7.4.1) and what they are good for.            *)
-(*                                                                              *)
-(* A_j is the number of stabilizer elements of weight j, B_j the number of      *)
-(* normalizer elements of weight j (Props. 7.5, 7.6).  Two facts make them      *)
-(* worth having as properties rather than as an exercise:                       *)
-(*                                                                              *)
-(*   - Theorem 7.7(c): the code has distance d iff A_j = B_j for j < d.  That    *)
-(*     is a second, independent route to the distance, and the tests use it    *)
-(*     to check the distance search against a count.                           *)
-(*   - The quantum MacWilliams identity (Thm 7.8),                              *)
-(*         B(x) = (K / 2^n) (1 + 3x)^n A((1 - x) / (1 + 3x)),                   *)
-(*     so B never needs the normalizer enumerated: it follows from A, which     *)
-(*     needs only the 2^(n-k) elements of the stabilizer.  The normalizer has   *)
-(*     2^(n+k), which is the difference between 2^8 and 2^22 on the [[15,7,3]]  *)
-(*     Hamming code.  The tests enumerate N(S) directly on small codes and      *)
-(*     check the identity against it.                                           *)
-(*                                                                              *)
-(* THE SIGNED ENUMERATOR.  A(x) counts Paulis and forgets their signs, which is *)
-(* right for the distance and wrong for the question sec. 13.4 asks of it: the  *)
-(* probability that n copies of a one-qubit state land in the code space,       *)
-(*                                                                              *)
-(*     tr[rho^(x)n Pi] = 2^-(n-k) Sum_{M in S} phase(M) Prod_q tr(rho M_q),     *)
-(*                                                                              *)
-(* eq. 13.36.  The book can drop phase(M) because every element of the 5-qubit  *)
-(* code's stabilizer has sign +1; a code built from a check matrix with signs   *)
-(* cannot.  So the layer keeps both: "WeightEnumerator" (Def 7.1, unsigned) and *)
-(* "SignedWeightEnumerator" (Sum phase(M) x^wt M), and "CodespaceProbability"   *)
-(* computes the trace above for any one-qubit state, symbolic or not, without   *)
-(* forming a 2^n matrix.  On five copies of the magic state |R> it gives the    *)
-(* 1/6 of protocol 13.5, and the tests check it against the dense projector.    *)
-(*                                                                              *)
-(* The stabilizer group is enumerated once per code and memoised; its size is   *)
-(* bounded by $QECStabilizerGroupLimit, with a message instead of a hang.       *)
-(*                                                                              *)
-(* References: Got26 sec. 7.4.1 (Defs 7.1-7.3, Props 7.5-7.6, Thm 7.7),         *)
-(* sec. 7.4.2 (Thm 7.8), sec. 13.4 (protocol 13.5, eqs. 13.33-13.37).           *)
-(* ============================================================================ *)
+(* WEIGHT ENUMERATORS (Got26 sec. 7.4.1-7.4.2).  A_j is the number of stabilizer elements of
+   weight j and B_j that of normalizer elements (Props. 7.5, 7.6).  The code has distance d if
+   and only if A_j = B_j for j < d (Theorem 7.7(c)).  B follows from A, without listing the
+   2^(n+k) elements of the normalizer, by the quantum MacWilliams identity (Thm 7.8)
+
+       B(x) = (K / 2^n) (1 + 3x)^n A((1 - x) / (1 + 3x)).
+
+   WITH SIGNS.  The probability that n copies of a one-qubit state are found in the code space is
+   (sec. 13.4, eq. 13.36)
+
+       tr[rho^(x)n Pi] = 2^-(n-k) Sum_{M in S} phase(M) Prod_q tr(rho M_q).
+
+   The book drops phase(M), since every element of the 5-qubit code's stabilizer has the sign +1.
+   In general it is needed, so "SignedWeightEnumerator" is Sum phase(M) x^wt M, and
+   "CodespaceProbability" gives the trace for any one-qubit state without a 2^n matrix.
+
+   The group is listed once for each code, and $QECStabilizerGroupLimit bounds its size. *)
 
 $QECStabilizerGroupLimit::usage = "$QECStabilizerGroupLimit is the largest stabilizer group, in elements, that a code enumerates to compute its weight enumerators and code-space probabilities.";
 

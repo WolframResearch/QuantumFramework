@@ -6,17 +6,9 @@ PackageScope[pauliTensor]
 PackageScope[embedPauli]
 
 
-(* ============================================================================ *)
-(* Constructions that build codes out of codes.                                 *)
-(* Gottesman thesis sec. 3.5 (concatenation, qubit removal, pasting) and sec.    *)
-(* 8.6 / QECC book ch. 5 (CSS).                                                 *)
-(*                                                                              *)
-(* All of these are row operations and block embeddings on Pauli rows, and here  *)
-(* they carry phases through: a generator product is taken with pauliProduct  *)
-(* instead of adding symplectic vectors and discarding the sign.  It matters     *)
-(* because S and -S are different codes, and the prototype's string surgery      *)
-(* silently dropped the distinction.                                            *)
-(* ============================================================================ *)
+(* CODES BUILT FROM CODES: concatenation, qubit removal and pasting (Gottesman, thesis sec. 3.5) and CSS codes
+   (sec. 8.6; Got26 ch. 5).  All are products and embeddings of Pauli rows with their phases, because S and -S
+   are different codes. *)
 
 
 (* ---- block algebra on rows ---- *)

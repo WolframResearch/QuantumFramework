@@ -18,34 +18,15 @@ PackageScope[risingEnd]
 PackageScope[closedFormRoots]
 
 
-(* ============================================================================ *)
-(* The pseudothreshold, honestly (Got26 sec. 14.7.6).                           *)
-(*                                                                              *)
-(* The rate machinery returns an exact expression in the noise parameter, so    *)
-(* the point where one level of encoding stops helping -- the logical rate      *)
-(* rising through the unencoded error probability -- is a root of a polynomial. *)
-(* At code capacity that probability is 1 - p_I^k, not the parameter p.  It is   *)
-(* found by Solve, exactly, as a Root object: no sampling, no fit, the same     *)
-(* number on every run, to any precision N is asked for.                        *)
-(*                                                                              *)
-(* WHAT THE NUMBER IS NOT is the reason the report with All exists.             *)
-(* Sec. 14.7.6 is emphatic, and its own example is the warning: the 7-qubit     *)
-(* code's CNOT pseudothreshold, 2.88 x 10^-5, lies OUTSIDE the true threshold   *)
-(* surface, because one rate goes down from level 0 to level 1 while another    *)
-(* goes up.  A pseudothreshold compares one level of encoding against none, at  *)
-(* one point of noise space, for one decoder, one gadget set and one experiment *)
-(* length.  So the report carries every one of those -- the code, the noise     *)
-(* model, the decoder, the rounds and the extraction -- together with the       *)
-(* polynomial it came from and the caveats that apply to this particular case.  *)
-(*                                                                              *)
-(* A THRESHOLD SURFACE, in this layer's terms, is the same question asked along *)
-(* rays: give the noise as a direction with one free parameter                  *)
-(* ("Circuit"[<|"TwoQubit" -> p, "OneQubit" -> c p|>]) and map                  *)
-(* over c.  Each ray is one root.  It is a pseudothreshold surface -- one level *)
-(* against none -- and is reported as one.                                      *)
-(*                                                                              *)
-(* References: Got26 sec. 14.7.6 (threshold surfaces, eqs. 14.64-14.68).         *)
-(* ============================================================================ *)
+(* THE PSEUDOTHRESHOLD (Got26 sec. 14.7.6, eqs. 14.64-14.68): the noise rate at which one level
+   of encoding stops helping, where the logical rate rises through the error probability without
+   the code.  Both are exact expressions, so it is an exact root.
+
+   It is not the threshold.  It compares one level of encoding with none, for one decoder, one
+   circuit, one experiment length and one direction of the noise.  In the book the CNOT
+   pseudothreshold of the 7-qubit code, 2.88 x 10^-5, lies outside the true threshold surface.
+   So the report names all of these.  Noise with rates in fixed ratios, "Circuit"[<|"TwoQubit" ->
+   p, "OneQubit" -> c p|>], gives one point for each c. *)
 
 QECPseudothreshold::usage = "QECPseudothreshold[code, noise] gives the pseudothreshold of the code under a noise model with one symbolic rate p: the rate below which one level of encoding beats no encoding, found exactly as the first value of p at which the logical rate reaches the unencoded error probability (1 - p_I^k at code capacity, the parameter p itself at circuit level; with \"Basis\" -> \"Z\" or \"X\", the probability that the same readout of unencoded qubits is wrong), on the values of p where the noise is a physical channel.\nWhere there is no pseudothreshold the result is Missing with the reason.\nQECPseudothreshold[code, noise, All] gives the report ps: ps[\"Value\"] is the pseudothreshold and ps[\"Properties\"] lists the rest, among them every crossing, the code, noise, decoder, rounds and extraction it belongs to, the logical-error polynomial, the caveats that apply and a plot.\nThe options are those of QECLogicalErrorRate.";
 
@@ -149,19 +130,14 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
     |>]
 ]
 
-(* What the encoded rate is compared against: the same failure without the code.  With
-   "Basis" -> "Z" the rate counts only a wrong Z readout, which on a bare qubit is an X
-   or a Y, so p_X + p_Y takes the place of 1 - p_I below; with "X" it is p_Y + p_Z.
-   With "Basis" -> All the rate at code capacity counts every nontrivial logical class, so its unencoded counterpart is the probability that at
-   least one of k bare qubits suffers a non-identity Pauli, 1 - p_I^k; for k = 1 this
-   is the total error probability of the single-qubit channel, which equals the
-   parameter only for channels such as "Depolarizing"[p] or "BitFlip"[p].  With
-   readout noise there is no single unencoded error probability, so the comparison
-   is with the data qubits' error probability, 1 - p_I, and labelled as such: the
-   rate of a named channel, p/E for <|"X" -> p/E|>, 2 p for <|"X" -> p, "Z" -> p|>.
-   A circuit is compared with the rate its locations share,
-   2 p for "Circuit"[2 p], and is labelled as such; locations set to different rates
-   share none, and the comparison falls back to the first free symbol. *)
+(* WHAT THE ENCODED RATE IS COMPARED WITH: the same failure without the code.
+   - Perfect checks: the probability 1 - p_I^k that at least one of k bare qubits has an error.
+     It is p only for channels such as "Depolarizing"[p].  With "Basis" -> "Z" a readout is
+     spoiled by X or Y, so p_X + p_Y takes the place of 1 - p_I; with "X" it is p_Y + p_Z.
+   - Checks with readout errors have no single such probability: the data error 1 - p_I is taken,
+     and named.
+   - A circuit is compared with the rate its locations share, 2 p for "Circuit"[2 p], or, if they
+     share none, with the first free symbol. *)
 (* at least one of k unencoded qubits fails with probability r + r (1 - r) + ... + r (1 - r)^(k - 1) *)
 referenceRate[a_Association, n_Association, basis_] /; noiseLevel[n] === "CodeCapacity" :=
     With[{r = harmfulProbability[n["Probabilities"], basis]}, Together[r Sum[(1 - r)^j, {j, 0, codeLogicalQubits[a] - 1}]]]

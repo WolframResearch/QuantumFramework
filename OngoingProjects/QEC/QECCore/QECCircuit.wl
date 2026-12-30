@@ -5,53 +5,30 @@ Package["Wolfram`QuantumFramework`QEC`"]
 PackageExport[QECCircuit]
 
 
-(* ============================================================================ *)
-(* The noisy circuit of an error-correction experiment.                         *)
-(*                                                                              *)
-(* A QEC experiment is a noisy Clifford circuit.  Some parities of its          *)
-(* measurement outcomes are fixed when nothing goes wrong (the detectors) and   *)
-(* another gives the logical result (the observable).  Noise sits at independent *)
-(* locations, each with mutually exclusive Pauli outcomes, and every outcome     *)
-(* flips a fixed set of detectors and observables.  The joint law of those bits  *)
-(* is the detector model, and every rate is a function of it.                    *)
-(*                                                                              *)
-(* QECCircuit holds the circuit; circ["DetectorModel"] gives its law through the *)
-(* routes that already compute it:                                              *)
-(*                                                                              *)
-(*   QECCircuit[code, noise, r]        the memory experiment: r rounds of noisy *)
-(*                                     syndrome extraction and one noiseless     *)
-(*                                     readout, built from the code              *)
-(*   QECCircuit[stim, marker -> p]     a circuit in Stim's text format, with its *)
-(*                                     own DETECTOR and OBSERVABLE_INCLUDE lines *)
-(*                                                                              *)
-(* A circuit is also built from a named gadget of the fault-tolerance           *)
-(* construction:                                                                *)
-(*                                                                              *)
-(*   QECCircuit["CatState"[m]]                     a verified m-qubit cat state  *)
-(*   QECCircuit[code, "PauliMeasurement"[P]]       a fault-tolerant measurement  *)
-(*                                                 of the Pauli P                *)
-(*   QECCircuit[code, "SteaneCorrection"]          Steane error correction       *)
-(*   QECCircuit[code, "ExtendedRectangle"[loc]]    the extended rectangle of a   *)
-(*                                                 location                      *)
-(*   QECCircuit[code, "FaultTolerant"[gates]]      FT(C) of a logical circuit    *)
-(*   QECCircuit[code, "TransversalGate"[g]]        a gate applied qubit by qubit *)
-(*                                                                              *)
-(* These have no declared detectors yet, so their detector model is             *)
-(* Missing["NotAvailable"].  Their own properties, such as "MalignantPairs",    *)
-(* are answered by gadgetProperty, and a property of another kind is            *)
-(* Missing["NotApplicable"].                                                    *)
-(*                                                                              *)
-(* The noise of a memory is given as a description, "Circuit"[p] or a           *)
-(* channel with a readout error; the noise of a Stim circuit is written in the   *)
-(* file, every rate                                                              *)
-(* equal to the marker, which is replaced by p.                                  *)
-(*                                                                              *)
-(* Data: "Kind" ("Memory", "Stim", or a gadget kind), "Instructions" (the       *)
-(* internal tuples), "Qubits", and per kind:                                     *)
-(*   Memory  "Code", "Noise", "Rounds", "Extraction", "Basis"                    *)
-(*   Stim    "Parsed" (the reader's record), "Marker", "Rate", "Source"          *)
-(*   gadget  the gadget's own record, the keys its builder gives                 *)
-(* ============================================================================ *)
+(* THE NOISY CIRCUIT OF AN ERROR-CORRECTION EXPERIMENT.  Some parities of its measurement
+   outcomes are fixed when nothing goes wrong (the detectors), and another gives the logical
+   result (the observable).  Noise sits at independent locations whose Pauli outcomes exclude
+   each other, and each outcome flips fixed detectors and observables.  circ["DetectorModel"] is
+   the joint law of these bits.
+
+     QECCircuit[code, noise, r]                      a memory: r noisy rounds and a readout without error
+     QECCircuit[stim, marker -> p]                   a circuit in Stim's text format with its own detectors;
+                                                     every rate equal to the marker is replaced by p
+     QECCircuit["CatState"[m]]                       a verified m-qubit cat state
+     QECCircuit[code, "PauliMeasurement"[P]]         a fault-tolerant measurement of the Pauli P
+     QECCircuit[code, "SteaneCorrection"]            Steane error correction
+     QECCircuit[code, "ExtendedRectangle"[loc]]      the extended rectangle of a location
+     QECCircuit[code, "FaultTolerant"[gates]]        FT(C) of a logical circuit
+     QECCircuit[code, "TransversalGate"[g]]          a gate applied qubit by qubit
+
+   The last six have no declared detectors, so their detector model is Missing["NotAvailable"].
+   Their own properties are answered by gadgetProperty.
+
+   Data: "Kind" ("Memory", "Stim", or a gadget kind), "Instructions" (the internal tuples),
+   "Qubits", and per kind:
+     Memory   "Code", "Noise", "Rounds", "Extraction", "Basis"
+     Stim     "Parsed" (the reader's record), "Marker", "Rate", "Source"
+     gadget   the keys its builder gives *)
 
 
 QECCircuit::usage = "QECCircuit[code, noise, r] represents the memory experiment of a stabilizer code: r rounds of noisy syndrome extraction followed by one noiseless readout, under phenomenological or circuit-level noise given as \"Circuit\"[p] or as {channel, \"MeasurementError\" -> q}, where channel is \"BitFlip\"[p] or any other noise on the data qubits.\nQECCircuit[code, noise] uses as many rounds as the code's distance, or one round when the distance is not a finite positive integer.\nQECCircuit[stim, marker -> p] reads a circuit in Stim's text format, a string or File[path], with every noise rate equal to marker replaced by p; its detectors and observables are the circuit's own, in the order it declares them. Its detector model has no code, so its own decoder is maximum likelihood, the best one at every value of p when p is symbolic.\nQECCircuit[\"CatState\"[m]] gives a verified m-qubit cat state; QECCircuit[\"CatState\"[qubits, check]] places it on given qubits. The options \"Pairs\" and \"Repetitions\" set its checks.\nQECCircuit[code, \"PauliMeasurement\"[P]] gives the fault-tolerant measurement of the Pauli P through verified cat states; QECCircuit[code, \"PauliMeasurement\"[P, r]] uses r repetitions. The options are \"Pairs\", \"CatRepetitions\" and \"ErrorCorrection\".\nQECCircuit[code, \"SteaneCorrection\"] gives the Steane error-correction gadget of a CSS code; QECCircuit[code, \"SteaneCorrection\"[offset]] places its ancilla block after the given qubit. The options are \"Order\" and \"Ancilla\".\nQECCircuit[code, \"ExtendedRectangle\"[location]] gives the extended rectangle of a location: \"Preparation\", \"Measurement\", \"Wait\", a one-qubit Clifford such as \"H\", \"CNOT\", or \"T\", the pi/8 gate by magic-state injection. The options are \"Ancilla\" and \"Order\"; circ[\"BadProbabilityBound\", p] bounds the probability that more locations fault than the code corrects, and circ[\"FaultToleranceCheck\"] reports whether that bounds the failure.\nQECCircuit[code, \"FaultTolerant\"[gates]] gives the fault-tolerant simulation of a logical Clifford circuit written as for QuantumCircuitOperator, such as {\"Reset\" -> 1, \"H\" -> 1, \"Measurement\" -> 1}. The options are \"Order\" and \"Ancilla\".\nQECCircuit[code, \"TransversalGate\"[g]] applies g to every qubit of a block, where g is \"H\", \"S\", \"Sdg\", \"V\", \"Vdg\", \"X\", \"Y\", \"Z\", \"I\", a list of those applied in order, or a two-block gate \"CNOT\", \"CZ\" or \"SWAP\"; g -> blocks says which blocks it acts on, and the option \"Blocks\" how many there are.\ncirc[\"Stim\"] gives the circuit in Stim's text format; for a memory the option \"Observable\" -> \"Z\" or \"X\" chooses the logical operator that is kept.\ncirc[\"DetectorModel\"] gives the exact joint law of the detector and observable bits as a QECDetectorModel. circ[prop] gives a property; circ[\"Properties\"] lists them.";

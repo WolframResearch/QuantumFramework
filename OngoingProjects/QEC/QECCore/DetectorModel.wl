@@ -30,95 +30,35 @@ PackageScope[recordDetectors]
 PackageScope[codeExtraction]   (* Measurement.wl *)
 PackageScope[$codeExtractions] (* Measurement.wl *)
 PackageScope[recordSyndromes]  (* Measurement.wl *)
-PackageScope[roundLength]
 PackageScope[defaultRounds]
 
 
-(* ============================================================================ *)
-(* The detector error model.                                                    *)
-(*                                                                              *)
-(* Once the checks are measured by a circuit rather than by fiat, a syndrome bit *)
-(* is no longer trustworthy on its own: it can be wrong because the data was hit *)
-(* or because the readout lied, and one round cannot tell those apart.  Repeating *)
-(* the extraction is the old fix (Gottesman, QECC book sec. 12.2.2); decoding the *)
-(* *differences* rather than the syndromes is a newer one, and the two are not     *)
-(* the same idea -- see WHOSE FIX THIS IS below before citing the book for it.    *)
-(*                                                                              *)
-(*     D_1     = S_1                                                             *)
-(*     D_r     = S_r xor S_(r-1)          2 <= r <= R                            *)
-(*     D_(R+1) = S_final xor S_R                                                 *)
-(*                                                                              *)
-(* A detector is a parity that is deterministically 0 when nothing goes wrong,   *)
-(* so a fired detector is unambiguous evidence of a fault, and a readout error   *)
-(* fires two detectors in a row rather than looking like a data error.  The last  *)
-(* one closes the experiment against a noiseless final readout: S_final is the    *)
-(* syndrome of whatever Pauli is left on the data.                               *)
-(*                                                                              *)
-(* "Deterministically 0" carries an assumption worth naming: that the data enters *)
-(* inside the code space.  D_1 = S_1 is a detector only because a memory          *)
-(* experiment prepares a codeword first, and at circuit level no input-error       *)
-(* mechanism is emitted at all.  So this models a memory experiment, not an error- *)
-(* correction gadget handed a block that already carries errors -- which is the     *)
-(* case the book's ECRP and ECCP (sec. 10.2.4) are written for.  Feeding an        *)
-(* incoming error would need a mechanism at instruction index 0 and would make     *)
-(* the round-1 detectors ambiguous by construction.                               *)
-(*                                                                              *)
-(* The object built here is the map from individual faults to what they do.      *)
-(* Two facts make it small and exact:                                            *)
-(*                                                                              *)
-(*   - the circuit is Clifford and the noise is Pauli, so a fault is a frame that *)
-(*     propagates by conjugation (see Circuit.wl) -- no state simulation;         *)
-(*   - that propagation is GF(2)-*linear*, so the effect of a set of faults is    *)
-(*     the XOR of their individual effects.                                      *)
-(*                                                                              *)
-(* So one pass over the elementary faults produces a matrix: rows are faults,     *)
-(* columns are detectors followed by logical observables, and every noisy run of  *)
-(* the experiment is a GF(2) sum of rows.  That matrix is exactly Stim's detector *)
-(* error model, and it is also what a matching decoder consumes, which is why it  *)
-(* is the right boundary to stop at: everything downstream -- sampling, decoding,  *)
-(* exporting to Stim, handing a graph to PyMatching -- reads this and nothing      *)
-(* else.                                                                          *)
-(*                                                                              *)
-(* WHOSE FIX THIS IS.  The book's answer to an untrustworthy syndrome is repeat   *)
-(* and *agree*: measure the whole syndrome, repeat, and trust a run of t+1         *)
-(* consecutive identical syndromes, since at least one of them was taken with no    *)
-(* faults (sec. 12.2.2, sec. 12.2.3).  Everything outside the winning run is        *)
-(* discarded and a single (n-k)-bit syndrome is then looked up.  Differencing        *)
-(* consecutive syndromes and decoding the whole spacetime history is a different    *)
-(* procedure, from the topological-code literature -- Dennis, Kitaev, Landahl and   *)
-(* Preskill, "Topological quantum memory", arXiv:quant-ph/0110143, where repeated   *)
-(* noisy measurement becomes a lattice in one more dimension -- and as an explicit  *)
-(* object with an error model attached it is Gidney, "Stim: a fast stabilizer       *)
-(* circuit simulator", arXiv:2103.02202.                                           *)
-(*                                                                              *)
-(* The book knows about the strategy and declines to analyse it, sec. 12.2.2: "we  *)
-(* might even hope to track changes to the syndrome as new faults occur ...         *)
-(* However, it is difficult to analyze such strategies in the completely general    *)
-(* case, so I'll stick with the simple rule given above."  So this file computes,   *)
-(* exactly, the thing the standard reference sets aside as intractable in general.  *)
-(* It also means the ECRP and ECCP proofs of sec. 12.2.3 do not transfer to it:     *)
-(* what is exact here is the error rate of a stated protocol, not a fault-tolerance *)
-(* guarantee.                                                                      *)
-(*                                                                              *)
-(* THE FAULT MODEL is a Pauli specialisation of the book's basic model, sec.       *)
-(* 10.1.1: faults attach to circuit *locations* (Definition 10.1 -- preparation,    *)
-(* gate, wait, measurement), and each faulty location performs the correct action   *)
-(* followed by an error (Definition 10.2), with one rate per location type          *)
-(* (Definition 10.3 gives p_P, p_G, p_S, p_M; sec. 10.1.1 explicitly anticipates    *)
-(* splitting p_G by arity, which is the OneQubit/TwoQubit split here).  Two honest  *)
-(* differences from the book.  It "makes no prescription for what happens at        *)
-(* faulty locations", so depolarizing is a choice, not the definition -- proofs in  *)
-(* that tradition use an adversarial model instead.  And the book counts the        *)
-(* identity as an admissible outcome at a faulty location, whereas rate/3 and       *)
-(* rate/15 here exclude it, which makes this marginally *less* conservative.        *)
-(*                                                                              *)
-(* One approximation, and it is the same one Stim makes: the three outcomes of a  *)
-(* depolarizing channel are listed as three independent mechanisms rather than    *)
-(* one three-way choice.  Sampling draws the true channel, so the simulated       *)
-(* numbers are exact; only the probabilities attached to the rows are the         *)
-(* independent-mechanism approximation, and the minimum-weight decoder does not   *)
-(* read them.                                                                     *)
-(* ============================================================================ *)
+(* THE DETECTOR MODEL.  With noisy checks one syndrome cannot tell a data error from a wrong
+   readout.  The extraction is repeated, and the changes from round to round are used:
+
+       D_1     = S_1
+       D_r     = S_r xor S_(r-1)     2 <= r <= R
+       D_(R+1) = S_final xor S_R
+
+   A detector is a parity that is 0 when nothing goes wrong, and a readout error fires two of
+   them in a row.  S_final is the syndrome of the Pauli left on the data, read without error.
+   D_1 = S_1 is a detector because the experiment starts in the code space.  The model is that of
+   a memory, not of a gadget that receives a block with errors.
+
+   The circuit is Clifford and the noise is Pauli, so each fault flips fixed detectors and
+   observables (Circuit.wl), and a set of faults flips the XOR of what each one flips.  The model
+   is the matrix with a row for each outcome of a fault and a column for each detector and
+   observable, with the probabilities of the rows.  Outcomes of the same location exclude each
+   other.  Sampling, decoding, exact rates and the export to Stim all read this table.
+
+   Noise sits at the locations of Got26 Def 10.1: preparation, gate, wait and measurement.  The
+   book lets anything happen at a faulty location.  Here a one-qubit gate or a wait has X, Y or Z
+   with rate/3 each, and a two-qubit gate one of the 15 Paulis with rate/15 each.
+
+   Decoding the changes of the syndrome over all rounds is due to Dennis, Kitaev, Landahl and
+   Preskill, arXiv:quant-ph/0110143; the table with its error model is that of Gidney,
+   arXiv:2103.02202.  The book instead repeats until t + 1 syndromes agree (sec. 12.2.2-12.2.3),
+   and its proofs of fault tolerance do not carry over. *)
 
 QECDetectorModel::usage = "QECDetectorModel[code, noise] gives the detector error model of a code under a phenomenological or circuit-level noise model, over the default number of rounds.\nQECDetectorModel[code, noise, r] uses r rounds of syndrome extraction followed by one noiseless readout.\nEach row is an elementary fault, with the detectors it fires and the logical observables it flips.\ndem[\"LogicalErrorRate\"] gives the exact rate of the default decision, the most probable flip given all the results; dem[\"LogicalErrorRate\", dec] gives that of dec, a QECDecoder, a decoder name, or a table from detector patterns to observable flips.\nThe option \"Basis\" -> \"Z\" or \"X\" scores one readout; the option \"Results\" says which results the decision may use, \"AllChecks\" by default, or \"ReadoutChecks\", those of the checks that see the errors which change this readout.\ndem[prop] gives a property; dem[\"Properties\"] lists them.";
 
@@ -127,8 +67,6 @@ QECDetectorModel::othermodel = "The decoder was built for a different detector m
 
 
 (* ---- elementary faults ---- *)
-
-roundLength[a_Association, rounds_Integer] := Length[codeCircuitInstructions[a, rounds]] / rounds
 
 (* ONE PLACE WHERE A FAULT CAN HAPPEN, the only form in which noise enters a circuit.  Its outcomes
    exclude each other, and with the rest of the probability nothing happens.  An outcome is one
@@ -185,22 +123,10 @@ phenomenologicalMechanisms[instr_List, a_Association, noise_Association, rounds_
     ]
 ]
 
-(* Idle: a qubit that no instruction of a time step touches is waiting, and a
-   waiting qubit decoheres.  One location per (layer, qubit), the three Paulis as its
-   mutually exclusive outcomes, and the fault anchored by circuitIdleSlots -- after
-   the last instruction touching that qubit in an earlier layer, or at index 0 when
-   none has run yet.  See the note there for why "the end of the layer" is the wrong
-   anchor: the instruction list is not ordered by layer.
-
-   Emitted only when the idle rate is not zero.  With Idle -> 0 (the
-   default) this returns {} rather than a list of zero-probability rows, so the
-   mechanism list, the detector model and every number downstream are bit-for-bit
-   what they were before this existed.  A symbolic rate is never zero structurally,
-   so it is always emitted.
-
-   Ancilla idles are emitted too and mostly disappear in codeDetectorModel's filter,
-   since a reset wipes them; the ones that survive fall between an ancilla's R and
-   its M, act as readout errors, and belong in the model. *)
+(* WAITING.  A qubit that no instruction of a time step touches is a location with the outcomes
+   X, Y and Z, placed by circuitIdleSlots.  Nothing is listed for the rate zero.  A wait of an
+   ancilla before its reset has no effect and is dropped later; one between its reset and its
+   measurement acts as a readout error. *)
 idleMechanisms[_List, _Integer, rates_Association] /; zeroRateQ[rates["Idle"]] := {}
 
 idleMechanisms[instr_List, nq_Integer, rates_Association] := Catenate[
@@ -319,21 +245,11 @@ effectfulQ[p_, effect_List] := ! zeroRateQ[p] && ! AllTrue[Flatten[effect], # ==
 
 (* ---- construction ---- *)
 
-(* Default rounds: the code distance.  This is the topological-memory convention
-   (Dennis-Kitaev-Landahl-Preskill, arXiv:quant-ph/0110143): with repeated noisy
-   measurement the history is a lattice in one more dimension, and taking fewer
-   rounds than the distance protects the time direction less than the space ones,
-   which quietly caps the whole thing.
-
-   It is deliberately NOT the book's fault-tolerant-error-correction criterion, and
-   the two should not be conflated.  Gottesman, QECC book sec. 12.2.2 asks instead
-   for a run of t+1 *consecutive agreeing* syndrome measurements, proves (t+1)^2
-   repetitions sufficient to find one, and explicitly rejects the count d = 2t+1
-   with a majority vote -- "since there are 2^(n-k) possible values of the syndrome,
-   it is not enough to repeat 2t+1 times and take the majority ... There might not
-   be a majority."  That criterion buys the ECRP and ECCP; this default buys a
-   memory experiment whose time and space directions are equally protected.  Two
-   different questions, and "Rounds" is there to ask either. *)
+(* THE DEFAULT NUMBER OF ROUNDS is the distance of the code, so that a history of wrong readouts
+   is as long as a chain of data errors (Dennis, Kitaev, Landahl, Preskill,
+   arXiv:quant-ph/0110143).  This is not the criterion of fault-tolerant error correction of
+   Got26 sec. 12.2.2, which asks for t + 1 agreeing syndromes in a row and needs up to (t + 1)^2
+   repetitions; "Rounds" sets another number. *)
 defaultRounds[a_Association] := Replace[codeDistance[a], {d_Integer ? Positive :> d, _ -> 1}]
 
 Options[QECDetectorModel] = {"Extraction" -> "BareAncilla", "Basis" -> All, "Results" -> "AllChecks"};
@@ -492,7 +408,7 @@ QECDetectorModel[a_Association]["Faults"] := Length[a["Probabilities"]]
 (* a model read from a circuit has no code and no noise model of its own *)
 QECDetectorModel[a_Association]["Code"] := Replace[Lookup[a, "Code", Missing["NotApplicable"]], c_Association :> QECCode[c]]
 QECDetectorModel[a_Association]["Noise"] := Replace[Lookup[a, "Noise", Missing["NotApplicable"]], n_Association :> noiseDescription[n]]
-QECDetectorModel[a_Association]["LocationCounts"] := Counts[First /@ a["Locations"]]
+QECDetectorModel[a_Association]["LocationCounts"] := Counts[First /@ DeleteDuplicates[a["Locations"]]]
 QECDetectorModel[a_Association]["DetectorRates"] := detectorFiringRates[a]
 QECDetectorModel[a_Association]["ObservableRates"] := observableFlipRates[a]
 QECDetectorModel[a_Association]["HeraldRates"] := heraldFiringRates[a]

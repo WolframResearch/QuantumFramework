@@ -15,78 +15,30 @@ PackageScope[catCanonicalPattern]
 PackageScope[buildCatState]
 
 
-(* ============================================================================ *)
-(* Cat states, and checking them.                                               *)
-(*                                                                              *)
-(* The bare-ancilla extraction of Circuit.wl is not fault tolerant, and the      *)
-(* diagnosis in book sec. 12.1.2 is precise: one ancilla shared by every data    *)
-(* qubit of a check lets a single fault reach several of them.  The fix is to    *)
-(* make the controlled-P transversal -- "one ancilla qubit for each single-qubit *)
-(* Pauli gate making up P, and each ancilla qubit interacts with only one qubit  *)
-(* in the data block.  That limits error propagation, just as for transversal    *)
-(* gate gadgets."                                                                *)
-(*                                                                              *)
-(* For that the m = wt(P) ancillas have to be in a coherent superposition of     *)
-(* "do nothing" and "apply P to all of them", which is                           *)
-(*                                                                              *)
-(*     |0...0> + |1...1>                                                          *)
-(*                                                                              *)
-(* the GHZ state, called a cat state in this literature.  This file builds one   *)
-(* and checks it.  The measurement gadget that consumes it is the next file.     *)
-(*                                                                              *)
-(* WHAT GOES WRONG, and it is worth being exact because the two failure modes     *)
-(* have two different fixes.                                                      *)
-(*                                                                              *)
-(* Z errors are not the problem.  On a cat state a single Z gives |0...0> -       *)
-(* |1...1>, and two Z errors on different qubits give the correct state back, so   *)
-(* "an odd number of Z errors gives us the same state as just one Z error and an   *)
-(* even number of Z errors is the same as no Z errors.  That is, for the cat       *)
-(* state, it's only possible to have a single Z error!"  One Z does flip the       *)
-(* measured eigenvalue, but that is fixed by REPEATING the measurement (sec.       *)
-(* 12.1.4), not by checking the state.                                             *)
-(*                                                                              *)
-(* X errors are the problem, and only when there are several of them: multiple X  *)
-(* errors on the cat become multiple errors in the data block, from one fault.    *)
-(* That is what checking is for.  Y is X times Z and needs no separate treatment. *)
-(*                                                                              *)
-(* WHICH PAIRS TO CHECK.  The book says "if we do this on enough pairs of qubits, *)
-(* any single fault in the circuit originally constructing the cat state will be  *)
-(* picked up by the checks" and leaves the set open.  Here it is derived instead: *)
-(* catXPatterns propagates every single fault of the preparation circuit through  *)
-(* the frame propagator and collects the X patterns it can leave on the cat, and  *)
-(* catChecksCoverQ is the proof obligation that the chosen pairs detect all the    *)
-(* dangerous ones.  Nothing is assumed by analogy.                                *)
-(*                                                                              *)
-(* Two reductions make that set small.                                            *)
-(*                                                                              *)
-(*   - X^(tensor m) is a stabilizer of the cat state, so an X pattern and its     *)
-(*     complement are the same error.  Patterns are canonicalised accordingly.    *)
-(*   - a pattern of canonical weight one is a single data error, which the code   *)
-(*     corrects.  Only weight two and above is dangerous.                          *)
-(*                                                                              *)
-(* For the chain preparation below, a fault reaching qubit j propagates along the *)
-(* rest of the chain and leaves a suffix of 1s of length L = m - j + 1, which     *)
-(* canonicalises to weight Min[L, m - L].  So the dangerous L are 2 <= L <= m-2,  *)
-(* there are m-3 of them, and each is caught by exactly one chain pair -- which   *)
-(* is why the default check set is the chain pairs from 2 to m-2 and not all m-1. *)
-(* An m = 4 cat needs one check, not three.                                        *)
-(*                                                                              *)
-(* WHY THE CHECK CIRCUIT IS ITSELF SAFE, since it is not transversal either.  The *)
-(* cat qubits are the CONTROLS and the check qubit is the target, so an X can go   *)
-(* from a cat qubit into the check qubit but not back out into a second one -- X   *)
-(* only travels control to target.  A fault in the check qubit's preparation or in *)
-(* the first CNOT can only put a phase error into the cat.  The worst case is a    *)
-(* fault in the first CNOT leaving a bit flip on one cat qubit and a phase on the  *)
-(* check qubit that becomes a phase on a second cat qubit -- two errors from one   *)
-(* fault -- except that Z errors on a cat state are degenerate, so X (tensor) Z    *)
-(* rewrites as -i Y (tensor) I and it is one error after all.                      *)
-(*                                                                              *)
-(* The check outcomes are heralds, not syndrome bits: a nonzero one means discard  *)
-(* the attempt.  That is why the instruction language has "MH".  A wrong check     *)
-(* outcome does not damage the cat but can make us keep a bad one, so the checks   *)
-(* are repeated for codes correcting more than one error -- the "Repetitions"      *)
-(* option.                                                                         *)
-(* ============================================================================ *)
+(* CAT STATES, AND CHECKING THEM (Got26 sec. 12.1.2).  A check measured with one bare ancilla
+   lets a single fault reach several data qubits.  With one ancilla qubit for each letter of P it
+   cannot, and these m = wt(P) qubits have to be in the state |0...0> + |1...1>.  This file
+   prepares and checks it; Measurement.wl uses it.
+
+   Z errors: two of them on different qubits cancel on a cat state, so there is only ever one.
+   It flips the measured eigenvalue, which repetition repairs.  X errors: several of them become
+   several errors of the data, from one fault, and this is what the checks are for.
+
+   Which pairs to check.  catXPatterns carries every single fault of the preparation to the X
+   pattern it leaves, and catChecksCoverQ tests that the chosen pairs detect all dangerous ones.
+   X on all qubits stabilizes the state, so a pattern and its complement are one error, and
+   weight one is a single data error that the code corrects.  In the chain preparation a fault at
+   qubit j leaves a suffix of L = m - j + 1 flips, of weight Min[L, m - L].  The dangerous ones
+   have 2 <= L <= m - 2, and each is caught by exactly one chain pair, so the default checks are
+   the pairs from 2 to m - 2.
+
+   The check circuit is safe: the cat qubits are the controls, so an X goes into the check qubit
+   and not back out.  A fault in the first CNOT can leave an X on one cat qubit and a Z on a
+   second one, but a Z may be moved to any qubit of a cat state, so X Z is -i Y on one qubit.
+
+   A check that fires rejects the run, hence the instruction "MH".  A wrong check outcome can
+   keep a bad state, so for codes that correct more than one error the checks are repeated
+   ("Repetitions"). *)
 
 QECCircuit::catsize = "A cat state needs at least two qubits; got `1`.";
 QECCircuit::catqubits = "The qubits of a cat state and its check qubit must be different positive integers; got `1` and `2`.";

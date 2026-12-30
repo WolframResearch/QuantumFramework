@@ -4,45 +4,26 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[QECDecoder]
 
-PackageScope[decoderData]
 PackageScope[matchingMethodQ]
+PackageScope[matchingQ]
 
 
-(* ============================================================================ *)
-(* The decoder as an object.                                                    *)
-(*                                                                              *)
-(* The decisions of the layer are the lightest error (codeDecoderToWeight), the *)
-(* most probable class (demMaximumLikelihoodTable) and matching.  QECDecoder    *)
-(* gives them one head, so that they can be held, inspected and compared, and   *)
-(* the place an external decoder plugs in is a constructor:                     *)
-(*                                                                              *)
-(*     QECDecoder[code]                 minimum weight, at the code's reach     *)
-(*     QECDecoder[code, noise]          maximum likelihood over cosets          *)
-(*                                      (perfect checks), or over the whole     *)
-(*                                      detector history (noisy checks)         *)
-(*     QECDecoder[dem]                  maximum likelihood for that model       *)
-(*     QECDecoder[code, f]              f[syndrome] -> correction, any function *)
-(*                                                                              *)
-(* THE SEAM.  The last form is how PyMatching, BP-OSD or a neural decoder come  *)
-(* in: f takes the syndrome as a 0/1 list in the order code["Syndrome", e]      *)
-(* reports it, and returns the correction as a Pauli (string or row) on the     *)
-(* code's qubits, or a Missing to say it gives up.  The layer does not know     *)
-(* what f does; it only asks it for corrections, so f can call out through      *)
-(* ExternalEvaluate as easily as it can be a lookup.                            *)
-(*                                                                              *)
-(* ONE RULE FOR THE BEST DECISION.  With a noise model, or a detector model,    *)
-(* the decoder names the most probable class given all the results, by the same *)
-(* calculation as the failure rate.  Only the runs that are kept count: a fault *)
-(* that trips a verification check is weighted as such (without this the        *)
-(* measured exponent of the verified-cat extraction fell from 1.965 to 1.73).    *)
-(*                                                                              *)
-(* If the rates have symbols, the answer holds for every value of them: it is    *)
-(* one correction, or a Piecewise with one for each range of the rates.  A       *)
-(* number may be put in before or after.                                         *)
-(*                                                                              *)
-(* A decoder is passed back to the rate as "Decoder" -> dec at code capacity,   *)
-(* so a custom decoder is scored by exactly the machinery the built-ins are.    *)
-(* ============================================================================ *)
+(* THE DECODER AS AN OBJECT.
+
+     QECDecoder[code]          the lightest error, up to the code's reach
+     QECDecoder[code, noise]   the most probable class: from one syndrome with perfect checks,
+                               from the results of all rounds with noisy ones
+     QECDecoder[dem]           the same for a detector model
+     QECDecoder[code, f]       f[syndrome] -> correction, any function
+
+   f takes the syndrome as a 0/1 list in the order of code["Syndrome", e] and returns a Pauli on
+   the code's qubits, or a Missing to give up.  An external decoder is used in this way.
+
+   The most probable class comes from the same calculation as the failure rate, and only the runs
+   that are kept count.  With symbols in the rates the answer holds for every value of them: one
+   correction, or a Piecewise with one for each range.
+
+   "Decoder" -> dec scores a decoder in QECLogicalErrorRate. *)
 
 QECDecoder::usage = "QECDecoder[code] is the minimum-weight lookup decoder of a stabilizer code, for checks that are read without error.\nQECDecoder[code, noise] is the maximum-likelihood decoder for that noise: it names the most probable class given all the results. If the noise has symbols, the answer holds for every value of them.\nQECDecoder[dem] is the maximum-likelihood decoder of a detector error model: for each detector pattern, the most probable logical flip.\nQECDecoder[code, f] wraps a decoding function f, which maps a syndrome (a 0/1 list) to a correction Pauli or Missing[]; this is how an external decoder is plugged in.\ndec[\"Decode\", syndrome] gives the correction. dec[prop] gives a property; dec[\"Properties\"] lists them.";
 
@@ -58,8 +39,6 @@ QECDecoder::othergens = "The decoder was built for the same code written with ot
 QECDecoder::detector = "A detector-model decoder reads detector patterns, not code-capacity syndromes. Its rate is QECDetectorModel[code, noise][\"LogicalErrorRate\"].";
 
 Options[QECDecoder] = {"Method" -> Automatic, "DecoderReach" -> Automatic, "Rounds" -> Automatic, "Extraction" -> "BareAncilla"};
-
-decoderData[QECDecoder[d_Association]] := d
 
 
 (* ---- construction ---- *)

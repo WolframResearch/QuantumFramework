@@ -10,24 +10,15 @@ PackageScope[carryPaulis]
 PackageScope[carryPaulisBack]
 
 
-(* ============================================================================ *)
-(* What a gate does to Paulis: one table for each gate, read by every file that  *)
-(* carries a Pauli through a circuit.                                           *)
-(*                                                                              *)
-(* A Clifford gate U takes each Pauli P of its qubits to U P U^dagger = i^e P'.  *)
-(* The table is calculated from the matrix of the gate in the framework, so a    *)
-(* sign is never typed.  Errors, stabilizers and logical operators are carried   *)
-(* forward by U P U^dagger.  An observable is carried back by U^dagger P U,      *)
-(* which is the same rule for the inverse gate.                                  *)
-(*                                                                              *)
-(* Without signs the rule is a matrix C of bits, whose rows are the images of    *)
-(* X_1..X_k and Z_1..Z_k:  (x|z) -> (x|z) C.  Signs matter for stabilizers and   *)
-(* logical operators.  An error has no use for one: a phase in front of it       *)
-(* changes no result.                                                           *)
-(*                                                                              *)
-(* A reset and a measurement are not gates.  What they do to a parity that is    *)
-(* carried back is in Circuit.wl.                                               *)
-(* ============================================================================ *)
+(* WHAT A GATE DOES TO PAULIS: one table for each gate, read by every calculation that carries a
+   Pauli through a circuit.  A Clifford gate U takes each Pauli P of its qubits to U P U^dagger =
+   i^e P'.  The table is calculated from the gate's matrix in the framework, so no sign is typed.
+   Errors, stabilizers and logical operators are carried forward by U P U^dagger.  An observable
+   is carried back by U^dagger P U, the same rule for the inverse gate.
+
+   Without signs the rule is a matrix C of bits, whose rows are the images of X_1..X_k and
+   Z_1..Z_k:  (x|z) -> (x|z) C.  Signs matter for stabilizers and logical operators, and not for
+   an error, where a phase changes no result.  Resets and measurements are in Circuit.wl. *)
 
 $cliffordGates = {"I", "X", "Y", "Z", "H", "S", "Sdg", "V", "Vdg", "CNOT", "CZ", "SWAP"};
 

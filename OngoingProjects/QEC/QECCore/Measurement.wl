@@ -15,65 +15,25 @@ PackageScope[recordSyndromes]
 PackageScope[referenceSyndrome]
 
 
-(* ============================================================================ *)
-(* Fault-tolerant measurement of a Pauli through cat states.                    *)
-(*                                                                              *)
-(* Circuit.wl measures a check with one bare ancilla shared by every data qubit *)
-(* of the check, and that is the construction Got26 titles "Non-Fault-Tolerant  *)
-(* Measurement of Paulis": one fault on the ancilla reaches several data qubits *)
-(* at once, which is the hook error, and it is what turns a distance-three      *)
-(* code's rate from p^2 into O(p).                                             *)
-(*                                                                              *)
-(* The fix is to make the controlled-P transversal.  Cat.wl builds and verifies *)
-(* the m = wt(P) qubit ancilla; this file spends it.                           *)
-(*                                                                              *)
-(* ONE ATTEMPT (Got26 sec. 12.1.2).  Cat qubit j interacts with exactly one     *)
-(* data qubit, so a fault on it becomes at most one data error.  Reading out    *)
-(* the eigenvalue takes a Hadamard transform rather than disentangling the cat: *)
-(*                                                                              *)
-(*     H^(tensor m) (|0...0> + (-1)^b |1...1>) = sum over wt(x) = b (mod 2)     *)
-(*                                                                              *)
-(* so measuring all m qubits and taking the PARITY of the weight gives b        *)
-(* (eqs. 12.1-12.3).  m bits of record, one bit of answer.                      *)
-(*                                                                              *)
-(* THE SANDWICH IS THE SAME ONE Circuit.wl USES, in the other direction.  To    *)
-(* apply a controlled-L, conjugate by the U that sends L to Z:                  *)
-(*                                                                              *)
-(*     controlled-L = (I tensor U^-1) CZ (I tensor U),      U L U^-1 = Z        *)
-(*                                                                              *)
-(* which in time order is U, then CZ, then U^-1 -- exactly rotation[basisGate], *)
-(* the ladder, rotation[unbasisGate] from generatorInstructions, with CZ where  *)
-(* that had CNOT.  For L = X this is H CZ H = CNOT, so nothing is wasted; the   *)
-(* rotations are shared rather than re-derived, and a change to the letter      *)
-(* vocabulary cannot leave the two constructions disagreeing.                   *)
-(*                                                                              *)
-(* REPETITION AND MAJORITY (Got26 sec. 12.1.4, Theorem 12.1).  One attempt      *)
-(* still fails the measurement correctness property: a bit flip on a cat qubit  *)
-(* just before its readout flips the reported b, and a phase error earlier does *)
-(* the same.  The answer is 2t+1 attempts with a FRESH cat each time and a      *)
-(* majority vote, since one fault can corrupt only one cat.                     *)
-(*                                                                              *)
-(* WHAT THIS GADGET DOES NOT YET DO, and it is the honest boundary of this      *)
-(* file.  Repetition handles faults in the ancilla.  It does NOT handle a fault *)
-(* in the DATA: if the codeword carries an error E with E P = -P E, then every  *)
-(* repetition reads the flipped eigenvalue and the majority is confidently      *)
-(* wrong -- "no matter how many times we repeat it" (sec. 12.1.4).  Got26's fix *)
-(* is an FTEC sub-gadget after each repetition, and figure 12.5 is the gadget   *)
-(* with those interspersed.  That sub-gadget is Steane EC, which is the next    *)
-(* file: "ErrorCorrection" -> "Steane" splices it in, and the default, None,    *)
-(* splices nothing.  Without it the Pauli measurement satisfies the MCP         *)
-(* against ancilla faults only, and says so: "MeasurementCorrectQ" is False.    *)
-(*                                                                              *)
-(* Note also that the choice of REPRESENTATIVE matters, and Got26 flags it as   *)
-(* an example of the general phenomenon: Z-bar for the five-qubit code can be   *)
-(* taken as ZZZZZ, with which a single X_i anticommutes, or as another element  *)
-(* of the same logical coset with which it commutes.  Equivalent operators,     *)
-(* inequivalent protocols.  The Pauli handed in here is used as given.          *)
-(*                                                                              *)
-(* References: Got26 sec. 12.1.2 (cat measurement, eqs. 12.1-12.3, fig. 12.2),  *)
-(* sec. 12.1.4 (repetition, fig. 12.5), sec. 12.1.5 and Theorem 12.1 (the MCP), *)
-(* sec. 12.2 (Shor EC, the matching EC gadget).                                 *)
-(* ============================================================================ *)
+(* FAULT-TOLERANT MEASUREMENT OF A PAULI WITH CAT STATES (Got26 sec. 12.1.2-12.1.5, figs. 12.2
+   and 12.5, Theorem 12.1).
+
+   ONE ATTEMPT.  Each qubit of the cat state of Cat.wl acts on one data qubit, so a fault on it
+   becomes at most one data error.  The eigenvalue is read by
+       H^(tensor m) (|0...0> + (-1)^b |1...1>) = sum over wt(x) = b (mod 2),
+   so b is the parity of the m outcomes (eqs. 12.1-12.3).  A controlled letter L is U, CZ, U^-1
+   with U L U^-1 = Z, the same rotations as in generatorInstructions of Circuit.wl.
+
+   REPETITION.  A bit flip just before a readout, or a phase error earlier, flips the reported b.
+   So 2t + 1 attempts are made, each with a new cat state, and the majority is taken.
+
+   ERRORS OF THE DATA.  An error E of the data with E P = -P E flips every attempt alike, and
+   repetition does not help (sec. 12.1.4).  An error correction between the attempts does:
+   "ErrorCorrection" -> "Steane".  The default is None, and then the measurement is correct
+   against faults of the ancilla only and "MeasurementCorrectQ" is False.
+
+   P is used as given.  Two representatives of one logical operator can behave differently, since
+   a single error can anticommute with one and commute with the other. *)
 
 QECCircuit::pauli = "`1` is not a Pauli on `2` qubits.";
 QECCircuit::identity = "The identity has no eigenvalue to measure.";
@@ -160,34 +120,16 @@ majorityVote[bits_List] := Boole[Total[bits] > Length[bits] / 2]
 
 (* ---- the proof obligation ---- *)
 
-(* The residual weight left on the data by every single fault the gadget admits.
-   This is the property the whole construction exists for, and it needs two
-   corrections before the number means anything.
-
-   FIRST, the frame is read modulo P.  X^(tensor m) stabilises the cat state, so a
-   cat X-pattern and its complement are the same physical error -- the degeneracy
-   catCanonicalPattern already exploits on the cat side.  Through the transversal
-   CZ those two patterns differ on the data by a Z on every qubit of the support,
-   which after the un-rotation is exactly P.  The frame propagator tracks literal
-   Paulis and cannot know the ancilla's own stabilizer, so without this quotient it
-   reports a weight-m residual for a fault that does nothing at all, and a
-   transversal gadget comes out looking worse than the bare-ancilla one it replaces.
-
-   SECOND, only ACCEPTED runs count.  A fault early in the cat preparation does
-   propagate along the chain and would reach several data qubits -- that is what
-   checking is for, and the check fires, so the shot is discarded.  Rejected runs
-   are therefore filtered out rather than counted against the gadget; what is
-   claimed is the conditional statement, which is the one Got26 Theorem 12.1 needs.
-
-   THIRD, when an error-correction sub-gadget is spliced in, its own ancilla
-   PREPARATION is skipped, for exactly the reason ErrorCorrection.wl skips it
-   there: that preparation is the code's non-fault-tolerant encoder, and making it
-   fault tolerant is chapter 13 work.  Its cost is reported by the EC gadget's
-   "PreparationDataWeights" rather than charged to the measurement.
-
-   With all three in place a single fault leaves at most one data error, and
-   dropping the herald filter is enough to see weight two reappear, so the checks
-   are visibly load-bearing rather than decorative. *)
+(* THE DATA ERROR LEFT BY EACH SINGLE FAULT, read in three ways:
+   - Modulo P.  X on all cat qubits stabilizes the cat state, so an X pattern and its complement
+     are one error, and on the data the two differ by P.
+   - Only over runs that are kept.  A fault early in the preparation of the cat state would reach
+     several data qubits, but a check fires and the run is rejected.  Theorem 12.1 needs this
+     conditional statement.
+   - Without the preparation of the ancillas of an error correction between the attempts.  Its
+     encoder is not fault tolerant, and its effect is given by "PreparationDataWeights" of that
+     gadget.
+   Then a single fault leaves at most one data error. *)
 pauliMeasureDataWeights[instr_List, nq_Integer, n_Integer, v_List] :=
     pauliMeasureDataWeights[instr, nq, n, v, {}]
 
@@ -375,31 +317,12 @@ gadgetProperty["PauliMeasurement", a_Association, "OpenAssumptions"] := Join[
 
 (* ---- the extraction a detector model can actually consume ---- *)
 
-(* THE CONSTRAINT THAT SHAPES THIS, and it is worth stating plainly because it
-   separates two things that look like they should compose and do not.
-
-   A detector error model is a MATRIX: the effect of a set of faults is the XOR of
-   their rows, and everything downstream -- the exact fold, the decoder table, the
-   Stim export -- rests on that linearity over GF(2).
-
-   Theorem 12.1's gadget takes a MAJORITY over 2t+1 repetitions.  Majority is not
-   linear, so it cannot sit inside a detector model at all: two faults whose
-   individual effects are known do not have an effect given by their XOR once a
-   vote is in the path.  This is not an implementation gap; it is the same fork the
-   package already stands on one side of.  Got26 sec. 12.2.2 answers a noisy
-   syndrome by repeat-and-agree and sets differencing aside; DetectorModel.wl takes
-   differencing.  The Pauli measurement is the book's gadget and keeps the vote.
-
-   What the rate machinery takes instead is the half of the construction that fixes
-   the thing majority voting never fixed: TRANSVERSALITY.  The hook error is cured
-   by one cat qubit per letter, not by repeating; and a cat readout's syndrome bit
-   is the PARITY of its m bits (eqs. 12.1-12.3), which is linear.  Repetition is
-   then handled where it already was -- across rounds, by the detectors.  That is
-   also what the surface-code practice of sec. 12.5.1 does, and what Stim can
-   express.
-
-   So "Transversal" is not a weaker "FaultTolerant"; it is the composition that the
-   detector formalism admits, and the one whose rate can be computed. *)
+(* CAT STATES IN A MEMORY.  In a detector model the effect of a set of faults is the XOR of their
+   effects.  The majority of 2t + 1 attempts is not linear, so the gadget of Theorem 12.1 cannot
+   be part of one.  The parity of the m outcomes of one cat state is linear (eqs. 12.1-12.3).  So
+   "Transversal" extraction uses one cat qubit for each letter, which keeps one fault from
+   reaching several data qubits, and leaves the repetition to the rounds and their detectors, as
+   is usual for surface codes (Got26 sec. 12.5.1). *)
 
 $codeExtractions = {"BareAncilla", "Transversal"};
 

@@ -9,18 +9,9 @@ PackageScope[$QECFamilyNames]
 PackageScope[classicalHammingMatrix]
 
 
-(* ============================================================================ *)
-(* Named codes and code families.                                               *)
-(*                                                                              *)
-(* Everything here is a constructor for the same QECCode object, reached through *)
-(* the object itself rather than through a separate exported symbol per family:  *)
-(* QECCode["SteaneCode"], QECCode["Repetition"[5]], QECCode["CSS"[hx, hz]].     *)
-(* The parameters go inside the name, as in the framework's QuantumState["GHZ"[3]] *)
-(* and QuantumChannel["BitFlip"[p]]: the name with its parameters says what the  *)
-(* object is, and nothing else follows it.  A family's bare name is its default  *)
-(* member.  The scalable families slot in the same way: QECCode["Surface"[d]],   *)
-(* QECCode["Toric"[L]]; bivariate bicycle codes next.                            *)
-(* ============================================================================ *)
+(* NAMED CODES AND CODE FAMILIES, all given as QECCode[name] with the parameters inside the name:
+   QECCode["SteaneCode"], QECCode["Repetition"[5]], QECCode["CSS"[hx, hz]],
+   QECCode["Surface"[d]], QECCode["Toric"[L]].  A family's bare name is its default member. *)
 
 
 (* ---- fixed named codes ---- *)
@@ -94,7 +85,7 @@ QECCode["Hamming"[r_Integer /; r >= 3]] := QECCode["CSS"[classicalHammingMatrix[
 QECCode["Hamming"[_Integer]] := qecFailure["InvalidArguments", QECCode::hammingsize]
 
 
-(* ---- topological families (roadmap item (f), Got26 ch. 17) ---- *)
+(* ---- topological families (Got26 ch. 17) ---- *)
 
 QECCode::surfacesize = "The surface code needs a distance d >= 2.";
 QECCode::toricsize = "The toric code needs a lattice size L >= 2.";
@@ -103,17 +94,13 @@ QECCode::toricsize = "The toric code needs a lattice size L >= 2.";
 letterRow[n_Integer, letter_String, qubits_List] :=
     pauliVector[StringJoin[ReplacePart[ConstantArray["I", n], Thread[qubits -> letter]]]]
 
-(* THE ROTATED SURFACE CODE, [[d^2, 1, d]]: the layout of the memory experiments in
-   the literature (and of Stim's "surface_code:rotated_memory" circuits).  Data qubits
-   sit on a d x d grid, (r, c) -> r d + c + 1, row by row.  A check sits on each corner
-   (a, b), 0 <= a, b <= d, of that grid and acts on the up-to-four data qubits around
-   it; in the bulk the type alternates like a checkerboard, X when a + b is even.
-   On the boundary only half the corners carry a weight-2 check: X checks on the top
-   and bottom edges, Z checks on the left and right ones.  That choice is what makes
-   the two kinds of boundary of Got26 sec. 17.1.4 -- logical X runs down a column
-   between the two X-checked sides, logical Z along a row between the two Z-checked
-   ones -- and the count works out to (d - 1)^2 bulk plus 2 (d - 1) boundary checks,
-   d^2 - 1 in all, so one logical qubit.  X checks are listed first, then Z, each in reading order. *)
+(* THE ROTATED SURFACE CODE, [[d^2, 1, d]].  Data qubits sit on a d x d grid, (r, c) -> r d + c +
+   1.  A check sits on a corner (a, b), 0 <= a, b <= d, of that grid and acts on the up to four
+   data qubits around it.  In the bulk it is X when a + b is even and Z otherwise.  On the
+   boundary every second corner carries a check of two qubits, X on the top and bottom edges and
+   Z on the left and right.  So logical X runs down a column and logical Z along a row (Got26
+   sec. 17.1.4), and there are (d - 1)^2 + 2 (d - 1) = d^2 - 1 checks.  X checks come first, then
+   Z, each in reading order. *)
 (* The data qubits around corner (a, b) of the d x d grid, as grid positions. *)
 surfaceCheckSupport[d_Integer, {a_, b_}] :=
     Select[{{a - 1, b - 1}, {a - 1, b}, {a, b - 1}, {a, b}}, 0 <= #[[1]] < d && 0 <= #[[2]] < d &]

@@ -22,47 +22,14 @@ PackageScope[zMeasurementQ]
 PackageScope[oldInstructionQ]
 
 
-(* ============================================================================ *)
-(* What every circuit-bearing object answers.                                   *)
-(*                                                                              *)
-(* Two heads carry an instruction list: the circuit QECCircuit and the          *)
-(* transversal gate.  Depth, instruction count, gate counts, measurements and   *)
-(* heralds are read off the list by the functions here, whatever built it.      *)
-(*                                                                              *)
-(* The rest is the bridge to the framework's own circuit object.                *)
-(* An instruction list is flat and fast and nobody can look at it; a            *)
-(* QuantumCircuitOperator draws, composes, and runs on a QuantumState.  The     *)
-(* translation is one Replace, and what is interesting about it is what it must *)
-(* NOT do:                                                                      *)
-(*                                                                              *)
-(*   - instructionEngineGates (Circuit.wl) DROPS "R" and "M".  That is correct  *)
-(*     there -- it exists to validate the unitary part against the engine, and  *)
-(*     neither is a gate -- and it would be a silent lie here.  A drawn circuit *)
-(*     that has lost its resets and its measurements looks like a different     *)
-(*     protocol.  The framework has "Reset" and "Measurement"; the engine gate  *)
-(*     list does not, which is the whole reason the two translations differ.    *)
-(*                                                                              *)
-(*   - "Sdg" and "Vdg" go to the engine as three "S" / three "V", because the   *)
-(*     engine's vocabulary has no inverse of either.  Drawn that way one        *)
-(*     location becomes three boxes and the picture stops matching the          *)
-(*     instruction list it came from -- and, since sec. 11.3, "which of S and   *)
-(*     S-dagger is this" is a question this layer answers for a living.         *)
-(*     QuantumOperator["S", {q}]["Dagger"] is one box, labelled, with the right *)
-(*     matrix.                                                                  *)
-(*                                                                              *)
-(*   - "MH" is a measurement whose outcome rejects the shot rather than joining *)
-(*     the record.  It draws as a measurement carrying that label, so a reader  *)
-(*     can see at a glance which readouts are heralds.                          *)
-(*                                                                              *)
-(* The invariant this rests on, and the one the tests assert: ONE INSTRUCTION,  *)
-(* ONE OPERATOR.  Any translation that drops, merges or expands an instruction  *)
-(* breaks the correspondence between the picture and the thing the noise model, *)
-(* the detector model and the Stim writer all read.                             *)
-(*                                                                              *)
-(* References: the framework's QuantumCircuitOperator; Got26 sec. 11.3 (why the *)
-(* dagger has to be visible); the layer's own Circuit.wl for the schedule and   *)
-(* the idle slots that make a location count.                                   *)
-(* ============================================================================ *)
+(* WHAT EVERY OBJECT WITH A CIRCUIT ANSWERS: depth, instruction and gate counts, measurements,
+   heralds, and the QuantumCircuitOperator that draws it and runs it on a state.
+
+   Each instruction becomes exactly one operator, so that the drawing agrees with what the noise
+   and the detector model read.  Resets and measurements are kept, unlike in
+   instructionEngineGates (Circuit.wl), which gives only the unitary gates.  "Sdg" and "Vdg"
+   become one box with a dagger and not three S or V.  "MH" is drawn as a measurement labelled as
+   a herald. *)
 
 
 (* What a gadget circuit answers beyond the shared properties: gadgetProperty[kind,
@@ -73,20 +40,14 @@ PackageScope[oldInstructionQ]
 
 (* ---- the two spellings of an instruction ---- *)
 
-(* Inside the layer an instruction is a flat tuple, {"CNOT", c, t}, which is what the
-   frame propagator, the scheduler and every gadget builder pattern-match on.  At the
-   public surface it is spelled exactly as QuantumCircuitOperator spells it, so that a
-   list the layer hands out is a circuit the framework accepts as it is:
-
-     {"R", q}        "Reset" -> q
-     {"M", q}        "Measurement" -> q
-     {"MH", q}       a computational QuantumMeasurementOperator on q labelled "Herald"
-                     (a verification readout, kept apart from the record)
-     {"Sdg", q}      SuperDagger["S"] -> q      (likewise "Vdg", "Tdg")
-     {"CNOT", c, t}  "CNOT" -> {c, t}           (every other gate keeps its name)
-
-   The two functions below are the only crossing between them, and both accept either
-   spelling, so a caller never has to know which one it holds. *)
+(* TWO SPELLINGS.  Inside the package an instruction is a tuple.  Outside it is written as
+   QuantumCircuitOperator takes it:
+      {"R", q}        "Reset" -> q
+      {"M", q}        "Measurement" -> q
+      {"MH", q}       a computational QuantumMeasurementOperator on q labelled "Herald"
+      {"Sdg", q}      SuperDagger["S"] -> q      (likewise "Vdg", "Tdg")
+      {"CNOT", c, t}  "CNOT" -> {c, t}           (every other gate keeps its name)
+   The two functions below go from one to the other, and both accept either spelling. *)
 $publicOpNames = <|"R" -> "Reset", "M" -> "Measurement", "MH" -> "Herald"|>;
 $internalOpNames = AssociationMap[Reverse, $publicOpNames];
 $daggerOps = <|"Sdg" -> "S", "Vdg" -> "V", "Tdg" -> "T"|>;
@@ -121,8 +82,8 @@ instructionTuple[t : {_String, __}] := t
 instructionTuples[instr_List] := instructionTuple /@ instr
 
 
-(* What the public surface accepts, and the spellings it no longer does: the tuple,
-   and the layer's own short names in a rule. *)
+(* What a user may write for an instruction, and the package's own spellings, which are refused: the
+   tuple, and the short names in a rule. *)
 publicInstructionQ[x_] := MatchQ[x, ((_String | _SuperDagger) -> (_Integer | {__Integer})) | {_Integer}] || zMeasurementQ[x]
 
 (* An instruction list has one kind of measurement, that of Z on one qubit.  A measurement

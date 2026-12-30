@@ -9,43 +9,23 @@ PackageScope[stimModel]
 PackageScope[stimExactMarker]
 
 
-(* ============================================================================ *)
-(* Reading a Stim circuit.                                                      *)
-(*                                                                              *)
-(* The circuits this package builds itself are not the ones experiments run.   *)
-(* This reads a circuit written in Stim's text format, as Stim's own generators *)
-(* produce it, and builds the detector model of that circuit exactly.           *)
-(*                                                                              *)
-(* The detectors and the observables are the circuit's own: each DETECTOR and   *)
-(* OBSERVABLE_INCLUDE names a parity of measurement records, and those parities *)
-(* are taken as they stand, in the order the circuit declares them.  Nothing is  *)
-(* rebuilt from a code.                                                          *)
-(*                                                                              *)
-(* Faults are propagated by the same backward sensitivity table as every other  *)
-(* circuit of the package (frameSensitivities in Circuit.wl): every record bit  *)
-(* is a linear function of a Pauli frame, so a fault flips a fixed set of        *)
-(* records, and a detector or observable is the parity of its records.           *)
-(*                                                                              *)
-(* Noise.  Every noise argument in the file has to equal one marker rate, which  *)
-(* is replaced by a symbol (or any value), so that every result is a function of *)
-(* that one rate.  Each channel on each target (or target pair) is one location, *)
-(* and its outcomes are mutually exclusive:                                      *)
-(*                                                                              *)
-(*     DEPOLARIZE1(p) q      X, Y, Z on q, each p/3                               *)
-(*     DEPOLARIZE2(p) a b    the 15 non-identity Paulis on a, b, each p/15        *)
-(*     X_ERROR(p) q          X on q, p                                            *)
-(*                                                                              *)
-(* which is exactly the channel Stim's documentation defines for each.  A fault  *)
-(* sits after the last instruction before the noise line.                       *)
-(*                                                                              *)
-(* Only the instructions of Stim's generated surface-code memories are read:     *)
-(* QUBIT_COORDS, SHIFT_COORDS, TICK, R, H, CX, M, MR, REPEAT, DETECTOR,          *)
-(* OBSERVABLE_INCLUDE, DEPOLARIZE1, DEPOLARIZE2, X_ERROR.  Anything else, and any *)
-(* form of these the reader does not take (an inverted target, a measurement    *)
-(* with its own flip rate, a classically controlled gate), is refused with a     *)
-(* message naming the instruction and its line.  Stim counts qubits from 0, the  *)
-(* package from 1, so Stim qubit q is qubit q + 1 here.                          *)
-(* ============================================================================ *)
+(* READING A STIM CIRCUIT and building its detector model exactly.  The detectors and observables
+   are the parities of measurement records that the circuit declares, in its order.  Faults are
+   carried by the same table as in every other circuit (frameSensitivities in Circuit.wl).
+
+   Every noise argument in the file has to equal one marker rate p, which is replaced by a symbol
+   or a value.  Each channel on each target, or pair of targets, is one location after the last
+   instruction before it, and its outcomes exclude each other:
+
+       DEPOLARIZE1(p) q      X, Y, Z on q, each p/3
+       DEPOLARIZE2(p) a b    the 15 non-identity Paulis on a, b, each p/15
+       X_ERROR(p) q          X on q, p
+
+   The instructions of Stim's generated surface-code memories are read: QUBIT_COORDS,
+   SHIFT_COORDS, TICK, R, H, CX, M, MR, REPEAT, DETECTOR, OBSERVABLE_INCLUDE, DEPOLARIZE1,
+   DEPOLARIZE2, X_ERROR.  Anything else, and any other form of these (an inverted target, a
+   measurement with a flip rate, a classically controlled gate), is refused with its name and
+   line.  Stim's qubit q is qubit q + 1 here. *)
 
 QECCircuit::unsupported = "`1` on line `2` is not supported. This reader takes QUBIT_COORDS, SHIFT_COORDS, TICK, R, H, CX, M, MR, REPEAT, DETECTOR, OBSERVABLE_INCLUDE, DEPOLARIZE1, DEPOLARIZE2 and X_ERROR.";
 QECCircuit::form = "`1` on line `2` is written in a form this reader does not take: `3`.";
@@ -83,28 +63,22 @@ stimLine[{n_Integer, raw_String}] := With[{s = StringTrim[StringReplace[raw, "#"
 ]
 
 (* Lines into a tree: a REPEAT block becomes {line, "BLOCK", count, body}. *)
-stimTree[lines_List] := Module[{stack = {{}}, opens = {}},
-    Scan[
-        Function[l, Switch[l[[2]],
-            "REPEAT", If[ l[[3]] < 1,
-                Throw[qecMessageFailure[QECCircuit::form, "REPEAT", l[[1]], "a repeat count below 1"], stimTag],
-                AppendTo[stack, {}]; AppendTo[opens, l]
-            ],
-            "}", If[ opens === {},
-                Throw[qecMessageFailure[QECCircuit::syntax, l[[1]], "a closing brace with no REPEAT"], stimTag],
-                With[{body = Last[stack], open = Last[opens]},
-                    stack = Most[stack]; opens = Most[opens];
-                    stack[[-1]] = Append[stack[[-1]], {open[[1]], "BLOCK", open[[3]], body}]
-                ]
-            ],
-            _, stack[[-1]] = Append[stack[[-1]], l]
-        ]],
-        lines
-    ];
-    If[ opens =!= {},
-        Throw[qecMessageFailure[QECCircuit::syntax, opens[[-1, 1]], "a REPEAT block that is never closed"], stimTag]
-    ];
-    First[stack]
+stimTree[lines_List] := With[{end = Fold[stimNest, {{{}}, {}}, lines]},
+    If[Last[end] =!= {}, Throw[qecMessageFailure[QECCircuit::syntax, end[[2, -1, 1]], "a REPEAT block that is never closed"], stimTag]];
+    end[[1, 1]]
+]
+
+(* {the lines read so far in each open block, the lines that opened them} with one more line *)
+stimNest[{blocks_, opens_}, l_] := Switch[l[[2]],
+    "REPEAT", If[ l[[3]] < 1,
+        Throw[qecMessageFailure[QECCircuit::form, "REPEAT", l[[1]], "a repeat count below 1"], stimTag],
+        {Append[blocks, {}], Append[opens, l]}
+    ],
+    "}", If[ opens === {},
+        Throw[qecMessageFailure[QECCircuit::syntax, l[[1]], "a closing brace with no REPEAT"], stimTag],
+        With[{open = Last[opens]}, {MapAt[Append[{open[[1]], "BLOCK", open[[3]], Last[blocks]}], Most[blocks], -1], Most[opens]}]
+    ],
+    _, {MapAt[Append[l], blocks, -1], opens}
 ]
 
 (* The tree with every REPEAT body written out as many times as it runs. *)
@@ -150,82 +124,63 @@ stimParse[text_String] := Catch[
     stimTag
 ]
 
-stimParseLines[lines_List] := Module[
-    {instr = {}, noise = {}, dets = {}, detectorLines = {}, coords = {}, obs = <||>, shift = {}, records = 0,
-     targets, need, coordinates, bare},
-    (* the targets of a line as package qubits, refused if any is not a plain qubit *)
-    targets[{n_, name_, _, ts_}] := With[{q = stimTarget /@ ts},
-        If[ MemberQ[q, $Failed],
-            Throw[qecMessageFailure[QECCircuit::form, name, n, "target " <> First[Pick[ts, q, $Failed]]], stimTag],
-            q
-        ]
-    ];
-    (* a gate or measurement carries no argument *)
-    (* coordinates are numbers *)
-    coordinates[{n_, name_, args_, _}] := With[{c = stimNumber /@ args},
-        If[ MemberQ[c, $Failed],
-            Throw[qecMessageFailure[QECCircuit::form, name, n, "an argument that is not a number: " <> First[Pick[args, c, $Failed]]], stimTag],
-            c
-        ]
-    ];
-    (* TICK and SHIFT_COORDS take no targets *)
-    bare[{n_, name_, _, ts_}] := If[ ts =!= {},
-        Throw[qecMessageFailure[QECCircuit::form, name, n, "targets"], stimTag]
-    ];
-    need[{n_, name_, args_, _}] := If[ args =!= {},
-        Throw[qecMessageFailure[QECCircuit::form, name, n, "an argument (" <> StringRiffle[args, ", "] <> ")"], stimTag]
-    ];
-    Scan[
-        Function[l, With[{n = l[[1]], name = l[[2]]}, Switch[name,
-            "QUBIT_COORDS", (coordinates[l]; targets[l]),
-            "TICK", (need[l]; bare[l]),
-            "SHIFT_COORDS", (bare[l]; With[{c = coordinates[l], k = Max[Length[shift], Length[l[[3]]]]},
-                shift = PadRight[shift, k] + PadRight[c, k]
-            ]),
-            "R", (need[l]; instr = Join[instr, {"R", #} & /@ targets[l]]),
-            "H", (need[l]; instr = Join[instr, {"H", #} & /@ targets[l]]),
-            "CX", (need[l]; With[{q = targets[l]},
-                If[ OddQ[Length[q]],
-                    Throw[qecMessageFailure[QECCircuit::form, name, n, "an odd number of targets"], stimTag]
-                ];
-                stimDistinctPairs[q, name, n];
-                instr = Join[instr, {"CNOT", #[[1]], #[[2]]} & /@ Partition[q, 2]]
-            ]),
-            "M", (need[l]; With[{q = targets[l]}, instr = Join[instr, {"M", #} & /@ q]; records += Length[q]]),
-            "MR", (need[l]; With[{q = targets[l]}, instr = Join[instr, Catenate[{{"M", #}, {"R", #}} & /@ q]]; records += Length[q]]),
-            "DEPOLARIZE1" | "X_ERROR", noise = Join[noise, {Length[instr], name, {#}, n, l[[3]]} & /@ targets[l]],
-            "DEPOLARIZE2", With[{q = targets[l]},
-                If[ OddQ[Length[q]],
-                    Throw[qecMessageFailure[QECCircuit::form, name, n, "an odd number of targets"], stimTag]
-                ];
-                stimDistinctPairs[q, name, n];
-                noise = Join[noise, {Length[instr], name, #, n, l[[3]]} & /@ Partition[q, 2]]
-            ],
-            "DETECTOR", (
-                AppendTo[dets, stimRecords[l, records]];
-                AppendTo[detectorLines, n];
-                AppendTo[coords, With[{c = coordinates[l]}, c + PadRight[shift, Length[c]]]]
-            ),
-            "OBSERVABLE_INCLUDE", With[{k = Replace[l[[3]], {{a_} :> stimNumber[a], _ -> $Failed}]},
-                If[ ! (IntegerQ[k] && k >= 0),
-                    Throw[qecMessageFailure[QECCircuit::form, name, n, "an observable index that is not one non-negative integer"], stimTag]
-                ];
-                obs[k] = Join[Lookup[obs, k, {}], stimRecords[l, records]]
-            ],
-            _, Throw[qecMessageFailure[QECCircuit::unsupported, name, n], stimTag]
-        ]]],
-        lines
-    ];
+stimParseLines[lines_List] := With[{read = FoldPairList[stimStep, {0, 0, {}}, lines]},
+    {all = Function[kind, Catenate[Cases[read, (kind -> entries_) :> entries]]]},
+    {instructions = all["Instructions"], noise = all["Noise"], detectors = all["Detectors"],
+     observables = GroupBy[all["Observables"], First -> Last, Catenate]},
     stimFixedParities[<|
-        "Instructions" -> instr,
+        "Instructions" -> instructions,
         "Noise" -> noise,
-        "Detectors" -> dets,
-        "Observables" -> Table[Lookup[obs, k, {}], {k, 0, Max[-1, Keys[obs]]}],
-        "DetectorCoordinates" -> coords,
-        "Qubits" -> Max[1, Cases[instr, _Integer, {2}], Flatten[noise[[All, 3]]]],
-        "Records" -> records
-    |>, detectorLines]
+        "Detectors" -> detectors[[All, 1]],
+        "Observables" -> Table[Lookup[observables, k, {}], {k, 0, Max[-1, Keys[observables]]}],
+        "DetectorCoordinates" -> detectors[[All, 2]],
+        "Qubits" -> Max[1, Cases[instructions, _Integer, {2}], Flatten[noise[[All, 3]]]],
+        "Records" -> Count[instructions, {"M", _}]
+    |>, detectors[[All, 3]]]
 ]
+
+(* What one line adds, as kind -> entries, and the state after it: the numbers of instructions
+   and of measurement records so far, and the shift of the coordinates. *)
+stimStep[state : {instructions_, records_, shift_}, l : {n_, name_, args_, _}] := With[
+    {gates = Function[list, {"Instructions" -> list, {instructions + Length[list], records + Count[list, {"M", _}], shift}}]},
+    Switch[name,
+        "QUBIT_COORDS", stimCoordinates[l]; stimTargets[l]; {"None" -> {}, state},
+        "TICK", stimBare[l]; stimNoTargets[l]; {"None" -> {}, state},
+        "SHIFT_COORDS", stimNoTargets[l]; With[{c = stimCoordinates[l]}, {k = Max[Length[shift], Length[c]]},
+            {"None" -> {}, {instructions, records, PadRight[shift, k] + PadRight[c, k]}}],
+        "R" | "H" | "M", stimBare[l]; gates[{name, #} & /@ stimTargets[l]],
+        "MR", stimBare[l]; gates[Catenate[{{"M", #}, {"R", #}} & /@ stimTargets[l]]],
+        "CX", stimBare[l]; gates[{"CNOT", Splice[#]} & /@ stimPairs[l]],
+        "DEPOLARIZE1" | "X_ERROR", {"Noise" -> ({instructions, name, {#}, n, args} & /@ stimTargets[l]), state},
+        "DEPOLARIZE2", {"Noise" -> ({instructions, name, #, n, args} & /@ stimPairs[l]), state},
+        "DETECTOR", With[{r = stimRecords[l, records], c = stimCoordinates[l]},
+            {"Detectors" -> {{r, c + PadRight[shift, Length[c]], n}}, state}],
+        "OBSERVABLE_INCLUDE", With[{k = Replace[args, {{x_} :> stimNumber[x], _ -> $Failed}]},
+            If[ ! (IntegerQ[k] && k >= 0),
+                Throw[qecMessageFailure[QECCircuit::form, name, n, "an observable index that is not one non-negative integer"], stimTag]];
+            {"Observables" -> {{k, stimRecords[l, records]}}, state}],
+        _, Throw[qecMessageFailure[QECCircuit::unsupported, name, n], stimTag]
+    ]
+]
+
+(* the targets of a line as package qubits, refused if any is not a plain qubit *)
+stimTargets[{n_, name_, _, ts_}] := With[{q = stimTarget /@ ts},
+    If[MemberQ[q, $Failed], Throw[qecMessageFailure[QECCircuit::form, name, n, "target " <> First[Pick[ts, q, $Failed]]], stimTag], q]
+]
+(* and as pairs of different qubits *)
+stimPairs[l : {n_, name_, __}] := With[{q = stimTargets[l]},
+    If[OddQ[Length[q]], Throw[qecMessageFailure[QECCircuit::form, name, n, "an odd number of targets"], stimTag]];
+    stimDistinctPairs[q, name, n];
+    Partition[q, 2]
+]
+(* coordinates are numbers *)
+stimCoordinates[{n_, name_, args_, _}] := With[{c = stimNumber /@ args},
+    If[MemberQ[c, $Failed], Throw[qecMessageFailure[QECCircuit::form, name, n, "an argument that is not a number: " <> First[Pick[args, c, $Failed]]], stimTag], c]
+]
+(* a gate or measurement carries no argument *)
+stimBare[{n_, name_, args_, _}] := If[args =!= {},
+    Throw[qecMessageFailure[QECCircuit::form, name, n, "an argument (" <> StringRiffle[args, ", "] <> ")"], stimTag]]
+stimNoTargets[{n_, name_, _, ts_}] := If[ts =!= {}, Throw[qecMessageFailure[QECCircuit::form, name, n, "targets"], stimTag]]
 
 (* A detector or observable has to have one definite value when nothing goes wrong;
    only then does "this fault flips it" describe the circuit.  A qubit that starts in,

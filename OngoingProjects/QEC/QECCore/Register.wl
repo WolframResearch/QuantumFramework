@@ -8,28 +8,14 @@ PackageScope[blockCode]
 PackageScope[blockLogicals]
 
 
-(* ============================================================================ *)
-(* Several blocks of one code, and gates between them.                          *)
-(*                                                                              *)
-(* A logical qubit is a BLOCK.  A logical two-qubit gate is therefore a gate    *)
-(* between two blocks, and Got26 Theorem 13.2 needs 2m blocks for a gate        *)
-(* touching m of them.                                                          *)
-(*                                                                              *)
-(* THE LAYOUT is fixed here so that nothing has to guess it: block b owns       *)
-(* qubits (b-1)n+1 .. bn, in order.                                             *)
-(*                                                                              *)
-(* What a gate does between two blocks is found in Transversal.wl, by           *)
-(* conjugating the operators given here through it.  For a CSS code whose       *)
-(* checks all have the sign +1, the CNOT applied qubit by qubit is the logical  *)
-(* CNOT, on which Steane error correction rests:                                *)
-(*                                                                              *)
-(*     Xbar_c -> Xbar_c Xbar_t      Zbar_c -> Zbar_c                            *)
-(*     Xbar_t -> Xbar_t             Zbar_t -> Zbar_c Zbar_t                     *)
-(*                                                                              *)
-(* References: Got26 sec. 11.2 (transversal gates and CSS codes), sec. 12.3.1   *)
-(* (Steane EC, which is the first consumer), Theorem 13.2 and sec. 13.2 (gate   *)
-(* teleportation, which is why blocks must be addressable at all).              *)
-(* ============================================================================ *)
+(* SEVERAL BLOCKS OF ONE CODE, and gates between them (Got26 sec. 11.2, Theorem 13.2).  Block b
+   owns the qubits (b-1)n+1 .. bn.  What a gate does between two blocks is found in
+   Transversal.wl by carrying the operators given here through it.  For a CSS code whose checks
+   all have the sign +1, CNOT on every qubit is the logical CNOT, on which Steane error
+   correction rests (sec. 12.3.1):
+
+       Xbar_c -> Xbar_c Xbar_t        Zbar_c -> Zbar_c
+       Xbar_t -> Xbar_t               Zbar_t -> Zbar_c Zbar_t *)
 
 (* ---- the layout ---- *)
 

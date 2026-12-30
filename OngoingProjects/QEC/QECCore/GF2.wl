@@ -14,19 +14,9 @@ PackageScope[bitRowsToIntegers]
 PackageScope[integersToBitRows]
 
 
-(* ============================================================================ *)
-(* Linear algebra over GF(2), written once.                                     *)
-(*                                                                              *)
-(* The prototype called MatrixRank[Append[rows, v], Modulus -> 2] every time it *)
-(* needed to ask "is this Pauli in the stabilizer group?", re-reducing the whole *)
-(* check matrix per query.  Here a matrix is reduced to a row-echelon basis once *)
-(* (gf2Basis) and every later membership / residual query reduces the vector     *)
-(* against that basis in O(rank * n) with no further elimination.  QECCode caches *)
-(* the basis of its check matrix, so the cost is paid once per code.             *)
-(*                                                                              *)
-(* A "basis" here is the pair {rows, pivots}: rows is the reduced matrix with    *)
-(* zero rows dropped, pivots[[i]] is the column of the leading 1 of rows[[i]].   *)
-(* ============================================================================ *)
+(* LINEAR ALGEBRA OVER GF(2).  A matrix is reduced once to {rows, pivots}: the reduced rows
+   without the zero rows, and the column of the leading 1 of each.  Whether a vector is in the
+   row space, and what is left of it, is then found in O(rank n) without another elimination. *)
 
 gf2Zero[n_Integer] := ConstantArray[0, n]
 

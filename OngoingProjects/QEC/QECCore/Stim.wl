@@ -8,36 +8,16 @@ PackageScope[stimGateName]
 PackageScope[memoryStimText]
 
 
-(* ============================================================================ *)
-(* The Stim bridge.                                                             *)
-(*                                                                              *)
-(* Stim (Gidney, "Stim: a fast stabilizer circuit simulator", arXiv:2103.02202) is *)
-(* the community's reference stabilizer simulator, and the roadmap is             *)
-(* explicit that we connect to it rather than compete with it: it samples fast   *)
-(* and large, we derive exactly and symbolically.  Writing the memory experiment *)
-(* out in its syntax buys two things at once -- an independent check on           *)
-(* everything above (its detector error model has to agree with ours mechanism   *)
-(* for mechanism), and a path to the decoders built on top of it, since           *)
-(* PyMatching consumes exactly that model.                                       *)
-(*                                                                              *)
-(* Structure of the emitted circuit:                                             *)
-(*                                                                              *)
-(*   1. the encoder, noiseless -- Stim starts in |0...0>, which is not a codeword *)
-(*      for a general code, and a memory experiment has to start inside the code  *)
-(*      space or its first round of detectors means nothing;                     *)
-(*   2. r rounds of syndrome extraction with noise on every location;            *)
-(*   3. one noiseless round, which is the perfect final readout;                 *)
-(*   4. one noiseless measurement of the logical operator, declared as the        *)
-(*      observable.                                                              *)
-(*                                                                              *)
-(* One honest asymmetry with the rest of the package.  Our own logical error rate *)
-(* asks whether the decoder got the residual's *class* right, which covers both   *)
-(* logical X and logical Z damage at once, because that is the right question for *)
-(* an unknown logical state.  A Stim memory experiment is single-basis by          *)
-(* construction: prepare |0_L>, keep it, measure Z-bar.  So the emitted circuit    *)
-(* declares one observable and "Observable" chooses which.  The detector part is   *)
-(* basis-independent and is where the two models are compared.                    *)
-(* ============================================================================ *)
+(* THE EXPERIMENT IN STIM'S FORMAT (Gidney, arXiv:2103.02202), for comparison and for the
+   decoders that read it:
+
+   1. the encoder without noise, since a memory has to start in the code space; 2. r rounds of
+   syndrome extraction with noise on every location; 3. one round without noise, the perfect
+   final readout; 4. one measurement of a logical operator without noise, declared as the
+   observable.
+
+   The logical error rate of this package counts every wrong class, X and Z together.  A Stim
+   memory reads one basis, so the circuit declares one observable and "Observable" says which. *)
 
 (* ---- gate names ---- *)
 
@@ -108,21 +88,11 @@ stepLines[{gate_, q_, ___}, rates_Association] :=
 measureLine[_ ? zeroRateQ, q_] := "M " <> qb[q]
 measureLine[rate_, q_] := "M(" <> num[rate] <> ") " <> qb[q]
 
-(* Idling.  One DEPOLARIZE1 per idle slot, at the slot's anchor -- the same anchor
-   circuitIdleSlots hands the detector model, so the exported circuit's error model
-   and ours have the same locations by construction.
-
-   A qubit idle across several layers with one anchor gets several lines on the same
-   qubit, and that is right: they are independent chances to decohere during one gap,
-   and Stim reads consecutive DEPOLARIZE1 as independent channels exactly as the
-   detector model reads them as separate locations.  One line per slot rather than
-   repeated targets on one line, since a repeated target is not a documented way to
-   ask Stim for a repeated channel.
-
-   No TICK is emitted.  TICK would claim a time step, and the lines here are in
-   *emission* order, not layer order -- the two disagree, and reordering to fix that
-   would move measurements relative to each other and silently invalidate every
-   rec[-k] index the detectors are built from. *)
+(* WAITING.  One DEPOLARIZE1 line for each idle slot, at the place circuitIdleSlots gives the
+   detector model, so that both have the same locations.  Several waits at one place are several
+   lines on the same qubit, which Stim reads as independent channels.  No TICK is written: the
+   lines are in the order of the instruction list, not of the time steps, and another order would
+   change the rec[-k] numbers of the detectors. *)
 idleLines[rates_Association, qs_List] := noiseLine["DEPOLARIZE1", rates["Idle"], qb[#]] & /@ qs
 
 instructionLines[instr_List, rates_Association] := instructionLines[instr, rates, <||>, 0]

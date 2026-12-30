@@ -9,39 +9,24 @@ PackageScope[magicTestHeraldChecks]
 PackageScope[$nonCliffordOps]
 
 
-(* ============================================================================ *)
-(* The pi/8 gate: a magic state, tested, and injected (Got26 sec. 13.3-13.4,    *)
-(* figs. 13.7, 14.8b, 14.9).                                                    *)
-(*                                                                              *)
-(* Transversal gates are Clifford, and the Clifford group is not universal.     *)
-(* The missing gate is R_pi/8 = T = diag(1, e^(i pi/4)), and it is done without  *)
-(* a transversal T at all: prepare an encoded MAGIC STATE |A_L> = T_L |+_L>,     *)
-(* check it, and spend it.  Spending it is fig. 13.7 -- a transversal CNOT from  *)
-(* the magic block into the data, a transversal Z measurement of the data, and  *)
-(* when the outcome is 1 the Clifford correction S X on the output -- so every  *)
-(* gate the injection uses is one the protocol already has.                     *)
-(*                                                                              *)
-(* PREPARING |A_L> (fig. 14.8b) is the CSS encoder of |0_L> with one more wire:  *)
-(* a qubit carrying a representative of logical X, chosen to avoid every pivot  *)
-(* of the X checks, is put in T|+> = T H|0> and fanned out over that            *)
-(* representative's support, which makes a|0_L> + b|1_L> from a|0> + b|1>.  For   *)
-(* the 7-qubit code: 4 Hadamards, one T, 11 CNOTs, the book's counts.  It is not *)
-(* fault tolerant, so the state is CHECKED rather than trusted.                 *)
-(*                                                                              *)
-(* TESTING it (fig. 14.9, sec. 13.4).  |A> is the +1 eigenstate of             *)
-(* U = T X T^dagger, a Hermitian Clifford up to phase, so it can be measured    *)
-(* with a cat state: a controlled-U from each cat qubit to its block qubit,      *)
-(* broken into T^dagger = T S^dagger, CNOT, T as the book does, then the cat is   *)
-(* read in X and its parity is the eigenvalue.  The run is kept when the cat's  *)
-(* own checks pass and the eigenvalue is +1.  An EC step on the magic block      *)
-(* comes first, because a single error on the block can fool the measurement.   *)
-(*                                                                              *)
-(* WHAT THE PAULI FRAME CANNOT DO.  A Pauli pushed through T is not a Pauli, so  *)
-(* framePropagate refuses T, and the pi/8 exRec is counted -- bad sets, the     *)
-(* book's own treatment in sec. 14.5.3 -- but not searched for malignant sets.  *)
-(* Its correctness is checked instead on state vectors: the encoder makes        *)
-(* exactly T_L|+_L>, and that state passes the test with certainty.             *)
-(* ============================================================================ *)
+(* THE PI/8 GATE from a magic state (Got26 sec. 13.3-13.4, figs. 13.7, 14.8b, 14.9).  Gates
+   applied qubit by qubit are Clifford here and not universal.  T = diag(1, e^(i pi/4)) is done
+   with an encoded state |A_L> = T_L |+_L>: CNOT on every qubit from its block to the data, a Z
+   measurement of the data, and the correction S X if the outcome is 1 (fig. 13.7).
+
+   Preparing |A_L> (fig. 14.8b): the CSS encoder of |0_L> with one more qubit in T H|0>, from
+   which CNOTs go to the support of a logical X that avoids every pivot of the X checks.  This
+   takes a|0> + b|1> to a|0_L> + b|1_L>.  For the 7-qubit code it takes 4 Hadamards, one T and 11
+   CNOTs, as in the book.  It is not fault tolerant, so the state is tested.
+
+   Testing it (fig. 14.9): |A> is the +1 eigenstate of U = T X T^dagger, which is measured with a
+   cat state through a controlled-U on each qubit, written as T^dagger = T S^dagger, CNOT, T.
+   The run is kept when the cat's checks pass and the eigenvalue is +1.  An error correction of
+   the block comes first, since a single error on it can spoil the measurement.
+
+   A Pauli carried through T is not a Pauli, so framePropagate refuses T.  The pi/8 rectangle is
+   bounded by its bad sets, as in sec. 14.5.3, and not searched for malignant ones.  Its
+   correctness is tested on state vectors. *)
 
 $nonCliffordOps = {"T", "Tdg"};
 

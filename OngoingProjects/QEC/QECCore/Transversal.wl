@@ -18,54 +18,19 @@ PackageScope[$transversalOneQubitGates]
 PackageScope[$transversalTwoQubitGates]
 
 
-(* ============================================================================ *)
-(* Transversal gates: which Cliffords a code performs by acting qubit by qubit. *)
-(*                                                                              *)
-(* Got26 sec. 11.2: the transversal gates of a stabilizer code are the          *)
-(* symmetries of its stabilizer.  U applied to every qubit separately is a      *)
-(* valid gate gadget exactly when it maps the stabilizer group to itself; what  *)
-(* it then does to the logical operators is the logical gate it performs.  Both *)
-(* halves of that sentence are computed here rather than asserted.              *)
-(*                                                                              *)
-(* WHY THIS FILE NEEDS PHASES, AND THE FRAME PROPAGATOR WILL NOT DO.  Every     *)
-(* conjugation up to now went through framePropagate, which drops signs -- fine *)
-(* for Register.wl's question, "is this the logical CNOT", because the CNOT     *)
-(* action has no signs in it.  It is not fine here.  The whole point of         *)
-(* sec. 11.3 is a sign: on the 7-qubit code the transversal S sends             *)
-(*                                                                              *)
-(*     Xbar = X^7 -> Y^7    and    Y^7 = i^7 X^7 Z^7 = -i Xbar Zbar = -Ybar     *)
-(*                                                                              *)
-(* (eq. 11.22), so the transversal S performs the logical S^dagger, NOT the     *)
-(* logical S.  A sign-blind conjugation reports "S" here and is wrong.  Hence   *)
-(* the Z4 phase of Pauli.wl is carried all the way through, and membership is   *)
-(* asked of codeStabilizerElement, which knows a generator's true phase, rather *)
-(* than of gf2MemberQ, which only knows its symplectic part: U S U^dagger must  *)
-(* land on +1 eigenoperators, not on their negatives.                           *)
-(*                                                                              *)
-(* The action of a gate, with its signs, is the table of Gate.wl.                *)
-(*                                                                              *)
-(* WHAT COMES OUT, for the 7-qubit code (sec. 11.3, and the reason the chapter  *)
-(* singles this code out):                                                      *)
-(*                                                                              *)
-(*     transversal H     -> logical H                                           *)
-(*     transversal S     -> logical S^dagger      (the sign above)              *)
-(*     transversal CNOT  -> logical CNOT          (eq. 11.23-11.26)             *)
-(*                                                                              *)
-(* and H, S and CNOT generate the Clifford group, so the whole logical Clifford *)
-(* group is available transversally.  The pattern behind the S is the book's    *)
-(* own remark: the transversal U gives the logical U*, the complex conjugate,   *)
-(* which is checked here as a test rather than repeated as a slogan.            *)
-(*                                                                              *)
-(* AND THE CONTRAST, which is why the scan is worth having: on the 5-qubit code *)
-(* neither H nor S nor the transversal CNOT preserves the stabilizer, but SH    *)
-(* does -- the cyclic Clifford X -> Y -> Z -> X -- so the code is not without   *)
-(* transversal gates, it has a different one.  Asking a code which Cliffords it *)
-(* admits (code["TransversalGate", All]) answers that in one call.              *)
-(*                                                                              *)
-(* References: Got26 sec. 11.2 (transversal gates as stabilizer symmetries),    *)
-(* sec. 11.3 (the 7-qubit code, eq. 11.18-11.26), sec. 11.4 (transversal CNOT   *)
-(* and CSS codes), sec. 12.3.1 (Steane EC, the first consumer of the CNOT).     *)
-(* ============================================================================ *)
+(* TRANSVERSAL GATES (Got26 sec. 11.2-11.4): U on every qubit is a valid gate exactly when it
+   maps the stabilizer group to itself, and what it does to the logical operators is the logical
+   gate it performs.  Both are calculated here.
+
+   THE SIGNS MATTER.  On the 7-qubit code S on every qubit takes Xbar = X^7 to Y^7 = i^7 X^7 Z^7
+   = -Ybar (eq. 11.22), so it performs the logical S^dagger.  So Paulis are carried with their
+   phases by the table of Gate.wl, and a generator has to go to an element of the group with its
+   sign (codeStabilizerElement), not only up to a sign.
+
+   On the 7-qubit code H gives the logical H, S the logical S^dagger and CNOT the logical CNOT,
+   which generate the Clifford group.  On the 5-qubit code none of these preserves the
+   stabilizer, but SH does, with X -> Y -> Z -> X.  code["TransversalGate", All] lists the gates
+   of a code. *)
 
 QECCircuit::transversal = "`1` is not a transversal gate specification. Use one of `2`, a list of them, or one of the two-block gates `3`.";
 QECCircuit::blockcount = "The number of blocks must be Automatic or an integer no smaller than `1`, the last block the gate acts on; got `2`.";

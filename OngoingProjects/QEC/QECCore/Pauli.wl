@@ -31,26 +31,10 @@ PackageScope[swapHalves]
 PackageScope[rowProducts]
 
 
-(* ============================================================================ *)
-(* The Pauli layer: rows of the form  {x1..xn, z1..zn, e}.                      *)
-(*                                                                              *)
-(* The layout is the one the stabilizer engine already uses (see PauliRow in    *)
-(* Kernel/Stabilizer/Conversions.m, which returns Join[xbits, zbits, {phase}]), *)
-(* so codes and the engine share a row format and the bit-packed fast path of   *)
-(* Kernel/Stabilizer/Packed.m stays available to us later without a rewrite.    *)
-(*                                                                              *)
-(* One deliberate generalisation: the engine's phase column is a single bit,    *)
-(* because a stabilizer tableau only ever holds Hermitian rows.  Here e lives   *)
-(* in Z4 and means an overall factor i^e, with the per-qubit convention         *)
-(*                                                                              *)
-(*     E(x, z) = i^(x z) X^x Z^z    so that  E(1,1) = Y  is Hermitian.          *)
-(*                                                                              *)
-(* Z4 is what makes the Pauli group closed under multiplication: X.Z = -i Y is  *)
-(* not expressible with a sign bit.  The prototype carried signs as a "-" prefix *)
-(* parsed off the string and never multiplied Paulis at all, which is why its   *)
-(* CorrectionCycle could only certify residuals up to phase.  Hermitian rows    *)
-(* have even e, and e/2 is exactly the engine's phase bit.                      *)
-(* ============================================================================ *)
+(* PAULI ROWS {x1..xn, z1..zn, e}, in the layout of the framework's stabilizer tableau.  The
+   factor is i^e with e in Z4 and E(x, z) = i^(x z) X^x Z^z for each qubit, so that E(1,1) = Y is
+   Hermitian.  Products of Paulis need Z4, since X.Z = -i Y.  Hermitian rows have even e, and e/2
+   is the phase bit of the framework. *)
 
 $pauliLetterXZ = <|"I" -> {0, 0}, "X" -> {1, 0}, "Y" -> {1, 1}, "Z" -> {0, 1}|>;
 

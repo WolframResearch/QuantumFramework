@@ -58,21 +58,10 @@ codeCorrectableWeight[a_Association] := correctableWeight[codeDistance[a]]
 correctableWeight[Infinity] := 0
 correctableWeight[d_] := Floor[(d - 1) / 2]
 
-(* Minimum-weight lookup: walk the error weights upwards and keep the first error
-   found for each syndrome, so every stored correction has least weight for it.
-
-   How far up to walk is a real choice.  Correctness is only guaranteed to
-   t = floor((d-1)/2), but a table built past t is still the maximum-likelihood
-   guess under independent low-probability noise, and stopping at t would gut the
-   distance-one teaching codes: the bit-flip code has d = 1, hence t = 0, yet
-   correcting its single X errors is the whole point of it.  So the default reach
-   is Max[t, 1] -- never less than the weight-one table the prototype always
-   built, and more whenever the code earns it.  code["Decoder", w] asks for any
-   other reach.
-
-   This is a table, i.e. exact but exponential in the reach.  The matching and
-   belief-propagation decoders of roadmap item 2 replace it for the codes where a
-   table is not an option. *)
+(* THE LIGHTEST ERROR FOR EACH SYNDROME: go through the weights upwards and keep the first error
+   found.  Up to weight t = Floor[(d-1)/2] the correction is guaranteed.  The default reach is
+   Max[t, 1], since codes of distance one, such as the bit-flip code, still correct single errors
+   of one type.  code["Decoder", w] sets another reach.  The table grows exponentially with it. *)
 codeDecoderToWeight[a_Association, maxWeight_Integer] := qecMemoKey[codeDecoderToWeight[a, maxWeight]] = With[
     (* every error of weight 0 to maxWeight, lightest first; their syndromes in one
        matrix product *)
@@ -102,9 +91,8 @@ codeDecode[a_Association, _List] := qecMessageFailure[QECCode::badsyn, codeStabi
    The residual always commutes with every check, so it is either in the
    stabilizer group (up to the unobservable global phase: the correction worked)
    or in N(S) \ S (a silent logical error).  Those two are reported apart, in
-   "Outcome": a decoder that returns the wrong coset is not the same failure as a
-   syndrome it cannot decode at all, and the prototype's single Success boolean
-   could not tell them apart. *)
+   "Outcome": a wrong correction is not the same failure as a syndrome without
+   an answer. *)
 codeCorrectionCycle[a_Association, err_] := Replace[codeErrorVector[a, err], v_List :> With[
     {syn = codeSyndromeVector[a, v]},
     Join[
@@ -145,9 +133,7 @@ physicalCycle[a_Association, v_List] := With[
 (* ---- the quantum Hamming bound ---- *)
 
 (* A code is perfect when the errors it corrects, translated by the codespace,
-   exactly fill the Hilbert space: sum_(w<=t) 3^w Binomial[n,w] * 2^k == 2^n.
-   The prototype hardcoded t = 1; with the distance available this is the general
-   statement. *)
+   exactly fill the Hilbert space: sum_(w<=t) 3^w Binomial[n,w] * 2^k == 2^n. *)
 codePerfectQ[a_Association] := With[{n = a["Qubits"], k = codeLogicalQubits[a], t = codeCorrectableWeight[a]},
     Sum[3^w Binomial[n, w], {w, 0, t}] 2^k === 2^n
 ]

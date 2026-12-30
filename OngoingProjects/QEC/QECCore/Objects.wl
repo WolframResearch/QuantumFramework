@@ -13,22 +13,13 @@ PackageScope[QECPseudothresholdQ]
 PackageScope[qecObjectDataQ]
 
 
-(* ============================================================================ *)
-(* What every QEC object shares, written once, the way the framework's objects  *)
-(* do it (QuantumChannel.m, QuantumState.m).                                    *)
-(*                                                                              *)
-(* - A predicate HQ for every head H.  An object whose data has the keys its    *)
-(*   head needs is marked valid with System`Private`HoldSetValid the first time *)
-(*   it evaluates, so HQ is a flag lookup from then on.                         *)
-(* - obj["ValidQ"] and obj["AllProperties"].                                    *)
-(* - A property the head does not know: H::undefprop, and the call is left      *)
-(*   unevaluated, as QuantumState and QuantumChannel leave theirs.  A property  *)
-(*   it knows, called with arguments it does not take: H::propargs, also left   *)
-(*   unevaluated.                                                               *)
-(*                                                                              *)
-(* Loaded after every head is defined, so the catch-all is the last rule of     *)
-(* each head and every named property is tried first.                           *)
-(* ============================================================================ *)
+(* WHAT EVERY QEC OBJECT SHARES, as the framework's own objects have it.
+   - HQ for every head H.  An object whose data has the keys its head needs is marked valid the
+     first time it evaluates, and HQ reads that mark.
+   - obj["ValidQ"] and obj["AllProperties"].
+   - An unknown property gives H::undefprop, and a known one with wrong arguments H::propargs.
+     Both leave the call unevaluated.
+   This file is loaded last, so its general rule is tried after every named property. *)
 
 (* head -> {predicate, the keys a valid object carries} *)
 $qecObjects = {

@@ -29,39 +29,19 @@ PackageScope[depolarizingWeight]
 PackageScope[noiseNumbers]
 PackageScope[noiseMeasurementError]
 PackageScope[noiseCircuitRates]
-PackageScope[$QECNoiseLevels]
 PackageScope[$QECCircuitLocations]
 PackageScope[krausChannel]
 PackageScope[$channelPaulis]
 
 
-(* ============================================================================ *)
-(* Noise.                                                                       *)
-(*                                                                              *)
-(* A code means nothing until you say what it is protecting against.  This is    *)
-(* the simplest honest answer, the one the roadmap calls code-capacity noise:    *)
-(* each qubit independently suffers I, X, Y or Z with fixed probabilities,       *)
-(* between rounds, with perfect check measurements.  Circuit-level noise (noisy  *)
-(* syndrome extraction) is the next object, not this one.                        *)
-(*                                                                              *)
-(* Two things make this more than a random-number generator.                     *)
-(*                                                                              *)
-(* First, the probabilities may be **symbolic**.  Everything downstream then      *)
-(* returns an exact expression in p rather than an estimate: a logical error     *)
-(* rate is a polynomial, and a threshold is where two polynomials cross.  That   *)
-(* is the one move a sampling simulator structurally cannot make, and it is why  *)
-(* the model is built around exact enumeration first and sampling second.        *)
-(*                                                                              *)
-(* Second, because the errors are independent and identically distributed, the   *)
-(* probability of a specific error depends only on how many X, Y and Z it        *)
-(* carries -- not on where they sit:                                             *)
-(*                                                                              *)
-(*     P(E) = pI^(n - nx - ny - nz) pX^nx pY^ny pZ^nz                            *)
-(*                                                                              *)
-(* so an exact sum over 4^n errors collapses to a sum over the far smaller set   *)
-(* of weight profiles.  Both the decoder and the error rate lean on this.        *)
-(* ============================================================================ *)
+(* NOISE.  In the simplest model every qubit suffers I, X, Y or Z independently with fixed
+   probabilities, and the checks are perfect.  The probabilities can be symbols, and then the
+   results are exact expressions in them.  The probability of an error depends only on its
+   numbers of X, Y and Z,
 
+       P(E) = pI^(n - nx - ny - nz) pX^nx pY^ny pZ^nz . *)
+
+QECCode::noisychecks = "With checks that are read with errors, a correction is chosen from the results of all rounds and not from one syndrome: use QECDecoder[code, noise].";
 QECCode::datanoise = "Noise at the places of a circuit gives no probability for an error of the data by itself; `1` needs noise on the data qubits.";
 $QECNoiseNames::usage = "$QECNoiseNames lists the names of noise.\nThe noise of a calculation is given by its description. \"Depolarizing\"[p], \"BitFlip\"[p], \"PhaseFlip\"[p] and \"BitPhaseFlip\"[p] are independent identical Pauli errors on the data qubits, with perfect checks (code-capacity level); a bare name takes p = 1/100.\n<|\"X\" -> px, \"Y\" -> py, \"Z\" -> pz|> gives the three probabilities, and a one-qubit Pauli QuantumChannel gives its own.\n{noise, \"MeasurementError\" -> q} adds check outcomes that are misreported with probability q (phenomenological level).\n\"Circuit\"[p] puts depolarizing noise on every gate, measurement and reset of the syndrome-extraction circuit at rate p; \"Circuit\"[<|\"OneQubit\" -> p1, ...|>] sets the locations separately (circuit level).\nThe rates may be symbolic, in which case the results are exact expressions in them.";
 
@@ -77,61 +57,26 @@ $QECNoiseNames = {"Depolarizing", "BitFlip", "PhaseFlip", "BitPhaseFlip", "Circu
 (* The rate a bare name takes. *)
 $QECNoiseDefaultRate = 1/100;
 
-(* The three levels, in the order the roadmap builds them.  Each drops an
-   assumption the one before it made, but they are NOT three estimates of the same
-   number -- see the warning at the end.
+(* THE THREE LEVELS OF NOISE.
 
-   CodeCapacity     errors on the data, checks read out perfectly.  Exact and
-                    symbolic; this is where a logical error rate is a polynomial.
-                    Not a term from Gottesman's book; it is what part I of the book
-                    assumes throughout, "the errors only had one shot at the
-                    quantum state".
-   Phenomenological the same data errors, plus check outcomes that lie with
-                    probability q.  One round is then not enough to tell a data
-                    error from a misread check, which is why the experiment has to
-                    be repeated -- this level is what makes rounds mean anything.
-                    The book names it, and names it as the standard example of an
-                    *optimistic* assumption (sec. 10.4): "an error rate per
-                    physical qubit per time step (regardless of gates) and an error
-                    rate on each bit of the error syndrome".
-   Circuit          no more "checks": the extraction subcircuit is written out and
-                    every gate, reset and readout in it can fail.  A Pauli
-                    specialisation of the book's basic model (sec. 10.1.1,
-                    Definitions 10.1-10.3): faults attach to circuit locations, one
-                    rate per location type.  The level a hardware person would
-                    accept, and the one where the number almost always has to be
-                    sampled.
+     CodeCapacity       errors on the data, perfect checks
+     Phenomenological   the same, and each check outcome is wrong with probability q, so that the
+                        experiment has to be repeated (Got26 sec. 10.4)
+     Circuit            every gate, reset, wait and measurement of the extraction circuit can fail, with
+                        one rate for each kind of location (sec. 10.1.1, Defs 10.1-10.3)
 
-   The levels are not separate objects: a code-capacity model is a phenomenological
-   one with q = 0, and both are consumed by the same detector machinery.
+   Their thresholds cannot be compared (sec. 10.4): p is a rate for each qubit and round in the
+   second and for each location in the third, and the second ignores how many gates a check
+   needs. *)
 
-   The warning, and it is the book's, sec. 10.4: "A threshold in a phenomenological
-   model should not be confused with the threshold derived from a full circuit
-   model; they are not at all comparable."  The reason is that the p of a
-   phenomenological model is a rate per qubit per round while the p of a circuit
-   model is a rate per location, and the phenomenological model "completely ignores"
-   how many gates a protocol needs to extract a syndrome bit.  Plotting the three
-   against a shared p, as the tech note does, shows one code losing ground as
-   assumptions are dropped; it does not compare thresholds, and must not be read
-   as doing so. *)
-$QECNoiseLevels = {"CodeCapacity", "Phenomenological", "Circuit"};
-
-(* Where a fault can happen in the extraction circuit, and what it does.
-
-   OneQubit    depolarizing after H, S, V, Vdg: X, Y or Z each with rate/3
-   TwoQubit    depolarizing after CNOT: one of the 15 non-identity two-qubit
-               Paulis, each with rate/15
-   Measurement the readout lies.  Modelled as an X on the ancilla just before its
-               measurement: the ancilla is reset immediately after, so this flips
-               the record and nothing else, which is what a classical readout
-               error is.
-   Reset       the ancilla is prepared in the wrong state: an X just after "R"
-   Idle        a qubit decohering while it waits.  Modelled: circuitSchedule groups
-               the instructions into parallel time steps and a qubit no instruction
-               of a step touches gets one location per step, three Paulis each.
-               Still ZERO BY DEFAULT, and that default is optimistic rather than
-               neutral -- serial extraction is the arrangement with the most idling.
-               Set it and it is charged. *)
+(* WHERE A FAULT CAN HAPPEN, and what it does.
+     OneQubit     after H, S, V, Vdg: X, Y or Z, each with rate/3
+     TwoQubit     after CNOT: one of the 15 two-qubit Paulis, each with rate/15
+     Measurement  X on the ancilla just before its measurement; it is reset afterwards, so only the
+                  record is flipped
+     Reset        X just after "R"
+     Idle         X, Y or Z, each with rate/3, on a qubit that no instruction of a time step touches
+                  (circuitSchedule).  Zero unless given, which is optimistic *)
 $QECCircuitLocations = {"OneQubit", "TwoQubit", "Measurement", "Reset", "Idle"};
 
 
@@ -339,18 +284,12 @@ oneMinus[ps_List] := With[{left = Expand[1 - Total[exactRates[ps]]]},
 
 (* ---- a Pauli channel read from its operators ---- *)
 
-(* From a QuantumChannel.  A one-qubit channel is Pauli noise exactly when its chi
-   matrix in the Pauli basis is diagonal; the diagonal is then q_s = Sum_k |Tr(s K_k)|^2/4,
-   and the check that every other entry of the matrix vanishes and that the diagonal adds up
-   to one is what makes the conversion a statement rather than a projection.
-   A non-Pauli channel (amplitude damping is the usual one) is refused: its effect on a
-   stabilizer code is not a distribution over Paulis, and forcing it into one -- the
-   Pauli twirl -- is a modelling choice the caller should make on purpose.
-
-   q_I is taken as 1 - q_X - q_Y - q_Z rather than read off the same way.  For a
-   trace-preserving channel the two agree, and the difference is only in how they
-   look: the trace of a symbolic Kraus operator comes back as Abs[1 - u - w] where the
-   complement stays a polynomial. *)
+(* FROM A QUANTUM CHANNEL.  A one-qubit channel is Pauli noise exactly when its chi matrix in the
+   Pauli basis is diagonal; the diagonal is q_s = Sum_k |Tr(s K_k)|^2/4.  That the other entries
+   vanish and the diagonal adds up to one is checked.  Any other channel, such as amplitude
+   damping, is refused: its Pauli twirl is another channel, and taking it is the user's choice.
+   q_I is written as 1 - q_X - q_Y - q_Z, which stays a polynomial where the trace of a symbolic
+   Kraus operator gives an Abs. *)
 QECCode::digits = "An entry of the Kraus operators of `1` is known to fewer than about 12 decimal places, too few to tell a weak error or a coherence from rounding. Give the entries exactly or with more digits.";
 
 QECCode::notpauli = "`1` is not a one-qubit Pauli channel; only Pauli noise has a description on a stabilizer code. Twirl it first if its Pauli approximation is what you want.";
@@ -608,19 +547,13 @@ inRangeDecimal[r_] := If[10^-300 < Abs[r] < 10^300, N[r], r]
    digits. *)
 largestAsComplement[q_List] := With[{k = First[Ordering[N[q], -1]]}, ReplacePart[q, k -> 1 - Total[Delete[q, k]]]]
 
-(* Decimal operators, some of whose entries may be exact, each entry with its own rounding.
-   An amplitude within its rounding is zero, operator by operator.  A probability is a sum
-   of squares, which cannot cancel, so it is zero only when every amplitude in it is.  A
-   coherence, and the total less one, are of either sign and are absent when they are within
-   the change that the roundings of the entries can make in them.  All this is decided on
-   the stored numbers continued to many more digits, so that the arithmetic adds no rounding
-   to that of the entries.
-
-   Each part is judged on its own, so roundings that would have to conspire are not caught:
-   what is taken as zero can be as large as the rounding of the entries, and no larger.
-   Entries rougher than $channelRounding are therefore refused, which keeps an unnoticed
-   coherence near that size and a probability lost near its square, for each operator.  The
-   limit holds for the decimals inside symbolic entries too. *)
+(* DECIMAL OPERATORS, some of whose entries may be exact, each entry with its own rounding.  An
+   amplitude within its rounding is zero.  A probability is a sum of squares and is zero only
+   when every amplitude in it is.  A coherence, and the total less one, can have either sign and
+   are absent when they are within the change that the roundings can make in them.  The stored
+   numbers are continued to many more digits first, so the arithmetic adds no rounding.  What is
+   taken as zero can be as large as the rounding of the entries, so entries rougher than
+   $channelRounding are refused, also inside symbolic entries. *)
 $channelRounding = 10^-12;
 
 (* The rounding of a sum of machine numbers, relative to the numbers that were added. *)
@@ -728,25 +661,25 @@ noisePhysicalRates[a_Association] := {harmfulProbability[exactNoise[a]["Probabil
    is where the largest of them reaches r.  The target is a point on the physical
    rate, not on the symbol, so "Depolarizing"[2 p], "Depolarizing"[p^2] and
    "Depolarizing"[1000 p] are all read where a qubit fails with probability r, as
-   "Depolarizing"[p] is.  A rate that never equals r, or that cannot be inverted in closed form,
-   falls back to t = r, as does a rate whose solutions are a family indexed by an
-   integer. *)
-noiseProbeRules[a_Association, _ : None] /; noiseVariables[a] === {} := {}
-noiseProbeRules[a_Association, r_ : $QECDecoderProbeRate] := rateProbeRules[noisePhysicalRates[a], noiseVariables[a], r]
+   "Depolarizing"[p] is.  If no such t is found, a rate r that was named has no point,
+   Missing["NotReached"], and the automatic one falls back to t = $QECDecoderProbeRate. *)
+noiseProbeRules[a_Association, r_ : Automatic] := rateProbeRules[noisePhysicalRates[a], noiseVariables[a], r]
 
 (* The same for any list of physical rates in the given symbols. *)
 rateProbeRules[_List, {}, _] := {}
+rateProbeRules[rates_List, vars_List, Automatic] := Replace[rateProbeRules[rates, vars, $QECDecoderProbeRate], _Missing :> Thread[vars -> $QECDecoderProbeRate]]
 rateProbeRules[rates_List, vars_List, r_] /; decimalQ[{rates, r}] := rateProbeRules[exactRates[rates], vars, exactRates[r]]
-rateProbeRules[rates_List, vars_List, r_] := Module[{t},
-    Thread[vars -> Replace[
-        firstRoots[Or @@ Thread[(Select[rates, ! FreeQ[#, Alternatives @@ vars] &] /. Thread[vars -> t]) == r], t],
-        {{} | _Missing -> r, roots_List :> First[roots]}
-    ]]
-]
+rateProbeRules[rates_List, vars_List, r_] := Module[{t}, With[
+    {open = Select[rates, ! FreeQ[#, Alternatives @@ vars] &] /. Thread[vars -> t]},
+    Replace[firstRoots[Or @@ Thread[open == r], t, FunctionPeriod[open, t]],
+        {{} | _Missing -> Missing["NotReached"], roots_List :> Thread[vars -> First[roots]]}]
+]]
 
-(* The positive roots, or only those up to 1 when an exponential has some there.  For a product
-   of short pulses the two ranges are each settled in seconds, and the whole range is not. *)
-firstRoots[cond_, t_] := If[FreeQ[cond, Power[E, _] | Sech | Csch | Tanh | Coth | Cosh | Sinh] || ! FreeQ[cond, Sin | Cos | Tan | Cot | Sec | Csc],
+(* The positive roots: those in the first period if there is one, and only those up to 1 when an
+   exponential has some there.  For a product of short pulses the two ranges are each settled in
+   seconds, and the whole range is not. *)
+firstRoots[cond_, t_, period_] /; TrueQ[period > 0] := closedFormRoots[cond && 0 < t <= period, t, period]
+firstRoots[cond_, t_, _] := If[FreeQ[cond, Power[E, _] | Sech | Csch | Tanh | Coth | Cosh | Sinh] || ! FreeQ[cond, Sin | Cos | Tan | Cot | Sec | Csc],
     closedFormRoots[cond && t > 0, t, Infinity],
     Replace[closedFormRoots[cond && 0 < t <= 1, t, 1], {} :> closedFormRoots[cond && t > 1, t, Infinity]]
 ]

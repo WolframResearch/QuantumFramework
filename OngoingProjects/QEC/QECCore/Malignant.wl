@@ -9,50 +9,30 @@ PackageScope[exRecAtomFields]
 PackageScope[blockTables]
 
 
-(* ============================================================================ *)
-(* Malignant sets of locations (Got26 sec. 14.3.3, 14.5.1).                     *)
-(*                                                                              *)
-(* A set S of locations of an exRec is MALIGNANT if some choice of Pauli errors *)
-(* at those locations, in a run the heralds accept, makes the exRec incorrect;  *)
-(* BENIGN otherwise (Def 14.7).  Theorem 14.1 says every set of at most t       *)
-(* locations is benign; the bad-exRec bound assumes every set of t + 1 is       *)
-(* malignant, and most are not.  Counting the ones that are replaces            *)
-(* Binomial[A, t + 1] by M_(t+1) in the bound (eq. 14.31-14.32).  Pauli errors  *)
-(* suffice (end of sec. 14.3.3), and the identity is allowed at a location --   *)
-(* but a set with an identity in it is a smaller set, already counted.          *)
-(*                                                                              *)
-(* CORRECT, computed.  The rectangle is correct when decoding after it gives    *)
-(* the ideal gate applied to the decoding of what entered it (Def 14.5).  In    *)
-(* the Pauli frame: E_mid is the residual on the data at the seam, the leading  *)
-(* EC's correction included; E_ref is E_mid times the ideal decoder's            *)
-(* correction of it, block by block, pushed through the gate gadget alone;      *)
-(* E_out is the residual at the end, both corrections included.  The exRec is   *)
-(* correct iff the ideal decoder puts E_out and E_ref in the same logical       *)
-(* class.  Decoding comes before the gate because a gate between two blocks, or *)
-(* one that mixes X and Z, can turn a correctable error on each block into one  *)
-(* that is not correctable after it.                                            *)
-(* For a preparation only the logical X part counts (a logical                  *)
-(* Z does nothing to |0_L>); for a measurement, the decoded readout is compared *)
-(* with the ideal decoding of E_mid.                                            *)
-(*                                                                              *)
-(* WHY THE INPUT CAN BE A PERFECT CODEWORD, though Def 14.7 quantifies over     *)
-(* faults outside the exRec, i.e. over the input.  The leading EC measures      *)
-(* s = syn(E_in) + f and leaves E_in + F + c(s), whose syndrome is              *)
-(* syn(F) + f: free of E_in.  Two residuals with one syndrome differ by a       *)
-(* stabilizer times a logical; the stabilizer does nothing and the logical      *)
-(* passes through the transversal gadget and both decoders alike, so both      *)
-(* sides of the comparison shift together.  The verdict depends on the input    *)
-(* only through syn(E_in), and not at all.  (This is the ECRP at work.)         *)
-(*                                                                              *)
-(* HOW IT IS FAST ENOUGH.  Everything but the decoders is linear over GF(2).    *)
-(* Each single-qubit X or Z at each place is propagated once, and its effect is *)
-(* kept as a handful of integers -- herald parities, leading and trailing       *)
-(* syndromes, the seam frame, the final frame, the readout.  A fault is the XOR *)
-(* of its parts, a pair the XOR of two faults, and the decoders are table        *)
-(* lookups.  The verdict on a pair depends only on that XOR, so it is computed  *)
-(* once for every pair of distinct fault effects, each with itself included,    *)
-(* as one table.                                                                *)
-(* ============================================================================ *)
+(* MALIGNANT SETS OF LOCATIONS (Got26 sec. 14.3.3, 14.5.1).  A set of locations of an extended
+   rectangle is malignant if some Pauli errors on it, in a run that is kept, make the rectangle
+   incorrect (Def 14.7).  Sets of at most t locations never are (Theorem 14.1).  With the number
+   M_(t+1) of malignant sets in place of Binomial[A, t + 1] the bound is sharper (eqs.
+   14.31-14.32).
+
+   Correct (Def 14.5): decoding after the rectangle gives the ideal gate applied to the decoding
+   of what entered it.  E_mid is the error on the data after the leading correction.  E_ref is
+   E_mid times the ideal decoder's correction of it, block by block, carried through the gate
+   alone.  E_out is the error at the end.  The rectangle is correct if the ideal decoder puts
+   E_out and E_ref in the same logical class.  The decoding comes before the gate because a gate
+   between two blocks, or one that mixes X and Z, can make a correctable error uncorrectable.
+   For a preparation only the logical X part counts; for a measurement the decoded readout is
+   compared with the ideal decoding of E_mid.
+
+   The input can be a perfect codeword.  The leading correction measures s = syn(E_in) + f and
+   leaves E_in + F + c(s), with syndrome syn(F) + f, which does not depend on E_in.  Two errors
+   with one syndrome differ by a stabilizer times a logical operator, and the logical operator
+   passes through the gate and both decoders alike, so the comparison does not change.
+
+   Everything but the decoders is linear over GF(2).  The effect of each single X or Z is kept as
+   a few integers: herald parities, syndromes, errors at both places and the readout.  A fault is
+   the XOR of its parts and a pair the XOR of two faults, so the verdict is calculated once for
+   each pair of distinct effects. *)
 
 
 (* ---- bits and tables ---- *)

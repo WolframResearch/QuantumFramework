@@ -45,35 +45,20 @@ PackageScope[decisionOf]
 PackageScope[rateValue]
 
 
-(* ============================================================================ *)
-(* Decoding by inference, and the figure of merit.                              *)
-(*                                                                              *)
-(* One observation organises this whole file.  Label every n-qubit Pauli error   *)
-(* by two things: which checks it anticommutes with (its syndrome, n-k bits),    *)
-(* and which logical operators it anticommutes with (its logical class, 2k bits). *)
-(* Both are the same kind of question, so both are one matrix product over GF(2) *)
-(* against the checks stacked on top of the logical operators, halves swapped.    *)
-(*                                                                              *)
-(* That label decides everything:                                                *)
-(*                                                                              *)
-(*   - Two errors with the same label differ by a stabilizer, so a correction     *)
-(*     for one corrects the other.  The label's fibre IS the coset.               *)
-(*   - Decoding is: given the syndrome half, guess the logical half.  The best    *)
-(*     guess is the class carrying the most probability -- maximum likelihood.    *)
-(*     Minimum weight is the p -> 0 limit of that, and on a degenerate code like   *)
-(*     Shor the two genuinely differ: many light errors in one class can outweigh  *)
-(*     a single lighter error in another.                                         *)
-(*   - Correction succeeds exactly when the guessed class was right.  So the      *)
-(*     logical error rate needs no residual algebra per trial, only a comparison  *)
-(*     of labels.                                                                 *)
-(*   - Which class is best can change with the rate p, and so with a symbol.  Every *)
-(*     table fails with the probability of the classes it does not name, so the    *)
-(*     best failure rate at every p is the sum, over the syndromes, of the smallest *)
-(*     such probability (demBestFailure in Transform.wl).                         *)
-(*                                                                                *)
-(* The rate itself is the common sum of Transform.wl, with the qubits as the      *)
-(* places where a fault can happen (codeDetectorModel).                          *)
-(* ============================================================================ *)
+(* THE DECISION AND ITS FAILURE RATE.  An n-qubit Pauli error has a syndrome (the n - k checks it
+   anticommutes with) and a logical class (the 2k logical operators it anticommutes with).  Both
+   come from one product over GF(2) with the checks stacked on the logical operators, halves
+   swapped.
+
+   - Errors with the same syndrome and class differ by a stabilizer, so a correction for one
+     corrects the other.
+   - Decoding is choosing the class from the syndrome.  The best choice is the most probable
+     class.  The lightest error is its limit for p -> 0, and for a degenerate code the two can
+     differ.
+   - The correction succeeds exactly when the class was right, so a rate needs only the classes.
+   - The best class can change with p.  A table fails with the probability of the classes it does
+     not name, so the best failure rate at every p is the sum over the syndromes of the smallest
+     such probability (demBestFailure in Transform.wl). *)
 
 QECLogicalErrorRate::usage = "QECLogicalErrorRate[code, noise] gives the probability that a correction cycle leaves a logical error, computed exactly. With a symbolic noise rate the result is an exact expression in it.\nQECLogicalErrorRate[code, noise, n] estimates the same quantity from n sampled errors.\nQECLogicalErrorRate[code, noise, All] and QECLogicalErrorRate[code, noise, n, All] give the full report, <|\"Rate\" -> ..., \"Acceptance\" -> ..., ...|>, which matters when the circuit post-selects on heralds: the rate is then conditional on acceptance.\nThe rate belongs to a decision, the class of errors that is undone for each result of the checks. The default is the most probable class given the results of all checks, at the rates of the experiment; no other decision fails less often. \"Basis\" -> \"Z\" or \"X\" scores one readout; the decision still uses all checks, also those of the last round, which is read without error. With noisy checks and a CSS code, \"Results\" -> \"ReadoutChecks\" lets it use only the checks that see the errors which change this readout. The most probable readout is then never wrong less often, but there are half as many results, so larger experiments can be calculated. If the rate is a symbol, the result is the smallest failure rate at every value of the symbol. It is written in ranges or with Min; for its expansion near zero noise take the first range, as in Series[Refine[rate, 0 < p < 10^-6], {p, 0, 2}]. The ranges are written if the rates are polynomials in one symbol or have fixed ratios; for other rates, name a small p0 below to get a formula that can be expanded. The option \"Decoder\" names another decision: {\"MaximumLikelihood\", p0} makes the table once, where the largest physical error rate is p0, and keeps it; \"MinimumWeight\" takes the lightest error, for checks that are read without error; \"Matching\" pairs the results that changed; a QECDecoder is used as it is, and refused where it does not fit the experiment. The report says under \"Decision\" to which one the rate belongs. An exact rate sums over all records. With a number of samples the default is calculated for the records that were drawn, so much larger experiments are possible. Where that is too large as well, it is refused.\nThe option \"DecoderReach\" gives the number of errors up to which \"MinimumWeight\" lists explanations; no other decision reads it.\nThe option \"Rounds\" gives the number of correction cycles: one by default when the checks are read perfectly, and as many as the code's distance when they are not.";
 
@@ -179,10 +164,10 @@ withDecimals[noise_Association, report_Association, keys_List] := With[{digits =
 (* The probe point of a detector model, at physical rate r: its noise model's, when
    it carries one, or where the one rate of a circuit read from Stim equals r.  A model
    with neither has only its symbols to set. *)
-demProbeRules[a_Association, r_ : $QECDecoderProbeRate] := Which[
+demProbeRules[a_Association, r_ : Automatic] := Which[
     AssociationQ[Lookup[a, "Noise"]], noiseProbeRules[a["Noise"], r],
     KeyExistsQ[a, "Rate"], rateProbeRules[{a["Rate"]}, freeSymbols[a["Rate"]], r],
-    True, Thread[freeSymbols[a["Probabilities"]] -> r]
+    True, Thread[freeSymbols[a["Probabilities"]] -> Replace[r, Automatic :> $QECDecoderProbeRate]]
 ]
 
 (* THE REFERENCE POINT of a decoder: Automatic, a physical rate above 0 and at most 1, or
@@ -193,9 +178,10 @@ referenceSpecQ[r_ ? NumericQ] := probabilityQ[r] && r != 0
 referenceSpecQ[(_Rule | _RuleDelayed) | {(_Rule | _RuleDelayed) ...}] := True
 referenceSpecQ[_] := False
 
-(* The rules a reference point stands for, for a noise record or a detector model. *)
+(* The rules a reference point stands for, for a noise record or a detector model, or
+   Missing["NotReached"] for a named rate that is reached at no point that can be found. *)
 referenceRules[_, rules : (_List | _Rule | _RuleDelayed)] := rules
-referenceRules[a_Association, ref_] := If[KeyExistsQ[a, "DetectorMatrix"], demProbeRules, noiseProbeRules][a, Replace[ref, Automatic :> $QECDecoderProbeRate]]
+referenceRules[a_Association, ref_] := If[KeyExistsQ[a, "DetectorMatrix"], demProbeRules, noiseProbeRules][a, ref]
 
 (* Whether every number of a record is a probability a physical channel can have: the Pauli
    probabilities, which add up to one, the readout error and the rate of each location.  In
@@ -214,7 +200,7 @@ resolvedRatesQ[noise_Association] := ! noiseSymbolicQ[noise] && noiseValidQ[nois
    its decoder is fixed at them, so it takes no other point. *)
 referenceResolvedQ[a_Association, ref_ : Automatic] := If[recordNumericQ[a],
     ref === Automatic,
-    referenceSpecQ[ref] && resolvedRatesQ[ratesAt[KeyTake[a, $ratedKeys], referenceRules[a, ref]]]
+    referenceSpecQ[ref] && With[{rules = referenceRules[a, ref]}, ! MissingQ[rules] && resolvedRatesQ[ratesAt[KeyTake[a, $ratedKeys], rules]]]
 ]
 
 (* A record at a point.  Decimal rates are worked out to 40 digits, where the tail of a pulse
@@ -399,6 +385,7 @@ enumerationFailure[a_Association] :=
    or None. *)
 likelihoodRefusal[a_Association, noise_Association] := Which[
     noiseLevel[noise] === "Circuit", qecMessageFailure[QECCode::datanoise, "Decoder"],
+    noiseLevel[noise] =!= "CodeCapacity", qecMessageFailure[QECCode::noisychecks],
     ! exactEnumerableQ[a], enumerationFailure[a],
     True, None
 ]
@@ -430,18 +417,10 @@ readoutDecision[d_List, "Z", k_Integer] := BitOr[BitAnd[d, 2^k - 1], -UnitStep[-
 Options[QECLogicalErrorRate] = {"Decoder" -> Automatic, "DecoderReach" -> Automatic,
     "Rounds" -> Automatic, "Extraction" -> "BareAncilla", "Basis" -> All, "Results" -> "AllChecks"};
 
-(* ONE RETURN TYPE.  QECLogicalErrorRate gives the rate and only the rate: a number,
-   or an exact expression when the noise is symbolic, and Indeterminate when a
-   post-selected circuit accepts nothing (with the message saying so).  It used to
-   return an Association instead whenever the circuit had heralds, so the caller had
-   to know the circuit's internals to know the shape of the answer.
-
-   The whole report -- the conditional rate, the acceptance, and the joint failure
-   probability they come from -- is one argument away, QECLogicalErrorRate[..., All],
-   on the QuantumLinearSolve[m, b, All] precedent, and it has the same keys whether or
-   not anything was post-selected: without heralds the acceptance is 1 and the failure
-   is the rate.  It is also what the detector model answers as dem["LogicalErrorRate"],
-   dem["Acceptance"] and dem["Failure"]. *)
+(* WHAT IS RETURNED.  QECLogicalErrorRate gives the rate: a number, an exact expression for
+   symbolic noise, or Indeterminate if no run is accepted.  With All it gives the report, with
+   the acceptance and the joint failure probability.  Without heralds the acceptance is 1 and the
+   failure is the rate. *)
 rateArguments[opts___] := Sequence @@ (OptionValue[QECLogicalErrorRate, {opts}, #] & /@
     {"Decoder", "DecoderReach", "Rounds", "Extraction", "Basis", "Results"})
 

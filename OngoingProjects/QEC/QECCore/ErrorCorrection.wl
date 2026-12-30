@@ -34,73 +34,29 @@ PackageScope[$ancillaModes]
 PackageScope[blockGate]
 
 
-(* ============================================================================ *)
-(* Steane error correction.                                                     *)
-(*                                                                              *)
-(* Measurement.wl leaves a slot: repetition handles faults in the ancilla, but  *)
-(* a data error anticommuting with P defeats every repetition alike, so Got26   *)
-(* Theorem 12.1 needs an FTEC sub-gadget between them.  This is that gadget.    *)
-(*                                                                              *)
-(* WHY STEANE AND NOT SHOR.  Got26 sec. 12.3 opens on the cost argument: Shor   *)
-(* EC "involves a lot of locations.  Lots of locations means lots of            *)
-(* opportunities for errors, which eventually will translate into a lousy       *)
-(* threshold."  Steane EC moves that work into preparing the ancilla, and the   *)
-(* asymmetry that licenses it is worth stating because it is the whole idea of  *)
-(* the chapter: an ancilla can be CHECKED and a data block cannot, "the reason  *)
-(* is that we know the precise ancilla state that we are trying to create, but  *)
-(* the state of the logical qubits somewhere in the middle of a long            *)
-(* computation is unknown".                                                     *)
-(*                                                                              *)
-(* CSS ONLY, and for a reason rather than by restriction: the construction runs *)
-(* on transversal CNOT being the logical CNOT, which is a property of CSS codes.*)
-(*                                                                              *)
-(* THE BIT-FLIP HALF (fig. 12.8a).  Ancilla block in encoded |+>, transversal   *)
-(* CNOT from data to ancilla, transversal measurement of the ancilla.  On the   *)
-(* encoded states CNOT|psi>|+> = |psi>|+>, so nothing happens logically -- but  *)
-(* the gate still propagates errors, and bit flips in the data land on the same *)
-(* positions of the ancilla, where measuring is harmless.                       *)
-(*                                                                              *)
-(* THE PHASE HALF (fig. 12.8b).  Ancilla block in encoded |0>, transversal CNOT *)
-(* the other way, ancilla as control, so phase errors flow data to ancilla; a   *)
-(* transversal Hadamard then exchanges X and Z errors, and the transversal      *)
-(* measurement reads them.                                                      *)
-(*                                                                              *)
-(* WHAT GOES THE WRONG WAY, and it is not a defect but the price: propagation   *)
-(* is symmetric.  While bit flips cross into the ancilla, phase errors in the   *)
-(* ancilla cross into the data, and in the phase half the roles swap.  So the   *)
-(* ancilla's own quality is the thing that matters, which is why its            *)
-(* preparation is the hard part and why Got26 defers it to chapter 13.          *)
-(*                                                                              *)
-(* NO REPETITION IS NEEDED (sec. 12.3.3), and this is why Steane EC is the      *)
-(* right gadget for Measurement.wl's slot.  The errors are ADDITIVE: the        *)
-(* measured classical error is e + f + g, for e the true data error, f the      *)
-(* ancilla's and g the measurement's, so correcting by e + f + g leaves f + g   *)
-(* behind -- "a single-qubit error in the ancilla can only produce a            *)
-(* single-qubit error in the final state.  This is in contrast to Shor EC,      *)
-(* where a single ancilla error changing one bit of the error syndrome could    *)
-(* totally change the error we deduce."  A wrong syndrome bit here shifts the   *)
-(* answer by one qubit; there it can shift it to a different coset entirely.    *)
-(*                                                                              *)
-(* THE ANCILLA, TWO WAYS.  "Ancilla" -> "Verified" prepares each ancilla block  *)
-(* fault-tolerantly (sec. 13.1.2-13.1.3, fig. 13.3): two copies are encoded by  *)
-(* the non-fault-tolerant encoder, the one kept is compared against the other   *)
-(* through a transversal CNOT, and the run is kept only if the comparison sees  *)
-(* nothing.  "Ancilla" -> "Encoder", the default, is the bare encoder, and for  *)
-(* it the paragraph below still holds.                                          *)
-(*                                                                              *)
-(* THE OPEN ASSUMPTION.  The ancilla states are prepared here by the code's own *)
-(* encoder, which is the non-fault-tolerant Procedure 6.6 construction, so this *)
-(* gadget is fault tolerant GIVEN a clean ancilla and not otherwise.  Got26 is  *)
-(* explicit that this is the hard part -- "How do we make the ancilla states    *)
-(* and ensure they do not have too many errors?  That is the complicated part   *)
-(* of Steane EC" -- and equally explicit that it is chapter 13 work, needed for *)
-(* a full FT protocol whatever EC gadget is chosen.  "OpenAssumptions" names it *)
-(* rather than leaving it implied.                                              *)
-(*                                                                              *)
-(* References: Got26 sec. 12.3.1 (the gadget, figs. 12.8-12.9), sec. 12.3.3     *)
-(* (additivity, and why no repetition), sec. 11.4 (transversal measurement of a *)
-(* CSS code), Theorem 12.5 (the ECRP), ch. 13 (preparing the ancilla states).   *)
-(* ============================================================================ *)
+(* STEANE ERROR CORRECTION, for CSS codes (Got26 sec. 12.3.1, figs. 12.8-12.9; Theorem 12.5).  It
+   needs fewer locations than Shor's method, and puts the work into an ancilla block, which can
+   be checked because its state is known.
+
+   Bit flips (fig. 12.8a): an ancilla block in |+_L>, CNOT on every qubit from data to ancilla,
+   and all ancilla qubits measured.  CNOT |psi>|+> = |psi>|+>, so nothing happens to the logical
+   state, and the bit flips of the data are copied to the same places of the ancilla.  Phase
+   errors (fig. 12.8b): an ancilla block in |0_L>, CNOT on every qubit from ancilla to data, then
+   H on the ancilla qubits and the measurement.
+
+   Errors also go the other way: phase errors of the first ancilla and bit flips of the second
+   reach the data.  So the quality of the ancillas matters.
+
+   No repetition is needed (sec. 12.3.3).  With e the data error, f that of the ancilla and g
+   that of the measurement, the measured error is e + f + g, and the correction leaves f + g: one
+   fault gives at most one data error.  In Shor's method one wrong syndrome bit can change the
+   whole correction.
+
+   The ancillas.  "Ancilla" -> "Encoder", the default, takes the code's own encoder.  It is not
+   fault tolerant, so the gadget is fault tolerant only if the ancillas are good, and
+   "OpenAssumptions" says so.  "Ancilla" -> "Verified" encodes two copies, compares them with a
+   CNOT on every qubit, and keeps the run only if the comparison finds nothing (sec.
+   13.1.2-13.1.3, fig. 13.3). *)
 
 QECCircuit::steanecss = "Steane error correction needs a CSS code, whose stabilizer is generated by products of X alone and products of Z alone; this one is not CSS.";
 QECCircuit::offset = "The ancillas of the correction cannot start after qubit `1`: the data block is qubits 1 to `2`.";
@@ -152,19 +108,10 @@ orderedHalves[_, bit_, phase_] := Join[phase, bit]
 
 (* ---- the proof obligation ---- *)
 
-(* The residual weight left on the data by every single fault in a given region,
-   read the same way Measurement.wl reads it.  A fault of a two-qubit gate can act on both
-   of its qubits.
-
-   Over the INTERACTION this is the claim of sec. 12.3.3, and it is the reason
-   Steane EC needs no repetition: the classical error is e + f + g, so correcting
-   by it leaves f + g, and "a single-qubit error in the ancilla can only produce a
-   single-qubit error in the final state".  One fault, one data error.
-
-   Over the PREPARATION it is not, and should not be: the encoder used here is the
-   non-fault-tolerant one, and a single fault in it can leave a quarter of the
-   block wrong.  Reporting that separately is what turns the open assumption into
-   a measured quantity instead of a caveat in a comment. *)
+(* THE DATA ERROR LEFT BY EACH SINGLE FAULT of a region.  A fault of a two-qubit gate can act on
+   both of its qubits.  Over the interaction of data and ancilla one fault leaves at most one
+   data error (Got26 sec. 12.3.3).  Over the preparation it can leave many, since the encoder is
+   not fault tolerant, so that region is reported separately. *)
 steaneResidualWeights[_List, _Integer, _Integer, {}] := {}
 
 steaneResidualWeights[instr_List, nq_Integer, n_Integer, region_List] := With[
@@ -177,28 +124,20 @@ acceptEitherSpelling[steaneResidualWeights];
 
 (* ---- verified ancillas (Got26 sec. 13.1.2-13.1.3, fig. 13.3) ---- *)
 
-(* VERIFYING |0_L>.  Encode it twice, CNOT the kept copy into the checker
-   transversally, and measure the checker in Z.  Bit flips on the kept copy are
-   copied into the checker, so a bit flip that one fault in the kept copy's
-   encoder spread over several qubits shows up in the checker's outcomes; a fault
-   in the checker's encoder shows up there too.  Either way the run is discarded.
-   What the comparison does NOT look at is phase errors, which flow the other
-   way, from the checker into the kept copy.  For the 7-qubit code that is fine,
-   and the book says why: the Hamming code is perfect, so every phase-error
-   syndrome is that of a single phase error, and on |0_L> a logical phase error
-   is no error at all.  For another code it may not be, which is why the claim is
-   checked by enumeration ("ResidualWeights") rather than assumed.
+(* VERIFYING |0_L>.  Encode it twice, apply CNOT on every qubit from the kept copy to the
+   checker, and measure the checker in Z.  Bit flips that one fault spread over the kept copy
+   show up in the checker, and so do faults of the checker's own encoder.  The checker's outcomes
+   are a random codeword, so the test is a set of parities, its Z-type checks and its logical Z:
+   "HeraldChecks" says which parities of the outcomes have to vanish.
 
-   WHAT "SEES NOTHING" MEANS.  The checker's outcomes are a random codeword, not
-   zeros, so the test is a set of parities: the checker's Z-type checks and its
-   logical Z, read off the n outcomes.  The heralds are those n outcomes and
-   "HeraldChecks" says which parities of them must vanish.
+   Phase errors go from the checker to the kept copy and are not seen.  For the 7-qubit code this
+   is harmless: the Hamming code is perfect, so every phase syndrome is that of one phase error,
+   and a logical Z does nothing to |0_L>.  For other codes it is checked by enumeration
+   ("ResidualWeights").
 
-   VERIFYING |+_L>.  When the transversal H is the logical H -- the 7-qubit code,
-   any self-dual CSS code -- the book's way is cheapest: verify a |0_L> and apply
-   H to every qubit.  Otherwise the dual construction: encode |+_L> twice, CNOT
-   from the checker into the kept copy so phase errors are copied out, and read
-   the checker in X. *)
+   VERIFYING |+_L>.  If H on every qubit is the logical H, as for self-dual CSS codes, verify a
+   |0_L> and apply it.  Otherwise encode |+_L> twice, apply CNOT from the checker to the kept
+   copy, which copies the phase errors to the checker, and measure the checker in X. *)
 
 $ancillaModes = {"Encoder", "Verified"};
 

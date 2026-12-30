@@ -14,21 +14,14 @@ PackageScope[cssForm]
 PackageScope[cssChecks]
 
 
-(* ============================================================================ *)
-(* Structure of the code: standard form, logical operators, distance.           *)
-(*                                                                              *)
-(* Gottesman's thesis sec. 4.1 for the standard form and the closed formulas for *)
-(* the logical operators; sec. 3.2 for the distance as the minimum weight in     *)
-(* N(S) \ S.  The mathematics is the prototype's, which was checked by hand;     *)
-(* what changes is the bookkeeping around it.                                    *)
-(* ============================================================================ *)
+(* STRUCTURE OF THE CODE: the standard form and the logical operators (Gottesman, thesis sec. 4.1), and the distance as
+   the minimum weight in N(S) \ S (sec. 3.2). *)
 
 
 (* ---- membership, with signs ---- *)
 
 (* [M | I] reduced over GF(2) gives [R | T] with R = T.M in echelon form.  T is
-   what lets us name the actual product of generators behind a membership, and
-   therefore its phase -- the prototype could only answer membership up to sign.
+   what names the product of generators behind a membership, and so its phase.
    The result is a basis gf2Reduce takes as it is: the augmented rows, with their
    pivots in the symplectic part only. *)
 codeSpanData[a_Association] := qecMemoKey[codeSpanData[a]] = With[
@@ -161,12 +154,9 @@ codeLogicalOperators[a_Association] := Map[pauliString, codeLogicalVectors[a], {
 (* ---- distance ---- *)
 
 (* The minimum weight over N(S) \ S, with its witness.
-   Two things the prototype did not do.  First, the logical operators from the
-   standard form are themselves in N(S) \ S, so their minimum weight is an upper
-   bound and the search never has to run past it -- on the Steane code that stops
-   the scan at weight 3 instead of walking to 7.  Second, the syndromes of a whole
-   weight class are computed as one matrix product rather than one call per
-   candidate, and only the zero-syndrome survivors are tested for membership. *)
+   The logical operators of the standard form are in N(S) \ S, so the search never goes past their
+   smallest weight.  The syndromes of all errors of one weight come from one matrix product, and only
+   those with syndrome zero are tested for membership. *)
 codeMinimumLogical[a_Association] /; codeLogicalQubits[a] === 0 := {Infinity, Missing["NoLogicalOperators"]}
 
 codeMinimumLogical[a_Association] := qecMemoKey[codeMinimumLogical[a]] =

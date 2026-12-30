@@ -7,18 +7,12 @@ PackageScope[invertGate]
 PackageScope[signFixup]
 
 
-(* ============================================================================ *)
-(* The encoder.                                                                 *)
-(*                                                                              *)
-(* Gottesman, QECC book sec. 6.4.1 (Procedure 6.6) with Table 6.1.  The m        *)
-(* generators are the columns of a 2n x m symplectic matrix G, rows 1..n the X   *)
-(* part and rows n+1..2n the Z part.  Left multiplication by a Clifford gate is  *)
-(* a row operation on G (H swaps the two rows of a qubit, S adds the X row into  *)
-(* the Z row, CNOT and CZ combine rows across qubits, SWAP exchanges qubits);    *)
-(* relabelling generators is a free column operation.  Reduce G to the initial   *)
-(* all-Z stabilizer form while recording the gates, and the encoder is the       *)
-(* inverse of that sequence.                                                     *)
-(* ============================================================================ *)
+(* THE ENCODER (Got26 sec. 6.4.1, Procedure 6.6, Table 6.1).  The m generators are the columns of
+   a 2n x m symplectic matrix, rows 1..n the X part and rows n+1..2n the Z part.  A Clifford gate
+   is a row operation: H swaps the two rows of a qubit, S adds the X row to the Z row, CNOT and
+   CZ combine rows of two qubits, SWAP exchanges qubits.  Another choice of generators is a
+   column operation.  The matrix is reduced to that of the all-Z stabilizer, and the encoder is
+   the inverse of the gates used. *)
 
 
 (* ---- applying Paulis and gate lists to an engine state ---- *)

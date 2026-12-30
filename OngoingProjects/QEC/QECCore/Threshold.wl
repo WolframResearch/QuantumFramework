@@ -4,57 +4,33 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageExport[QECThreshold]
 
+PackageScope[sampledPoint]
+PackageScope[pooledPoint]
 PackageScope[concatenationResources]
 PackageScope[exactCrossingFrom]
 PackageScope[midpoint]
 PackageScope[sampledCrossing]
 
 
-(* ============================================================================ *)
-(* The threshold of a code family, as the crossing of its curves                *)
-(* (Got26 sec. 17.3.5; Dennis, Kitaev, Landahl, Preskill 2002).                  *)
-(*                                                                              *)
-(* A threshold is a property of a FAMILY, not of a code: the noise rate below   *)
-(* which a larger member of the family fails less often than a smaller one,     *)
-(* so that growing the code drives the logical rate to zero.  Its signature is  *)
-(* that the curves p_L(p) for d = 3, 5, 7, ... cross: below the crossing the    *)
-(* largest code is lowest, above it highest.  QECPseudothreshold compares one   *)
-(* code against no code; this compares the codes against each other.            *)
-(*                                                                              *)
-(* TWO ROUTES, chosen by what can be computed.                                  *)
-(*  - Exact.  At code capacity, when every member is small enough for the exact *)
-(*    rate, each curve is a polynomial and each crossing a root, found by Solve *)
-(*    as in QECPseudothreshold.  The repetition code under bit flips crosses at  *)
-(*    exactly 1/2, for every pair.                                              *)
-(*  - Sampled.  Otherwise each curve is sampled on a grid of p.  The default    *)
-(*    decision is the best one on both routes; codes too large for it need a    *)
-(*    decision that is named, such as matching.  Each adjacent pair             *)
-(*    gives a crossing where the larger code stops being better, provided the   *)
-(*    samples support both sides of it: the two grid points around the change   *)
-(*    are joined by a line in log p, and the root carries the binomial error of *)
-(*    the four rates it came from, propagated by AroundReplace.  With the       *)
-(*    default range the grid is first laid coarsely over a range typical of the *)
-(*    noise level, then again, finely and with all the shots, around the change *)
-(*    the largest pair showed.                                                  *)
-(*                                                                              *)
-(* On both routes the larger code has to be the better one at low noise.  On     *)
-(* the exact route that is read immediately above zero noise; samples can only   *)
-(* show it down to the lowest rate they reach.                                   *)
-(*                                                                              *)
-(* WHICH CROSSING IS "THE" THRESHOLD.  Pairwise crossings drift with size --     *)
-(* the finite-size effect -- and approach the threshold as the sizes grow.  The *)
-(* value reported is the crossing of the two largest members, which is the best *)
-(* estimate the data holds; the others are kept in "Crossings" so the drift can *)
-(* be seen rather than averaged away.  The error bar is statistical only.       *)
-(*                                                                              *)
-(* As with the pseudothreshold, All gives the report: a threshold belongs to     *)
-(* a family, a noise model, a decoder and (below code capacity) an extraction    *)
-(* and a number of rounds, and it carries all of them.                          *)
-(*                                                                              *)
-(* References: Got26 sec. 17.2.3, 17.3.5; Dennis, Kitaev, Landahl, Preskill,     *)
-(* J. Math. Phys. 43, 4452 (2002); Wang, Harrington, Preskill, Ann. Phys. 303,   *)
-(* 31 (2003).                                                                   *)
-(* ============================================================================ *)
+(* THE THRESHOLD OF A CODE FAMILY (Got26 sec. 17.2.3, 17.3.5; Dennis, Kitaev, Landahl, Preskill,
+   J. Math. Phys. 43, 4452 (2002); Wang, Harrington, Preskill, Ann. Phys. 303, 31 (2003)): the
+   noise rate below which a larger code of the family fails less often than a smaller one, seen
+   as the crossing of their curves.
+
+   - Exact, with perfect checks and codes small enough: each curve is a polynomial and each
+     crossing a root.
+   - Sampled otherwise, on a grid of p.  Codes too large for the best decision need a named one,
+     such as matching.  A pair crosses where the larger code stops being better, if the samples
+     support both sides.  The two grid points around the change are joined by a line in log p,
+     and the root has the binomial error of the four rates.  With the default range a coarse grid
+     finds the change and a fine one is laid around it.
+
+   In both the larger code has to be the better one at low noise: immediately above zero on the
+   exact route, and down to the lowest rate sampled on the other.
+
+   The crossings of pairs drift with size towards the threshold.  The value is that of the two
+   largest codes, and "Crossings" has the others.  Its error is statistical only.  The report
+   names the family, the noise, the decoder, the extraction and the rounds. *)
 
 QECThreshold::usage = "QECThreshold[{code1, code2, ...}, noise] estimates the threshold of a family of codes under a noise model with one symbolic rate p: the rate at which the logical error curves of successive members cross.\nQECThreshold[\"Surface\"[{3, 5, 7}], noise] takes the family by name and sizes; \"Repetition\" and \"Toric\" work the same way.\nAt code capacity, when every member is small enough, the crossings are exact roots; otherwise each curve is sampled and the crossings carry error bars.\nThe result is the end of the range of rates, starting at zero, in which the larger of the two largest members fails less often: where their curves cross, or touch. It is Missing with the reason where there is no such range.\nThe decision is that of QECLogicalErrorRate, the most probable class unless \"Decoder\" names another; codes too large for it are refused until one is named, such as \"Decoder\" -> \"Matching\".\nQECThreshold[code, \"Method\" -> \"Concatenation\"] gives instead a rigorous lower bound on the threshold of concatenating the code's fault-tolerant protocol, from its extended rectangles (Got26 sec. 14.5, 14.7.4).\nQECThreshold[family, noise, All] and QECThreshold[code, All] give the report th: th[\"Value\"] is the threshold and th[\"Properties\"] lists the rest, among them the crossing of every pair, the curves, the caveats that apply and a plot; for a concatenation bound th[\"Resources\", p, eps] is what it costs to reach the failure probability eps at the rate p.";
 
@@ -124,18 +100,13 @@ noiseAt[n_Association, p_, value_] := noiseRecord[n /. p -> value]
 
 (* ---- concatenation: a rigorous lower bound ---- *)
 
-(* THE OTHER MEANING OF THRESHOLD (Def 14.10): the rate below which concatenating
-   a fault-tolerant protocol drives the failure to zero.  Level by level a bad
-   exRec at level 1 behaves like a single fault at level 2 (level reduction,
-   sec. 14.6), so if every exRec fails with probability at most eps(p) < p, each
-   level squares the ratio.  The threshold of the protocol is therefore at least
-   the fixed point of the worst exRec's bound, eps(p) = p -- eq. 14.63, which
-   finds 3.6 x 10^-6 for the book's 7-qubit protocol from its CNOT exRec.
-
-   This is a lower bound three ways over: the union bound counts every set of
-   t + 1 locations as fatal, the adversary picks the worst error at each, and the
-   protocol is one particular circuit.  It is reported as a bound, not as "the"
-   threshold of the code. *)
+(* THE THRESHOLD OF CONCATENATION (Got26 Def 14.10): the rate below which concatenating a
+   fault-tolerant protocol drives the failure to zero.  A bad rectangle at level 1 acts as one
+   fault at level 2 (sec. 14.6).  If every rectangle fails with probability at most eps(p) < p,
+   the failure falls from level to level, so the threshold is at least the fixed point eps(p) = p
+   of the worst rectangle (eq. 14.63), 3.6 x 10^-6 for the book's 7-qubit protocol.  This is a
+   lower bound: every set of t + 1 locations is counted as fatal, with the worst error at each,
+   for one particular circuit. *)
 $concatenationLocations = {"Preparation", "Measurement", "Wait", "H", "S", "CNOT"};
 
 (* the universal set adds the pi/8 gate, done by magic-state injection *)
@@ -161,24 +132,24 @@ concatenationThresholdObject[code_QECCode, opts : OptionsPattern[QECThreshold]] 
     Which[
         ! choiceQ[{"Clifford", "Universal"}, gates], qecMessageFailure[QECThreshold::gateset, gates],
         ! choiceQ[{"Malignant", "BadSets"}, counting], qecMessageFailure[QECThreshold::counting, counting],
-        True, With[
-            {built = AssociationMap[Quiet[QECCircuit[code, "ExtendedRectangle"[#], "Ancilla" -> mode]] &, concatenationLocations[gates]]},
-            {rects = DeleteCases[built, _ ? FailureQ]},
-            Which[
-                (* no location could be built: build the first again, unquieted, to say why *)
-                rects === <||>, QECCircuit[code, "ExtendedRectangle"[First[concatenationLocations[gates]]], "Ancilla" -> mode],
-                (* t = 0: eps(p) = p has no root in (0, 1) for any exRec *)
-                First[rects]["Correctable"] === 0, qecMessageFailure[QECThreshold::nocorrect, code["Parameters"]],
-                (* a gate set is a promise about which gates the protocol performs: a
-                   location without a gadget leaves the protocol without that gate *)
-                Length[rects] < Length[built], incompleteGateSet[gates, built],
-                First[rects]["Correctable"] > 1,
-                    qecMessageFailure[QECThreshold::distance, code["Parameters"], First[rects]["Correctable"], First[rects]["Correctable"] + 1],
-                True, Replace[faultToleranceFailure[mode, rects], None :> concatenationObject[code, mode, counting, gates, rects]]
-            ]
-        ]
+        True, Replace[concatenationRectangle[code, mode][First[concatenationLocations[gates]]], {
+            f_ ? FailureQ :> f,
+            (* t = 0: eps(p) = p has no root in (0, 1) for any exRec *)
+            first_ /; first["Correctable"] === 0 :> qecMessageFailure[QECThreshold::nocorrect, code["Parameters"]],
+            first_ :> concatenationFrom[code, mode, counting, gates,
+                Prepend[AssociationMap[concatenationRectangle[code, mode], Rest[concatenationLocations[gates]]], First[concatenationLocations[gates]] -> first]]
+        }]
     ]
 ]
+concatenationRectangle[code_, mode_][location_] := QECCircuit[code, "ExtendedRectangle"[location], "Ancilla" -> mode]
+
+concatenationFrom[code_, mode_, counting_, gates_, rects_Association] := With[{correctable = First[rects]["Correctable"]}, Which[
+    (* a gate set is a promise about which gates the protocol performs: a
+       location without a gadget leaves the protocol without that gate *)
+    AnyTrue[rects, FailureQ], incompleteGateSet[gates, rects],
+    correctable > 1, qecMessageFailure[QECThreshold::distance, code["Parameters"], correctable, correctable + 1],
+    True, Replace[faultToleranceFailure[mode, rects], None :> concatenationObject[code, mode, counting, gates, rects]]
+]]
 
 QECThreshold::incomplete = "The `1` gate set needs extended rectangles for `2`, but `3` could not be built for this code, so the protocol does not perform the gate set and has no threshold.";
 QECThreshold::notft = "The protocol with \"Ancilla\" -> \"`1`\" is not fault tolerant: one fault can make the `2` extended rectangle fail (`3` malignant single location(s), the first at location `4`, `5`), so its failure probability is of order p and no concatenation threshold follows.";
@@ -472,7 +443,8 @@ sampledOver[m_, n_, p_, level_, range_, coarse_, points_, shots_, decoder_, opts
                 AssociationThread[m["Sizes"], Function[curve, Transpose[{First[coarse], curve}]] /@ Last[coarse]]],
             Sequence @@ With[{found = MapThread[sampledCrossing, {pairSamples[grid, rates], If[coarse === None, ConstantArray[{}, Length[pairs]], pairSamples @@ coarse]}]},
                 {"Crossings" -> AssociationThread[pairs, found[[All, 1]]], "Evidence" -> AssociationThread[pairs, found[[All, 2]]]}],
-            "Decision" -> decisionOf[n, decoder, All, OptionValue[QECThreshold, {opts}, "Rounds"]],
+            (* matching is made again at every point, from the rates there *)
+            "Decision" -> If[matchingQ[decoder], Append[#, "Rates" -> "Physical"], #] &[decisionOf[n, decoder, All, OptionValue[QECThreshold, {opts}, "Rounds"]]],
             "Decoder" -> Replace[decoder, Automatic -> "MaximumLikelihood"],
             "DecoderCalibration" -> decoderCalibration[decoder, "Pointwise"],
             "DecoderReference" -> None,
@@ -508,9 +480,8 @@ memberRounds[m_Association, _, Automatic] := MapThread[Replace[#1, Automatic :> 
 memberRounds[m_Association, _, given_] := ConstantArray[given, Length[m["Codes"]]]
 thresholdRounds[a_Association] := If[codeCSSQ[a] && codeLogicalQubits[a] > 0, Max[codeTypeDistances[a]], defaultRounds[a]]
 
-curvePoint[report_Association /; NumericQ[report["Rate"]]] := With[{r = report["Rate"], k = report["Accepted"]},
-    Around[r, Sqrt[Max[r (1 - r), 1 / k] / k]]
-]
+curvePoint[report_Association /; NumericQ[report["Rate"]]] := sampledPoint[report["Rate"], report["Accepted"]]
+sampledPoint[r_, k_] := Around[r, Sqrt[Max[r (1 - r), 1 / k] / k]]
 curvePoint[f_ ? FailureQ] := Throw[f]
 curvePoint[_] := Throw[$Failed]
 
@@ -538,12 +509,15 @@ pointSampler[a_Association, n_Association, p_, rounds_, shots_Integer, decoder_,
 pairSamples[grid_List, curves_List] := Transpose[{grid, ##}] & @@@ Partition[curves, 2, 1]
 
 (* The points of both sweeps in order of p; a value of p that both sampled, up to the rounding
-   of the two grids, is one point, its rates averaged with the weights of their errors. *)
-mergedSamples[points_List] := Prepend[weightedMean /@ Transpose[#[[All, 2 ;; 3]]], #[[1, 1]]] & /@
+   of the two grids, is one point, from the runs of both together. *)
+mergedSamples[points_List] := Prepend[pooledPoint /@ Transpose[#[[All, 2 ;; 3]]], #[[1, 1]]] & /@
     Split[SortBy[points, First], Abs[#2[[1]] - #1[[1]]] <= 10^-9 Abs[#1[[1]]] &]
-weightedMean[{x_}] := x
-weightedMean[xs_List] := With[{w = 1 / #["Uncertainty"]^2 & /@ xs},
-    Around[w . (#["Value"] & /@ xs) / Total[w], 1 / Sqrt[Total[w]]]]
+pooledPoint[{x_}] := x
+pooledPoint[xs_List] := With[{runs = pointRuns /@ xs}, sampledPoint[runs . (#["Value"] & /@ xs) / Total[runs], Total[runs]]]
+
+(* the number of runs k from the rate r and the error given to it, the larger of
+   Sqrt[r (1 - r)/k] and 1/k *)
+pointRuns[x_] := With[{r = x["Value"], error = x["Uncertainty"]}, Max[r (1 - r) / error^2, 1 / error]]
 
 (* The larger code's rate minus the smaller one's, in standard errors, point by point. *)
 curveDifference[small_List, large_List] := MapThread[

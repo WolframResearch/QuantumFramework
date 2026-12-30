@@ -12,67 +12,27 @@ PackageScope[ftCorrection]
 PackageScope[ftReadoutSupport]
 PackageScope[ftAssemble]
 PackageScope[ftLocations]
-PackageScope[$ftGadgetKinds]
 
 
-(* ============================================================================ *)
-(* FT(C): the ideal fault-tolerant simulation of a circuit (Got26 Def 10.6).    *)
-(*                                                                              *)
-(* Everything before this file is a gadget.  Def 10.5 says what a fault-tolerant *)
-(* protocol is -- a code plus gadgets for preparation, measurement, a universal  *)
-(* gate set, storage and error correction -- and Def 10.6 says how to spend      *)
-(* them: take each location of C, replace it with the corresponding gadget,      *)
-(* replace each qubit of C with a BLOCK of the code, and after every             *)
-(* preparation, gate or storage gadget put an error correction gadget on each    *)
-(* block involved.  Not after measurement gadgets: their output is classical,    *)
-(* and classical circuits are assumed not to fail.                              *)
-(*                                                                              *)
-(* This file is that substitution, and almost nothing else.  The gadgets are     *)
-(* already built and already checked; what is new is the bookkeeping, which is   *)
-(* where a hand-assembled circuit goes wrong.                                    *)
-(*                                                                              *)
-(* THE GADGET IS CHOSEN BY WHAT IT DOES, NOT BY ITS NAME.  This is the one       *)
-(* place where phase E pays for itself.  The gadget for a logical S on the       *)
-(* 7-qubit code is the transversal S^dagger, because the transversal S performs  *)
-(* the logical S^dagger (sec. 11.3, eq. 11.22): Y^7 = -Ybar.  So the assembler   *)
-(* never emits "the transversal version of the gate it was asked for" -- it asks *)
-(* the code which word has the requested LOGICAL action, and emits               *)
-(* that.  A protocol assembled by name would silently compute the conjugate      *)
-(* circuit.                                                                      *)
-(*                                                                              *)
-(* WAITS ARE LOCATIONS, so storage gadgets are real even though they emit no     *)
-(* instructions: the book's storage gadget "can always be implemented by just    *)
-(* putting a wait location for all physical qubits in the code", and this layer  *)
-(* already treats idling that way -- circuitIdleSlots is the single source of    *)
-(* truth for where a wait is, shared with the detector model and the Stim        *)
-(* writer.  A live block idle in a layer therefore gets a storage gadget in the  *)
-(* table and an error correction gadget after it, which is what makes the size   *)
-(* overhead an honest number rather than a count of typed-out gates.             *)
-(*                                                                              *)
-(* THE THREE OVERHEADS are Def 10.6's own, so they are properties rather than    *)
-(* something a caller recomputes: size (locations of FT(C) over locations of C), *)
-(* qubits, and depth.                                                            *)
-(*                                                                              *)
-(* WHAT IS NOT HERE, stated rather than hidden:                                  *)
-(*                                                                              *)
-(*   - Clifford gates only.  Def 10.5 asks for a UNIVERSAL set; transversal      *)
-(*     gates cannot give one (that is the point of ch. 13), so a circuit with a  *)
-(*     T gate is refused rather than approximated.                               *)
-(*   - The preparation gadget is the code's own encoder, which is not fault      *)
-(*     tolerant.  Same open assumption the EC gadget already reports, inherited  *)
-(*     rather than quietly dropped.                                              *)
-(*   - Corrections stay in the Pauli frame (sec. 12.5.2).  No instruction here   *)
-(*     is classically conditioned: for a Clifford circuit with Pauli errors,     *)
-(*     tracking the correction is equivalent to applying it, and an applied      *)
-(*     correction is one more location that can fail.                           *)
-(*   - One logical qubit per block.  Def 10.4's own simplification, and what     *)
-(*     makes "the gadget for logical g" a well-posed question.                   *)
-(*                                                                              *)
-(* References: Got26 Def 10.4 (gadget), Def 10.5 (protocol), Def 10.6 (FT(C)     *)
-(* and the three overheads), fig. 10.2; sec. 11.3 (which word to emit);          *)
-(* sec. 12.3 (the EC gadget); sec. 12.5.2 (the frame); sec. 14.5.3 (the numbers  *)
-(* this is aimed at reproducing).                                                *)
-(* ============================================================================ *)
+(* FT(C), the fault-tolerant simulation of a circuit C (Got26 Def 10.4-10.6, fig. 10.2).  Every
+   qubit of C becomes a block of the code and every location its gadget.  After each preparation,
+   gate or storage gadget an error-correction gadget follows on each of its blocks.  None follows
+   a measurement, whose result is classical.
+
+   The gadget is chosen by its logical action, not by its name.  On the 7-qubit code S on every
+   qubit performs the logical S^dagger, since Y^7 = -Ybar (sec. 11.3, eq. 11.22), so a logical S
+   needs S^dagger on every qubit.
+
+   A block that waits in a layer has a storage gadget, which has no instructions, and an error
+   correction after it.  The waits come from circuitIdleSlots.  The three overheads of Def 10.6,
+   size, qubits and depth, are properties.
+
+   What it assumes:
+   - Clifford gates only, so the set is not universal; a circuit with a T gate is refused.
+   - The preparation is the code's own encoder, which is not fault tolerant.
+   - Corrections stay in the Pauli frame (sec. 12.5.2), which for a Clifford circuit with Pauli
+     errors is equivalent to applying them.
+   - One logical qubit in each block (Def 10.4). *)
 
 QECCircuit::ftcss = "The fault-tolerant protocol assembled here uses Steane error correction, which needs a CSS code.";
 QECCircuit::ftlogical = "This protocol encodes one logical qubit per block; the code given carries `1`.";
@@ -83,9 +43,6 @@ QECCircuit::ftqubit = "`1` is not a logical qubit of a circuit on `2`.";
 QECCircuit::unprepared = "Logical qubit `1` is used before it is prepared. Start the circuit with \"Reset\" -> `1`.";
 QECCircuit::measured = "Logical qubit `1` is used after it has been measured.";
 QECCircuit::readout = "The code's logical Z is not a product of Z operators, so a transversal Z measurement does not read it.";
-
-
-$ftGadgetKinds = {"Preparation", "Gate", "Storage", "Measurement", "ErrorCorrection"};
 
 
 (* ---- locations, counted the way Def 10.1 counts them ---- *)

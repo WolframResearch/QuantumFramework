@@ -11,62 +11,39 @@ PackageScope[matchingDecodeKey]
 PackageScope[matchingFromMechanisms]
 
 
-(* ============================================================================ *)
-(* Minimum-weight perfect matching (Got26 sec. 17.2.1-17.2.2).                   *)
-(*                                                                              *)
-(* The decoder the surface code is decoded with in practice, and the first one  *)
-(* in this layer that does not enumerate.  Every decoder before it is a table   *)
-(* over errors up to a weight or over all patterns, and a table is what stops   *)
-(* at d = 3.                                                                    *)
-(*                                                                              *)
-(* THE GRAPH.  When every elementary error flips at most two detectors, errors  *)
-(* are edges and detectors are nodes; an error that flips one detector is an    *)
-(* edge to a single virtual BOUNDARY node.  A syndrome is a set of lit nodes,   *)
-(* and an error that explains it is a set of paths pairing them up (or sending  *)
-(* them to the boundary).  With independent errors of probability p_e, the most  *)
-(* likely such set is the one minimising Sum_e w_e, w_e = log((1 - p_e)/p_e).   *)
-(* That is a minimum-weight perfect matching on the complete graph of lit       *)
-(* nodes, weighted by shortest-path distance -- Edmonds' problem, solved        *)
-(* exactly here by the built-in FindIndependentEdgeSet.  On a weighted graph    *)
-(* that has a perfect matching it returns the perfect matching of maximum       *)
-(* weight, so the weights C - w give the perfect matching of minimum w.         *)
-(* (Checked against brute force, and pinned by a test.)  Each lit node also     *)
-(* gets its own copy of the boundary, the copies joined to each other at        *)
-(* weight 0, so any subset of nodes may go to the boundary independently.       *)
-(* When every distance is finite that graph depends only on the number of lit   *)
-(* nodes, so it is built once per number and only the weights change.          *)
-(*                                                                              *)
-(* WHERE THE EDGES COME FROM.  Every experiment is a list of locations whose      *)
-(* outcomes exclude each other (faultTable).  Matching is exact, in the sense    *)
-(* that it names the most likely set of faults, under two conditions:            *)
-(*  - The outcomes of each location have the same joint law as independent       *)
-(*    faults (independentFaults).                                                *)
-(*  - Each of these faults fires at most two detectors.  A parity that rejects   *)
-(*    the run counts as a detector: it was observed as 0, but two faults can     *)
-(*    cancel at it.                                                              *)
-(* Otherwise it is refused, unless {"Matching", "Approximate" -> True} asks for  *)
-(* the usual approximation (approximateFaults).  There each fault is split into  *)
-(* its X part and its Z part, a part that fires more than two detectors is taken *)
-(* apart into edges the graph already has, whose observables must XOR to its     *)
-(* own, and the parts are treated as independent.  This is what Stim's           *)
-(* decompose_errors does for PyMatching.  A part that cannot be taken apart is   *)
-(* dropped and counted.  Faults that reject the run by themselves are left out.  *)
-(*                                                                              *)
-(* Faults with the same flips are one fault, present when an odd number of them  *)
-(* is.  One that is more likely than not is taken as present from the start: its *)
-(* flips are added to the observation, and its weight is that of leaving it out. *)
-(* Of two faults that fire the same detectors and differ in the logical flip the *)
-(* more likely one is kept.  Symbolic rates are read at $QECDecoderProbeRate,    *)
-(* because a matching needs numbers.                                             *)
-(*                                                                              *)
-(* The decoder is lazy: it decodes the syndromes it is asked about and          *)
-(* remembers the paths it found, so a sampled rate costs one matching per       *)
-(* distinct syndrome in the sample rather than one per syndrome in 2^m.         *)
-(*                                                                              *)
-(* References: Got26 sec. 17.2 (decoding as matching); Dennis, Kitaev, Landahl, *)
-(* Preskill, J. Math. Phys. 43, 4452 (2002); Edmonds, Can. J. Math. 17, 449     *)
-(* (1965); Higgott, PyMatching, ACM TQC 3, 16 (2022).                           *)
-(* ============================================================================ *)
+(* MINIMUM-WEIGHT PERFECT MATCHING (Got26 sec. 17.2.1-17.2.2; Dennis, Kitaev, Landahl, Preskill,
+   J. Math.  Phys. 43, 4452 (2002); Edmonds, Can. J. Math. 17, 449 (1965); Higgott, ACM TQC 3, 16
+   (2022)).
+
+   THE GRAPH.  Detectors are nodes and errors that flip two of them are edges.  An error that
+   flips one is an edge to a boundary node.  The errors that explain a record are paths that pair
+   the fired detectors or send them to the boundary.  With independent errors of probability p_e
+   the most probable set minimizes Sum_e w_e, w_e = log((1 - p_e)/p_e).  That is a perfect
+   matching of minimum weight on the complete graph of the fired detectors, weighted by the
+   lengths of the shortest paths.  FindIndependentEdgeSet gives the perfect matching of maximum
+   weight, so it is used with the weights C - w (tested against brute force).  Each fired
+   detector has its own copy of the boundary, and the copies are joined at weight 0, so any
+   number of them can go there.  If every distance is finite the graph depends only on the number
+   of fired detectors and is built once for each number.
+
+   WHERE THE EDGES COME FROM.  Matching finds the most probable set of faults if
+   - the outcomes of each location have the same joint law as independent faults
+     (independentFaults), and
+   - each of these faults fires at most two detectors.  A parity that rejects the run counts as a
+     detector that was observed as 0, since two faults can cancel at it.
+   Otherwise it is refused, unless {"Matching", "Approximate" -> True} is given
+   (approximateFaults).  Then each fault is split into its X part and its Z part, which are
+   treated as independent, as in Stim's decompose_errors.  A part that fires more than two
+   detectors is taken apart into edges of the graph whose observables XOR to its own, or is
+   dropped and counted.  Faults that reject the run by themselves are left out.
+
+   Faults with the same flips are one fault, present when an odd number of them is.  One that is
+   more probable than not is taken as present: its flips are added to the observation, and its
+   weight is that of leaving it out.  Of two faults with the same detectors and different
+   observables the more probable one is kept.  Symbolic rates are read at $QECDecoderProbeRate,
+   because a matching needs numbers.
+
+   The syndromes are decoded when they are asked for, and the paths found are remembered. *)
 
 QECDecoder::matchcircuit = "Matching splits each fault into its X and Z parts, and this model carries neither a code nor the responses of the parts. Use \"MaximumLikelihood\", {\"MaximumLikelihood\", p0} or a decoder table for it.";
 QECDecoder::notgraphlike = "Matching finds the most likely set of faults only if the faults are independent and each fires at most two detectors. `1`. Use the default, the most probable class, or accept an approximation with {\"Matching\", \"Approximate\" -> True}.";

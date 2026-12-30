@@ -38,59 +38,32 @@ PackageScope[minimumRanges]
 PackageScope[rationalPolynomialsQ]
 
 
-(* ============================================================================ *)
-(* Exact rates through the Walsh-Hadamard transform.                            *)
-(*                                                                              *)
-(* The exact route of Memory.wl folds every fault location into a distribution  *)
-(* over x = (detectors, observables, heralds), a vector of length 2^N with N the *)
-(* number of those bits.  With symbolic rates every entry of that vector is a    *)
-(* polynomial, and the fold expands 2^N of them once per location: it is what    *)
-(* capped the exact route at N = 16.                                             *)
-(*                                                                              *)
-(* The fold is a convolution over GF(2)^N, and the Walsh-Hadamard transform      *)
-(* turns a convolution into a product.  For a location whose mutually exclusive  *)
-(* outcomes have probabilities p_r and effects s_r (bit vectors over x),          *)
-(*                                                                              *)
-(*     f(k) = sum_x P_location(x) (-1)^(k.x) = 1 - 2 sum_(r : k.s_r odd) p_r,     *)
-(*                                                                              *)
-(* and the transform of the whole distribution is the product of these factors.  *)
-(* A decoder's failure probability is the overlap of its failure indicator W     *)
-(* with the distribution, and Parseval moves the overlap to the other side:       *)
-(*                                                                              *)
-(*     P_fail = 2^-N sum_k What(k) prod_locations f_location(k).                  *)
-(*                                                                              *)
-(* What is a transform of a 0/1 vector, so it is an integer vector computed in    *)
-(* machine arithmetic with no rounding error (|What| <= 2^N < 2^53).  The product *)
-(* is where the symbols live, and it takes very few distinct values: at a two-    *)
-(* qubit depolarizing location exactly 0 or 8 of the 15 Paulis are odd under any  *)
-(* k, so the factor is 1 or 1 - 16 p/15, and similarly elsewhere.  So the k are   *)
-(* grouped by how many locations contribute each distinct factor, the integers   *)
-(* What are summed within each group, and the symbolic part is a short sum of     *)
-(* monomials -- one per group, not one per k.                                   *)
-(*                                                                              *)
-(* The idea comes from surface-code.nb (November 2026), which used it for the   *)
-(* d = 3 surface code with one noisy round; here it is general: any detector      *)
-(* model, any mutually exclusive outcomes per location, heralds included.         *)
-(*                                                                              *)
-(* MAKING IT FAST.  Everything per k is a pass over 2^N entries, so the cost is   *)
-(* the number of passes.  The factor of a location depends on k only through the *)
-(* parities of k against a basis of the span of its effects (at most four bits for *)
-(* a CNOT), a "code".  Splitting k into a high and a low half, a parity is the XOR *)
-(* of a parity of each half, so the codes of several locations at once come from  *)
-(* two short tables and one Outer, and their joint contribution from one lookup.  *)
-(* Locations are batched up to ten code bits, and k is walked in blocks of         *)
-(* $QECTransformChunk so that no per-k array but the transform itself is ever     *)
-(* held whole.                                                                    *)
-(*                                                                              *)
-(* THE BEST DECODER.  The decoder that picks, for each syndrome, the most        *)
-(* probable observable class is maximum likelihood over the whole detector       *)
-(* history: no decoder does better on this model.  Its table is a vector over all *)
-(* 2^(detectors) syndromes, chosen at one rate, and the exact route above then    *)
-(* gives its rate as a polynomial.  The probabilities it compares are NOT taken   *)
-(* from an inverse transform, whose rounding is absolute and would leave rare     *)
-(* syndromes with no correct digit; they are built with non-negative steps only,  *)
-(* so every entry is accurate relative to itself (see the last section).          *)
-(* ============================================================================ *)
+(* EXACT RATES BY THE WALSH-HADAMARD TRANSFORM.  Let x be the N bits of a record: detectors,
+   observables and heralds.  The law of x is the convolution over GF(2)^N of the laws of the
+   locations, and the transform turns it into a product.  A location whose outcomes exclude each
+   other, with probabilities p_r and effects s_r, has
+
+       f(k) = sum_x P_location(x) (-1)^(k.x) = 1 - 2 sum_(r : k.s_r odd) p_r,
+
+   and with W the indicator of failure of a decision, and What its transform,
+
+       P_fail = 2^-N sum_k What(k) prod_locations f_location(k).
+
+   What is a vector of integers and is computed in machine arithmetic without rounding (|What| <=
+   2^N < 2^53).  The product takes few distinct values: at a depolarizing CNOT 0 or 8 of the 15
+   Paulis are odd under any k, so the factor is 1 or 1 - 16 p/15.  So the k are grouped by how
+   many locations contribute each factor, What is summed in each group, and the symbolic part is
+   a short sum of monomials.
+
+   SPEED.  The factor of a location depends on k through a few parities, at most four for a CNOT.
+   With k split into a high and a low half, a parity is the XOR of one of each half, so the
+   parities of several locations come from two short tables and one Outer, and their joint factor
+   from one lookup.  Locations are taken together up to ten bits, and k in blocks of
+   $QECTransformChunk.
+
+   THE MOST PROBABLE CLASS for each syndrome is chosen from probabilities built with non-negative
+   steps only, since the rounding of an inverse transform would leave rare syndromes without a
+   correct digit (see the last section). *)
 
 $QECTransformChunk = 2^22;
 
@@ -413,27 +386,19 @@ modelRates[a_Association] := {a["Probabilities"], Lookup[Replace[Lookup[a, "Nois
 
 (* ---- the best decision at every rate ---- *)
 
-(* With w(r, c) the probability of an accepted run with detector pattern r and class c, a
-   table that answers d at the pattern r fails there with probability
+(* With w(r, c) the probability of an accepted run with detector pattern r and class c, a table
+   that answers d at r fails there with probability F(r, d) = sum_(c != d) w(r, c), and the best
+   table answers the d with the smallest one.  So the smallest failure probability of all tables
+   is, at every value of the symbols in the rates,
 
-       F(r, d) = sum_(c != d) w(r, c) ,
+       P_fail = sum_r min_d F(r, d) .
 
-   and the best table answers the d with the smallest one.  So the smallest failure
-   probability of all tables is, at every value of the symbols in the rates,
-
-       P_fail = sum_r min_d F(r, d) ,
-
-   one exact expression, and a number may be put in before or after.
-
-   The transform gives all w(r, c) at once.  The k with the same location factors form a
-   group, with one monomial in the rates; the inverse transform of the indicator of a
-   group, an integer vector over all x, holds what that monomial contributes to every
-   probability.  Two patterns with the same integers have the same polynomials, so each
-   different minimum is written once, with the number of its patterns.
-
-   The integers take 2^bits numbers for each group, and the polynomials as many terms as
-   there are products of powers of the symbols; $QECSymbolicLimit bounds both, a term
-   counted as 16 numbers. *)
+   The transform gives all w(r, c) at once.  The k with the same location factors form a group
+   with one monomial in the rates, and the inverse transform of the indicator of a group, an
+   integer vector over all x, is what that monomial contributes to every probability.  Patterns
+   with the same integers have the same polynomials, so each different minimum is written once,
+   with the number of its patterns.  $QECSymbolicLimit bounds the 2^bits integers of all groups
+   and the terms of the polynomials, a term counted as 16 numbers. *)
 QECLogicalErrorRate::symbolbig = "The best decision at every value of `1` needs `2` numbers, past $QECSymbolicLimit (`3`). Put in a number for the rate, or name the rate at which one table is made and kept, as in \"Decoder\" -> {\"MaximumLikelihood\", 1/1000}, or for one readout of a CSS code let the decision use fewer checks, \"Results\" -> \"ReadoutChecks\", or raise the limit.";
 
 (* {failure}, or with heralds {failure, acceptance}, or the refusal *)
@@ -535,15 +500,15 @@ largestInRatio[totals_List] := With[{base = SelectFirst[totals, ! zeroRateQ[#] &
 (* The probability of keeping the run depends on no decision, so it is given also where the
    best decision is too large to calculate. *)
 bestReport[a_Association] := Replace[demBestFailure[a], {
-    r_List :> bestReportOf[r],
+    r_List :> bestReportOf[r, a],
     f_ ? FailureQ /; Lookup[a, "Heralds", 0] > 0 :> <|"Rate" -> f, "Acceptance" -> demAcceptance[a], "Failure" -> f|>
 }]
-bestReportOf[{failure_}] := Append[rateReport[failure, None], "NearTies" -> 0]
-bestReportOf[{failure_, acceptance_}] := Append[conditionalReport[{failure, acceptance}, 1], "NearTies" -> 0]
+bestReportOf[{failure_}, _] := Append[rateReport[failure, None], "NearTies" -> 0]
+bestReportOf[weights : {_, _}, a_Association] := Append[conditionalReport[weights, a], "NearTies" -> 0]
 
 bestReportIn[a_Association, None, _] := bestReport[a]
 bestReportIn[a_Association, x_, nonnegative_List] := Replace[bestReport[a], r_Association /; ! FailureQ[r["Failure"]] :>
-    bestReportOf[{minimumRanges[r["Failure"], x, nonnegative], If[Lookup[a, "Heralds", 0] > 0, r["Acceptance"], Nothing]}]]
+    bestReportOf[{minimumRanges[r["Failure"], x, nonnegative], If[Lookup[a, "Heralds", 0] > 0, r["Acceptance"], Nothing]}, a]]
 
 minimaIn[expression_] := DeleteDuplicates[Cases[{expression}, _Min, {0, Infinity}]]
 
@@ -863,25 +828,19 @@ inSteps[run_, steps_Integer, text_String] := Module[{done = 0},
 
 (* ---- numeric distribution and maximum likelihood ---- *)
 
-(* The transform above subtracts large numbers to reach small ones, so its error is
-   about 10^-16 of the LARGEST probability, and a syndrome far rarer than that keeps
-   no correct digit.  Here the distribution is built in the probability domain, where
-   every step only adds non-negative numbers: each entry, however small, keeps a
-   relative error of about 10^-13.
+(* The transform subtracts large numbers to reach small ones, so its error is about 10^-16 of the
+   largest probability.  Here the law is built from non-negative numbers only, and every entry
+   keeps a relative error of about 10^-13.
 
-   A location mixes the distribution with copies of itself shifted (by XOR) by its
-   effects.  Its effects touch only a few bits of x, so on those bits it is a small
-   matrix with non-negative entries, M[y, y'] = P_location(y XOR y').  Locations whose
-   bits together stay within $demMixBits are merged into one such matrix (the XOR
-   convolution of their local distributions).  The 2^n vector is held as an array
-   with one axis of length 2 per bit; a group's axes are moved last by one
-   Transpose and the group applied by one product with its 2^k x 2^k matrix.
+   The effects of a location touch a few bits of x, and on them it is a matrix with non-negative
+   entries, M[y, y'] = P_location(y XOR y').  Locations whose bits together stay within
+   $demMixBits are merged into one matrix.  The 2^n vector is an array with one axis of length 2
+   for each bit; the axes of a group are moved last by one Transpose, and the group is applied by
+   one product.  A location with more bits is applied by one shift of the whole vector for each
+   effect.
 
-   The same steps run in two arithmetics: machine reals (the decoder's values),
-   integers modulo a prime below 2^22 (exact; a 2^8-term product of such residues
-   stays below 2^53, so the real matrix product is exact before the Mod).  A
-   location whose own effects span more than $demMixBits bits is applied by one
-   whole-vector gather per effect instead. *)
+   The same steps run with machine numbers and with integers modulo a prime below 2^22, which is
+   exact: a sum of 2^8 products of such residues stays below 2^53. *)
 
 $demMixBits = 8;
 

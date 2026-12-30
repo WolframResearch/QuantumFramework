@@ -6,7 +6,6 @@ PackageScope[codeCircuitInstructions]
 PackageScope[generatorInstructions]
 PackageScope[framePropagate]
 PackageScope[framePropagateBatch]
-PackageScope[frameZero]
 PackageScope[frameSensitivities]
 PackageScope[circuitSchedule]
 PackageScope[circuitIdleQubits]
@@ -25,108 +24,27 @@ PackageScope[letterAt]
 PackageScope[rotation]
 
 
-(* ============================================================================ *)
-(* The syndrome-extraction circuit.                                             *)
-(*                                                                              *)
-(* Up to here a check was measured by fiat: codeSyndrome multiplies the error by *)
-(* the check matrix and reads off anticommutations.  That is the right object at *)
-(* code-capacity level, where measurement is assumed perfect.  It is also the    *)
-(* thing that has to go if the noise is going to be honest, because in a real    *)
-(* device a check is not a matrix product -- it is a subcircuit, and every gate  *)
-(* and every readout in it can fail.                                            *)
-(*                                                                              *)
-(* So: one ancilla per generator.  This is the construction of Gottesman, QECC     *)
-(* book sec. 12.1.1, figure 12.1a -- and that section is titled "Non-Fault-        *)
-(* Tolerant Measurement of Paulis", which is the honest name for what this is.  The *)
-(* book's version puts the ancilla in |+> and applies controlled-P from ancilla to  *)
-(* data; conjugating each data qubit by the rotation that sends its letter to Z      *)
-(* turns that into a controlled-Z ladder, and since H.CZ.H = CNOT the ancilla's two *)
-(* Hadamards are absorbed into the ladder.  Gate for gate it is the same circuit,    *)
-(* with the basis change written out instead of folded into "controlled-P".  To      *)
-(* measure a                                                                        *)
-(* Pauli generator g, rotate each data qubit in g's support so that g's letter    *)
-(* there becomes Z, CNOT each of those data qubits into the ancilla, rotate back, *)
-(* and measure the ancilla in Z.  The ancilla ends up holding the parity of the   *)
-(* rotated qubits, which is exactly the eigenvalue of g.                          *)
-(*                                                                              *)
-(*   X on a data qubit -> H       (H X H = Z)                                    *)
-(*   Y on a data qubit -> V       (V Y V^-1 = Z, V = sqrt(X), the engine's "V")   *)
-(*   Z on a data qubit -> nothing                                                 *)
-(*                                                                              *)
-(* Layout: data qubits are 1..n and the ancilla of generator j is n + j.  The     *)
-(* ancillas are reset and reused every round, so an r-round circuit still runs    *)
-(* on n + m qubits, not n + r m.                                                  *)
-(*                                                                              *)
-(* WHAT THIS CIRCUIT IS NOT, and it is not a rough edge.                          *)
-(*                                                                              *)
-(* Bare ancillas are the difference between fault tolerant and not, not a         *)
-(* limitation alongside gate scheduling.  Book sec. 12.1.1: "a single faulty gate *)
-(* can cause multiple data errors, even if the fault doesn't directly affect the  *)
-(* data block", and "if the code only corrects 1 error, it isn't strong enough to *)
-(* function properly".  The fix is a verified ancilla: cat states (sec. 12.1.2 -   *)
-(* 12.1.3) feeding Shor EC (sec. 12.2), or Steane EC (sec. 12.3), or Knill EC     *)
-(* (sec. 12.4).  Roadmap item 5.                                                  *)
-(*                                                                              *)
-(* Using it anyway is a deliberate, sourced choice rather than a shortcut.  Book  *)
-(* sec. 12.5.1: "Frequently people using surface codes don't even bother with     *)
-(* Shor EC, instead using the non-FT measurement technique of section 12.1.1      *)
-(* instead.  They're willing to put up with the fact that one fault can cause     *)
-(* multiple errors."  That concession is specific to the surface/LDPC setting; it  *)
-(* is not a general licence, and nothing here should be read as claiming the       *)
-(* extraction is fault tolerant for an arbitrary stabilizer code.                  *)
-(*                                                                              *)
-(* THE MECHANISM, worked out for *this* CNOT direction, because the book's is      *)
-(* mirrored and the naive transcription is wrong.  Figure 12.1b has an X on the    *)
-(* ancilla halfway through the ladder corrupting several data qubits, which holds  *)
-(* when the ancilla is the control.  Here the ancilla is the *target*, so:         *)
-(*                                                                              *)
-(*   - an X on the ancilla reaches no data qubit at all.  X lives on the target    *)
-(*     and CNOT only carries X from control to target, so it sits there until the  *)
-(*     measurement and flips that one outcome.  It is a pure readout error.        *)
-(*   - a Z (hence also a Y) on the ancilla is the one that spreads.  CNOT carries  *)
-(*     Z from target back to control, and the ancilla keeps its Z, so it lands on  *)
-(*     every data qubit the ladder has *still to touch*.  After the un-rotation    *)
-(*     the residual is exactly the un-extracted tail of the generator: a Z mid-    *)
-(*     ladder on the 5-qubit code's XZZXI leaves IZZXI, IIZXI or IIIXI depending   *)
-(*     on where it struck -- and, being a sub-product of the generator, it does    *)
-(*     not fire that generator's own check in that round.  A Z before the first    *)
-(*     CNOT leaves the whole generator, which is a stabilizer and harmless; a Z    *)
-(*     after the last leaves nothing.  Only mid-ladder hurts.                      *)
-(*                                                                              *)
-(* This is what turns a distance-three code's logical error rate from order p^2    *)
-(* into order p, and it is a defect of the *gadget*, not a property of circuit-     *)
-(* level noise: a gadget satisfying the book's gate and error-correction           *)
-(* propagation properties (sec. 10.2) keeps the p^2.                               *)
-(*                                                                              *)
-(* SCHEDULING, and idling.  The generators are extracted one after another rather  *)
-(* than interleaved into parallel layers, so the instruction list is sequential.    *)
-(* The *circuit* is not: instructions on disjoint qubits share a time step, and     *)
-(* circuitSchedule recovers those layers from the flat list by ASAP scheduling.     *)
-(* Idle mechanisms hang off them (DetectorModel.wl), so a waiting qubit is a fault  *)
-(* location like any other -- which is what book sec. 10.1.1, Definition 10.1 asks  *)
-(* for, listing preparation, gate, *wait* and measurement.                          *)
-(*                                                                              *)
-(* The "Idle" rate still DEFAULTS to zero, and that default is optimistic rather   *)
-(* than neutral.  Do not read it as "there is no time step to idle in" -- that      *)
-(* inference is exactly the one sec. 15.5.2 forbids, since it resolves an           *)
-(* ill-defined time step by *defining* one (the longest gate) and charging the      *)
-(* padding as storage error.  And sequential extraction means *more* waiting, not   *)
-(* less: sec. 15.5.1 shows partial parallelism multiplying the storage rate         *)
-(* (p_S -> 3 p_S and p_G -> p_G + 2 p_S at one-third parallelism) and states that   *)
-(* "to have a threshold, it is essential to do parallel gates, at least when the    *)
-(* storage error rate p_S is non-zero".  Scheduling is what makes the cost payable: *)
-(* the bit-flip circuit drops from 8 serial steps to 6 layers, and its idle count   *)
-(* from 28 qubit-steps to 18.  Set "Idle" and it is charged.                        *)
-(*                                                                              *)
-(* Reusing the ancillas across rounds is fine and is sourced.  Book sec. 15.4      *)
-(* re-examines the assumption that fresh qubits can be prepared mid-computation,    *)
-(* and names measure-and-flip reset as the remedy rather than the problem: reuse    *)
-(* is legitimate given non-destructive mid-circuit measurement and classical        *)
-(* conditioning, both of which are assumed here.  Sec. 15.4.3 adds the one caveat   *)
-(* that matters -- a reset ancilla is not truly fresh, and the residual should be   *)
-(* carried as a preparation error rate -- which is exactly what the noise model's   *)
-(* "Reset" rate is.                                                                *)
-(* ============================================================================ *)
+(* THE SYNDROME-EXTRACTION CIRCUIT, with one bare ancilla for each check (Got26 sec. 12.1.1, fig.
+   12.1a).  To measure a generator, rotate each qubit of its support so that its letter becomes
+   Z, apply CNOT from each of them to the ancilla, rotate back, and measure the ancilla in Z:
+
+       X -> H  (H X H = Z),    Y -> V  (V Y V^-1 = Z, V = sqrt(X)),    Z -> nothing
+
+   The data qubits are 1..n and the ancilla of generator j is n + j, reset and used again in
+   every round (sec. 15.4; what a reset leaves behind is the "Reset" rate).
+
+   NOT FAULT TOLERANT.  The ancilla is the target of the CNOTs.  An X on it reaches no data qubit
+   and flips one outcome.  A Z or a Y on it passes to every data qubit that the ladder has still
+   to touch: in the check XZZXI of the 5-qubit code it leaves IZZXI, IIZXI or IIIXI, and these
+   parts of the generator do not fire its own check in that round.  Before the first CNOT it
+   leaves the whole generator, which is harmless.  So one fault can cause several data errors,
+   and the failure rate of a distance-three code can be of order p and not p^2.  Surface codes
+   are often used with this extraction all the same (sec. 12.5.1).  The remedies are verified cat
+   states (Cat.wl, Measurement.wl) and Steane error correction (ErrorCorrection.wl).
+
+   WAITING.  The checks are extracted one after the other, but instructions on disjoint qubits
+   share a time step (circuitSchedule), and a qubit that waits is a fault location (Def 10.1).
+   The "Idle" rate is zero unless it is given, which is optimistic (sec. 15.5). *)
 
 (* ---- instructions ---- *)
 
@@ -201,42 +119,29 @@ codeCircuitInstructions[a_Association, rounds_Integer] := qecMemoKey[codeCircuit
 
 (* ---- the frame propagator ---- *)
 
-(* The whole point of the circuit being Clifford and the noise being Pauli: a
-   fault does not have to be simulated as a state, it can be carried as a Pauli
-   *frame* and pushed through the gates by conjugation, which over GF(2) is a few
-   XORs.  The noiseless run produces a fixed outcome record; a frame's only effect
-   is to flip a subset of those outcomes and to leave a residual Pauli on the data.
-   That is exactly Stim's model.  Phases never enter: the frame's contribution to an
-   outcome is whether it anticommutes with the measured Z, which is the X bit.
+(* FAULTS AS PAULI FRAMES.  The circuit is Clifford and the noise is Pauli, so a fault is carried
+   through the gates by conjugation.  It flips some of the outcomes and leaves a Pauli on the
+   data:
 
-     a gate        the table of Gate.wl, without the signs
-     R             the frame of the qubit is discarded, since it is prepared anew
-     M             record x: an X on the qubit flips the readout
-     MH            herald x: the same, but into the herald list
+     a gate  the table of Gate.wl, without the signs
+     R    the frame of the qubit is discarded
+     M    record x: an X on the qubit flips the readout
+     MH   herald x: the same, but into the herald list
 
-   A Pauli gate changes no frame, and is still emitted, since a gate the noise model
-   cannot see is a fault location silently lost.  A gate that takes a Pauli to something
-   else, such as T, is refused.
+   A Pauli gate changes no frame but stays in the list, since it is a fault location.  A gate
+   that takes a Pauli to something else, such as T, is refused.
 
-   Faults are given as {instructionIndex, qubit, {x, z}} and are applied *after*
-   the instruction at that index; index 0 means before the circuit starts, which
-   is where a code-capacity error on the data lands.  Readout noise is a fault on the
-   ancilla placed just before its "M".
+   A fault is {instructionIndex, qubit, {x, z}} and is applied after the instruction at that
+   index; index 0 is before the circuit.  A readout error is an X on the ancilla just before its
+   "M".
 
-   BACKWARDS, ONCE PER CIRCUIT.  Every output -- each record bit, each herald, each
-   bit of the final frame -- is a linear function of the frame, so instead of pushing
-   every fault forward through the circuit, the circuit is read once from the end,
-   applying the transpose of each gate.  What it gives, at every position and for
-   every qubit, is a pair of integers whose bits are the outputs an X or a Z there
-   would flip.  A fault is then a lookup and a fault set the XOR of its lookups, at
-   no cost in the length of the circuit.  This is how Stim analyses faults too.  The
-   table is memoised per circuit, which is what makes a loop of single faults over the
-   same gadget (the malignant counts, the Steane residuals) cheap. *)
+   BACKWARDS, ONCE FOR EACH CIRCUIT.  Every record bit, herald and bit of the final frame is
+   linear in the frame.  So the circuit is read once from the end with the transpose of each
+   gate, which gives for every place and qubit two integers, whose bits are the outputs that an X
+   or a Z there flips.  A fault is then a lookup, and a set of faults the XOR of its lookups. *)
 
 acceptEitherSpelling[framePropagate, framePropagateBatch, circuitSchedule, circuitIdleQubits,
     circuitInstructionLayers, circuitGaps, circuitIdleSlots, instructionEngineGates]
-
-frameZero[nq_Integer] := {ConstantArray[0, nq], ConstantArray[0, nq]}
 
 (* One instruction read backwards.  The 2 nq columns say, for every qubit, which outputs an X
    (the first nq) or a Z (the others) just after the instruction would flip; the result says
@@ -303,28 +208,10 @@ framePropagate[instr_List, nq_Integer, faults_List] := Replace[framePropagateBat
 
 (* ---- the schedule ---- *)
 
-(* The instruction list is flat and sequential, but the *circuit* is not: two
-   instructions on disjoint qubits happen in the same time step.  This groups the
-   instructions into parallel layers by ASAP list scheduling -- each instruction goes
-   into the earliest layer in which none of its qubits is already busy -- which
-   preserves the per-qubit order and never puts two instructions on one qubit into
-   the same layer.
-
-   The schedule is *derived*, not stored.  The instruction list stays canonical, so
-   every consumer that does not care about time -- framePropagate, the Stim writer,
-   the tests -- is untouched.  What it is for is idle noise: a qubit that no
-   instruction in a layer touches is waiting, and waiting is a fault location in its
-   own right.  Book sec. 10.1.1, Definition 10.1 lists preparation, gate, *wait* and
-   measurement; sec. 15.5.2 is explicit that an ill-defined time step is to be
-   *defined* (by the longest gate) and its padding charged as storage error, not
-   dropped.
-
-   Scheduling also shortens the circuit, which is the point of sec. 15.5.1: serial
-   extraction is the arrangement with the *most* idling, so charging zero for it is
-   optimistic in exactly the direction this gadget is already weakest.
-
-   Layers are lists of instruction indices in emission order, and the layers
-   themselves are in time order. *)
+(* TIME STEPS.  Each instruction goes into the earliest layer in which none of its qubits is
+   busy.  This keeps the order on every qubit.  The layers are lists of instruction indices, in
+   time order.  They are calculated from the instruction list and used for the noise of waiting
+   qubits. *)
 
 circuitSchedule[instr_List, nq_Integer, after_Association : <||>] := Values[KeySort[PositionIndex[circuitInstructionLayers[instr, nq, after]]]]
 
@@ -346,31 +233,15 @@ circuitInstructionLayers[instr_List, nq_Integer, after_Association : <||>] := La
     Range[Length[instr]]
 ]
 
-(* Where an idle fault goes.
+(* WHERE AN IDLE FAULT GOES.  The instruction list is not ordered by layer, so "after the layer"
+   is not a place in it.  For a fault on qubit q only the instructions on q that come after it
+   matter.  A fault on a qubit that waits in layer L is therefore put after the last instruction
+   on q in an earlier layer, or at index 0 if there is none.  Several waits can have the same
+   place and remain separate locations.
 
-   The subtlety, and it is easy to get wrong: the instruction list is NOT ordered by
-   layer.  ASAP scheduling puts {R, n+1} and {R, n+2} in the same first layer, so
-   layer 1 holds instructions 1 and 5 while layer 2 holds instruction 2 -- in
-   emission order, instruction 5 comes *after* instruction 2.  "The last instruction
-   of the layer" is therefore not a point in time, and anchoring an idle fault there
-   would drop it in an arbitrary place.
-
-   What is well defined is per qubit.  framePropagate walks the flat list, so for a
-   fault on qubit q the only thing that matters is which instructions touching q run
-   after it.  A qubit idle in layer L has, by definition, no instruction in that
-   layer, so the fault belongs after the last instruction touching q in an earlier
-   layer -- and at index 0, before the circuit, when none has run yet.
-
-   Several layers can therefore share an anchor: a data qubit touched once, in layer
-   2, is idle in layers 3, 4, 5 and 6 and all four anchor at that one instruction.
-   That is correct rather than a collapse -- they are four independent chances to
-   decohere during a wait that the propagator sees as a single gap, so they stay four
-   separate locations with one shared insertion point.
-
-   So the waits are read off the gaps: for each qubit, the stretches between one
-   instruction on it and the next, as {qubit, {layer, instruction}, {layer, instruction}}.
-   The first gap starts at layer 0 and the last ends one layer past the circuit, both
-   with instruction 0. *)
+   The waits are read off the gaps: for each qubit, the stretches between one instruction on it
+   and the next, as {qubit, {layer, instruction}, {layer, instruction}}.  The first gap starts at
+   layer 0 and the last ends one layer past the circuit, both with instruction 0. *)
 circuitGaps[instr_List, nq_Integer, after_Association : <||>] := With[
     {layerOf = circuitInstructionLayers[instr, nq, after]},
     {touches = GroupBy[

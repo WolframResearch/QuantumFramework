@@ -7,7 +7,6 @@ PackageImport["Wolfram`QuantumFramework`SecondQuantization`"]
 
 PackageExport[QECBosonicCode]
 
-PackageScope[bosonicCodeData]
 PackageScope[bosonicElement]
 PackageScope[bosonicNorm]
 PackageScope[bosonicErrorSet]
@@ -15,7 +14,7 @@ PackageScope[bosonicBlocks]
 PackageScope[ncDagger]
 
 
-QECBosonicCode::usage = "QECBosonicCode[{w0, w1}] represents a single-mode bosonic code with the given logical codewords, each an association <|n -> amplitude|> in the Fock basis, a list of {coefficient, amplitude} pairs in the coherent basis, or a pure single-mode QuantumState.\nQECBosonicCode[\"Binomial\"[N, S]] builds the binomial code of Michael et al. with parameters N and S.\nQECBosonicCode[\"Cat\"[legs, alpha]] builds the rotation-symmetric cat code of amplitude alpha on an even number of coherent-state legs; 2d legs correct up to d-1 photon losses.\nQECBosonicCode[spec, b] writes the code in the ladder operators b and b\[Dagger].\ncode[prop] gives a property; code[\"Properties\"] lists them.";
+QECBosonicCode::usage = "QECBosonicCode[{w0, w1}] represents a single-mode bosonic code with the given logical codewords, each an association <|n -> amplitude|> in the Fock basis, a list of {coefficient, amplitude} pairs in the coherent basis, or a pure single-mode QuantumState.\nQECBosonicCode[\"Binomial\"[N, S]] builds the binomial code of Michael et al. with parameters N and S.\nQECBosonicCode[\"Cat\"[legs, alpha]] builds the rotation-symmetric cat code of amplitude alpha on an even number of coherent-state legs; 2d legs correct up to d-1 photon losses in the limit of large alpha.\nQECBosonicCode[spec, b] writes the code in the ladder operators b and b\[Dagger].\ncode[prop] gives a property; code[\"Properties\"] lists them.";
 
 
 annihilator[a_Association] := a["LadderVariables"][[2, 1]]
@@ -30,9 +29,6 @@ ncDagger[a_, x_] := Replace[x, {annihilator[a] -> creator[a], creator[a] -> anni
 ncTimes[1, y_] := y
 ncTimes[x_, 1] := x
 ncTimes[x_, y_] := x ** y
-
-
-bosonicCodeData[QECBosonicCode[a_Association]] := a
 
 
 QECBosonicCode::words = "Codewords must be two associations <|n -> amplitude|> in the Fock basis, or two lists of {coefficient, amplitude} pairs in the coherent basis.";
@@ -56,7 +52,7 @@ QECBosonicCode::dependent = "The two codewords are one state up to a factor, or 
 (* Number states are independent, and so are coherent states of different amplitudes: the
    codewords are dependent exactly when their lists of coefficients are.  The assumptions can
    make two amplitudes equal, as a and its conjugate for a real a. *)
-independentWordsQ[ws_, basis_, assum_] := With[{words = If[basis === "Fock", ws, GroupBy[Simplify[#, assum], Last -> First, Total] & /@ ws]},
+independentWordsQ[ws_, basis_, assum_] := With[{words = If[basis === "Fock", Identity, GroupBy[#, Last -> First, Total] &] /@ Map[Simplify[#, assum] &, ws, {2}]},
     MatrixRank[Lookup[words, Key[#], 0] & /@ Union @@ Keys /@ words] === 2]
 
 codeObject[ws_, basis_, _, _, assum_] /; ! independentWordsQ[ws, basis, assum] := (Message[QECBosonicCode::dependent]; $Failed)
@@ -301,7 +297,7 @@ bosonicApproxOrder[a_Association, family_, var_] :=
                 If[ separateQ,
                     limitCorrectableQ[a, ws, overlaps, #, var] &,
                     AllTrue[Simplify[Flatten @ Values @ bosonicResidual[a, #], a["Assumptions"]],
-                        PossibleZeroQ @ Quiet @ Limit[#, var -> Infinity] &] &
+                        PossibleZeroQ @ Limit[#, var -> Infinity] &] &
                 ]
             ]
         ]

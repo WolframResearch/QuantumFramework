@@ -22,51 +22,27 @@ PackageScope[demTableFor]
 PackageScope[resultsRead]
 
 
-(* ============================================================================ *)
-(* The memory experiment.                                                       *)
-(*                                                                              *)
-(* Prepare a codeword, run r rounds of noisy syndrome extraction, read the data  *)
-(* out perfectly at the end, decode the whole detector history, and ask whether  *)
-(* the logical qubit survived.  With the detector model already built this is     *)
-(* GF(2) bookkeeping on top of it, and it comes in the same two routes as the     *)
-(* code-capacity rate: exact, or sampled.                                        *)
-(*                                                                              *)
-(* The exact route is the interesting one, because it is the move a sampling      *)
-(* simulator cannot make.  Every fault mechanism is a coin, and its effect is a    *)
-(* fixed vector of detector bits and observable bits.  Rather than enumerate the   *)
-(* 2^(number of faults) configurations -- hopeless -- carry the *distribution over *)
-(* effects*, a vector of length 2^(detectors + observables), and fold the coins in *)
-(* one at a time:                                                                 *)
-(*                                                                              *)
-(*     P'[s] = P[s] (1 - sum_i p_i) + sum_i p_i P[s xor sig_i]                    *)
-(*                                                                              *)
-(* the sum running over the mutually exclusive outcomes of one location, so a     *)
-(* three-way depolarizing channel is handled exactly rather than as three          *)
-(* independent coins.  Cost is (locations) x (state space), not 2^faults, and     *)
-(* with symbolic rates the answer is an exact polynomial in p and q -- a           *)
-(* circuit-level logical error rate in closed form.  The state space is what       *)
-(* bounds it: 2^((r+1) m + 2k) grows fast, so this is for the small codes and few  *)
-(* rounds, and $QECExactDetectorLimit says where it stops.                        *)
-(*                                                                              *)
-(* The default decoder names the most probable logical flip given the whole        *)
-(* detector history: from the table of all histories (Transform.wl) or, for the    *)
-(* sampled runs of an experiment too large for it, run by run (Posterior.wl).      *)
-(* Matching decoders plug in at the same point, reading the detector model and      *)
-(* returning the same thing.  The lightest error is a rule for perfect checks       *)
-(* only: with noisy ones it would ask for the fewest faults, which leaves every     *)
-(* history that needs more of them without an answer.                               *)
-(*                                                                              *)
-(* This is a different kind of decoder from the book's, not a variant of it.       *)
-(* Gottesman's FTEC (QECC book sec. 12.2.3) uses the repetitions only as a         *)
-(* certificate: find the last run of t+1 agreeing syndromes, conclude that one of  *)
-(* them was taken with no faults, discard everything else, and look that single    *)
-(* (n-k)-bit syndrome up in a table.  Correctness comes from an existence           *)
-(* argument.  What happens here instead is an optimisation over the whole           *)
-(* spacetime history: nothing is discarded, and all rounds are used jointly.         *)
-(* That is the strategy sec. 12.2.2 raises and then sets aside as hard to analyse   *)
-(* in general, so it inherits none of that section's guarantees -- what is exact     *)
-(* here is the error rate of a stated protocol, not a fault-tolerance proof.        *)
-(* ============================================================================ *)
+(* THE MEMORY EXPERIMENT.  Prepare a codeword, run r noisy rounds, read all checks once without
+   error, choose a correction from all results, and ask whether the logical state survived.
+
+   A fault location has outcomes that exclude each other, each with probability p_i and a fixed
+   effect sig_i on the detectors, observables and heralds.  Adding one location changes the joint
+   law of these bits by
+
+       P'[s] = P[s] (1 - sum_i p_i) + sum_i p_i P[s xor sig_i],
+
+   and the exact rate is a sum over this law (Transform.wl), an exact expression if the rates
+   have symbols.  $QECExactDetectorLimit bounds its size; larger experiments are sampled.
+
+   The default decision is the most probable class given all results: from the table of all
+   records (Transform.wl) or, for the sampled runs of a larger experiment, run by run
+   (Posterior.wl).  Matching reads the same model.  The lightest error is a rule for perfect
+   checks only: with noisy ones it would ask for the fewest faults, and leave the other records
+   without an answer.
+
+   Got26 sec. 12.2.3 instead waits for t + 1 agreeing syndromes in a row and uses only that one,
+   for which it proves fault tolerance.  Here all rounds are used together.  The failure rate is
+   exact, and it is no proof of fault tolerance. *)
 
 $QECExactDetectorLimit::usage = "$QECExactDetectorLimit is the most numbers that one table or matrix may have, among them the probabilities of all records and classes that an exact logical error rate with noisy checks sums over.";
 $QECExactDetectorLimit = 2^24;
@@ -75,7 +51,7 @@ QECLogicalErrorRate::detbig = "The detector model has `1` detectors and `2` obse
 QECLogicalErrorRate::lightest = "\"MinimumWeight\" undoes the lightest error that explains one syndrome, so it needs checks that are read without error. With noisy checks use the default, the most probable class given the results of all rounds, or \"Decoder\" -> \"Matching\".";
 QECLogicalErrorRate::symbolicshots = "A sampled rate needs numeric noise rates.";
 QECLogicalErrorRate::decoder = "`1` is not a decoder; the choices are `2`.";
-QECLogicalErrorRate::refrate = "A decoder cannot be chosen at the reference `1`; give a physical error rate above 0 and at most 1, or rules that make every rate of the noise a probability.";
+QECLogicalErrorRate::refrate = "A decoder cannot be chosen at the reference `1`; give a physical error rate above 0 and at most 1 that the noise reaches, or rules that make every rate of the noise a probability.";
 QECLogicalErrorRate::decoderref = "A reference rate `1` fixes the decoder of noise written in a symbolic rate; this noise has numeric rates, so its decoder is already fixed at them.";
 QECLogicalErrorRate::allrejected = "Every one of the `1` shots was rejected by a herald, so there is no accepted sample to take a rate from. Raise the shot count or lower the noise.";
 QECLogicalErrorRate::noacceptance = "The heralds reject with certainty, so the accepted probability is zero and there is no conditional rate to report. \"Rate\" comes back Indeterminate; \"Acceptance\" and \"Failure\" are still exact.";
@@ -178,6 +154,23 @@ conditionalRate[HoldPattern[Piecewise[pieces_, rest_]], acceptance_] := Piecewis
 conditionalRate[failure_, acceptance_] /; ! FreeQ[failure, Min] := failure / acceptance
 conditionalRate[failure_, acceptance_] := Together[failure / acceptance]
 
+(* The quotient can have a value where the acceptance vanishes, since common factors cancel.  If
+   some possible rates of the model make the acceptance zero, the range where it is not is
+   written with the rate. *)
+whereAccepted[Indeterminate, _, _] := Indeterminate
+whereAccepted[rate_, acceptance_, a_Association] := Replace[acceptedRange[acceptance, a], {True -> rate, range_ :> Piecewise[{{rate, range}}, Indeterminate]}]
+
+acceptedRange[acceptance_, _] /; NumericQ[acceptance] := True
+acceptedRange[acceptance_, a_Association] := With[{symbols = freeSymbols[acceptance]}, {possible = possibleRates[a, symbols]},
+    And @@ (nonzeroRange[#, possible, symbols] & /@ DeleteCases[First /@ FactorList[acceptance], _ ? NumericQ])]
+nonzeroRange[factor_, possible_, {x_}] /; PolynomialQ[factor, x] := Not[Reduce[factor == 0 && possible, x, Reals]]
+nonzeroRange[factor_, possible_, _] := Simplify[factor != 0, possible]
+
+(* What the rates in the given symbols alone ask of them.  The outcomes of a location exclude each
+   other, so each has a probability and their total too. *)
+possibleRates[a_Association, symbols_List] := With[{rates = a["Probabilities"]},
+    And @@ (0 <= # <= 1 & /@ Select[Union[rates, Total[rates[[#]]] & /@ demGroups[a]], MatchQ[freeSymbols[#], {__}] && SubsetQ[symbols, freeSymbols[#]] &])]
+
 
 (* ---- exact ---- *)
 
@@ -195,15 +188,15 @@ demExactFailure[a_Association, table_, cycles_Integer : 1] := Replace[patternsRe
 (* The failure of the decision d, and with heralds the acceptance; or that of several cycles of
    perfect checks, each corrected by d. *)
 failureReport[d_List, 1][a_Association] := With[{nh = Lookup[a, "Heralds", 0]},
-    conditionalReport[keptSums[a, {failureWeights[d, a["Observables"]], If[nh === 0, Nothing, everyRun[a]]}], nh]
+    conditionalReport[keptSums[a, {failureWeights[d, a["Observables"]], If[nh === 0, Nothing, everyRun[a]]}], a]
 ]
 failureReport[d_List, cycles_][a_Association] := cyclesFailure[leftSums[a, d], cycles]
 
 (* The failure, or with heralds the failure, the acceptance and the rate conditional on it.
    An acceptance of exactly zero, a herald that fires with certainty, is reported, as on the
    sampled route. *)
-conditionalReport[{num_}, 0] := num
-conditionalReport[{num_, den_}, _] := With[{rate = conditionalRate[num, den]},
+conditionalReport[{num_}, _] := num
+conditionalReport[{num_, den_}, a_Association] := With[{rate = whereAccepted[conditionalRate[num, den], den, a]},
     If[rate === Indeterminate, Message[QECLogicalErrorRate::noacceptance]];
     <|"Rate" -> rate, "Acceptance" -> den, "Failure" -> num|>
 ]

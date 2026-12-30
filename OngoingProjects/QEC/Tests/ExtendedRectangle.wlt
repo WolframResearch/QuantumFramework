@@ -448,14 +448,14 @@ VerificationTest[
         {FailureQ[th], th["Missing"], th["Built"], th["GateSet"]}
     ],
     {True, {"H", "S", "T"}, {"Preparation", "Measurement", "Wait", "CNOT"}, "Universal"},
-    {QECThreshold::incomplete},
+    {QECCircuit::rectanglelocation, QECCircuit::rectanglelocation, QECCircuit::rectanglelocation, General::stop, QECThreshold::incomplete},
     TestID -> "QEC-ExRec-incomplete-universal-gate-set-refused"
 ]
 
 VerificationTest[
     {QECThreshold[shor, All, "GateSet" -> "Clifford"]["Missing"], QECThreshold[shor, All, "GateSet" -> "Clifford", "Counting" -> "BadSets"]["Missing"]},
     {{"H", "S"}, {"H", "S"}},
-    {QECThreshold::incomplete, QECThreshold::incomplete},
+    {QECCircuit::rectanglelocation, QECCircuit::rectanglelocation, QECThreshold::incomplete, QECCircuit::rectanglelocation, General::stop, QECThreshold::incomplete},
     TestID -> "QEC-ExRec-incomplete-clifford-gate-set-refused-in-both-countings"
 ]
 
@@ -463,7 +463,7 @@ VerificationTest[
 VerificationTest[
     Keys[QECThreshold[shor, All, "GateSet" -> "Clifford"]["Diagnostics"]],
     {"H", "S"},
-    {QECThreshold::incomplete},
+    {QECCircuit::rectanglelocation, QECCircuit::rectanglelocation, QECThreshold::incomplete},
     TestID -> "QEC-ExRec-incomplete-gate-set-keeps-diagnostics"
 ]
 

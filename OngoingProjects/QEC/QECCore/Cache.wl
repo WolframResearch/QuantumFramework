@@ -8,21 +8,10 @@ PackageScope[$QECMemoisedFunctions]
 PackageScope[qecMemoKey]
 
 
-(* ============================================================================ *)
-(* Memoisation, and how to undo it.                                             *)
-(*                                                                              *)
-(* Derived properties are memoised on the code's data association: the standard  *)
-(* form, the logical operators, the distance, the decoder table and the encoder  *)
-(* are each computed at most once per code.  Since a QECCode is an immutable      *)
-(* expression, that cache lives in the DownValues of the internal functions,      *)
-(* keyed by the association.                                                     *)
-(*                                                                              *)
-(* Which is fine in a session and a trap while developing the package: reloading  *)
-(* a file adds the new general rule but leaves the old cached answers in place,   *)
-(* and a literal-argument rule always outranks a pattern rule.  The stale answer  *)
-(* then wins silently and the reload looks like it did nothing.  QECClearCache[]  *)
-(* drops the cached answers and keeps the definitions, so a reload takes effect.  *)
-(* ============================================================================ *)
+(* MEMOISATION.  Derived properties of a code (standard form, logical operators, distance,
+   decoder table, encoder) are each computed once and kept in the DownValues of the internal
+   functions, keyed by the code's association.  A reload of a file leaves these answers in place,
+   and they outrank its new general rules: QECClearCache[] drops them and keeps the definitions. *)
 
 (* The store every memoised function goes through:  f[a_] := qecMemoKey[f[a]] = rhs.
    It keeps the answer only while the framework's property cache is on, so

@@ -12,33 +12,22 @@ PackageScope[classPosterior]
 PackageScope[mostProbableOf]
 
 
-(* ============================================================================ *)
-(* The class probabilities of one run.                                          *)
-(*                                                                              *)
-(* The table of the most probable class needs the probabilities of all records.  *)
-(* A sampled rate needs the decision only for the records that were drawn, and    *)
-(* for one record r the probabilities w(r, c) of its classes are a much smaller   *)
-(* sum, because the values of all parities are known.                             *)
-(*                                                                              *)
-(* A location has outcomes that exclude each other, each with an effect on some   *)
-(* parities (detectors and heralds) and on the class.  The parities are finished   *)
-(* one after the other.  To finish one, the locations that touch it and are not    *)
-(* counted yet are added.  Then nothing else can flip it, and only the part that   *)
-(* agrees with its observed value is kept; a herald is observed as 0.  What is     *)
-(* carried on is the joint probability of the class and of the parities that are   *)
-(* touched and not finished.  At the end that is w(r, c), up to a common factor.   *)
-(*                                                                              *)
-(* The next parity is the carried one that adds the fewest new ones, so nothing     *)
-(* here refers to rounds.  The cost is set by the number of bits that are carried   *)
-(* together: for a memory experiment about the checks of one round, however many    *)
-(* rounds there are.                                                               *)
-(*                                                                              *)
-(* Only non-negative numbers are added and multiplied, so a rare record keeps its   *)
-(* digits, as in the full table (Transform.wl).  What a number can lose by being     *)
-(* too small for the machine is bounded on the way, and a record that machine       *)
-(* numbers cannot decide is calculated again in whole numbers.  Records with the    *)
-(* same beginning share the work up to where they differ.                           *)
-(* ============================================================================ *)
+(* THE CLASS PROBABILITIES OF ONE RUN.  A sampled rate needs the decision only for the records r
+   that were drawn, and for one of them the probabilities w(r, c) of its classes are a small sum,
+   because all parities (detectors and heralds) are known.
+
+   The parities are finished one after the other.  To finish one, the locations that touch it and
+   are not counted yet are added.  Nothing else can flip it then, and only the part that agrees
+   with its observed value is kept; a herald is observed as 0.  What is carried on is the joint
+   probability of the class and of the parities that are touched and not finished.  At the end
+   that is w(r, c), up to a common factor.  The next parity is the one that adds the fewest new
+   ones, and the cost is set by how many are carried together: in a memory experiment about the
+   checks of one round, however many rounds there are.
+
+   Only non-negative numbers are added and multiplied, so a rare record keeps its digits.  What a
+   number can lose by being too small for the machine is bounded, and a record that machine
+   numbers cannot decide is calculated again in whole numbers.  Records with the same beginning
+   share the work up to where they differ. *)
 
 $QECRunLimit::usage = "$QECRunLimit is the most numbers that are carried at once when the most probable class is calculated for one sampled run. The parity that is being finished is counted with those that are carried.";
 $QECRunLimit = 2^16;

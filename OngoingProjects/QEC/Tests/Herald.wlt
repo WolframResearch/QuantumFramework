@@ -120,12 +120,13 @@ VerificationTest[
 (* THE ALGEBRA, exactly and symbolically.  Mechanism C rejects with probability ph, so
    acceptance is 1 - ph.  The joint failure is the logical fault AND acceptance.  And
    the conditional rate is just pl: post-selection here is independent of the logical
-   fault, so conditioning divides it back out. *)
+   fault, so conditioning divides it back out.  At ph = 1 every run is rejected and there is no
+   rate. *)
 VerificationTest[
     With[{ex = qecExact[toy, toyTable]},
-        Simplify[{ex["Rate"], ex["Acceptance"], ex["Failure"]} == {pl, 1 - ph, pl (1 - ph)}]
+        {Simplify[{ex["Rate"], ex["Acceptance"], ex["Failure"]} == {pl, 1 - ph, pl (1 - ph)}, ph != 1], ex["Rate"] /. ph -> 1}
     ],
-    True,
+    {True, Indeterminate},
     TestID -> "QEC-Herald-exact-conditioning-is-correct"
 ]
 

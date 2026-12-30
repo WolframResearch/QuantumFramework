@@ -10,9 +10,7 @@ PackageScope[acceptEitherSpelling]
 PackageScope[$eitherSpellingFunctions]
 
 PackageScope[codeData]
-PackageScope[codeCheckMatrix]
 PackageScope[codeBasis]
-PackageScope[codeQubits]
 PackageScope[codeStabilizerCount]
 PackageScope[codeLogicalQubits]
 PackageScope[codeCheckOrder]
@@ -78,7 +76,6 @@ PackageScope[codeCircuitInstructions] (* Circuit.wl *)
 PackageScope[generatorInstructions]
 PackageScope[framePropagate]
 PackageScope[$circuitOneQubitOps]
-PackageScope[frameZero]
 PackageScope[instructionEngineGates]
 
 PackageScope[$QECNamedCodes]          (* Families.wl *)
@@ -101,23 +98,13 @@ PackageScope[memoryRefusal]           (* QECCircuit.wl *)
 PackageScope[basisRefusal]
 
 
-(* ============================================================================ *)
-(* The code object.                                                             *)
-(*                                                                              *)
-(* A stabilizer code is stored the way the engine stores a tableau: a check      *)
-(* matrix of symplectic rows plus a separate phase list, never as Pauli strings. *)
-(* Strings are produced on demand by the "Generators" property.                  *)
-(*                                                                              *)
-(*   "CheckMatrix"  m x 2n integer matrix, row i = {x1..xn, z1..zn}             *)
-(*   "Phases"       length-m list in Z4; Hermitian generators have 0 or 2       *)
-(*   "Qubits"       n                                                           *)
-(*                                                                              *)
-(* Everything else -- distance, logical operators, standard form, decoder,       *)
-(* encoder -- is derived and memoised on the data association, so a property is  *)
-(* computed at most once per code no matter how often it is asked for.  The      *)
-(* prototype recomputed the standard form inside LogicalOperators, inside        *)
-(* CodeDistance, and again inside every summary-box redraw.                      *)
-(* ============================================================================ *)
+(* THE CODE OBJECT.  A stabilizer code is a check matrix with a list of phases:
+
+     "CheckMatrix"   m x 2n integer matrix, row i = {x1..xn, z1..zn}
+     "Phases"        length-m list in Z4; Hermitian generators have 0 or 2
+     "Qubits"        n
+
+   Everything else is derived from these and computed once for each code. *)
 
 QECCode::usage = "QECCode[{gen1, gen2, ...}] represents a stabilizer code with the given Pauli string generators.\nQECCode[name] builds a named code, such as \"SteaneCode\" or \"5QubitCode\", or a code family at its default size.\nQECCode[name[params]] builds a member of a code family, such as QECCode[\"Surface\"[3]], QECCode[\"Repetition\"[5]] or QECCode[\"CSS\"[hx, hz]].\nQECCode[\"Concatenated\"[outer, inner]] encodes every qubit of the outer code again with the inner code, which has one logical qubit.\nQECCode[\"Pasted\"[code1, code2, s1, s2]] puts two codes side by side: the first s1 generators of code1 and the first s2 of code2 act alone, and the rest are multiplied in pairs.\nQECCode[\"QubitRemoved\"[code, q]] removes qubit q, which uses up two generators; without q, the last qubit that can be removed.\nQECCode[ps] converts a Wolfram`QuantumFramework`PauliStabilizer into a code.\ncode[\"TransversalGate\", g] gives the circuit that applies the gate g to every qubit of a block, and code[\"LogicalAction\", g] what it does to the logical qubits; with All in place of g, every one-qubit Clifford gate that keeps the code space.\ncode[\"ErrorProbability\", noise, pauli], code[\"MeanWeight\", noise], code[\"RandomErrors\", noise, count] and code[\"QuantumChannel\", noise, qubits] describe noise on its qubits; $QECNoiseNames says how noise is written.\ncode[prop] gives a property; code[\"Properties\"] lists them; $QECCodeNames lists the names.";
 
@@ -181,8 +168,6 @@ acceptEitherSpelling[fs__Symbol] := (
 (* ---- accessors on the data association ---- *)
 
 codeData[QECCode[a_Association]] := a
-codeCheckMatrix[a_Association] := a["CheckMatrix"]
-codeQubits[a_Association] := a["Qubits"]
 codeStabilizerCount[a_Association] := Length[a["CheckMatrix"]]
 codeLogicalQubits[a_Association] := a["Qubits"] - Length[a["CheckMatrix"]]
 
