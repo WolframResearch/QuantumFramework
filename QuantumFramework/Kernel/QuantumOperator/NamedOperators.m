@@ -7,6 +7,7 @@ PackageScope["pauliZGate"]
 PackageScope["controlledZGate"]
 PackageScope["FromOperatorShorthand"]
 PackageScope["jumpOperator"]
+PackageScope["controlledOrder"]
 
 
 
@@ -529,6 +530,19 @@ QuantumOperator[("C" | "Controlled")[qo_ ? QuantumOperatorQ /; qo["ControlOrder"
         Complement[Union[qo["ControlOrder0"], control0], control1]
     ], opts]
 
+(* The control wires followed by the wires of the gate. A gate wire that is also a control wire moves to a free one. *)
+controlledOrder[control_, order_] := Join @@ NestWhile[
+    Apply[
+        Block[{
+            lhs = Intersection[#1, #2], rhs},
+            rhs = Take[DeleteElements[Range[Min[#1, #2], Max[#1, #2] + Length[lhs]], #1], UpTo[Length[lhs]]];
+            {Join[#1, rhs], DeleteElements[#2, lhs]}
+        ] &
+    ],
+    {control, order},
+    Apply[IntersectingQ]
+]
+
 QuantumOperator[("C" | "Controlled")[qo_ ? QuantumOperatorQ, control1 : _ ? orderQ | {}, control0 : _ ? orderQ | {} : {}], opts___] /; qo["VectorQ"] := Enclose @ With[{
     controls1 = Length[control1],
     controls0 = Length[control0],
@@ -542,20 +556,7 @@ QuantumOperator[("C" | "Controlled")[qo_ ? QuantumOperatorQ, control1 : _ ? orde
             op["Matrix"],
             identityMatrix[(2 ^ controls0 - 1) 2 ^ controls1 qo["MatrixNameDimensions"]]
         }],
-        With[{order = Join @@ NestWhile[
-                Apply[
-                    Block[{
-                        lhs = Intersection[#1, #2], rhs},
-                        rhs = Take[DeleteElements[Range[Min[#1, #2], Max[#1, #2] + Length[lhs]], #1], UpTo[Length[lhs]]];
-                        {Join[#1, rhs], DeleteElements[#2, lhs]}
-                    ] &
-                ],
-                {control, #},
-                Apply[IntersectingQ]
-            ] & /@ op["Order"]
-        },
-            order
-        ],
+        controlledOrder[control, #] & /@ op["Order"],
         op, controls1, controls0,
         Subscript["C", op["Label"]][control1, control0],
         opts
@@ -628,22 +629,61 @@ QuantumOperator[(name : "C0" | "Controlled0")[], opts___] := QuantumOperator["C0
 ] *)
 
 
-QuantumOperator[("Multiplexer" | "BlockDiagonal")[qos__], opts___] := Block[{sorted = QuantumOperator[#]["Sort"] & /@ {qos}},
+(* The matrix of each operator is a block, in the order given, and the operator acts on the direct sum of their whole spaces,
+   which is one qudit on the first of their wires. One operator alone keeps its qudits. *)
+QuantumOperator[("Multiplexer" | "BlockDiagonal")[qos__], opts___] := Block[{
+    sorted = QuantumOperator[#]["Sort"] & /@ {qos},
+    order, basis
+},
+    order = {Union @@ (#["OutputOrder"] & /@ sorted), Union @@ (#["InputOrder"] & /@ sorted)};
+    basis = QuantumBasis[#["OutputDimensions"], #["InputDimensions"]] & /@ sorted;
+    If[ Length[sorted] == 1,
+        basis = First[basis],
+        order = Take[#, UpTo[1]] & /@ order;
+        basis = QuantumBasis[
+            "Output" -> directSumQuditBases @@ (#["Output"] & /@ basis),
+            "Input" -> directSumQuditBases @@ (#["Input"] & /@ basis)
+        ]
+    ];
     QuantumOperator[
-        QuantumOperator[
-            blockDiagonalMatrix[#["MatrixRepresentation"] & /@ sorted],
-            {Union @@ (#["OutputOrder"] & /@ sorted), Union @@ (#["InputOrder"] & /@ sorted)},
-            Plus @@ (QuantumBasis[#["OutputDimensions"], #["InputDimensions"]] & /@ sorted)
-        ],
+        QuantumOperator[blockDiagonalMatrix[#["MatrixRepresentation"] & /@ sorted], order, basis],
         opts,
         "Label" -> CirclePlus @@ (#["Label"] & /@ sorted)
     ]["SetFullOrder"]
 ]
 
-QuantumOperator[("Multiplexer" | "BlockDiagonal")[qos__], order : _ ? autoOrderQ, opts___] := With[{
-    op = QuantumOperator["Multiplexer"[qos], opts]
+(* The dimensions of the wires that the blocks are written on. Blocks that act on the same qudits give a multiplexer: the
+   first wires select the block and the last ones carry the qudits. Other blocks share the prime factors of the whole dimension. *)
+multiplexerDimensions[_, dim_, 1] := {dim}
+
+multiplexerDimensions[dims_, dim_, n_] := SelectFirst[
+    {
+        If[SameQ @@ dims, Splice @ {
+            Prepend[First[dims], Length[dims]],
+            Join[Catenate[ConstantArray @@@ FactorInteger[Length[dims]]], First[dims]]
+        }, Nothing],
+        Catenate[ConstantArray @@@ FactorInteger[dim]]
+    },
+    Length[#] == n &
+]
+
+QuantumOperator[("Multiplexer" | "BlockDiagonal")[qos__], Automatic, opts___] := QuantumOperator["Multiplexer"[qos], opts]
+
+QuantumOperator[("Multiplexer" | "BlockDiagonal")[qos__], order : _ ? autoOrderQ, opts___] := Enclose @ Block[{
+    ops = QuantumOperator /@ {qos},
+    op, orders, dims
 },
-    QuantumOperator[op, order, QuantumBasis[Join[Table @@@ FactorInteger[op["OutputDimension"]]], Sequence @@ op["Basis"]["Options"]]] /; op["OutputDimension"] == op["InputDimension"]
+    op = ConfirmBy[QuantumOperator["Multiplexer"[Splice[ops]], opts], QuantumOperatorQ];
+    orders = If[MatchQ[order, _ ? orderQ], {order, order}, MapThread[Replace[#1, Automatic -> #2] &, {order, op["Order"]}]];
+    dims = MapThread[
+        ConfirmMatch[
+            multiplexerDimensions[Function[qo, qo[#1]] /@ ops, op[#2], Length[#3]],
+            _List,
+            StringTemplate["Blocks of total dimension `` can not be written on the wires ``"][op[#2], #3]
+        ] &,
+        {{"OutputDimensions", "InputDimensions"}, {"OutputDimension", "InputDimension"}, orders}
+    ];
+    QuantumOperator[op["MatrixRepresentation"], orders, QuantumBasis[First[dims], Last[dims], Sequence @@ op["Basis"]["Options"]]]
 ]
 
 QuantumOperator[("Multiplexer" | "BlockDiagonal")[], opts___] := QuantumOperator["I", opts]

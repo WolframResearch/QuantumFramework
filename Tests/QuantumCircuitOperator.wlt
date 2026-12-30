@@ -73,6 +73,36 @@ VerificationTest[
     TestID -> "Multiplexer-unitary"
 ]
 
+(* The matrix is block diagonal in the select qubits, also for gates that have controls of their own on the select wires *)
+multiplexerBlocksQ[gates__] := With[{
+    blocks = Normal[QuantumOperator[#]["Sort"]["Matrix"]] & /@ {gates},
+    m = Normal[QuantumOperator[QuantumCircuitOperator["Multiplexer"[gates]]]["Sort"]["Matrix"]]
+},
+    With[{blockDiagonal = Normal[BlockDiagonalMatrix[blocks]]},
+        Dimensions[m] === Dimensions[blockDiagonal] && Max[Abs[N[m - blockDiagonal]]] < 10 ^ -10
+    ]
+]
+
+VerificationTest[multiplexerBlocksQ["X", "Z"], True, TestID -> "Multiplexer-blocks-one-qubit"]
+VerificationTest[multiplexerBlocksQ["CNOT", "SWAP"], True, TestID -> "Multiplexer-blocks-CNOT-SWAP"]
+VerificationTest[multiplexerBlocksQ["C0NOT", "CNOT"], True, TestID -> "Multiplexer-blocks-control-on-zero"]
+VerificationTest[multiplexerBlocksQ["CNOT" -> {2, 1}, "SWAP"], True, TestID -> "Multiplexer-blocks-reversed-CNOT"]
+VerificationTest[multiplexerBlocksQ["CNOT", "CZ", "CH", "SWAP"], True, TestID -> "Multiplexer-blocks-two-select-qubits"]
+VerificationTest[multiplexerBlocksQ["Toffoli", "XYZ"], True, TestID -> "Multiplexer-blocks-Toffoli"]
+
+VerificationTest[
+    #["InputOrder"] & /@ QuantumCircuitOperator["Multiplexer"["CNOT" -> {2, 3}, "SWAP" -> {2, 3}]]["Operators"],
+    {{1, 2, 3}, {1, 2, 3}},
+    TestID -> "Multiplexer-keeps-wires-that-are-free"
+]
+
+(* with the select qubit on wire 2, a gate goes to the same wires whether it has controls or not *)
+VerificationTest[
+    {#["ControlOrder"], #["TargetOrder"]} & /@ QuantumCircuitOperator["Multiplexer"["CNOT", "SWAP"] -> 1]["Operators"],
+    {{{1, 2}, {3}}, {{2}, {1, 3}}},
+    TestID -> "Multiplexer-select-on-the-second-wire"
+]
+
 (* Graph circuit arity tracks vertex count *)
 VerificationTest[QuantumCircuitOperator["Graph"[CompleteGraph[5]]]["Arity"], 5, TestID -> "Graph-K5-arity"]
 VerificationTest[QuantumCircuitOperator["Graph"[PathGraph[Range[4]]]]["Arity"], 4, TestID -> "Graph-P4-arity"]
