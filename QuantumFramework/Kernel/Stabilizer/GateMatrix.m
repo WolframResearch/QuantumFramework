@@ -269,7 +269,7 @@ stabilizerMatrixRemember[tag_, key_, value_] := With[{full = Hash[{tag, key}]},
 stabilizerTestedRows[m_, k_, diagonalQ_, label_, key_] :=
     stabilizerMatrixRemember["Rows", key, (stabilizerLargeGateWarning[m, k, diagonalQ, label]; stabilizerCliffordRows[m])]
 
-stabilizerManyQubitSpecs[m_, k_Integer, label_] := With[{diagonalQ = stabilizerStructurallyDiagonalQ[m], key = Hash[m]},
+stabilizerManyQubitSpecs[m_, k_Integer, label_] := With[{diagonalQ = stabilizerStructurallyDiagonalQ[m], key = Hash[inPrecision[m]]},
     With[{factors = stabilizerMatrixRemember["Factors", key, stabilizerFactors[m, k, diagonalQ]]},
         Which[
             (* a product is read factor by factor, and refused when a factor is refused *)
@@ -291,7 +291,7 @@ stabilizerMatrixRows[m_, label_ : None] := With[{k = Log2[Length[m]]},
         ! IntegerQ[k] || k < 1, Missing["NotQubit"],
         k == 1, stabilizerCliffordRows[Normal[m]],
         ! stabilizerNumericArrayQ[m], Missing["Symbolic"],
-        True, With[{diagonalQ = stabilizerStructurallyDiagonalQ[m], key = Hash[m]},
+        True, With[{diagonalQ = stabilizerStructurallyDiagonalQ[m], key = Hash[inPrecision[m]]},
             With[{factors = stabilizerMatrixRemember["Factors", key, stabilizerFactors[m, k, diagonalQ]]},
                 Which[
                     ListQ[factors], stabilizerProductRows[factors],
@@ -437,7 +437,7 @@ SetAttributes[stabilizerRemember, HoldAll]
 stabilizerRemember[memo_Symbol, key_, value_, limit_ : 4096] := (If[Length[memo] >= limit, memo = <||>]; memo[key] = value)
 
 stabilizerGateKey[op_QuantumOperator] := With[{basis = op[[1, 2]]},
-    Hash[{op[[1, 1]], basis["Input"], basis["Output"], basis["Picture"], Ordering[op["InputOrder"]], Ordering[op["OutputOrder"]]}]
+    Hash[{inPrecision[op[[1, 1]]], basis["Input"], basis["Output"], basis["Picture"], Ordering[op["InputOrder"]], Ordering[op["OutputOrder"]]}]
 ]
 
 stabilizerOperatorClassification[op_QuantumOperator] := Which[
@@ -479,7 +479,7 @@ stabilizerOperatorSpecs[op_QuantumOperator] := With[{in = op["InputOrder"], out 
             With[{local = Lookup[$stabilizerGateMemo, key, stabilizerRemember[$stabilizerGateMemo, key, stabilizerOperatorClassification[op]]]},
                 Which[
                     ListQ[local], Replace[local, (g_ -> w_List) :> (g -> wires[[w]]), {1}],
-                    MatchQ[local, Missing["NotClifford" | "NotProduct" | "Symbolic"]], With[{tokenKey = Hash[{key, op["Label"], in}]},
+                    MatchQ[local, Missing["NotClifford" | "NotProduct" | "Symbolic"]], With[{tokenKey = Hash[{key, inPrecision[op["Label"]], in}]},
                         Replace[
                             Lookup[$stabilizerTokenMemo, tokenKey, stabilizerRemember[$stabilizerTokenMemo, tokenKey, stabilizerTokenSpecs[op, wires, First[local]]]],
                             _Missing :> {Missing[First[local], op]}
@@ -565,7 +565,7 @@ stabilizerBulkOperatorSpecs[{}] := {}
 stabilizerBulkOperatorSpecs[operators_List] := With[{data = stabilizerOperatorData /@ operators},
     Catenate[Last /@ SortBy[
         Catenate[stabilizerOperatorGroupSpecs[operators[[#]], data[[First[#]]], #] & /@
-            Values[PositionIndex[data]]],
+            Values[PositionIndex[inPrecision /@ data]]],
         First
     ]]
 ]
@@ -573,7 +573,7 @@ stabilizerBulkOperatorSpecs[operators_List] := With[{data = stabilizerOperatorDa
 (* Preserve matrix-based classification on the first pass. The complete circuit
    expression, including basis, wires, labels and parameters, verifies a cache hit.
    Both plan caches are bounded and cleared by stabilizerClearCaches[]. *)
-stabilizerExecutionPlan[qco_QuantumCircuitOperator] := With[{key = Hash[qco]},
+stabilizerExecutionPlan[qco_QuantumCircuitOperator] := With[{key = Hash[inPrecision[qco]]},
     With[{cached = Lookup[$stabilizerCircuitMemo, key, None]},
         If[ListQ[cached] && First[cached] === qco,
             Last[cached],

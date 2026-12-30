@@ -75,6 +75,9 @@ QuantumChannel[qm : _ ? QuantumMeasurementOperatorQ | _ ? QuantumMeasurementQ] :
    output wires, acts on a state on its wires as Tr_env[V rho V^dagger]: V composed with the
    state (QuantumOperator acting on a state), then the environment, which sorts first, traced
    out. This is Sum_k K_k rho K_k^dagger over the Kraus operators V stacks. *)
+(qc_QuantumChannel ? QuantumChannelQ)[qs_ ? QuantumStateQ] /; stateWiresQ[qc, qs] && skewMatrixStateQ[qs] :=
+    actOnQudits[qc, qs, Range[qs["OutputQudits"]], qc["InputOrder"], Select[sortedOutputs[qc, qs], Positive]]
+
 (qc_QuantumChannel ? QuantumChannelQ)[qs_ ? QuantumStateQ] /; stateWiresQ[qc, qs] := With[{v = qc["QuantumOperator"]},
     If[ computationalActionQ[v, qs] && squareOnWiresQ[v, qc["TraceQudits"]],
         computationalAction[krausMatrices[qc], Sort[qc["InputOrder"]], qs],

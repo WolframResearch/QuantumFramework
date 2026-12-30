@@ -7,6 +7,8 @@ PackageExport["QuantumState"]
 PackageScope["quantumStateQ"]
 PackageScope["QuantumStateQ"]
 PackageScope["addQuantumStates"]
+PackageScope["doubledReducedMatrix"]
+PackageScope["productState"]
 
 
 QuantumState::invalidName = "`1` is not a recognized QuantumState constructor"
@@ -179,6 +181,8 @@ QuantumState[qs_ ? QuantumStateQ, newBasis_ ? QuantumBasisQ] /; qs["Dimension"] 
     Enclose[Which[
         qs["Dimension"] == 0,
         QuantumState[qs["State"], newBasis],
+        nearlyParallelChangeQ[qs["State"], qs["Basis"], newBasis],
+        QuantumState[changedFrame[qs["State"], qs["Basis"], newBasis], newBasis],
         qs["VectorQ"],
         QuantumState[
             (* TODO: ConfirmQuiet hides Dot::dotsh from shape mismatches; precompute shapes via Dimensions and assert before Dot *)
@@ -244,9 +248,14 @@ QuantumState /: Unequal[qs__QuantumState] := ! Equal[qs]
 
 QuantumState /: (f_Symbol ? numericFunctionQ)[left : Except[_QuantumState] ..., qs_QuantumState, right : Except[_QuantumState | OptionsPattern[]] ..., opts : OptionsPattern[]] :=
     Enclose @ QuantumState[
-        ConfirmBy[If[MatchQ[f, Times | Conjugate] && qs["VectorQ"], f[left, qs["StateVector"], right], matrixFunction[f, qs["DensityMatrix"], {left}, {right}, opts]], stateQ],
+        ConfirmBy[If[MatchQ[f, Times | Conjugate] && qs["VectorQ"], f[left, qs["StateVector"], right], scaledOrMapped[f, qs["MatrixState"]["DensityMatrix"], qs["Basis"], {left}, {right}, opts]], stateQ],
         qs["Basis"]
     ]
+
+(* a multiple of a matrix that keeps its digits in nearly parallel elements keeps them too *)
+scaledOrMapped[Times, d_, qb_, {left___}, {right___}, ___] := Times @@ sameDigits[Append[{#, None} & /@ {left, right}, {d, qb}]]
+
+scaledOrMapped[f_, d_, _, args___] := matrixFunction[f, d, args]
 
 (* Trace *)
 
@@ -259,7 +268,7 @@ addQuantumStates[qs1_QuantumState ? QuantumStateQ, qs2_QuantumState ? QuantumSta
     QuantumState[
         If[ qs1["StateType"] === qs2["StateType"] === "Vector",
             qs1["StateVector"] + QuantumState[qs2, qs1["Basis"]]["StateVector"],
-            qs1["DensityMatrix"] + QuantumState[qs2, qs1["Basis"]]["DensityMatrix"]
+            Plus @@ sameDigits[{#["MatrixState"]["DensityMatrix"], qs1["Basis"]} & /@ {qs1, QuantumState[qs2, qs1["Basis"]]}]
         ],
         qs1["Basis"],
         "ParameterSpec" -> MergeParameterSpecs[qs1, qs2]
@@ -368,8 +377,8 @@ QuantumState[qs__QuantumState ? QuantumStateQ] := QuantumState[
 (* Whether composing the two as operators gives their composition as states. The operators
    number the qudits as wires from 1, which puts the extra outputs of top, or the extra inputs
    of bot, on wires of qudits left alone. They do not convert between different bases of the
-   contracted qudits for density matrices in phase space, and pair a vector with a density
-   matrix correctly only in orthonormal bases. *)
+   contracted qudits for density matrices in phase space. A vector and a density matrix take
+   this route in the computational basis only. *)
 operatorRouteQ[top_, bot_] :=
     top["OutputQudits"] <= top["InputQudits"] && bot["InputQudits"] <= bot["OutputQudits"] &&
     (top["VectorQ"] === bot["VectorQ"] || top["ComputationalQ"] && bot["ComputationalQ"]) &&
@@ -387,13 +396,14 @@ productState[qs1_, qs2_, opts___] := QuantumState[
         qs1["VectorQ"] && qs2["VectorQ"],
             ArrayVector @ KroneckerProduct[qs1["StateMatrix"], qs2["StateMatrix"]],
         True,
-            With[{
-                product = KroneckerProduct[frameMatrixState[qs1]["DensityMatrix"], frameMatrixState[qs2]["DensityMatrix"]],
-                dims = {qs1["OutputDimension"], qs1["InputDimension"], qs2["OutputDimension"], qs2["InputDimension"]}
-            },
-                If[ dims[[2]] == 1 || dims[[3]] == 1,
-                    product,
-                    With[{order = Flatten[Transpose[ArrayReshape[Range[Times @@ dims], dims], 2 <-> 3]]}, product[[order, order]]]
+            With[{dims = {qs1["OutputDimension"], qs1["InputDimension"], qs2["OutputDimension"], qs2["InputDimension"]}},
+                kroneckerInFrame[
+                    {#["MatrixState"]["DensityMatrix"], #["Basis"]} & /@ {qs1, qs2},
+                    QuantumTensorProduct[qs1["Basis"], qs2["Basis"]],
+                    If[ dims[[2]] == 1 || dims[[3]] == 1,
+                        Identity,
+                        With[{order = Flatten[Transpose[ArrayReshape[Range[Times @@ dims], dims], 2 <-> 3]]}, #[[order, order]] &]
+                    ]
                 ]
             ]
     ],

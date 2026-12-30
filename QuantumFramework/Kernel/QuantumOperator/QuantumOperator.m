@@ -20,6 +20,7 @@ PackageScope["jumpRatesQ"]
 PackageScope["stateWiresQ"]
 PackageScope["stateOperator"]
 PackageScope["matrixOperator"]
+PackageScope["sortedOutputs"]
 PackageScope["relabel"]
 PackageScope["computationalActionQ"]
 PackageScope["computationalAction"]
@@ -471,6 +472,24 @@ stateWiresQ[op_, qs_] := qs["InputQudits"] == 0 && With[{in = op["InputOrder"]},
 
 stateOperator[qs_] := QuantumOperator[qs, {Range[qs["OutputQudits"]], {}}]
 
+(* An operator that is held in nearly parallel elements acts in the computational basis, where machine numbers hold the
+   state, and the qudits it acts on get its output elements afterwards. *)
+(qo_QuantumOperator ? QuantumOperatorQ)[qs_ ? QuantumStateQ] /; stateWiresQ[qo, qs] && ! TrueQ[qo["Basis"]["ComputationalQ"]] &&
+    nearlyParallelQ[qo["State"]["State"], qo["Basis"], All] :=
+    With[{result = qo["Computational"][qs], outputs = sortedOutputs[qo, qs]},
+        QuantumState[result, QuantumBasis[result["Basis"],
+            "Output" -> QuantumTensorProduct @@ ReplacePart[result["Output"]["Decompose"],
+                Thread[Flatten[FirstPosition[outputs, #] & /@ qo["OutputOrder"]] -> qo["Output"]["Decompose"]]]
+        ]]
+    ]
+
+(* a density matrix held in a basis that is not orthonormal is acted on through actOnQudits *)
+(qo_QuantumOperator ? QuantumOperatorQ)[qs_ ? QuantumStateQ] /; stateWiresQ[qo, qs] && skewMatrixStateQ[qs] :=
+    actOnQudits[qo, qs, Range[qs["OutputQudits"]], qo["InputOrder"], sortedOutputs[qo, qs]]
+
+(* the wires of the qudits of the state that qo returns for qs, in their order *)
+sortedOutputs[qo_, qs_] := Sort[Join[Complement[Range[qs["OutputQudits"]], qo["InputOrder"]], qo["OutputOrder"]]]
+
 (qo_QuantumOperator ? QuantumOperatorQ)[qs_ ? QuantumStateQ] /; stateWiresQ[qo, qs] :=
     If[ computationalActionQ[qo, qs] && squareOnWiresQ[qo],
         computationalAction[{qo["Sort"]["Matrix"]}, Sort[qo["InputOrder"]], qs],
@@ -561,7 +580,8 @@ composableBasesQ[qo1_, qo2_] := With[{shared = Intersection[qo1["InputOrder"], q
     Intersection[qo1["OutputOrder"], Complement[qo2["OutputOrder"], qo1["InputOrder"]]] === {} &&
     Intersection[Complement[qo1["InputOrder"], qo2["OutputOrder"]], qo2["InputOrder"]] === {} &&
     composableBasesQ[qo1, qo2]
-) := With[{shift = Max[qo1["Order"], qo2["Order"]] + 1},
+) := With[{shift = Max[qo1["Order"], qo2["Order"]] + 1 - Min[0, qo1["Order"], qo2["Order"]]},
+    (* the shift takes the bra wires past every ket wire, those of a channel's environment included, which are not positive *)
     (* labelled as the vector composition below labels: Bend doubles a label and Unbend keeps
        it, so a chain of compositions would otherwise double the label at every step *)
     relabel[qo1["Bend", shift][qo2["Bend", shift]]["Unbend"], qo1["Label"] @* qo2["Label"]]
@@ -715,7 +735,7 @@ operatorAmplitudes[mat_, vectorQ_, nameDimensions_, dimension_] := If[ vectorQ,
 
 matrixOperator[op_QuantumOperator, mat_, opts___] := QuantumOperator[
     QuantumState[
-        operatorAmplitudes[mat, op["VectorQ"], op["MatrixNameDimensions"], op["Dimension"]],
+        If[op["VectorQ"], Identity, fromKetBraMatrix[#, op["Basis"]] &] @ operatorAmplitudes[mat, op["VectorQ"], op["MatrixNameDimensions"], op["Dimension"]],
         op["Basis"]
     ],
     op["Order"],
@@ -806,7 +826,9 @@ lazyMatrixMapQ[op_] := op["ParameterArity"] > 0 && TrueQ[op["SquareQ"]] &&
 lazyMatrixMapAmplitudesQ[amplitudes_] := MatchQ[amplitudes, HoldPattern[Function[_Symbol | {__Symbol}, _matrixMapAmplitudes]]]
 
 (* The amplitudes of g of the matrix, or a Failure when g is not defined there (Log
-   at a zero eigenvalue), so that a substitution reaching that value fails. *)
+   at a zero eigenvalue), so that a substitution reaching that value fails. The
+   amplitudes of a matrix-type operator in a frame that is not orthonormal are
+   those of fromKetBraMatrix: gram holds the inner products of the basis elements. *)
 matrixMapAmplitudes[g_, mat_, vectorQ_, nameDimensions_, dimension_] := Enclose[
     operatorAmplitudes[
         ConfirmBy[Confirm[g[ConfirmBy[mat, ! valuelessEntriesQ[#] &]]], MatrixQ],
@@ -814,6 +836,8 @@ matrixMapAmplitudes[g_, mat_, vectorQ_, nameDimensions_, dimension_] := Enclose[
     ],
     innermostFailure
 ]
+matrixMapAmplitudes[g_, mat_, vectorQ_, nameDimensions_, dimension_, gram_] :=
+    Replace[matrixMapAmplitudes[g, mat, vectorQ, nameDimensions, dimension], c_ ? MatrixQ :> c . gram]
 
 (* The matrix of the amplitudes amps in the parameter-free basis qb, in the sorted
    order the matrix map works in. *)
@@ -851,11 +875,15 @@ heldMatrix[mat_] := With[{m = Normal[mat]}, Hold[m]]
 parametricMatrixMapOperator[g_, qo_, op_, label_] := Enclose @ With[{
     vectorQ = op["VectorQ"],
     nameDimensions = op["MatrixNameDimensions"],
-    dimension = op["Dimension"]
+    dimension = op["Dimension"],
+    gram = If[op["VectorQ"] || ! skewFrameQ[op["Basis"]], None, Normal @ frameGram[op["Basis"]]]
 },
     With[{
         amplitudes = Function @@ Prepend[
-            Replace[heldOperatorMatrix[qo, op], Hold[mat_] :> Hold[matrixMapAmplitudes[g, mat, vectorQ, nameDimensions, dimension]]],
+            Replace[heldOperatorMatrix[qo, op], If[gram === None,
+                Hold[mat_] :> Hold[matrixMapAmplitudes[g, mat, vectorQ, nameDimensions, dimension]],
+                Hold[mat_] :> Hold[matrixMapAmplitudes[g, mat, vectorQ, nameDimensions, dimension, gram]]
+            ]],
             op["Parameters"]
         ]
     },
@@ -870,8 +898,11 @@ parametricMatrixMapOperator[g_, qo_, op_, label_] := Enclose @ With[{
    and a superoperator acts on the density vector. An operator on any other qudits
    than exactly the state's, with their dimensions, goes through Exp[qo][qs], which
    extends the operator by the identity on qudits it does not act on, extends the
-   state to qudits it lacks, and fails on a dimension mismatch. *)
-QuantumOperator /: MatrixExp[qo_QuantumOperator, qs_QuantumState] /; ! wholeRegisterQ[qo, qs] := Exp[qo][qs]
+   state to qudits it lacks, and fails on a dimension mismatch. So does one on a
+   mixed state when the state or the operator is held in a basis that is not orthonormal. *)
+QuantumOperator /: MatrixExp[qo_QuantumOperator, qs_QuantumState] /;
+    ! wholeRegisterQ[qo, qs] || (qs["MatrixQ"] || qo["MatrixQ"]) && (skewFrameQ[qs["Basis"]] || skewFrameQ[qo["Basis"]]) :=
+    Exp[qo][qs]
 
 QuantumOperator /: MatrixExp[qo_QuantumOperator, qs_QuantumState] := Enclose @ With[{op = qo["Sort"]},
     QuantumState[

@@ -86,7 +86,7 @@ stabilizerComputationalWires[qmo_QuantumMeasurementOperator] := With[{wires = So
 stabilizerMeasurementKey[qmo_QuantumMeasurementOperator] := With[{
     rank = AssociationThread[# -> Range[Length[#]]] & @ Union[qmo["InputOrder"], qmo["Target"], Select[qmo[[1]]["OutputOrder"], Positive]]
 },
-    Hash[{qmo[[1, 1]], Replace[qmo[[1]]["InputOrder"], rank, {1}], Replace[qmo[[1]]["OutputOrder"], rank, {1}], Replace[qmo["Target"], rank, {1}]}]
+    Hash[{inPrecision[qmo[[1, 1]]], Replace[qmo[[1]]["InputOrder"], rank, {1}], Replace[qmo[[1]]["OutputOrder"], rank, {1}], Replace[qmo["Target"], rank, {1}]}]
 ]
 
 stabilizerComputationalQ[qmo_QuantumMeasurementOperator, wires_List] := Sort[qmo["Target"]] === wires &&

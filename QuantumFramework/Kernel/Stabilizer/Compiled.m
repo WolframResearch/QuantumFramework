@@ -216,7 +216,7 @@ stabilizerEncodeRows[gateSpecs_List] := With[{rows = Replace[gateSpecs, $stabili
 
 (* A hash selects the bucket; equality with the retained specification list
    checks the key, so a hash collision cannot reuse another circuit's gates. *)
-encodeStabilizerGates[gateSpecs_List] := With[{key = Hash[gateSpecs]},
+encodeStabilizerGates[gateSpecs_List] := With[{key = Hash[inPrecision[gateSpecs]]},
     With[{cached = Lookup[$stabilizerEncodeMemo, key, None]},
         If[ListQ[cached] && First[cached] === gateSpecs,
             Last[cached],

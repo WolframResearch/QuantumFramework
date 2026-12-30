@@ -138,7 +138,7 @@ QuantumOperatorProp[QuantumOperator[state_, _], prop_String] /; MemberQ[$Quantum
    again, until $RecursionLimit. A name operators do not define is declined, for the
    circuit to answer. *)
 (qo_QuantumOperator[prop_ ? propQ, args___]) /; QuantumOperatorQ[qo] := With[{
-    result = QuantumOperatorProp[qo, prop, args]
+    result = cachedProperty[QuantumOperatorProp[qo, prop, args]]
     },
     Which[
         FailureQ[Unevaluated @ result],

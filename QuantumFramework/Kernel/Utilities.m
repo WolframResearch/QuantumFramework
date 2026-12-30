@@ -70,6 +70,10 @@ PackageScope["$QuantumFrameworkProfile"]
 PackageScope["profile"]
 PackageScope["cacheProperty"]
 PackageScope["cachedPropertyQ"]
+PackageScope["cachedProperty"]
+PackageScope["setPrecisionQ"]
+PackageScope["onceInPrecision"]
+PackageScope["inPrecision"]
 
 
 
@@ -1699,30 +1703,113 @@ ReverseHalf[list_] /; Divisible[Length[list], 2] := Catenate @ Reverse[TakeDrop[
 
 HadamardGrayRowPermutation[n_Integer ? Positive] := FindPermutation @ Nest[Insert[#, Splice @ ReverseHalf[# + Length[#]], Length[#] / 2 + 1] &, {1, 2}, n - 1]
 
-(* Safe store for the *Prop property caches. Replaces the fragile
-   `Quiet[HeadProp[obj, prop, args] = result, Rule::rhs]` (and bare Set) used in the object
-   wrappers: it commits the cache DownValue only when the held key is free of pattern
-   constructs. A pattern-bearing key - only ever a symbolic / meta call - would otherwise create
-   an over-matching DownValue (the latent bug the old code masked with Quiet) and emit Rule::rhs;
-   such keys are simply left uncached. The key is small (obj + prop + args), so the FreeQ check
-   is cheap, and no Quiet is needed. Returns result either way. *)
+(* Whether an expression holds numbers of a precision that is set, such as 0.1`50. SameQ takes 0.1, 0.1`50 and 0.1`60 for
+   the same number, and Hash takes some of them for the same, so that a value remembered for one precision would be given
+   for another. Nothing is therefore remembered for an expression with such numbers. The search evaluates nothing and
+   stops at the first number found. The keys of an association, a sparse array, a QuantumBasis and a TensorNetwork, into
+   which it does not look by itself, are opened here. Any other object that it cannot look into, such as a structured
+   array, a graph or a TimeSeries, counts as holding such numbers. *)
+SetAttributes[setPrecisionQ, HoldFirst];
+setPrecisionQ[e_] := ! FreeQ[
+    Unevaluated[e],
+    Except[
+        _Symbol | _Integer | _Rational | _Real | _Complex | _String | _List | _Plus | _Times | _Power | _Conjugate |
+            _NumericArray | _ByteArray | _SparseArray | _Association | _QuantumBasis | _Wolfram`TensorNetworks`TensorNetwork
+    ] ? heldAtomQ |
+        (_Real | Complex[_Real, _] | Complex[_, _Real] | _SparseArray | _Association | _QuantumBasis |
+            _Wolfram`TensorNetworks`TensorNetwork) ? setPrecisionPartQ
+]
+
+(* The tests hold their argument, also against Evaluate, and ask whether it is an atom before anything is read from it:
+   Complex[a, b] or SparseArray[a] in a held expression is not one. *)
+SetAttributes[{heldAtomQ, setPrecisionPartQ, freeOfSetPrecisionQ}, HoldAllComplete];
+heldAtomQ[x_] := AtomQ[Unevaluated[x]]
+
+setPrecisionPartQ[x : _Real | _Complex] := AtomQ[Unevaluated[x]] && ! MachineNumberQ[x] && Precision[x] < Infinity
+
+(* ArrayQ tests the background only when a position takes its value from there. An array without such a position gets one
+   more place in its last dimension. *)
+setPrecisionPartQ[a_SparseArray] := AtomQ[Unevaluated[a]] && If[ 0 < a["ExplicitLength"] == Times @@ Dimensions[a],
+    With[{padded = SparseArray[a, MapAt[1 + # &, Dimensions[a], -1]]}, setPrecisionArrayQ[padded]],
+    setPrecisionArrayQ[a]
+]
+
+(* The entries of a sparse array of numbers are read at once. Others can hold arrays of their own, or symbols that have
+   got a value since, and are searched one by one without evaluation. *)
+SetAttributes[setPrecisionArrayQ, HoldAllComplete];
+setPrecisionArrayQ[a_] := If[ ArrayQ[Unevaluated[a], _, NumberQ],
+    With[{values = a["ExplicitValues"]},
+        setPrecisionQ[Evaluate[a["Background"]]] || ! Developer`PackedArrayQ[values] && keptPrecisionQ[a, setPrecisionQ[values]]
+    ],
+    keptPrecisionQ[a, ! ArrayQ[Unevaluated[a], _, freeOfSetPrecisionQ]]
+]
+
+freeOfSetPrecisionQ[x_] := ! setPrecisionQ[HoldComplete[x]]
+
+setPrecisionPartQ[qb : QuantumBasis[data_]] := System`Private`HoldNoEntryQ[qb] && keptPrecisionQ[qb, setPrecisionQ[data]]
+
+setPrecisionPartQ[net : Wolfram`TensorNetworks`TensorNetwork[data___]] := System`Private`HoldNoEntryQ[net] && setPrecisionQ[{data}]
+
+setPrecisionPartQ[a_Association] := AssociationQ[Unevaluated[a]] && setPrecisionQ[Evaluate[Keys[a, HoldComplete]]]
+
+setPrecisionPartQ[_] := False
+
+(* The answer for an object, a sparse array or a basis is kept under its hash. Those that share one hold numbers of the
+   same kind: machine numbers, exact ones, or those of a set precision. *)
+SetAttributes[keptPrecisionQ, HoldRest];
+keptPrecisionQ[part_, answer_] := With[{hash = Hash[part]},
+    Lookup[$keptPrecisions, hash, $keptPrecisions[hash] = answer]
+]
+
+$keptPrecisions = <||>;
+
+(* the same for a held call HeadProp[obj, prop, args] *)
+SetAttributes[setPrecisionCallQ, HoldFirst];
+setPrecisionCallQ[_[object_, args___]] := keptPrecisionQ[object, setPrecisionQ[object]] || setPrecisionQ[{args}]
+
+(* Once[value], where value is computed from an array. For numbers of a set precision, the hash of all their digits is a
+   part of what Once compares. *)
+SetAttributes[onceInPrecision, HoldRest];
+onceInPrecision[array_, value_] := If[ setPrecisionQ[array],
+    With[{digits = Hash[inPrecision[array]]}, Last[Once[{digits, value}]]],
+    Once[value]
+]
+
+(* An expression to compare or hash in place of x: for numbers of a set precision, x with all their digits, as two that
+   differ in precision only are the same to SameQ, and can be to Hash. *)
+inPrecision[x_] := If[setPrecisionQ[x], BinarySerialize[x], x]
+
+(* The values of properties, kept under the hash of the held call HeadProp[obj, prop, args]. The call is kept beside the
+   value and compared, so that two calls with one hash leave the second uncached. A call with a pattern, only ever a
+   symbolic or meta call, is not kept, nor is one with numbers of a set precision. The value is held, as it may be
+   Nothing or a Splice. *)
+$cachedProperties = <||>;
+
+(* the hash of the held call, with the assumptions when there are any, on which a simplified value can depend *)
+SetAttributes[cacheKey, HoldFirst];
+cacheKey[prop_] := If[TrueQ[$Assumptions], Hash[Unevaluated[prop]], Hash[{Hash[Unevaluated[prop]], $Assumptions}]]
+
 SetAttributes[cacheProperty, HoldFirst];
 cacheProperty[prop_, result_] := (
-    If[ FreeQ[Unevaluated[prop], _Pattern | _Blank | _BlankSequence | _BlankNullSequence | _Optional],
-        prop = result;
-        $cachedPropertyKeys[Hash[Unevaluated[prop]]] = True
+    If[ FreeQ[Unevaluated[prop], _Pattern | _Blank | _BlankSequence | _BlankNullSequence | _Optional] && ! setPrecisionCallQ[prop],
+        $cachedProperties[cacheKey[prop]] = {HoldComplete[prop], HoldComplete[result]}
     ];
     result
 )
 
-(* The hashes of the keys cacheProperty has stored. The object wrappers ask cachedPropertyQ
-   first, so a value their cache served is not stored again: storing replaces the DownValue,
-   20 us for an operator, where hashing the key takes 1.5 us. Two keys with one hash leave the
-   second uncached. *)
-$cachedPropertyKeys = <||>;
+(* a value that is a Sequence is given back, and not kept *)
+cacheProperty[_, results___] := results
 
+(* Whether a value is kept under the hash of the call. The object wrappers ask first, so a value that is kept is not
+   stored again. *)
 SetAttributes[cachedPropertyQ, HoldFirst];
-cachedPropertyQ[prop_] := KeyExistsQ[$cachedPropertyKeys, Hash[Unevaluated[prop]]]
+cachedPropertyQ[prop_] := KeyExistsQ[$cachedProperties, cacheKey[prop]]
+
+(* the kept value of the call, or else its value *)
+SetAttributes[cachedProperty, HoldFirst];
+cachedProperty[prop_] := With[{kept = Lookup[$cachedProperties, cacheKey[prop], {}]},
+    If[kept =!= {} && First[kept] === HoldComplete[prop], ReleaseHold[Last[kept]], prop]
+]
 
 MyBlockDiagonalMatrix[{m1_ ? matrixQ, m2_ ? matrixQ}] := Block[{
     r1, r2, c1, c2

@@ -29,7 +29,7 @@ QuantumPartialTrace[qs_QuantumState, {}] := qs
 
 QuantumPartialTrace[qs_QuantumState, qudits : {_Integer ..}] :=
     QuantumState[
-        MatrixPartialTrace[qs["DensityMatrix"], qudits, qs["Dimensions"]],
+        MatrixPartialTrace[qs["MatrixState"]["DensityMatrix"], qudits, qs["Dimensions"]],
         QuantumBasis["Output" -> #1, "Input" -> #2] & @@ QuantumPartialTrace[qs["QuditBasis"], qudits][
             "Split", qs["OutputQudits"] - Count[qudits, q_ /; q <= qs["OutputQudits"]]
         ]
@@ -56,6 +56,12 @@ reconcileTracedLegs[qs_, qudits_] := With[{outB = qs["Basis"]["Output"], inB = q
         qudits
     ]
 ]
+
+(* A density matrix whose traced legs carry different bases, or that is not in an orthonormal frame, is traced in the
+   computational one. *)
+QuantumPartialTrace[qs_QuantumState, qudits : {{_Integer, _Integer} ..}] /; qs["MatrixQ"] && ! qs["ComputationalQ"] && (
+    skewFrameQ[qs["Basis"]] || AnyTrue[qudits, tracedLegBasisMatrix[qs["Output"], #[[1]]] =!= tracedLegBasisMatrix[qs["Input"], #[[2]]] &]
+) := QuantumState[QuantumPartialTrace[qs["Computational"], qudits], QuantumPartialTrace[qs["Basis"], qudits]]
 
 QuantumPartialTrace[qs_QuantumState, qudits : {{_Integer, _Integer} ..}] := Enclose[
     ConfirmAssert[DuplicateFreeQ[qudits[[All, 1]]] && DuplicateFreeQ[qudits[[All, 2]]], "a wire can be traced at most once"];
