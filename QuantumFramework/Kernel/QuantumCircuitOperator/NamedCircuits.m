@@ -624,17 +624,29 @@ QuantumCircuitOperator["Magic"[], opts___] := QuantumCircuitOperator[{"S" -> 1, 
 
 QuantumCircuitOperator[("Multiplexer"| "Multiplexor")[], opts___] := QuantumCircuitOperator["Multiplexer"["X", "Y", "Z"], opts]
 
+(* "C" adds its wires to the controls that a controlled gate has, so a control on one of them would be lost. Such a gate is
+   moved as a whole first, to the wires that "C" gives a gate without controls. *)
+controlsOffWires[qo_, wires_] := With[{
+    order = Union @@ qo["Order"], target = qo["TargetOperator"]
+},
+    With[{move = AssociationThread[order, Drop[controlledOrder[wires, order], Length[wires]]]},
+        QuantumOperator["C"[QuantumOperator[target, Map[move, target["Order"], {2}]], move /@ qo["ControlOrder1"], move /@ qo["ControlOrder0"]]]
+    ]
+] /; qo["ControlOrder"] =!= {} && IntersectingQ[Union @@ qo["Order"], wires]
+
+controlsOffWires[qo_, _] := qo
+
 QuantumCircuitOperator[("Multiplexer"| "Multiplexor")[ops__] -> defaultK : _Integer ? Positive | Automatic : Automatic, opts___] := Block[{
     n = Length[{ops}],
     m, k, seq
 },
     m = Ceiling[Log2[n]];
     k = Replace[defaultK, Automatic :> m + 1];
-    seq = Values[<|0 -> {}, 1 -> {}, PositionIndex[#]|>] & /@ Take[Tuples[{1, 0}, m], n];
+    seq = Values[<|0 -> {}, 1 -> {}, PositionIndex[#]|>] & /@ Take[Tuples[{1, 0}, m], n] /. c_Integer /; c == k :> m + 1;
     QuantumCircuitOperator[
         MapThread[
-            If[MatchQ[#1["Label"], "I" | CircleTimes["I" ..] | Superscript["I", _CircleTimes]], Nothing, "C"[#1, Splice[#2 /. c_Integer /; c == k :> m + 1, "C"]]] &,
-            {QuantumOperator /@ {ops}, seq}
+            If[MatchQ[#1["Label"], "I" | CircleTimes["I" ..] | Superscript["I", _CircleTimes]], Nothing, "C"[#1, Splice[#2, "C"]]] &,
+            {controlsOffWires[QuantumOperator[#], Range[m] /. k -> m + 1] & /@ {ops}, seq}
         ],
         opts,
         "Label" -> "Multiplexer"

@@ -116,6 +116,41 @@ VerificationTest[cm["Multiplexer"[QuantumOperator["X"], QuantumOperator["Z"]]], 
 VerificationTest[cm["BlockDiagonal"[QuantumOperator["X"], QuantumOperator["Z"]]], cm["Multiplexer"[QuantumOperator["X"], QuantumOperator["Z"]]], SameTest -> matEq, TestID -> "BlockDiagonal=Multiplexer"]
 VerificationTest[cm["Multiplexer"[QuantumOperator["X"], QuantumOperator["Z"], QuantumOperator["H"]]], ArrayFlatten[{{PX, 0, 0}, {0, {{1, 0}, {0, -1}}, 0}, {0, 0, Hm}}], SameTest -> matEq, TestID -> "Multiplexer-3ops"]
 
+(* gates on several qubits: the size is the sum of the sizes *)
+VerificationTest[cm["Multiplexer"["CNOT", "SWAP"]], ArrayFlatten[{{CNOTm, 0}, {0, SWAPm}}], SameTest -> matEq, TestID -> "Multiplexer-two-qubit-gates"]
+VerificationTest[cm["BlockDiagonal"["X", "CNOT"]], ArrayFlatten[{{PX, 0}, {0, CNOTm}}], SameTest -> matEq, TestID -> "BlockDiagonal-different-sizes"]
+VerificationTest[cm["Multiplexer"["X" -> 1, "Z" -> 2]], ArrayFlatten[{{PX, 0}, {0, DiagonalMatrix[{1, -1}]}}], SameTest -> matEq, TestID -> "Multiplexer-gates-on-different-wires"]
+VerificationTest[
+    {#["OutputDimensions"], #["InputDimensions"], #["Order"]} & /@ {QuantumOperator["Multiplexer"["CNOT", "SWAP"]], QuantumOperator["Multiplexer"["CNOT"]]},
+    {{{8}, {8}, {{1}, {1}}}, {{2, 2}, {2, 2}, {{1, 2}, {1, 2}}}},
+    TestID -> "Multiplexer-is-one-qudit-and-one-gate-keeps-its-qudits"
+]
+
+(* a list of wires: the first ones select the gate, the last ones carry its qudits *)
+VerificationTest[
+    With[{qo = QuantumOperator["Multiplexer"["X", "Z"], {1, 2}]}, {qo["OutputDimensions"], qo["InputDimensions"], qo["Order"], matEq[Normal[qo["Matrix"]], cm["Multiplexer"["X", "Z"]]]}],
+    {{2, 2}, {2, 2}, {{1, 2}, {1, 2}}, True},
+    TestID -> "Multiplexer-on-two-wires"
+]
+VerificationTest[
+    With[{qo = QuantumOperator["Multiplexer"["X", "Z", "H"], {1, 2}]}, {qo["OutputDimensions"], matEq[Normal[qo["Matrix"]], cm["Multiplexer"["X", "Z", "H"]]]}],
+    {{3, 2}, True},
+    TestID -> "Multiplexer-selected-by-a-qutrit"
+]
+VerificationTest[
+    (* the select qubit is on wire 2 and in |0>, so X acts on wire 1 *)
+    Normal[QuantumOperator["Multiplexer"["X", "Z"], {2, 1}][QuantumState["10"]]["StateVector"]],
+    {1, 0, 0, 0},
+    TestID -> "Multiplexer-select-on-the-second-wire"
+]
+VerificationTest[
+    cmO["Multiplexer"["CNOT", "SWAP"], {1, 2, 3}],
+    Normal[QuantumOperator[QuantumCircuitOperator["Multiplexer"["CNOT", "SWAP"]]]["Sort"]["Matrix"]],
+    SameTest -> matEq,
+    TestID -> "Multiplexer-operator-and-circuit-agree"
+]
+VerificationTest[FailureQ[QuantumOperator["Multiplexer"["X", "Z"], {1, 2, 3}]], True, TestID -> "Multiplexer-wires-that-do-not-fit"]
+
 EndTestSection[]
 
 
