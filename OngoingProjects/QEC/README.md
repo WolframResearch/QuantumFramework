@@ -1,6 +1,6 @@
 # Quantum error correction
 
-This folder adds quantum error correction to the QuantumFramework. You choose a code, the noise and how errors are looked for. You get the probability that the correction fails. The error rates can be symbols, and then the answer is an exact formula.
+The QuantumFramework includes quantum error correction. You choose a code, the noise and how errors are looked for. You get the probability that the correction fails. The error rates can be symbols, and then the answer is an exact formula.
 
 ## Try it
 
@@ -10,7 +10,7 @@ Put the location of this repository in the first line:
 repo = "/path/to/QuantumFramework";
 PacletDirectoryLoad[FileNameJoin[{repo, "QuantumFramework"}]];
 Needs["Wolfram`QuantumFramework`"];
-Get[FileNameJoin[{repo, "OngoingProjects", "QEC", "QECCore", "QECCore.wl"}]];
+Needs["Wolfram`QuantumFramework`QEC`"];
 ```
 
 The probability that the five-qubit code fails when each qubit suffers an $X$, $Y$ or $Z$ error with probability $p/3$ each:
@@ -61,13 +61,14 @@ True
 - [Fault-Tolerant Circuits](docs/Tutorials/FaultTolerantGadgets.md): circuits in which one fault does little harm, and a lower bound on their threshold.
 - [How the package works](docs/HowThePackageWorks.md): the rules it is built on, and the file that holds each.
 
-## What is in this folder
+## Where things are
+
+The package is in [`QuantumFramework/Kernel/QEC`](../../QuantumFramework/Kernel/QEC) and its tests are in [`Tests/QEC`](../../Tests/QEC). This folder holds the rest:
 
 | Folder | Content |
 |---|---|
-| `QECCore/` | the package |
+| `QECCore/` | one file that loads the package, for code that still reads it from here |
 | `docs/` | the pages above, and `validate.wls`, which runs their examples and compares the results |
-| `Tests/` | the tests |
 | `StimCrossCheck/` | a comparison with the simulator [Stim](https://github.com/quantumlib/Stim) |
 | `verification-artifact/` | a study of the stabilizer simulator of the QuantumFramework against Stim |
 | `examples/` | two longer studies as notebooks: the surface code with noisy gates, and a proposal for a toric code |
@@ -79,10 +80,10 @@ The files `QEC-*.md` are plans and reviews from the development.
 
 The tests compare the results with matrix calculations, with sums over all errors, and with values from the literature.
 
-In this folder:
+They run with the tests of the QuantumFramework. In this folder:
 
 ```bash
-wolframscript -file Tests/RunQECTests.wls
+wolframscript -file ../../Tests/RunTests.wls
 ```
 
 With a word after it, such as `Noise`, only the test files with this word in their names run. To check a page:

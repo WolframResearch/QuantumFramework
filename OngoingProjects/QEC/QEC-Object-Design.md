@@ -107,7 +107,7 @@ Old names keep working for one release. Each gives the same value as its replace
 After every step, the full QEC suite must pass with only names changed in the tests:
 
 ```
-wolframscript -file Tests/RunQECTests.wls < /dev/null
+wolframscript -file ../../Tests/RunTests.wls < /dev/null
 ```
 
 Run it from `OngoingProjects/QEC`. These results must stay identical:

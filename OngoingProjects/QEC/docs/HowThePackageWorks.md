@@ -2,7 +2,7 @@
 
 This page is for readers who want to check the package or change it. It says which rules of physics and mathematics it is built on, and which file holds each rule. The functions themselves are explained in [Quantum Error Correction](Tutorials/StabilizerCodes.md).
 
-All files are in the folder `QECCore`.
+All files are in the folder `QuantumFramework/Kernel/QEC` of this repository.
 
 ## Paulis as bits
 

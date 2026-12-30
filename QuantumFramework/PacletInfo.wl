@@ -24,7 +24,8 @@ PacletObject[
           "Wolfram`QuantumFramework`Experimental`",
           "Wolfram`QuantumFramework`DiagramPlot`",
           "Wolfram`QuantumFramework`SecondQuantization`",
-          "Wolfram`QuantumFramework`QuantumOptimization`"
+          "Wolfram`QuantumFramework`QuantumOptimization`",
+          "Wolfram`QuantumFramework`QEC`"
         },
         "Symbols" -> {
           "Wolfram`QuantumFramework`QuditName",

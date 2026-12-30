@@ -2,7 +2,7 @@
 
 The `.wlt` suite must run on a bare Wolfram install, so it cannot call Stim.
 This directory holds the cross-check that does, and it is the independent
-oracle behind `Tests/CircuitNoise.wlt`.
+oracle behind `Tests/QEC/CircuitNoise.wlt` in the repository.
 
 ```
 pip install stim pymatching
