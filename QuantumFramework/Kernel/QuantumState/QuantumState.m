@@ -329,12 +329,27 @@ Scan[
 
 QuantumState[qs_QuantumState ? QuantumStateQ] := qs
 
+(* the matrix whose row n is the unit vector at the place, in the direct sum, of the n-th component of the summands *)
+directSumPlacement[states_] := With[{
+    blocks = ArrayVector @ blockDiagonalMatrix[ConstantArray[1, {#["OutputDimension"], #["InputDimension"]}, SparseArray] & /@ states]
+},
+    IdentityMatrix[Length[blocks], SparseArray][[Catenate @ ArrayExplicitPositions[blocks]]]
+]
+
+(* The direct sum of the states as maps from their inputs to their outputs, the rule "Multiplexer" has for operators. The
+   component of a summand at output o and input i moves to the output and the input of its own block. The rows and the
+   columns of a density matrix both move that way, and the elements between two summands are zero. *)
 QuantumState[qs__QuantumState ? QuantumStateQ] := QuantumState[
-    If[ And @@ (#["PureStateQ"] & /@ {qs}),
+    If[ And @@ (#["VectorQ"] & /@ {qs}),
         ArrayVector[blockDiagonalMatrix[#["StateMatrix"] & /@ {qs}]],
-        blockDiagonalMatrix[#["DensityMatrix"] & /@ {qs}]
+        With[{place = directSumPlacement[{qs}]},
+            Transpose[place] . blockDiagonalMatrix[#["MatrixState"]["DensityMatrix"] & /@ {qs}] . place
+        ]
     ],
-    Plus @@ (#["Basis"] & /@ {qs}),
+    QuantumBasis[
+        "Output" -> directSumQuditBases @@ (#["Output"] & /@ {qs}),
+        "Input" -> directSumQuditBases @@ (#["Input"] & /@ {qs})
+    ],
     "Label" -> CirclePlus @@ (#["Label"] & /@ {qs}),
     "ParameterSpec" -> MergeParameterSpecs[qs]
 ]
