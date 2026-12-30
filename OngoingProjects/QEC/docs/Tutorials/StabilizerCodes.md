@@ -452,8 +452,8 @@ Another decision is used only if you name it with the option `"Decoder"`:
 |---|---|
 | [Automatic]() or `"MaximumLikelihood"` | the default |
 | `{"MaximumLikelihood", p0}` | the most probable effect at the rate *p0*, kept for all other rates, as in a laboratory that fixes its corrections in advance |
-| `"MinimumWeight"` | the error on the fewest qubits, whatever its probability. It gives up when this needs more than $(d-1)/2$ errors, or more than one for a large code, unless `"DecoderReach"` is larger; only for checks without error |
-| `"Matching"` | the most likely set of faults, found by pairing detectors |
+| `"MinimumWeight"` | the error on the fewest qubits, whatever its probability. It looks for errors on up to $(d-1)/2$ qubits, rounded down but at least one, and for a large code only on one. `"DecoderReach"` sets another number. A syndrome that needs more errors has no answer and counts as a failure. Only for checks without error |
+| `"Matching"` | a most likely way to explain the detectors by joining them in pairs. Faults with the same effect are first counted as one |
 | a `QECDecoder` | your own rule |
 
 To compare two decisions, the first term of the rate at small $p$ is often enough. A rate can have several lines, each for its own range of $p$. This function keeps the line that holds near zero and expands it up to the power $n$:
@@ -981,7 +981,7 @@ Each object lists its properties with `"Properties"`. The most useful ones:
 - The noise consists of Pauli errors, and errors at different places are independent. Rotations by a small angle and loss of energy are not Pauli errors, and a channel that describes them is refused.
 - The state is prepared without error, and the last round of checks is perfect.
 - The rate $p$ means something else in each kind of noise: an error on a qubit, or a fault of a gate. Do not compare a threshold for one kind with a threshold for another.
-- The circuit is written check by check. Operations on separate qubits can overlap, but the order is not chosen to save time. A real device needs fewer time steps. This matters when waiting qubits have errors.
+- The circuit is written check by check. Operations on separate qubits can overlap, but the order is not chosen to save time. Another order can take fewer time steps. This matters when waiting qubits have errors.
 
 ## Sources
 
