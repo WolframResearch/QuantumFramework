@@ -40,6 +40,16 @@ VerificationTest[
     TestID -> "SQ-displacement-preserves-the-norm"
 ]
 
+(* A list in the second argument is the mode, not the Fock size. *)
+VerificationTest[
+    Table[
+        With[{op = f[0.2, {k}]}, {op["Order"], op == f[0.2, $FockSize, {k}]}],
+        {f, {DisplacementOperator, SqueezeOperator}}, {k, 2}
+    ],
+    {{{{{1}, {1}}, True}, {{{2}, {2}}, True}}, {{{{1}, {1}}, True}, {{{2}, {2}}, True}}},
+    TestID -> "SQ-displacement-squeeze-order-without-size"
+]
+
 VerificationTest[
     Chop[G2Coherence[CoherentState[][0.5]] - 1, 1*^-2],
     0,

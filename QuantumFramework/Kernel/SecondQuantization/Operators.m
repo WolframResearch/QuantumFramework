@@ -49,7 +49,7 @@ DisplacementOperator::invalidorder = "The value for the 'Ordering' option, `1`, 
 
 DisplacementOperator[\[Alpha]_, opts : OptionsPattern[]] := DisplacementOperator[\[Alpha], $FockSize,{1}, opts];
 
-DisplacementOperator[\[Alpha]_, size : Except[\[Infinity]], opts : OptionsPattern[]] := DisplacementOperator[\[Alpha], size,{1}, opts];
+DisplacementOperator[\[Alpha]_, size : Except[\[Infinity] | _List], opts : OptionsPattern[]] := DisplacementOperator[\[Alpha], size,{1}, opts];
 
 DisplacementOperator[\[Alpha]_, order_?orderQ, opts : OptionsPattern[]] := DisplacementOperator[\[Alpha],$FockSize,order, opts];
 
@@ -122,7 +122,7 @@ SqueezeOperator::invalidorder = "The value for the 'Ordering' option, `1`, is in
 
 SqueezeOperator[xi_, opts : OptionsPattern[]] := SqueezeOperator[xi, $FockSize,{1}, opts];
 
-SqueezeOperator[xi_, size : Except[\[Infinity]], opts : OptionsPattern[]] := SqueezeOperator[xi, size,{1}, opts];
+SqueezeOperator[xi_, size : Except[\[Infinity] | _List], opts : OptionsPattern[]] := SqueezeOperator[xi, size,{1}, opts];
 
 SqueezeOperator[xi_, order_?orderQ, opts : OptionsPattern[]] := SqueezeOperator[xi, $FockSize,order, opts];
 
