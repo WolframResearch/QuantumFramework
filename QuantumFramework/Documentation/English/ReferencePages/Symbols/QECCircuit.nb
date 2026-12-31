@@ -1,0 +1,3652 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Wolfram 15.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       154,          7]
+NotebookDataLength[    145977,       3643]
+NotebookOptionsPosition[    125699,       3222]
+NotebookOutlinePosition[    126924,       3257]
+CellTagsIndexPosition[    126843,       3252]
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+
+Cell[CellGroupData[{
+Cell["QECCircuit", "ObjectName",
+ CellID->1224892054,ExpressionUUID->"6d4b35a1-5eba-e261-3545-ed30b96cf6d0"],
+
+Cell[TextData[{
+ Cell["   ", "ModInfo",ExpressionUUID->"35b09861-2830-44c3-2166-ea2cc5ad00e8"],
+ Cell[BoxData[
+  RowBox[{
+   TemplateBox[{
+     Cell[
+      TextData["QECCircuit"]], 
+     "paclet:Wolfram/QuantumFramework/ref/QECCircuit", 
+     "Wolfram/QuantumFramework Package Symbol"},
+    "PackageLink",
+    BaseStyle->"InlineFormula"], "[", 
+   RowBox[{
+    StyleBox["code", "TI"], ",", " ", 
+    StyleBox["noise", "TI"], ",", " ", 
+    StyleBox["r", "TI"]}], "]"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "6aa34e1c-8bd0-3ee0-6217-faf3bf036b71"],
+ "\[LineSeparator]",
+ "represents the circuit that measures all checks of a code ",
+ StyleBox["r", "TI"],
+ " times, with its noise.",
+ "\n",
+ Cell["   ", "ModInfo",ExpressionUUID->"463c6386-2b69-8d0c-1a8e-0db8954265a0"],
+ Cell[BoxData[
+  RowBox[{
+   TemplateBox[{
+     Cell[
+      TextData["QECCircuit"]], 
+     "paclet:Wolfram/QuantumFramework/ref/QECCircuit", 
+     "Wolfram/QuantumFramework Package Symbol"},
+    "PackageLink",
+    BaseStyle->"InlineFormula"], "[", 
+   RowBox[{
+    StyleBox["code", "TI"], ",", " ", 
+    StyleBox["noise", "TI"]}], "]"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "08d0737f-2a48-82f5-66f1-f72f788347ab"],
+ "\[LineSeparator]",
+ "takes the distance of the code as the number of rounds, or one round if the \
+checks are perfect.",
+ "\n",
+ Cell["   ", "ModInfo",ExpressionUUID->"0ebe674e-8808-3928-54ad-5d276f25552b"],
+ Cell[BoxData[
+  RowBox[{
+   TemplateBox[{
+     Cell[
+      TextData["QECCircuit"]], 
+     "paclet:Wolfram/QuantumFramework/ref/QECCircuit", 
+     "Wolfram/QuantumFramework Package Symbol"},
+    "PackageLink",
+    BaseStyle->"InlineFormula"], "[", 
+   RowBox[{
+    StyleBox["code", "TI"], ",", " ", 
+    StyleBox["part", "TI"]}], "]"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "6bb0ff29-7a4c-f121-6abc-747823fdc722"],
+ "\[LineSeparator]",
+ "gives a circuit for one step of a fault-tolerant calculation, such as a \
+gate on encoded qubits.",
+ "\n",
+ Cell["   ", "ModInfo",ExpressionUUID->"57ac0905-17cb-d594-7b26-21f4df370fa9"],
+ Cell[BoxData[
+  RowBox[{
+   TemplateBox[{
+     Cell[
+      TextData["QECCircuit"]], 
+     "paclet:Wolfram/QuantumFramework/ref/QECCircuit", 
+     "Wolfram/QuantumFramework Package Symbol"},
+    "PackageLink",
+    BaseStyle->"InlineFormula"], "[", 
+   RowBox[{
+    StyleBox["text", "TI"], ",", " ", 
+    RowBox[{
+     StyleBox["value", "TI"], " ", "->", " ", 
+     StyleBox["p", "TI"]}]}], "]"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "043c6a49-2c40-6804-2a31-24712ddfa8b2"],
+ "\[LineSeparator]",
+ "reads a circuit in the format of the simulator Stim and replaces each error \
+rate ",
+ StyleBox["value", "TI"],
+ " by ",
+ StyleBox["p", "TI"],
+ ".",
+ "\n",
+ Cell["   ", "ModInfo",ExpressionUUID->"5cbaa588-6144-da35-66b9-e0fd0c5c367c"],
+ Cell[BoxData[
+  RowBox[{
+   RowBox[{"QECCircuit", "[", "\[Ellipsis]", "]"}], "[", 
+   StyleBox["prop", "TI"], "]"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "042d8526-542b-2564-4f69-b4838dee78e9"],
+ "\[LineSeparator]",
+ "gives the property ",
+ StyleBox["prop", "TI"],
+ " of the circuit."
+}], "Usage",
+ CellID->38413307,ExpressionUUID->"47cb90dd-6142-a18e-5e92-ac3b622d625c"],
+
+Cell[TextData[{
+ "Load the function with ",
+ Cell[BoxData[
+  StyleBox[
+   RowBox[{"Needs", "[", "\"\<Wolfram`QuantumFramework`QEC`\>\"", "]"}], 
+   "InlineCode"]], "InlineCode",ExpressionUUID->
+  "37b592a8-6a8e-790b-3396-990789286d60"],
+ "."
+}], "Notes",
+ CellID->1798147401,ExpressionUUID->"30cf53e1-f393-d878-6f80-784a7d41cbc1"],
+
+Cell["\<\
+The encoded state is prepared without error. In each round the data qubits \
+interact with extra qubits, and these are measured. After the last round all \
+checks are measured once more without error. This last measurement belongs to \
+the experiment but not to the drawing.\
+\>", "Notes",
+ CellID->844681989,ExpressionUUID->"56995dc1-470e-9e77-7d85-62f13fbca634"],
+
+Cell[TextData[{
+ "By the ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["laws of quantum error correction"]], 
+    "paclet:Wolfram/QuantumFramework/tutorial/LawsOfErrorCorrection"},
+   "RefLinkPlain",
+   BaseStyle->{"InlineFormula"}]], "InlineFormula",ExpressionUUID->
+  "5c22c29d-aac8-8f8c-56e4-b5748eb3a543"],
+ " the measured ",
+ Cell[BoxData[
+  StyleBox["Z", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "20991ed6-8dbb-80cb-25cb-af92b3f67f1d"],
+ " of an extra qubit is carried backwards through the gates. It becomes the \
+check on the data qubits. If a check uses several extra qubits, the parity of \
+their results counts. For a check with a minus sign, such as ",
+ Cell[BoxData["\"\<-ZZI\>\""], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "7e17f7fb-ccf4-77a7-4831-e238c364207b"],
+ ", the circuit measures the operator without the sign."
+}], "Notes",
+ CellID->2073722686,ExpressionUUID->"263e1f2c-fb2c-f982-5d72-d96c97d1322e"],
+
+Cell[TextData[{
+ "The ",
+ StyleBox["noise", "TI"],
+ " is one of the following, with numbers or symbols as rates:"
+}], "Notes",
+ CellID->1370450921,ExpressionUUID->"46252257-b0f5-c4ed-644c-249c331dd400"],
+
+Cell[BoxData[GridBox[{
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "60836150-e167-22fe-3618-eb959ed55545"], Cell[TextData[{
+     Cell[BoxData[
+      RowBox[{"\"\<BitFlip\>\"", "[", "p", "]"}]], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "7c805f55-2ffd-dd4a-5708-fdd11c577972"],
+     ", ",
+     Cell[BoxData[
+      RowBox[{"\"\<Depolarizing\>\"", "[", "p", "]"}]], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "41f7b98d-6461-d82c-0bba-b84963e3b46d"],
+     " or other errors on the data qubits"
+    }], "TableText",ExpressionUUID->"11ab515c-f195-1c0f-4426-e281f13e40fe"], 
+    Cell["these errors before each round, and perfect checks", "TableText",
+     ExpressionUUID->"7b4cb57b-ba00-092b-6d68-96013a28a784"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "0864dc68-9a9a-2eb9-47fb-ce670b935f74"], Cell[TextData[Cell[BoxData[
+     RowBox[{"{", 
+      RowBox[{"noise", ",", " ", 
+       RowBox[{"\"\<MeasurementError\>\"", " ", "->", " ", "q"}]}], "}"}]], 
+     "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "1ec206f2-09f1-1d01-204f-7beb3545c53b"]], "TableText",ExpressionUUID->
+     "58581d72-c99f-7674-7eed-ce22c2282488"], Cell[TextData[{
+     "errors on the data qubits before each round, such as ",
+     Cell[BoxData[
+      RowBox[{"\"\<BitFlip\>\"", "[", "p", "]"}]], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "11bc2bfc-81bf-a42e-2bcd-22d87248303b"],
+     " or ",
+     Cell[BoxData[
+      RowBox[{"\"\<Depolarizing\>\"", "[", "p", "]"}]], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "10cf7f15-0834-2ba0-715f-1ced26ab7dfb"],
+     ", and each check result is wrong with probability ",
+     StyleBox["q", "TI"]
+    }], "TableText",ExpressionUUID->"53628cd7-bbb3-b200-2d7b-8e69c7073564"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "598336ec-1f33-0025-7495-d36520478711"], Cell[TextData[Cell[BoxData[
+     RowBox[{"\"\<Circuit\>\"", "[", "p", "]"}]], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "7d4daab5-75de-aba9-5649-cf094f07972b"]], "TableText",ExpressionUUID->
+     "05551317-1ef8-9ce7-0bcc-2ecc68283667"], Cell[TextData[{
+     "every gate, reset and measurement fails with probability ",
+     StyleBox["p", "TI"]
+    }], "TableText",ExpressionUUID->"5d10e1fe-8299-2300-54dd-839647c9731e"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "166f0566-c1f1-f7e4-092f-82ed71a5f353"], Cell[TextData[Cell[BoxData[
+     RowBox[{"\"\<Circuit\>\"", "[", 
+      RowBox[{"<|", 
+       RowBox[{
+        RowBox[{"place", " ", "->", " ", "rate"}], ",", " ", "\[Ellipsis]"}], 
+       "|>"}], "]"}]], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "1a87c268-a8ce-79bd-25b5-580db22edbfa"]], "TableText",ExpressionUUID->
+     "0620a49f-088c-026a-2941-f2f410851c0c"], Cell[TextData[{
+     "one rate for each kind of place: ",
+     Cell[BoxData["\"\<OneQubit\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "4c38b132-407a-59aa-59e6-21cdb0afac2e"],
+     ", ",
+     Cell[BoxData["\"\<TwoQubit\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "5e16f1cd-19cd-b1dd-20e3-8b41202209da"],
+     ", ",
+     Cell[BoxData["\"\<Measurement\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "3084a9a7-c082-9f50-4d75-b9ad7786be95"],
+     ", ",
+     Cell[BoxData["\"\<Reset\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "7c9c6d77-e524-3b90-2e52-7435927c9581"],
+     " and ",
+     Cell[BoxData["\"\<Idle\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "075fa20c-87f4-981d-535c-8cc0430d3fc7"],
+     "; a place that is not named has no errors"
+    }], "TableText",ExpressionUUID->"01478ae7-1e13-89cb-2f92-758a6b192698"]}
+  }]], "2ColumnTableMod",
+ CellID->1728409084,ExpressionUUID->"4416b512-4887-b304-37ee-63a1ef6ae158"],
+
+Cell[TextData[{
+ "A gate that fails is followed by one of the 3 Pauli errors on its qubit, or \
+of the 15 on its two qubits, all equally probable. A reset that fails gives \
+",
+ Cell[BoxData[
+  TemplateBox[{"1"},
+   "Ket"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "602bec11-d739-7372-293e-79500ca8092e"],
+ ", and a measurement that fails gives the wrong result. A waiting qubit has \
+errors only if ",
+ Cell[BoxData["\"\<Idle\>\""], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "2612c84a-0155-f77b-4002-84d84b7fafaa"],
+ " has a rate."
+}], "Notes",
+ CellID->2129122227,ExpressionUUID->"4a364f71-f913-e67b-3ca8-4db33e4a448d"],
+
+Cell["The following options can be given for a code with noise:", "Notes",
+ CellID->1477033945,ExpressionUUID->"592aa7c2-bd88-a161-09e3-6f65f656eb71"],
+
+Cell[BoxData[GridBox[{
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "0f193539-a824-d95b-75e6-64eea0a73392"], Cell["Option", "TableText",
+     FontWeight->Bold,ExpressionUUID->"4f1a0760-88d8-53f0-0ca5-7f933cf971d3"],
+     Cell["Default", "TableText",
+     FontWeight->Bold,ExpressionUUID->"49b4a1fc-b1dc-05a6-677c-fdfebaa8dfe2"],
+     Cell["Meaning", "TableText",
+     FontWeight->Bold,ExpressionUUID->"616f94af-e2aa-f291-6179-349920126942"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "51e72314-6dd6-cfe6-18de-96aeab6a43a9"], Cell[TextData[Cell[
+    BoxData["\"\<Extraction\>\""], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "502f453a-dc39-6e6f-37d6-08f0987a583f"]], "TableText",ExpressionUUID->
+     "323cb63d-6ef8-3e89-3933-6861221f87ac"], Cell[TextData[Cell[
+    BoxData["\"\<BareAncilla\>\""], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "440c7fc0-cd6d-ce8c-55a5-35094f574156"]], "TableText",ExpressionUUID->
+     "45af5c39-d746-32a0-6888-bd5d3249d1e1"], Cell[TextData[{
+     "how checks are measured: with one extra qubit for each check, or ",
+     Cell[BoxData["\"\<Transversal\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "4cd55275-352d-b42b-2807-1513b7b12c47"],
+     ", with one for each qubit of the check and, for checks on four or more \
+qubits, one more that tests them"
+    }], "TableText",ExpressionUUID->"67f17767-a12d-36cb-1f52-d2c8b4afd427"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "4fbe7708-eab8-ce16-6e2f-ae6d332b3838"], Cell[TextData[Cell[
+    BoxData["\"\<Basis\>\""], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "71104ab2-abaa-aacc-34c0-edbeec463974"]], "TableText",ExpressionUUID->
+     "50636079-68fb-9748-30fd-cccbfafa3cc3"], Cell[TextData[Cell[BoxData[
+     TemplateBox[{
+       Cell[
+        TextData["All"]], "paclet:ref/All"},
+      "RefLink",
+      BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+     "29403e3c-2495-a7bb-1a79-ec4178705cab"]], "TableText",ExpressionUUID->
+     "7f3576f9-71c3-85f7-516e-436c53bf0d50"], Cell[TextData[{
+     "which logical errors count in the failure rate: all, or only those that \
+change the logical ",
+     Cell[BoxData["\"\<Z\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "5ce0c850-4146-4e30-7aa7-5f10cbda20a0"],
+     " or ",
+     Cell[BoxData["\"\<X\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "170c367e-0186-4080-053f-8d2a2228f011"]
+    }], "TableText",ExpressionUUID->"17ba67d1-5fc5-da1c-367a-848b49b3eebc"]}
+  }]], "3ColumnTableMod",
+ CellID->164913118,ExpressionUUID->"421c5cb9-2fe1-10c9-4576-0f1651bbc0b6"],
+
+Cell["The following parts can be given in place of the noise:", "Notes",
+ CellID->1937154924,ExpressionUUID->"0ec887f1-8bc1-2035-466f-6cc9ad0d78b5"],
+
+Cell[BoxData[GridBox[{
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "12ac60b9-2693-1844-7902-9458a423ecb6"], Cell[TextData[Cell[BoxData[
+     RowBox[{"\"\<TransversalGate\>\"", "[", "g", "]"}]], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "65ed1f94-be77-8198-68ae-b23dc06bc9c7"]], "TableText",ExpressionUUID->
+     "766382b8-c8c0-c739-4efc-ab62c7207699"], Cell[TextData[{
+     "the gate ",
+     StyleBox["g", "TI"],
+     " on every qubit, or between the qubits of two blocks for ",
+     Cell[BoxData["\"\<CNOT\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "2f033ec3-9a32-909c-7083-40bd441fab38"],
+     ", ",
+     Cell[BoxData["\"\<CZ\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "4c2e91a3-1004-1d59-32b8-0e95b9cbf3c2"],
+     " and ",
+     Cell[BoxData["\"\<SWAP\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "413685d9-cca4-06f3-4f3d-d07f8d6f13d0"]
+    }], "TableText",ExpressionUUID->"3c4bc79e-9a49-fd7c-615d-0438c5ff52c7"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "7172b8f9-1645-2a83-65bb-3e5a2ff869bc"], Cell[TextData[Cell[BoxData[
+     RowBox[{"\"\<PauliMeasurement\>\"", "[", "P", "]"}]], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "2c04ef03-8d8d-7f96-54d7-8e253b60fb66"]], "TableText",ExpressionUUID->
+     "62a820d1-5e34-b13b-3a5d-e506777c57f2"], Cell[TextData[{
+     "a measurement of the Pauli operator ",
+     StyleBox["P", "TI"],
+     " that uses the extra qubits in a cat state"
+    }], "TableText",ExpressionUUID->"32eb19c8-7f54-8555-1b3c-d2d57a5045e1"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "7237ffa2-e5c6-34f2-5768-e88253bbb929"], Cell[TextData[Cell[
+    BoxData["\"\<SteaneCorrection\>\""], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "68f1c271-bb45-23e6-4bc4-30cadad953d2"]], "TableText",ExpressionUUID->
+     "609a486f-563c-a7d4-0bbb-6ff914b5d74b"], Cell[TextData[{
+     "error correction with encoded extra qubits, for a code with separate ",
+     Cell[BoxData[
+      StyleBox["X", "TI"]], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "384bc1c8-7cd3-e104-73ac-be13856d296d"],
+     " and ",
+     Cell[BoxData[
+      StyleBox["Z", "TI"]], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "5d09eda0-2225-eefc-0523-4e6e47ecc51e"],
+     " checks"
+    }], "TableText",ExpressionUUID->"6e5f148d-142a-1c87-2fed-83741d372738"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "1996ec9a-a45d-c0b1-6f7d-ecf577ffd9ba"], Cell[TextData[Cell[BoxData[
+     RowBox[{"\"\<ExtendedRectangle\>\"", "[", "g", "]"}]], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "02d9412e-128c-3f57-4f36-b6ff82a4b653"]], "TableText",ExpressionUUID->
+     "1d52046e-aa08-2c10-7b01-8207607f295b"], Cell[TextData[{
+     "the gate ",
+     StyleBox["g", "TI"],
+     " with an error correction of each block before and after it"
+    }], "TableText",ExpressionUUID->"2d3eff4d-962c-39a7-142e-0f1e904a97d4"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "302e0d1a-396c-30f4-361b-c7db92962f49"], Cell[TextData[Cell[BoxData[
+     RowBox[{"\"\<FaultTolerant\>\"", "[", "gates", "]"}]], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "265b0132-b686-cd53-5801-8270aac48673"]], "TableText",ExpressionUUID->
+     "1afd75b6-4bbe-cb70-6815-da1f95e05293"], Cell["\<\
+a circuit in which every gate acts on encoded qubits and is followed by error \
+correction\
+\>", "TableText",ExpressionUUID->"0b09dcd0-48b4-367d-664b-064881127a66"]}
+  }]], "2ColumnTableMod",
+ CellID->945325434,ExpressionUUID->"6e10a14e-4bb8-dcb2-75f0-a01d1784629a"],
+
+Cell[TextData[{
+ Cell[BoxData["\"\<SteaneCorrection\>\""], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "7a51875e-82a1-1afd-128f-db4ed6748038"],
+ ", ",
+ Cell[BoxData["\"\<ExtendedRectangle\>\""], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "302f1efe-f38b-6119-34d5-493184a6e994"],
+ " and ",
+ Cell[BoxData["\"\<FaultTolerant\>\""], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "6fd3e988-9251-7ef5-2f3f-3a8a99569e09"],
+ " need a code with separate ",
+ Cell[BoxData[
+  StyleBox["X", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "13c50911-dabf-e503-284f-642dd8d759d9"],
+ " and ",
+ Cell[BoxData[
+  StyleBox["Z", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "49803dd5-17c8-783c-147e-e36c46dd18f7"],
+ " checks, the last two also one logical qubit."
+}], "Notes",
+ CellID->208522248,ExpressionUUID->"01f0bd29-2a33-e33a-4ff3-c6974cca5bee"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  RowBox[{
+   TemplateBox[{
+     Cell[
+      TextData["QECCircuit"]], 
+     "paclet:Wolfram/QuantumFramework/ref/QECCircuit", 
+     "Wolfram/QuantumFramework Package Symbol"},
+    "PackageLink",
+    BaseStyle->"InlineFormula"], "[", 
+   RowBox[{"\"\<CatState\>\"", "[", 
+    StyleBox["m", "TI"], "]"}], "]"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "4d9ad4df-f045-62e1-1ecd-ade4fa0c2546"],
+ " prepares and tests a cat state ",
+ Cell[BoxData[
+  RowBox[{
+   RowBox[{"(", 
+    RowBox[{
+     TemplateBox[{
+       RowBox[{"0", "\[Ellipsis]", "0"}]},
+      "Ket"], "+", 
+     TemplateBox[{
+       RowBox[{"1", "\[Ellipsis]", "1"}]},
+      "Ket"]}], ")"}], "/", 
+   SqrtBox["2"]}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "142b6be3-68eb-8ce5-2f57-4989d160047d"],
+ " of ",
+ StyleBox["m", "TI"],
+ " qubits."
+}], "Notes",
+ CellID->320640136,ExpressionUUID->"35a4e461-5c60-d855-0a5b-709cdddec45e"],
+
+Cell["Properties of every circuit:", "Notes",
+ CellID->560324074,ExpressionUUID->"476da040-ccec-38f3-0339-347eb14ea7f0"],
+
+Cell[BoxData[GridBox[{
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "23815da9-7b4b-7462-2dab-b8a707c45bcd"], Cell[TextData[{
+     Cell[BoxData["\"\<Diagram\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "1c35610a-bc62-6ef0-7695-79841c27df56"],
+     ", ",
+     Cell[BoxData["\"\<QuantumCircuitOperator\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "16fc5fc2-664a-bb55-29b0-59cf839b1c51"]
+    }], "TableText",ExpressionUUID->"1362d513-07b5-d236-3f26-cfb374b2d250"], 
+    Cell[TextData[{
+     "the circuit without noise, as a drawing and as a ",
+     Cell[BoxData[
+      TemplateBox[{
+        Cell[
+         TextData["QuantumCircuitOperator"]], 
+        "paclet:Wolfram/QuantumFramework/ref/QuantumCircuitOperator", 
+        "Wolfram/QuantumFramework Package Symbol"},
+       "PackageLink",
+       BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+      "67c70cb6-1b45-aa62-544f-1ed746e749a2"],
+     "; not for an extended rectangle of the gate ",
+     Cell[BoxData[
+      StyleBox["T", "TI"]], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "14895ca5-73c6-2626-55c6-571f64c33380"]
+    }], "TableText",ExpressionUUID->"04a83674-c538-d948-292c-8e5813da26bb"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "44389583-018c-c855-4a66-8cb65abd80d0"], Cell[TextData[Cell[
+    BoxData["\"\<Instructions\>\""], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "1052be48-b6ab-5c0f-5c42-c3f271ff7413"]], "TableText",ExpressionUUID->
+     "7e67c588-a37b-b49d-2635-8b9e7a17ce0c"], Cell[
+    "the list of its steps", "TableText",ExpressionUUID->
+     "1f800fe0-b0ec-3442-3238-1401708852ae"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "5629b47f-3231-2bdc-24c2-cc0340fe4d53"], Cell[TextData[{
+     Cell[BoxData["\"\<Qubits\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "4d8c64f7-b1f9-2f8e-540c-53e535e02115"],
+     ", ",
+     Cell[BoxData["\"\<Depth\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "4994a442-5c78-28c3-76e9-1593c8132489"],
+     ", ",
+     Cell[BoxData["\"\<GateCounts\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "3faebca9-451b-6822-02eb-51eda09a1c4d"]
+    }], "TableText",ExpressionUUID->"2f14137f-52ff-5831-0c6f-67e0f67b2a9a"], 
+    Cell["its size", "TableText",ExpressionUUID->
+     "657fb2a2-3607-381b-44fe-507c732e18ab"]}
+  }]], "2ColumnTableMod",
+ CellID->1158499561,ExpressionUUID->"42f9a457-30d2-1f71-7175-093d7607898f"],
+
+Cell["Properties of a circuit with noise:", "Notes",
+ CellID->1791376566,ExpressionUUID->"2bb98c94-79e9-3c5f-6984-4b4711b50907"],
+
+Cell[BoxData[GridBox[{
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "3f0db80d-c2f4-7e1c-2e24-57b828f32ed7"], Cell[TextData[{
+     Cell[BoxData["\"\<Code\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "75d64d34-151b-17b6-022a-57d617d2a7fe"],
+     ", ",
+     Cell[BoxData["\"\<Noise\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "55628adf-9976-862f-060b-93bddbc4e975"],
+     ", ",
+     Cell[BoxData["\"\<Rounds\>\""], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "39f2cad1-2d28-be8b-738e-2331e08b221d"]
+    }], "TableText",ExpressionUUID->"29e15c43-7f2a-65e6-784c-1973ea0e2d66"], 
+    Cell["what it was made from", "TableText",ExpressionUUID->
+     "008a9969-fafa-548f-4950-d7bbcb815086"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "2e45858b-f417-109f-5c66-e640756095cd"], Cell[TextData[Cell[
+    BoxData["\"\<DetectorModel\>\""], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "61cf67e9-78a0-794f-441c-132dcfb78a2c"]], "TableText",ExpressionUUID->
+     "66091024-4d8c-c18f-237e-cb7454dc813c"], Cell[TextData[{
+     "the table of its faults, a ",
+     Cell[BoxData[
+      TemplateBox[{
+        Cell[
+         TextData["QECDetectorModel"]], 
+        "paclet:Wolfram/QuantumFramework/ref/QECDetectorModel", 
+        "Wolfram/QuantumFramework Package Symbol"},
+       "PackageLink",
+       BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+      "7ca52c19-d065-a7a6-3922-a9cb95cda10a"]
+    }], "TableText",ExpressionUUID->"21baade4-7c78-a882-1381-9bda6a5b3838"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "59d23b1d-9357-84e4-6f3f-56218ae201f7"], Cell[TextData[Cell[
+    BoxData["\"\<LogicalErrorRate\>\""], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "1ff3fc88-ec7d-8662-5c52-03d93b9e019e"]], "TableText",ExpressionUUID->
+     "49a718a6-82e8-5bf7-6e42-7ce8bd5bca7f"], Cell["\<\
+the probability that a logical error remains after the best correction\
+\>", "TableText",ExpressionUUID->"1bae7bf8-264d-d9f8-26ee-0bbcb7d823e5"]},
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "7684963b-5340-9feb-012b-640977cc8ad3"], Cell[TextData[Cell[
+    BoxData["\"\<Stim\>\""], "InlineFormula",
+     FontSize->0.9 Inherited,ExpressionUUID->
+     "33b72da4-c507-7a86-2980-70ecbf7c55b7"]], "TableText",ExpressionUUID->
+     "69b23402-99c5-da95-5dc1-37e48235bcda"], Cell[TextData[{
+     "the experiment in the format of Stim, with the first logical ",
+     Cell[BoxData[
+      StyleBox["Z", "TI"]], "InlineFormula",
+      FontSize->0.9 Inherited,ExpressionUUID->
+      "2e0a56f0-3ce5-65a0-07f2-8d84062efd12"],
+     " as its result; for numbers as rates and the default options"
+    }], "TableText",ExpressionUUID->"1a954723-5789-a39a-7b2f-de9e2c615325"]}
+  }]], "2ColumnTableMod",
+ CellID->1730940878,ExpressionUUID->"3b598168-22ce-7f7c-32c3-14becd5ee445"],
+
+Cell["\<\
+If a text for Stim is read, all its error rates must be the same number.\
+\>", "Notes",
+ CellID->234207732,ExpressionUUID->"38e161a1-c5ad-4ae6-663b-cc7b00b52f58"],
+
+Cell[TextData[{
+ "The other parts have properties of their own. ",
+ Cell[BoxData[
+  RowBox[{"circuit", "[", "\"\<Properties\>\"", "]"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "44f7e541-86a6-f789-34d7-8ff415a67e7c"],
+ " lists them."
+}], "Notes",
+ CellID->172241097,ExpressionUUID->"3b7fe7d0-8566-2a10-690f-2fdd6ef274fc"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[TextData[{
+ "See Also",
+ Cell[BoxData[
+  TemplateBox[{"SeeAlso", 
+    Cell[
+     BoxData[
+      FrameBox[
+       Cell[
+       "Insert links to any related reference (function) pages.", 
+        "MoreInfoText"], BaseStyle -> "IFrameBox"]], "MoreInfoTextOuter"]},
+   "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
+  "70d71981-ee63-897f-19d2-9af1566c8ec9"]
+}], "SeeAlsoSection",
+ CellID->1559318232,ExpressionUUID->"2ad158dc-db46-8d0e-4fce-3be85f8bb3ea"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECCode"]], "paclet:Wolfram/QuantumFramework/ref/QECCode", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "15c55c24-a64e-8660-65f6-a656c0807634"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECDetectorModel"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECDetectorModel", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "7cd805e3-13f3-f806-25bc-179555cf9a36"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECDecoder"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECDecoder", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "64dc62d1-bcfe-30de-1c69-e48f850b9eff"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECLogicalErrorRate"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECLogicalErrorRate", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "5b557d11-8ee5-a080-7484-4d5ac4fbb4bd"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECThreshold"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECThreshold", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "554879f6-fe09-4335-6c8a-5257c390f718"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QuantumCircuitOperator"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QuantumCircuitOperator", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "4154fbf8-6e15-3e70-1d8e-6613456e3988"]
+}], "SeeAlso",
+ CellID->639866715,ExpressionUUID->"0d5d5e05-a30a-c65a-33d6-54f945523deb"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[TextData[{
+ "Tech Notes",
+ Cell[BoxData[
+  TemplateBox[{"TechNotes", 
+    Cell[
+     BoxData[
+      FrameBox[
+       Cell["Insert links to related tech notes.", "MoreInfoText"], BaseStyle -> 
+       "IFrameBox"]], "MoreInfoTextOuter"]},
+   "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
+  "0794453b-b1fb-9ba3-30ac-c625b0b4a180"]
+}], "TechNotesSection",
+ CellID->792424486,ExpressionUUID->"5edb409d-091c-dccf-06c9-5e0ff7b90352"],
+
+Cell[TextData[ButtonBox["20. The Laws of Quantum Error Correction",
+ BaseStyle->"Link",
+ ButtonData->
+  "paclet:Wolfram/QuantumFramework/tutorial/LawsOfErrorCorrection"]], \
+"Tutorials",
+ CellID->125422419,ExpressionUUID->"5d81c886-4353-b7e5-7d20-d6c92a69ae2f"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Related Guides", "MoreAboutSection",
+ CellID->38303248,ExpressionUUID->"6da49da4-598d-4d4e-054c-f2afa3f7eab8"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  ButtonBox[
+   RowBox[{"Quantum", " ", "Error", " ", "Correction"}],
+   BaseStyle->"Link",
+   ButtonData->
+    "paclet:Wolfram/QuantumFramework/guide/QuantumErrorCorrection"]], 
+  "InlineFormula",ExpressionUUID->"7846e2d4-f64f-3163-1d41-b45454f03838"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  ButtonBox[
+   RowBox[{"Wolfram", " ", "Quantum", " ", "Computation", " ", "Framework"}],
+   BaseStyle->"Link",
+   ButtonData->
+    "paclet:Wolfram/QuantumFramework/guide/\
+WolframQuantumComputationFramework"]], "InlineFormula",ExpressionUUID->
+  "5cdb73ba-a715-3779-2df3-a30830466d71"]
+}], "MoreAbout",
+ CellID->993269025,ExpressionUUID->"253567ba-d8cf-b3b2-3aa6-8832699698c1"]
+}, Open  ]],
+
+Cell[TextData[{
+ "Related Links",
+ Cell[BoxData[
+  TemplateBox[{"RelatedLinks", 
+    Cell[
+     BoxData[
+      FrameBox[
+       Cell[
+       "Insert links to any related page, including web pages.", 
+        "MoreInfoText"], BaseStyle -> "IFrameBox"]], "MoreInfoTextOuter"]},
+   "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
+  "18aec436-eceb-9b3f-2c9a-7568db74ab83"]
+}], "RelatedLinksSection",
+ CellID->47113304,ExpressionUUID->"7b042fb9-7d38-a187-3a73-94a93fdf349d"],
+
+Cell[CellGroupData[{
+
+Cell[TextData[{
+ "Examples Initialization",
+ Cell[BoxData[
+  TemplateBox[{"ExamplesInitialization", 
+    Cell[
+     BoxData[
+      FrameBox[
+       Cell[
+       "Input that is to be evaluated before any examples are run, e.g. \
+Needs[\[Ellipsis]].", "MoreInfoText"], BaseStyle -> "IFrameBox"]], 
+     "MoreInfoTextOuter"]},
+   "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
+  "1184f576-568e-add5-7960-afc2b8bcbea4"]
+}], "ExamplesInitializationSection",
+ CellID->1718580883,ExpressionUUID->"6b56e2bb-b1cc-c1d6-1293-0f879e0646c4"],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"Needs", "[", "\"\<Wolfram`QuantumFramework`\>\"", "]"}], ";", " ", 
+  
+  RowBox[{
+  "Needs", "[", "\"\<Wolfram`QuantumFramework`QEC`\>\"", 
+   "]"}]}]], "ExampleInitialization",
+ CellID->1969679695,ExpressionUUID->"592a630a-2485-663b-2b64-d08771940efe"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[GridBox[{
+    {
+     StyleBox[
+      RowBox[{"Basic", " ", "Examples"}], "PrimaryExamplesSection"], 
+     ButtonBox[
+      RowBox[{
+       RowBox[{"More", " ", "Examples"}], " ", "\[RightTriangle]"}],
+      BaseStyle->"ExtendedExamplesLink",
+      ButtonData:>"ExtendedExamples"]}
+   }],
+  $Line = 0; Null]], "PrimaryExamplesSection",
+ CellID->880084151,ExpressionUUID->"1681f44d-2c3f-de71-50c1-e89afd18e4a3"],
+
+Cell[TextData[{
+ "The circuit that measures the two checks of the bit-flip code once. The \
+qubits flip with probability ",
+ Cell[BoxData[
+  StyleBox["p", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "162ff05a-6489-545f-60f1-2d9726bda5ed"],
+ " before the round, and each result is wrong with probability ",
+ Cell[BoxData[
+  StyleBox["q", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "2f1dc953-04ad-6949-7306-adbd850d2c28"],
+ ":"
+}], "ExampleText",
+ CellID->1440440268,ExpressionUUID->"2262515e-f02d-be5e-1eb6-5f400f1cb9bd"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"circuit", " ", "=", " ", 
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{
+    RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}], ",", " ", 
+    RowBox[{"{", 
+     RowBox[{
+      RowBox[{"\"\<BitFlip\>\"", "[", "p", "]"}], ",", " ", 
+      RowBox[{"\"\<MeasurementError\>\"", " ", "->", " ", "q"}]}], "}"}], ",",
+     " ", "1"}], "]"}]}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->1885745508,ExpressionUUID->"4d93277f-dd22-edbf-0447-d6ada2cb208a"],
+
+Cell[BoxData[
+ TagBox[
+  TemplateBox[{
+    RowBox[{
+      StyleBox[
+       TagBox["QECCircuit", "SummaryHead"], "NonInterpretableSummary"], 
+      StyleBox["[", "NonInterpretableSummary"], 
+      DynamicModuleBox[{
+       Typeset`open$$ = False, Typeset`embedState$$ = "Ready"}, 
+       TemplateBox[{
+         PaneSelectorBox[{False -> GridBox[{{
+               PaneBox[
+                ButtonBox[
+                 DynamicBox[
+                  FEPrivate`FrontEndResource[
+                  "FEBitmaps", "SummaryBoxOpener"]], 
+                 ButtonFunction :> (Typeset`open$$ = True), Appearance -> 
+                 None, BaseStyle -> {}, Evaluator -> Automatic, Method -> 
+                 "Preemptive"], Alignment -> {Center, Center}, ImageSize -> 
+                Dynamic[{
+                  Automatic, 
+                   3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                    Magnification])}]], 
+               GridBox[{{
+                  RowBox[{
+                    TagBox["\"Kind: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["\"Memory\"", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Qubits: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["5", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Rounds: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["1", "SummaryItem"]}]}}, 
+                GridBoxAlignment -> {
+                 "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+                False, GridBoxItemSize -> {
+                 "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+                GridBoxSpacings -> {
+                 "Columns" -> {{2}}, "Rows" -> {{Automatic}}}, 
+                BaseStyle -> {
+                 ShowStringCharacters -> False, NumberMarks -> False, 
+                  PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+             GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+             AutoDelete -> False, 
+             GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             BaselinePosition -> {1, 1}], True -> GridBox[{{
+               PaneBox[
+                ButtonBox[
+                 DynamicBox[
+                  FEPrivate`FrontEndResource[
+                  "FEBitmaps", "SummaryBoxCloser"]], 
+                 ButtonFunction :> (Typeset`open$$ = False), Appearance -> 
+                 None, BaseStyle -> {}, Evaluator -> Automatic, Method -> 
+                 "Preemptive"], Alignment -> {Center, Center}, ImageSize -> 
+                Dynamic[{
+                  Automatic, 
+                   3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                    Magnification])}]], 
+               GridBox[{{
+                  RowBox[{
+                    TagBox["\"Kind: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["\"Memory\"", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Qubits: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["5", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Rounds: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["1", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Instructions: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["8", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Gate counts: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox[
+                    RowBox[{"\[LeftAssociation]", 
+                    RowBox[{
+                    RowBox[{"\"Reset\"", "\[Rule]", "2"}], ",", 
+                    RowBox[{"\"CNOT\"", "\[Rule]", "4"}], ",", 
+                    RowBox[{"\"Measurement\"", "\[Rule]", "2"}]}], 
+                    "\[RightAssociation]"}], "SummaryItem"]}]}}, 
+                GridBoxAlignment -> {
+                 "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+                False, GridBoxItemSize -> {
+                 "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+                GridBoxSpacings -> {
+                 "Columns" -> {{2}}, "Rows" -> {{Automatic}}}, 
+                BaseStyle -> {
+                 ShowStringCharacters -> False, NumberMarks -> False, 
+                  PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+             GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+             AutoDelete -> False, 
+             GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             BaselinePosition -> {1, 1}]}, 
+          Dynamic[Typeset`open$$], ImageSize -> Automatic]}, "SummaryPanel"], 
+       DynamicModuleValues :> {}], 
+      StyleBox["]", "NonInterpretableSummary"]}]},
+   "CopyTag",
+   DisplayFunction->(#& ),
+   InterpretationFunction->(
+    "QECCircuit[<|Kind -> Memory, Instructions -> {{R, 4}, {CNOT, 1, 4}, \
+{CNOT, 2, 4}, {M, 4}, {R, 5}, {CNOT, 2, 5}, {CNOT, 3, 5}, {M, 5}}, Qubits -> \
+5, Code -> <|CheckMatrix -> {{0, 0, 0, 1, 1, 0}, {0, 0, 0, 0, 1, 1}}, Phases \
+-> {0, 0}, Qubits -> 3|>, Noise -> <|Probabilities -> {1 - p, p, 0, 0}, Name \
+-> <<6>>p, \[LeftSkeleton]2\[RightSkeleton], MeasurementError -> q|>, \
+\[LeftSkeleton]2\[RightSkeleton], Basis -> All, Results -> AllChecks|>]"& )],
+  False,
+  Editable->False,
+  SelectWithContents->True,
+  Selectable->False]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->906972661,ExpressionUUID->"6b4c7237-2d15-9d6c-34e0-e46c0a7c669f"]
+}, Open  ]],
+
+Cell["\<\
+Qubits 1 to 3 hold the state. Qubits 4 and 5 each collect one check:\
+\>", "ExampleText",
+ CellID->1989669239,ExpressionUUID->"7daa4556-751a-ba77-1163-3680b38a4a74"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"circuit", "[", "\"\<Diagram\>\"", "]"}]], "Input",
+ CellLabel->"In[2]:= ",
+ CellID->1231767977,ExpressionUUID->"057b95be-e81e-1eb3-3148-0f16ca0b667a"],
+
+Cell[BoxData[
+ GraphicsBox[{{
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -4}, {1.625, -4}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{2.375, -4}, {2.625, -4}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -4}, {3.625, -4}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -2}, {4.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -5}, {4.625, -5}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{5.375, -5}, {5.625, -5}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{6.375, -5}, {6.625, -5}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -4}, {0.625, -4}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -1}, {1.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -2}, {2.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -5}, {0.625, -5}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -3}, {5.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{2.375, -1}, {7.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{5.375, -2}, {7.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{6.375, -3}, {7.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{4.375, -4}, {7.625, -4}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{7.375, -5}, {7.625, -5}}]}}}, {
+    TagBox[
+     TooltipBox[
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[
+       3]}], FaceForm[{RGBColor[0.0313725, 0.027451, 0.027451], Opacity[
+       0.25]}], RectangleBox[{0.625, -4.375}, {1.375, -3.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox[
+          RowBox[{"\<\"Reset\"\>", "(", "\<\"0\"\>", ")"}],
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -4.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      RowBox[{"\"Reset\"", "[", "\"0\"", "]"}]],
+     Annotation[#, 
+      "Reset"["0"], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{1.625, -4.}, {1.85, -4.}}], 
+           LineBox[{{2.15, -4.}, {2.375, -4.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{2., -4.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{1.85, -4.}, {2.15, -4.}}], 
+             LineBox[{{2., -4.15}, {2., -3.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{2., -1.09375}, {2., -3.85}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{1.625, -1.}, {1.90625, -1.}}], 
+          LineBox[{{2.09375, -1.}, {2.375, -1.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
+           DiskBox[{2., -1.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "1", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{1}, {}], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{2.625, -4.}, {2.85, -4.}}], 
+           LineBox[{{3.15, -4.}, {3.375, -4.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{3., -4.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{2.85, -4.}, {3.15, -4.}}], 
+             LineBox[{{3., -4.15}, {3., -3.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{3., -2.09375}, {3., -3.85}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{2.625, -2.}, {2.90625, -2.}}], 
+          LineBox[{{3.09375, -2.}, {3.375, -2.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
+           DiskBox[{3., -2.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "2", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{2}, {}], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{
+       TagBox[
+        TooltipBox[
+         {EdgeForm[{RGBColor[0.7367, 0.358, 0.503], AbsoluteThickness[3]}], 
+          FaceForm[{RGBColor[0.7367, 0.358, 0.503], Opacity[0.3]}], 
+          RectangleBox[{3.625, -4.375}, {4.375, -3.625},
+           RoundingRadius->0.1]},
+         "\"Measurement\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "Measurement", "Tooltip"]& ], {
+        {Thickness[Small], 
+         LineBox[{{4.151690686445303, -4.0772902651951615`}, {
+          4.212366961023424, -4.033206371273225}}], 
+         LineBox[{{4.116904337848513, -4.040906597037244}, {
+          4.163666072987917, -3.9822692358521423`}}], 
+         LineBox[{{4.073692193435111, -4.015088542646604}, {
+          4.103169070809155, -3.946123959705244}}], 
+         LineBox[{{4.0251687373408105`, -4.001696919668513}, {
+          4.035236232277135, -3.927375687535917}}], 
+         LineBox[{{3.9748312626591895`, -4.001696919668513}, {
+          3.9647637677228653`, -3.927375687535917}}], 
+         LineBox[{{3.9263078065648895`, -4.015088542646604}, {
+          3.896830929190845, -3.946123959705244}}], 
+         LineBox[{{3.8830956621514874`, -4.040906597037244}, {
+          3.8363339270120824`, -3.9822692358521423`}}], 
+         LineBox[{{3.8483093135546973`, -4.0772902651951615`}, {
+          3.787633038976576, -4.033206371273225}}]}, 
+        {Thickness[Medium], 
+         LineBox[{{4, -4.1875}, {4.17024643740233, -3.853372553429362}}]}}, 
+       {Dashing[{Small, Small}]}},
+      RowBox[{"\"Measurement\"", "[", "\"I\"", "]"}]],
+     Annotation[#, 
+      "Measurement"["I"], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[
+       3]}], FaceForm[{RGBColor[0.0313725, 0.027451, 0.027451], Opacity[
+       0.25]}], RectangleBox[{0.625, -5.375}, {1.375, -4.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox[
+          RowBox[{"\<\"Reset\"\>", "(", "\<\"0\"\>", ")"}],
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -5.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      RowBox[{"\"Reset\"", "[", "\"0\"", "]"}]],
+     Annotation[#, 
+      "Reset"["0"], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{4.625, -5.}, {4.85, -5.}}], 
+           LineBox[{{5.15, -5.}, {5.375, -5.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{5., -5.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{4.85, -5.}, {5.15, -5.}}], 
+             LineBox[{{5., -5.15}, {5., -4.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{5., -2.09375}, {5., -4.85}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{4.625, -2.}, {4.90625, -2.}}], 
+          LineBox[{{5.09375, -2.}, {5.375, -2.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
+           DiskBox[{5., -2.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "2", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{2}, {}], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{5.625, -5.}, {5.85, -5.}}], 
+           LineBox[{{6.15, -5.}, {6.375, -5.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{6., -5.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{5.85, -5.}, {6.15, -5.}}], 
+             LineBox[{{6., -5.15}, {6., -4.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{6., -3.09375}, {6., -4.85}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{5.625, -3.}, {5.90625, -3.}}], 
+          LineBox[{{6.09375, -3.}, {6.375, -3.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
+           DiskBox[{6., -3.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "3", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{3}, {}], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{
+       TagBox[
+        TooltipBox[
+         {EdgeForm[{RGBColor[0.7367, 0.358, 0.503], AbsoluteThickness[3]}], 
+          FaceForm[{RGBColor[0.7367, 0.358, 0.503], Opacity[0.3]}], 
+          RectangleBox[{6.625, -5.375}, {7.375, -4.625},
+           RoundingRadius->0.1]},
+         "\"Measurement\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "Measurement", "Tooltip"]& ], {
+        {Thickness[Small], 
+         LineBox[{{7.151690686445303, -5.0772902651951615`}, {
+          7.212366961023424, -5.033206371273226}}], 
+         LineBox[{{7.116904337848513, -5.040906597037244}, {
+          7.163666072987917, -4.982269235852142}}], 
+         LineBox[{{7.073692193435111, -5.015088542646603}, {
+          7.103169070809155, -4.946123959705244}}], 
+         LineBox[{{7.0251687373408105`, -5.001696919668512}, {
+          7.035236232277135, -4.927375687535918}}], 
+         LineBox[{{6.9748312626591895`, -5.001696919668512}, {
+          6.964763767722865, -4.927375687535918}}], 
+         LineBox[{{6.926307806564889, -5.015088542646603}, {
+          6.896830929190845, -4.946123959705244}}], 
+         LineBox[{{6.883095662151487, -5.040906597037244}, {
+          6.836333927012083, -4.982269235852142}}], 
+         LineBox[{{6.848309313554697, -5.0772902651951615`}, {
+          6.787633038976576, -5.033206371273225}}]}, 
+        {Thickness[Medium], 
+         LineBox[{{7, -5.1875}, {7.17024643740233, -4.853372553429362}}]}}, 
+       {Dashing[{Small, Small}]}},
+      RowBox[{"\"Measurement\"", "[", "\"I\"", "]"}]],
+     Annotation[#, 
+      "Measurement"["I"], "Tooltip"]& ]}, {InsetBox[
+     StyleBox["1",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -1}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["2",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -2}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["3",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -3}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["4",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -4}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["5",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -5}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]]}},
+  ImageSize->Medium]], "Output",
+ CellLabel->"Out[2]= ",
+ CellID->1022834448,ExpressionUUID->"48058b58-86ff-f9ab-3178-cc1d9d70d799"]
+}, Open  ]],
+
+Cell[TextData[{
+ "The probability that a logical error remains, for ",
+ Cell[BoxData[
+  StyleBox["p", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "3dca1517-27e5-ef8c-1a0b-7c6c19cd47df"],
+ " and ",
+ Cell[BoxData[
+  StyleBox["q", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "25444a9d-2d86-1b53-683b-1ce7d419c6e0"],
+ " below ",
+ Cell[BoxData[
+  RowBox[{"1", "/", "2"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "74c84243-311d-793c-13e1-342369e1383f"],
+ ":"
+}], "ExampleText",
+ CellID->1465355656,ExpressionUUID->"0ff1467d-ce24-4306-229f-202ded5efbf2"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Simplify", "[", 
+  RowBox[{
+   RowBox[{"circuit", "[", "\"\<LogicalErrorRate\>\"", "]"}], ",", " ", 
+   RowBox[{
+    RowBox[{"0", " ", "<", " ", "p", " ", "<", " ", 
+     RowBox[{"1", "/", "2"}]}], " ", "&&", " ", 
+    RowBox[{"0", " ", "<", " ", "q", " ", "<", " ", 
+     RowBox[{"1", "/", "2"}]}]}]}], "]"}]], "Input",
+ CellLabel->"In[3]:= ",
+ CellID->1584493268,ExpressionUUID->"1180dcd9-4e91-4d56-39c6-3c4f471015fc"],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"(", 
+   RowBox[{"3", "-", 
+    RowBox[{"2", " ", "p"}]}], ")"}], " ", 
+  SuperscriptBox["p", "2"]}]], "Output",
+ CellLabel->"Out[3]= ",
+ CellID->346861392,ExpressionUUID->"7d84189b-da87-835f-0be3-583e064a0b9b"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "\t", "ExampleDelimiter",ExpressionUUID->
+   "5b174d95-327e-c344-7587-60e6352769c1"],
+  $Line = 0; Null]], "ExampleDelimiter",
+ CellID->205835290,ExpressionUUID->"6d0ec827-43cf-f2ef-78b9-3a443cbdfdf8"],
+
+Cell[TextData[{
+ "Every gate, reset and measurement fails with probability ",
+ Cell[BoxData[
+  StyleBox["p", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "6d8ac7bd-faff-723f-3a78-1d299205173d"],
+ ". The failure rate is still an exact formula:"
+}], "ExampleText",
+ CellID->113145864,ExpressionUUID->"639560ae-eaa0-5e08-0af9-485277356060"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{
+    RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}], ",", " ", 
+    RowBox[{"\"\<Circuit\>\"", "[", "p", "]"}], ",", " ", "1"}], "]"}], 
+  "[", "\"\<LogicalErrorRate\>\"", "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->872659080,ExpressionUUID->"53753557-9dad-942d-0663-5866754ee3bd"],
+
+Cell[BoxData[
+ TagBox[GridBox[{
+    {"\[Piecewise]", GridBox[{
+       {
+        RowBox[{
+         FractionBox[
+          RowBox[{"32", " ", "p"}], "15"], "-", 
+         FractionBox[
+          RowBox[{"608", " ", 
+           SuperscriptBox["p", "2"]}], "225"], "+", 
+         FractionBox[
+          RowBox[{"2048", " ", 
+           SuperscriptBox["p", "3"]}], "1125"], "-", 
+         FractionBox[
+          RowBox[{"8192", " ", 
+           SuperscriptBox["p", "4"]}], "16875"]}], 
+        RowBox[{"p", "\[LessEqual]", 
+         FractionBox["13", "15"]}]},
+       {
+        RowBox[{
+         FractionBox[
+          RowBox[{"32", " ", "p"}], "15"], "-", 
+         FractionBox[
+          RowBox[{"56", " ", 
+           SuperscriptBox["p", "2"]}], "25"], "+", 
+         FractionBox[
+          RowBox[{"1016", " ", 
+           SuperscriptBox["p", "3"]}], "3375"], "+", 
+         FractionBox[
+          RowBox[{"59648", " ", 
+           SuperscriptBox["p", "4"]}], "50625"], "-", 
+         FractionBox[
+          RowBox[{"2048", " ", 
+           SuperscriptBox["p", "5"]}], "3375"]}], 
+        RowBox[{"p", "\[LessEqual]", 
+         FractionBox["15", "16"]}]},
+       {
+        RowBox[{"1", "-", 
+         FractionBox[
+          RowBox[{"8", " ", "p"}], "15"], "+", 
+         FractionBox[
+          RowBox[{"88", " ", 
+           SuperscriptBox["p", "2"]}], "75"], "-", 
+         FractionBox[
+          RowBox[{"2392", " ", 
+           SuperscriptBox["p", "3"]}], "1125"], "+", 
+         FractionBox[
+          RowBox[{"92416", " ", 
+           SuperscriptBox["p", "4"]}], "50625"], "-", 
+         FractionBox[
+          RowBox[{"2048", " ", 
+           SuperscriptBox["p", "5"]}], "3375"]}], 
+        TagBox["True",
+         "PiecewiseDefault",
+         AutoDelete->True]}
+      },
+      AllowedDimensions->{2, Automatic},
+      Editable->True,
+      GridBoxAlignment->{"Columns" -> {{Left}}, "Rows" -> {{Baseline}}},
+      GridBoxItemSize->{"Columns" -> {{Automatic}}, "Rows" -> {{1.}}},
+      GridBoxSpacings->{"Columns" -> {
+          Offset[0.27999999999999997`], {
+           Offset[0.84]}, 
+          Offset[0.27999999999999997`]}, "Rows" -> {
+          Offset[0.2], {
+           Offset[0.4]}, 
+          Offset[0.2]}},
+      Selectable->True]}
+   },
+   GridBoxAlignment->{"Columns" -> {{Left}}, "Rows" -> {{Baseline}}},
+   GridBoxItemSize->{"Columns" -> {{Automatic}}, "Rows" -> {{1.}}},
+   GridBoxSpacings->{"Columns" -> {
+       Offset[0.27999999999999997`], {
+        Offset[0.35]}, 
+       Offset[0.27999999999999997`]}, "Rows" -> {
+       Offset[0.2], {
+        Offset[0.4]}, 
+       Offset[0.2]}}],
+  "Piecewise",
+  DeleteWithContents->True,
+  Editable->False,
+  SelectWithContents->True,
+  Selectable->False,
+  StripWrapperBoxes->True]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->224976626,ExpressionUUID->"6bc0a8d7-1583-37f0-01db-f87d0ef821e0"]
+}, Open  ]],
+
+Cell[TextData[{
+ "It starts linear in ",
+ Cell[BoxData[
+  StyleBox["p", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "12655c9a-f9fd-87ea-797f-e1376069dc72"],
+ ", since a failing gate can cause a phase flip, which this code does not see."
+}], "ExampleText",
+ CellID->1435389673,ExpressionUUID->"3c6ed46d-2e5b-345b-4536-9d1766033091"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[TextData[{
+ "More Examples",
+ Cell[BoxData[
+  TemplateBox[{"MoreExamples", 
+    Cell[
+     BoxData[
+      FrameBox[
+       Cell["Extended examples in standardized sections.", "MoreInfoText"], 
+       BaseStyle -> "IFrameBox"]], "MoreInfoTextOuter"]},
+   "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
+  "268bef87-edf5-f26f-7a1c-96125e1fa582"]
+}], "ExtendedExamplesSection",
+ CellTags->"ExtendedExamples",
+ CellID->533848431,ExpressionUUID->"310d3b24-9453-eaf6-5b83-71c4a6abe0b8"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "Scope", "ExampleSection",ExpressionUUID->
+   "008107b7-740c-9f15-7e10-dca55e5a1cc9"],
+  $Line = 0; Null]], "ExampleSection",
+ CellID->1293636265,ExpressionUUID->"5618099f-8ad4-f9f7-1e23-40636bd4809d"],
+
+Cell[CellGroupData[{
+
+Cell["Noise", "ExampleSubsection",
+ CellID->236636333,ExpressionUUID->"2969cfed-bd09-6ddf-6e4a-b1cedefe2951"],
+
+Cell["Only the gates on two qubits fail:", "ExampleText",
+ CellID->316971077,ExpressionUUID->"04420d68-7afb-202e-654d-5d953c16485a"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Series", "[", 
+  RowBox[{
+   RowBox[{"Refine", "[", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"QECCircuit", "[", 
+       RowBox[{
+        RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}], ",", " ", 
+        RowBox[{"\"\<Circuit\>\"", "[", 
+         RowBox[{"<|", 
+          RowBox[{"\"\<TwoQubit\>\"", " ", "->", " ", "p"}], "|>"}], "]"}], ",",
+         " ", "1"}], "]"}], "[", "\"\<LogicalErrorRate\>\"", "]"}], ",", " ", 
+     
+     RowBox[{"0", " ", "<", " ", "p", " ", "<", " ", 
+      RowBox[{"1", "/", "1000"}]}]}], "]"}], ",", " ", 
+   RowBox[{"{", 
+    RowBox[{"p", ",", " ", "0", ",", " ", "1"}], "}"}]}], "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->1940059632,ExpressionUUID->"176642e1-5d43-5a58-3430-9c01995151be"],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+   FractionBox[
+    RowBox[{"32", " ", "p"}], "15"], "+", 
+   InterpretationBox[
+    SuperscriptBox[
+     RowBox[{"O", "[", "p", "]"}], "2"],
+    SeriesData[MTNB$1or5vhitq8e9q`p, 0, {}, 1, 2, 1],
+    Editable->False]}],
+  SeriesData[MTNB$1or5vhitq8e9q`p, 0, {
+    Rational[32, 15]}, 1, 2, 1],
+  Editable->False]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->607069022,ExpressionUUID->"60d8e320-9244-8549-548a-c27c7deea9eb"]
+}, Open  ]],
+
+Cell[TextData[{
+ "This is the linear term for noise at every place. The four CNOT gates alone \
+cause it: 8 of the 15 errors after each of them leave an odd number of phase \
+flips on the data qubits at the end. These reverse the logical ",
+ Cell[BoxData[
+  StyleBox["X", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "252c11bb-1734-31cf-0d3c-09619754f1fe"],
+ ". No check reports a phase flip, so the decision cannot take it into \
+account."
+}], "ExampleText",
+ CellID->1497001041,ExpressionUUID->"3438e129-4cef-f8ac-2950-033e5045a04f"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Rounds", "ExampleSubsection",
+ CellID->778033887,ExpressionUUID->"661b01fc-a01c-9112-2ce9-a5813ac2e19e"],
+
+Cell["\<\
+Without a number of rounds, the distance of the code is taken:\
+\>", "ExampleText",
+ CellID->584888712,ExpressionUUID->"243debfd-d49a-f73d-1c50-bdcbd5fea316"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{
+    RowBox[{"QECCode", "[", "\"\<5QubitCode\>\"", "]"}], ",", " ", 
+    RowBox[{"\"\<Circuit\>\"", "[", "p", "]"}]}], "]"}], "[", "\"\<Rounds\>\"",
+   "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->122181400,ExpressionUUID->"6b1e4129-2654-ff51-281c-ce56b2b44535"],
+
+Cell[BoxData["3"], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->697178203,ExpressionUUID->"524555ae-c802-2bab-17e6-c9dafdfbf0c5"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "\t", "ExampleDelimiter",ExpressionUUID->
+   "546528c8-d709-dda5-5113-6209e8a7a3b9"],
+  $Line = 0; Null]], "ExampleDelimiter",
+ CellID->2137773191,ExpressionUUID->"5f5dc93a-3b89-8b85-2ec7-f3ead9609050"],
+
+Cell["\<\
+With perfect checks the circuit has no wrong readings, and one round is \
+enough:\
+\>", "ExampleText",
+ CellID->309654430,ExpressionUUID->"0c8b25dd-dac4-6798-1977-601a8d81c852"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"QECCircuit", "[", 
+  RowBox[{
+   RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}], ",", " ", 
+   RowBox[{"\"\<BitFlip\>\"", "[", "p", "]"}], ",", " ", "1"}], 
+  "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->705999891,ExpressionUUID->"2d1d02d0-fd90-c6c4-1e23-9d8c993be093"],
+
+Cell[BoxData[
+ TagBox[
+  TemplateBox[{
+    RowBox[{
+      StyleBox[
+       TagBox["QECCircuit", "SummaryHead"], "NonInterpretableSummary"], 
+      StyleBox["[", "NonInterpretableSummary"], 
+      DynamicModuleBox[{
+       Typeset`open$$ = False, Typeset`embedState$$ = "Ready"}, 
+       TemplateBox[{
+         PaneSelectorBox[{False -> GridBox[{{
+               PaneBox[
+                ButtonBox[
+                 DynamicBox[
+                  FEPrivate`FrontEndResource[
+                  "FEBitmaps", "SummaryBoxOpener"]], 
+                 ButtonFunction :> (Typeset`open$$ = True), Appearance -> 
+                 None, BaseStyle -> {}, Evaluator -> Automatic, Method -> 
+                 "Preemptive"], Alignment -> {Center, Center}, ImageSize -> 
+                Dynamic[{
+                  Automatic, 
+                   3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                    Magnification])}]], 
+               GridBox[{{
+                  RowBox[{
+                    TagBox["\"Kind: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["\"Memory\"", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Qubits: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["5", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Rounds: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["1", "SummaryItem"]}]}}, 
+                GridBoxAlignment -> {
+                 "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+                False, GridBoxItemSize -> {
+                 "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+                GridBoxSpacings -> {
+                 "Columns" -> {{2}}, "Rows" -> {{Automatic}}}, 
+                BaseStyle -> {
+                 ShowStringCharacters -> False, NumberMarks -> False, 
+                  PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+             GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+             AutoDelete -> False, 
+             GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             BaselinePosition -> {1, 1}], True -> GridBox[{{
+               PaneBox[
+                ButtonBox[
+                 DynamicBox[
+                  FEPrivate`FrontEndResource[
+                  "FEBitmaps", "SummaryBoxCloser"]], 
+                 ButtonFunction :> (Typeset`open$$ = False), Appearance -> 
+                 None, BaseStyle -> {}, Evaluator -> Automatic, Method -> 
+                 "Preemptive"], Alignment -> {Center, Center}, ImageSize -> 
+                Dynamic[{
+                  Automatic, 
+                   3.5 (CurrentValue["FontCapHeight"]/AbsoluteCurrentValue[
+                    Magnification])}]], 
+               GridBox[{{
+                  RowBox[{
+                    TagBox["\"Kind: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["\"Memory\"", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Qubits: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["5", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Rounds: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["1", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Instructions: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox["8", "SummaryItem"]}]}, {
+                  RowBox[{
+                    TagBox["\"Gate counts: \"", "SummaryItemAnnotation"], 
+                    "\[InvisibleSpace]", 
+                    TagBox[
+                    RowBox[{"\[LeftAssociation]", 
+                    RowBox[{
+                    RowBox[{"\"Reset\"", "\[Rule]", "2"}], ",", 
+                    RowBox[{"\"CNOT\"", "\[Rule]", "4"}], ",", 
+                    RowBox[{"\"Measurement\"", "\[Rule]", "2"}]}], 
+                    "\[RightAssociation]"}], "SummaryItem"]}]}}, 
+                GridBoxAlignment -> {
+                 "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+                False, GridBoxItemSize -> {
+                 "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+                GridBoxSpacings -> {
+                 "Columns" -> {{2}}, "Rows" -> {{Automatic}}}, 
+                BaseStyle -> {
+                 ShowStringCharacters -> False, NumberMarks -> False, 
+                  PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+             GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+             AutoDelete -> False, 
+             GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             BaselinePosition -> {1, 1}]}, 
+          Dynamic[Typeset`open$$], ImageSize -> Automatic]}, "SummaryPanel"], 
+       DynamicModuleValues :> {}], 
+      StyleBox["]", "NonInterpretableSummary"]}]},
+   "CopyTag",
+   DisplayFunction->(#& ),
+   InterpretationFunction->(
+    "QECCircuit[<|Kind -> Memory, Instructions -> {{R, 4}, {CNOT, 1, 4}, \
+{CNOT, 2, 4}, {M, 4}, {R, 5}, {CNOT, 2, 5}, {CNOT, 3, 5}, {M, 5}}, Qubits -> \
+5, Code -> <|CheckMatrix -> {{0, 0, 0, 1, 1, 0}, {0, 0, 0, 0, 1, 1}}, Phases \
+-> {0, 0}, Qubits -> 3|>, Noise -> <|Probabilities -> {1 - p, p, 0, 0}, Name \
+-> <<6>>p, \[LeftSkeleton]2\[RightSkeleton], MeasurementError -> 0|>, \
+\[LeftSkeleton]2\[RightSkeleton], Basis -> All, Results -> AllChecks|>]"& )],
+  False,
+  Editable->False,
+  SelectWithContents->True,
+  Selectable->False]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->1529790625,ExpressionUUID->"1c8b6ccd-6d35-bc8e-360d-bffbc55035e4"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Extraction", "ExampleSubsection",
+ CellID->2055855393,ExpressionUUID->"1cc5d5fe-daa1-44cd-180d-a74dd22fc85e"],
+
+Cell[TextData[{
+ "Two ways to measure the checks of the five-qubit code. The failure rate \
+divided by ",
+ Cell[BoxData[
+  StyleBox["p", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "01813612-e95f-ec31-5aed-943eec8f1a23"],
+ ", for ",
+ Cell[BoxData[
+  RowBox[{
+   StyleBox["p", "TI"], "=", "1", "/", "1000"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "350960f0-0412-b2b6-5348-c2f9876a1225"],
+ " and ",
+ Cell[BoxData[
+  RowBox[{
+   StyleBox["p", "TI"], "=", "1", "/", "10000"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "34135665-3563-a73c-3019-4d0b3874f09f"],
+ ":"
+}], "ExampleText",
+ CellID->1167528029,ExpressionUUID->"3c9d90f0-4d92-6f78-61ab-ee3b74f7e6da"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Table", "[", 
+  RowBox[{
+   RowBox[{"N", "[", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"QECCircuit", "[", 
+       RowBox[{
+        RowBox[{"QECCode", "[", "\"\<5QubitCode\>\"", "]"}], ",", " ", 
+        RowBox[{"\"\<Circuit\>\"", "[", "p", "]"}], ",", " ", "1", ",", " ", 
+        RowBox[{"\"\<Extraction\>\"", " ", "->", " ", "e"}]}], "]"}], 
+      "[", "\"\<LogicalErrorRate\>\"", "]"}], "/", "p"}], "]"}], ",", "\n", 
+   " ", 
+   RowBox[{"{", 
+    RowBox[{"e", ",", " ", 
+     RowBox[{"{", 
+      RowBox[{"\"\<BareAncilla\>\"", ",", " ", "\"\<Transversal\>\""}], 
+      "}"}]}], "}"}], ",", " ", 
+   RowBox[{"{", 
+    RowBox[{"p", ",", " ", 
+     RowBox[{"{", 
+      RowBox[{
+       RowBox[{"1", "/", "1000"}], ",", " ", 
+       RowBox[{"1", "/", "10000"}]}], "}"}]}], "}"}]}], "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->679100166,ExpressionUUID->"63597f46-d7fb-21ba-135f-81b1ff6c5c8a"],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{
+   RowBox[{"{", 
+    RowBox[{"2.925201967599146`", ",", "2.6930023125186513`"}], "}"}], ",", 
+   RowBox[{"{", 
+    RowBox[{"0.7214537158508886`", ",", "0.07373015519031417`"}], "}"}]}], 
+  "}"}]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->467332211,ExpressionUUID->"634f358c-947b-f2bf-539b-8668e95c67f2"]
+}, Open  ]],
+
+Cell[TextData[{
+ "With one extra qubit for each check the ratio hardly changes. One failing \
+gate is enough, because it can spread errors to several data qubits. The \
+second circuit tests its extra qubits, and a run that fails the test is \
+thrown away. In a run that is kept one fault leaves at most one error on the \
+data, up to a product of checks. So a failure needs two faults, and the rate \
+falls as ",
+ Cell[BoxData[
+  SuperscriptBox[
+   StyleBox["p", "TI"], "2"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "02022ee5-ded7-b107-1ea3-2e9ff2bb7204"],
+ "."
+}], "ExampleText",
+ CellID->502542711,ExpressionUUID->"4f6e2037-ac6d-6ae6-79e5-7bc1bb895ebd"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Encoded gates", "ExampleSubsection",
+ CellID->2012660369,ExpressionUUID->"5ebb8fe8-00c6-c12a-603d-ca2f8cbcb543"],
+
+Cell["\<\
+A CNOT gate between each pair of qubits of two Steane blocks is a logical \
+CNOT gate:\
+\>", "ExampleText",
+ CellID->741568542,ExpressionUUID->"19f00f60-745c-592c-2e93-3831e9bb34f7"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{
+    RowBox[{"QECCode", "[", "\"\<SteaneCode\>\"", "]"}], ",", " ", 
+    RowBox[{"\"\<TransversalGate\>\"", "[", "\"\<CNOT\>\"", "]"}]}], "]"}], 
+  "[", "\"\<LogicalAction\>\"", "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->1378937250,ExpressionUUID->"28eaa47d-6e68-975b-3048-86a975e28f0d"],
+
+Cell[BoxData[
+ RowBox[{"\[LeftAssociation]", 
+  RowBox[{
+   RowBox[{
+    RowBox[{"{", 
+     RowBox[{"\<\"X\"\>", ",", "1"}], "}"}], "\[Rule]", "\<\"XX\"\>"}], ",", 
+   RowBox[{
+    RowBox[{"{", 
+     RowBox[{"\<\"X\"\>", ",", "2"}], "}"}], "\[Rule]", "\<\"IX\"\>"}], ",", 
+   RowBox[{
+    RowBox[{"{", 
+     RowBox[{"\<\"Z\"\>", ",", "1"}], "}"}], "\[Rule]", "\<\"ZI\"\>"}], ",", 
+   RowBox[{
+    RowBox[{"{", 
+     RowBox[{"\<\"Z\"\>", ",", "2"}], "}"}], "\[Rule]", "\<\"ZZ\"\>"}]}], 
+  "\[RightAssociation]"}]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->1129456178,ExpressionUUID->"3a56ee2a-5732-bd53-0496-e88775cd6eac"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "\t", "ExampleDelimiter",ExpressionUUID->
+   "75f2c7eb-c400-c9c8-254c-1f990ab26b89"],
+  $Line = 0; Null]], "ExampleDelimiter",
+ CellID->975395316,ExpressionUUID->"7c5260f9-4bf4-48fb-26ff-eeb2d7706f9d"],
+
+Cell["\<\
+A Hadamard gate on every qubit of the five-qubit code does not keep the code \
+space:\
+\>", "ExampleText",
+ CellID->740075268,ExpressionUUID->"518d00c9-a009-47c9-1646-3f9163636b95"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{
+    RowBox[{"QECCode", "[", "\"\<5QubitCode\>\"", "]"}], ",", " ", 
+    RowBox[{"\"\<TransversalGate\>\"", "[", "\"\<H\>\"", "]"}]}], "]"}], 
+  "[", "\"\<TransversalQ\>\"", "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->851160114,ExpressionUUID->"2f487097-51d4-5cbb-5b99-0f957d7c13c1"],
+
+Cell[BoxData["False"], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->1693024697,ExpressionUUID->"75f1ff15-bfa3-6e4c-3b7d-9f7b27b378fa"]
+}, Open  ]],
+
+Cell[TextData[{
+ "The gates ",
+ Cell[BoxData[
+  StyleBox["S", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "1758d342-9662-37ee-2b98-3f5c5313663a"],
+ " and then ",
+ Cell[BoxData[
+  StyleBox["H", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "22ffd434-118a-af1a-4acb-69b4f38fa947"],
+ " on every qubit do. They take the logical ",
+ Cell[BoxData[
+  StyleBox["X", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "15f80b96-7ed7-8643-65d3-a42a3b4ab316"],
+ " to ",
+ Cell[BoxData[
+  RowBox[{"-", 
+   StyleBox["Y", "TI"]}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "437e6475-3e3e-a866-5d64-0b126ba79604"],
+ " and ",
+ Cell[BoxData[
+  StyleBox["Z", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "39a9f652-79b4-ba93-5948-04ccb7905204"],
+ " to ",
+ Cell[BoxData[
+  RowBox[{"-", 
+   StyleBox["X", "TI"]}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "1f48d68b-527c-64d8-00cf-172e36605814"],
+ ":"
+}], "ExampleText",
+ CellID->50576265,ExpressionUUID->"51ad84e8-c192-e61b-2e8a-8920fc408ca3"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{
+    RowBox[{"QECCode", "[", "\"\<5QubitCode\>\"", "]"}], ",", " ", 
+    RowBox[{"\"\<TransversalGate\>\"", "[", 
+     RowBox[{"{", 
+      RowBox[{"\"\<S\>\"", ",", " ", "\"\<H\>\""}], "}"}], "]"}]}], "]"}], 
+  "[", "\"\<LogicalAction\>\"", "]"}]], "Input",
+ CellLabel->"In[2]:= ",
+ CellID->401411058,ExpressionUUID->"2f577d8e-9969-8d1d-4959-51e3b361ad02"],
+
+Cell[BoxData[
+ RowBox[{"\[LeftAssociation]", 
+  RowBox[{
+   RowBox[{
+    RowBox[{"{", 
+     RowBox[{"\<\"X\"\>", ",", "1"}], "}"}], "\[Rule]", "\<\"-Y\"\>"}], ",", 
+   RowBox[{
+    RowBox[{"{", 
+     RowBox[{"\<\"Z\"\>", ",", "1"}], "}"}], "\[Rule]", "\<\"-X\"\>"}]}], 
+  "\[RightAssociation]"}]], "Output",
+ CellLabel->"Out[2]= ",
+ CellID->2015651395,ExpressionUUID->"3d07e210-61d0-aa2d-2ace-e14bc26c4381"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Cat states", "ExampleSubsection",
+ CellID->912805009,ExpressionUUID->"496a0896-4910-8cf0-2894-7c64cfff9ac9"],
+
+Cell["\<\
+Prepare four qubits in a cat state and test them with a fifth:\
+\>", "ExampleText",
+ CellID->261454894,ExpressionUUID->"1f7bfbbc-6bf5-9234-13ec-8004e4d3bdcc"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{"\"\<CatState\>\"", "[", "4", "]"}], "]"}], "[", "\"\<Diagram\>\"",
+   "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->69337713,ExpressionUUID->"4ddf2f94-bdc0-b503-75d0-42df4cc31a36"],
+
+Cell[BoxData[
+ GraphicsBox[{{
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -1}, {1.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{2.375, -1}, {2.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -2}, {2.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -2}, {3.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -3}, {3.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{4.375, -3}, {4.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -4}, {4.625, -4}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{4.375, -2}, {5.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{1.375, -5}, {5.625, -5}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{5.375, -3}, {6.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{6.375, -5}, {6.625, -5}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{7.375, -5}, {7.625, -5}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -1}, {0.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -2}, {0.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -3}, {0.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -4}, {0.625, -4}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{0.375, -5}, {0.625, -5}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{3.375, -1}, {8.625, -1}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{6.375, -2}, {8.625, -2}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{7.375, -3}, {8.625, -3}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{5.375, -4}, {8.625, -4}}]}}, 
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], CapForm[None], 
+     {AbsoluteThickness[1], Opacity[0.3], 
+      LineBox[{{8.375, -5}, {8.625, -5}}]}}}, {
+    {RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3], 
+     LineBox[{{0.375, -0.0234375}, {8.625, -0.0234375}}], 
+     LineBox[{{0.375, 0.0234375}, {8.625, 0.0234375}}]}, InsetBox[
+     StyleBox["\<\"c\"\>",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, 0}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]]}, {
+    TagBox[
+     TooltipBox[
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[
+       3]}], FaceForm[{RGBColor[0.0313725, 0.027451, 0.027451], Opacity[
+       0.25]}], RectangleBox[{0.625, -1.375}, {1.375, -0.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox[
+          RowBox[{"\<\"Reset\"\>", "(", "\<\"0\"\>", ")"}],
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -1.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      RowBox[{"\"Reset\"", "[", "\"0\"", "]"}]],
+     Annotation[#, 
+      "Reset"["0"], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[
+       3]}], FaceForm[{RGBColor[0.0313725, 0.027451, 0.027451], Opacity[
+       0.25]}], RectangleBox[{0.625, -2.375}, {1.375, -1.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox[
+          RowBox[{"\<\"Reset\"\>", "(", "\<\"0\"\>", ")"}],
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -2.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      RowBox[{"\"Reset\"", "[", "\"0\"", "]"}]],
+     Annotation[#, 
+      "Reset"["0"], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[
+       3]}], FaceForm[{RGBColor[0.0313725, 0.027451, 0.027451], Opacity[
+       0.25]}], RectangleBox[{0.625, -3.375}, {1.375, -2.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox[
+          RowBox[{"\<\"Reset\"\>", "(", "\<\"0\"\>", ")"}],
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -3.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      RowBox[{"\"Reset\"", "[", "\"0\"", "]"}]],
+     Annotation[#, 
+      "Reset"["0"], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[
+       3]}], FaceForm[{RGBColor[0.0313725, 0.027451, 0.027451], Opacity[
+       0.25]}], RectangleBox[{0.625, -4.375}, {1.375, -3.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox[
+          RowBox[{"\<\"Reset\"\>", "(", "\<\"0\"\>", ")"}],
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -4.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      RowBox[{"\"Reset\"", "[", "\"0\"", "]"}]],
+     Annotation[#, 
+      "Reset"["0"], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[RGBColor[0.368417, 0.506779, 0.709798]], FaceForm[{RGBColor[
+       0.368417, 0.506779, 0.709798], Opacity[0.3]}], 
+       RectangleBox[{1.625, -1.375}, {2.375, -0.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox["\<\"H\"\>",
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {2., -1.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      "\"H\"",
+      TooltipStyle->"TextStyling"],
+     Annotation[#, "H", "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{2.625, -2.}, {2.85, -2.}}], 
+           LineBox[{{3.15, -2.}, {3.375, -2.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{3., -2.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{2.85, -2.}, {3.15, -2.}}], 
+             LineBox[{{3., -2.15}, {3., -1.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{3., -1.09375}, {3., -1.85}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{2.625, -1.}, {2.90625, -1.}}], 
+          LineBox[{{3.09375, -1.}, {3.375, -1.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
+           DiskBox[{3., -1.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "1", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{1}, {}], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{3.625, -3.}, {3.85, -3.}}], 
+           LineBox[{{4.15, -3.}, {4.375, -3.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{4., -3.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{3.85, -3.}, {4.15, -3.}}], 
+             LineBox[{{4., -3.15}, {4., -2.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{4., -2.09375}, {4., -2.85}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{3.625, -2.}, {3.90625, -2.}}], 
+          LineBox[{{4.09375, -2.}, {4.375, -2.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
+           DiskBox[{4., -2.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "2", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{2}, {}], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{4.625, -4.}, {4.85, -4.}}], 
+           LineBox[{{5.15, -4.}, {5.375, -4.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{5., -4.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{4.85, -4.}, {5.15, -4.}}], 
+             LineBox[{{5., -4.15}, {5., -3.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{5., -3.09375}, {5., -3.85}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{4.625, -3.}, {4.90625, -3.}}], 
+          LineBox[{{5.09375, -3.}, {5.375, -3.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
+           DiskBox[{5., -3.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "3", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{3}, {}], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[
+       3]}], FaceForm[{RGBColor[0.0313725, 0.027451, 0.027451], Opacity[
+       0.25]}], RectangleBox[{0.625, -5.375}, {1.375, -4.625},
+        RoundingRadius->0.1], GeometricTransformationBox[InsetBox[
+         StyleBox[
+          RowBox[{"\<\"Reset\"\>", "(", "\<\"0\"\>", ")"}],
+          StripOnInput->False,
+          FontFamily->"Roboto",
+          FontSize->11,
+          FontColor->LightDarkSwitched[
+            GrayLevel[0], 
+            GrayLevel[1]],
+          Background->GrayLevel[0, 0]], {1., -5.}], {{{1, 0}, {0, 1}}, 
+         Center}]},
+      RowBox[{"\"Reset\"", "[", "\"0\"", "]"}]],
+     Annotation[#, 
+      "Reset"["0"], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{5.625, -5.}, {5.85, -5.}}], 
+           LineBox[{{6.15, -5.}, {6.375, -5.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{6., -5.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{5.85, -5.}, {6.15, -5.}}], 
+             LineBox[{{6., -5.15}, {6., -4.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{6., -2.09375}, {6., -4.85}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{5.625, -2.}, {5.90625, -2.}}], 
+          LineBox[{{6.09375, -2.}, {6.375, -2.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
+           DiskBox[{6., -2.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "2", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{2}, {}], "Tooltip"]& ], 
+    TagBox[
+     TooltipBox[{{
+        TagBox[
+         TooltipBox[
+          {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+           Opacity[0.3], CapForm[None], LineBox[{{6.625, -5.}, {6.85, -5.}}], 
+           LineBox[{{7.15, -5.}, {7.375, -5.}}], 
+           {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+            RGBColor[0.880722, 0.611041, 0.142051], Opacity[0.3]}], 
+            DiskBox[{7., -5.}, 0.15000000000000002], 
+            {RGBColor[0.880722, 0.611041, 0.142051], Opacity[1], 
+             LineBox[{{6.85, -5.}, {7.15, -5.}}], 
+             LineBox[{{7., -5.15}, {7., -4.85}}]}}},
+          "\"NOT\"",
+          TooltipStyle->"TextStyling"],
+         Annotation[#, "NOT", "Tooltip"]& ], 
+        {RGBColor[0.880722, 0.611041, 0.142051], 
+         LineBox[{{7., -3.09375}, {7., -4.85}}]}}, 
+       TagBox[
+        TooltipBox[
+         {RGBColor[0.537254, 0.537254, 0.537254], AbsoluteThickness[1], 
+          Opacity[0.3], CapForm[None], 
+          LineBox[{{6.625, -3.}, {6.90625, -3.}}], 
+          LineBox[{{7.09375, -3.}, {7.375, -3.}}], 
+          {EdgeForm[RGBColor[0.880722, 0.611041, 0.142051]], FaceForm[{
+           RGBColor[0.880722, 0.611041, 0.142051], Opacity[1]}], 
+           DiskBox[{7., -3.}, 0.09375]}},
+         "\"1\"",
+         TooltipStyle->"TextStyling"],
+        Annotation[#, "1", "Tooltip"]& ], {}},
+      RowBox[{
+        SubscriptBox["\"C\"", "\"NOT\""], "[", 
+        RowBox[{
+          RowBox[{"{", "3", "}"}], ",", 
+          RowBox[{"{", "}"}]}], "]"}]],
+     Annotation[#, 
+      Subscript["C", "NOT"][{3}, {}], "Tooltip"]& ], {
+     TagBox[
+      TooltipBox[{
+        TagBox[
+         TooltipBox[{
+           TagBox[
+            TooltipBox[
+             {EdgeForm[RGBColor[0.7367, 0.358, 0.503]], FaceForm[{RGBColor[
+              0.7367, 0.358, 0.503], Opacity[0.3]}], 
+              RectangleBox[{7.625, -5.375}, {8.375, -4.625},
+               RoundingRadius->0.1]},
+             "\"Measurement\"",
+             TooltipStyle->"TextStyling"],
+            Annotation[#, "Measurement", "Tooltip"]& ], {
+            {Thickness[Small], 
+             LineBox[{{8.151690686445303, -5.0772902651951615`}, {
+              8.212366961023424, -5.033206371273226}}], 
+             LineBox[{{8.116904337848512, -5.040906597037244}, {
+              8.163666072987917, -4.982269235852142}}], 
+             LineBox[{{8.073692193435111, -5.015088542646603}, {
+              8.103169070809155, -4.946123959705244}}], 
+             LineBox[{{8.02516873734081, -5.001696919668512}, {
+              8.035236232277134, -4.927375687535918}}], 
+             LineBox[{{7.9748312626591895`, -5.001696919668512}, {
+              7.964763767722865, -4.927375687535918}}], 
+             LineBox[{{7.926307806564889, -5.015088542646603}, {
+              7.896830929190845, -4.946123959705244}}], 
+             LineBox[{{7.883095662151487, -5.040906597037244}, {
+              7.836333927012083, -4.982269235852142}}], 
+             LineBox[{{7.848309313554697, -5.0772902651951615`}, {
+              7.787633038976576, -5.033206371273225}}]}, 
+            {Thickness[Medium], 
+             LineBox[{{8, -5.1875}, {
+               8.17024643740233, -4.853372553429362}}]}}, InsetBox[
+            StyleBox["\<\"MH\"\>",
+             StripOnInput->False,
+             FontFamily->"Roboto",
+             FontSize->11,
+             FontColor->LightDarkSwitched[
+               GrayLevel[0], 
+               GrayLevel[1]],
+             Background->GrayLevel[0, 0]], {8, -5.3}], 
+           {Dashing[{Small, Small}]}},
+          RowBox[{"\"Measurement\"", "[", "\"MH\"", "]"}]],
+         Annotation[#, 
+          "Measurement"["MH"], "Tooltip"]& ], 
+        {Dashing[{Small, Small}]}},
+       TemplateBox[{
+         RowBox[{"\"Measurement\"", "[", "\"MH\"", "]"}], 
+         RowBox[{"\[CircleTimes]", "1"}]}, "Superscript", SyntaxForm -> 
+        SuperscriptBox]],
+      Annotation[#, 
+       Superscript[
+        "Measurement"["MH"], 
+        CircleTimes[1]], "Tooltip"]& ], 
+     {RGBColor[0.537254, 0.537254, 0.537254], 
+      LineBox[{{8., -4.625}, {8., -0.2109375}}], 
+      {EdgeForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.3]}], 
+       FaceForm[{RGBColor[0.537254, 0.537254, 0.537254], Opacity[0.8]}], 
+       PolygonBox[{{7.90625, -0.2109375}, {8.09375, -0.2109375}, {
+        8., -0.0234375}}]}}}}, {InsetBox[
+     StyleBox["1",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -1}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["2",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -2}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["3",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -3}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["4",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -4}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]], InsetBox[
+     StyleBox["5",
+      StripOnInput->False,
+      FontSize->10,
+      FontSlant->Italic,
+      FontColor->RGBColor[0.537254, 0.537254, 0.537254],
+      Background->GrayLevel[0, 0]], {0.28125, -5}, NCache[
+     ImageScaled[{1, Rational[1, 2]}], ImageScaled[{1, 0.5}]]]}},
+  ImageSize->Medium]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->1679621702,ExpressionUUID->"4e081f22-97ce-6f06-13c7-60d06891485a"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Stim", "ExampleSubsection",
+ CellID->1188961616,ExpressionUUID->"0284121f-1f42-be10-5514-0deef4817ef3"],
+
+Cell[TextData[{
+ "The bit-flip experiment written for Stim. Each ",
+ Cell[BoxData["DETECTOR"], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "7ee7c61f-7bfc-c570-78e5-877c66016723"],
+ " names results whose parity is certain without errors:"
+}], "ExampleText",
+ CellID->1030784279,ExpressionUUID->"141e9c46-8205-73db-7cd7-ef5d449ba8a8"],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{
+  "text", " ", "=", 
+   " ", "\"\<R 0 1 2 3 4\nX_ERROR(0.1) 0 1 2\nCX 0 3 1 3 1 4 2 4\n\
+X_ERROR(0.1) 3 4\nM 3 4 0 1 2\nDETECTOR rec[-5]\nDETECTOR rec[-4]\nDETECTOR \
+rec[-5] rec[-3] rec[-2]\nDETECTOR rec[-4] rec[-2] rec[-1]\n\
+OBSERVABLE_INCLUDE(0) rec[-1]\>\""}], ";"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->2005822149,ExpressionUUID->"4c51f242-6454-8036-04df-f3c0b9087725"],
+
+Cell[TextData[{
+ "Stim needs a number for the error rate. Here it becomes the symbol ",
+ Cell[BoxData[
+  StyleBox["p", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "70ba62d3-2be1-25e0-5b15-f6fb466822b9"],
+ ", and the failure rate a formula:"
+}], "ExampleText",
+ CellID->325161885,ExpressionUUID->"26047790-6a10-b024-4f98-c93deca91194"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{"text", ",", " ", 
+    RowBox[{"0.1", " ", "->", " ", "p"}]}], "]"}], 
+  "[", "\"\<LogicalErrorRate\>\"", "]"}]], "Input",
+ CellLabel->"In[2]:= ",
+ CellID->513503066,ExpressionUUID->"656dbe62-248b-1243-4d50-46ff6ddd14f7"],
+
+Cell[BoxData[
+ TagBox[GridBox[{
+    {"\[Piecewise]", GridBox[{
+       {
+        RowBox[{
+         RowBox[{"3", " ", 
+          SuperscriptBox["p", "2"]}], "-", 
+         RowBox[{"2", " ", 
+          SuperscriptBox["p", "3"]}]}], 
+        RowBox[{"p", "\[LessEqual]", 
+         FractionBox["1", "2"]}]},
+       {
+        RowBox[{"1", "-", 
+         RowBox[{"3", " ", 
+          SuperscriptBox["p", "2"]}], "+", 
+         RowBox[{"2", " ", 
+          SuperscriptBox["p", "3"]}]}], 
+        TagBox["True",
+         "PiecewiseDefault",
+         AutoDelete->True]}
+      },
+      AllowedDimensions->{2, Automatic},
+      Editable->True,
+      GridBoxAlignment->{"Columns" -> {{Left}}, "Rows" -> {{Baseline}}},
+      GridBoxItemSize->{"Columns" -> {{Automatic}}, "Rows" -> {{1.}}},
+      GridBoxSpacings->{"Columns" -> {
+          Offset[0.27999999999999997`], {
+           Offset[0.84]}, 
+          Offset[0.27999999999999997`]}, "Rows" -> {
+          Offset[0.2], {
+           Offset[0.4]}, 
+          Offset[0.2]}},
+      Selectable->True]}
+   },
+   GridBoxAlignment->{"Columns" -> {{Left}}, "Rows" -> {{Baseline}}},
+   GridBoxItemSize->{"Columns" -> {{Automatic}}, "Rows" -> {{1.}}},
+   GridBoxSpacings->{"Columns" -> {
+       Offset[0.27999999999999997`], {
+        Offset[0.35]}, 
+       Offset[0.27999999999999997`]}, "Rows" -> {
+       Offset[0.2], {
+        Offset[0.4]}, 
+       Offset[0.2]}}],
+  "Piecewise",
+  DeleteWithContents->True,
+  Editable->False,
+  SelectWithContents->True,
+  Selectable->False,
+  StripWrapperBoxes->True]], "Output",
+ CellLabel->"Out[2]= ",
+ CellID->2110564339,ExpressionUUID->"61367e13-ad99-4610-0b2e-daee97f24e75"]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]],
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "Generalizations & Extensions", "ExampleSection",ExpressionUUID->
+   "4ff378d7-ebe8-6834-65ea-b4a3521b448b"],
+  $Line = 0; Null]], "ExampleSection",
+ CellID->1020263627,ExpressionUUID->"3aa409f8-afdd-03f6-43ca-40ca02b1d367"],
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "Options", "ExampleSection",ExpressionUUID->
+   "4f96e29f-be41-62ec-62ba-894ec4dbaeae"],
+  $Line = 0; Null]], "ExampleSection",
+ CellID->2061341341,ExpressionUUID->"01cde54c-ff7b-b7a4-3986-d56bc7088464"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "Applications", "ExampleSection",ExpressionUUID->
+   "12963c46-8dd7-d009-5ad0-950f7d83d7bf"],
+  $Line = 0; Null]], "ExampleSection",
+ CellID->258228157,ExpressionUUID->"0d6ca0c2-e870-8b29-54bb-6ab5d4d67817"],
+
+Cell["\<\
+Can one failing gate make a logical CNOT gate fail? The Steane code, with an \
+error correction of both blocks before and after the gate:\
+\>", "ExampleText",
+ CellID->1266982074,ExpressionUUID->"5de37e8e-5b1a-4a28-2413-8901d2664888"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"rectangle", " ", "=", " ", 
+   RowBox[{"QECCircuit", "[", 
+    RowBox[{
+     RowBox[{"QECCode", "[", "\"\<SteaneCode\>\"", "]"}], ",", " ", 
+     RowBox[{"\"\<ExtendedRectangle\>\"", "[", "\"\<CNOT\>\"", "]"}]}], 
+    "]"}]}], ";"}], "\n", 
+ RowBox[{"{", 
+  RowBox[{
+   RowBox[{"rectangle", "[", "\"\<Qubits\>\"", "]"}], ",", " ", 
+   RowBox[{"rectangle", "[", "\"\<Locations\>\"", "]"}], ",", " ", 
+   RowBox[{"rectangle", "[", "\"\<MalignantSingles\>\"", "]"}]}], 
+  "}"}]}], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->970884424,ExpressionUUID->"2cb7979e-0888-9d54-5095-4dab1459da2c"],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"126", ",", "779", ",", "0"}], "}"}]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->916113430,ExpressionUUID->"5f1d34c2-b251-a750-5ef8-862d95de6ed8"]
+}, Open  ]],
+
+Cell["\<\
+No single Pauli error at any of these places can do this in a run that is \
+kept. A failure needs faults at two places or more.\
+\>", "ExampleText",
+ CellID->271258606,ExpressionUUID->"5fcca72b-df26-8664-528c-6d6bf9e331c6"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "Properties & Relations", "ExampleSection",ExpressionUUID->
+   "0c56d238-b0cc-2596-3f5a-519a1fe990c9"],
+  $Line = 0; Null]], "ExampleSection",
+ CellID->2123667759,ExpressionUUID->"06c826ec-96e7-6112-21f5-7e6f4f671de4"],
+
+Cell[TextData[{
+ "Read the measurement of the first check backwards. The ",
+ Cell[BoxData[
+  StyleBox["Z", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "21fb9b61-c0dc-bc9e-2987-0efe1f5153d1"],
+ " of qubit 4 becomes the check on qubits 1 and 2, times ",
+ Cell[BoxData[
+  StyleBox["Z", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "3222a5a0-f44b-82b2-4f71-3048b20e6207"],
+ " of qubit 4:"
+}], "ExampleText",
+ CellID->438421512,ExpressionUUID->"3de05b27-fe84-b21d-2c28-e1832fa873d4"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"gates", " ", "=", " ", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"QECCircuit", "[", 
+      RowBox[{
+       RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}], ",", " ", 
+       RowBox[{"\"\<Circuit\>\"", "[", "p", "]"}], ",", " ", "1"}], "]"}], 
+     "[", "\"\<Instructions\>\"", "]"}], "[", 
+    RowBox[{"[", 
+     RowBox[{"{", 
+      RowBox[{"2", ",", " ", "3"}], "}"}], "]"}], "]"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"u", " ", "=", " ", 
+   RowBox[{
+    RowBox[{"QuantumCircuitOperator", "[", "gates", "]"}], 
+    "[", "\"\<QuantumOperator\>\"", "]"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"u", "[", "\"\<Dagger\>\"", "]"}], " ", "@", " ", 
+   RowBox[{
+    RowBox[{"QuantumOperator", "[", 
+     RowBox[{"\"\<Z\>\"", " ", "->", " ", "4"}], "]"}], " ", "@", " ", 
+    "u"}]}], " ", "==", " ", 
+  RowBox[{
+   RowBox[{"QuantumOperator", "[", 
+    RowBox[{"\"\<Z\>\"", " ", "->", " ", "1"}], "]"}], " ", "@", " ", 
+   RowBox[{
+    RowBox[{"QuantumOperator", "[", 
+     RowBox[{"\"\<Z\>\"", " ", "->", " ", "2"}], "]"}], " ", "@", " ", 
+    RowBox[{"QuantumOperator", "[", 
+     RowBox[{"\"\<Z\>\"", " ", "->", " ", "4"}], "]"}]}]}]}]}], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->1222207036,ExpressionUUID->"2f685399-ce3a-5099-7459-2e49e1835e0c"],
+
+Cell[BoxData["True"], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->1502557250,ExpressionUUID->"7f52524d-2521-b420-3c6e-13f3f3d22636"]
+}, Open  ]],
+
+Cell[TextData[{
+ "Qubit 4 starts in ",
+ Cell[BoxData[
+  TemplateBox[{"0"},
+   "Ket"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "3e3f236f-f0eb-6066-59cd-9b1e86fbfc3e"],
+ ", where its ",
+ Cell[BoxData[
+  StyleBox["Z", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "5eaf81e2-cbea-bf9f-5223-c4be38c50738"],
+ " is ",
+ Cell[BoxData[
+  RowBox[{"+", "1"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "0b8e9e1f-d9f2-a8bf-51db-0c193db45825"],
+ ". So the result is that of the check."
+}], "ExampleText",
+ CellID->1857400097,ExpressionUUID->"2a372683-304d-edf6-6fd9-951bcbf84a45"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "\t", "ExampleDelimiter",ExpressionUUID->
+   "3a70221c-142f-b720-025a-5b9981e65bf4"],
+  $Line = 0; Null]], "ExampleDelimiter",
+ CellID->205194464,ExpressionUUID->"222c30f1-4d93-dee6-7e1d-ccdeb0c37821"],
+
+Cell["\<\
+Without noise the circuit gives the syndrome. Flip qubit 1 of an encoded \
+state and run it:\
+\>", "ExampleText",
+ CellID->663949297,ExpressionUUID->"2eb6e1fe-5693-f6ab-5936-9bd806b33585"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"code", " ", "=", " ", 
+   RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"damaged", " ", "=", " ", 
+   RowBox[{
+    RowBox[{"QuantumOperator", "[", "\"\<XII\>\"", "]"}], " ", "@", " ", 
+    RowBox[{
+     RowBox[{"code", "[", "\"\<Encoder\>\"", "]"}], " ", "@", " ", 
+     RowBox[{"QuantumState", "[", "\"\<+\>\"", "]"}]}]}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"result", " ", "=", " ", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"QECCircuit", "[", 
+      RowBox[{"code", ",", " ", 
+       RowBox[{"\"\<Circuit\>\"", "[", "p", "]"}], ",", " ", "1"}], "]"}], 
+     "[", "\"\<QuantumCircuitOperator\>\"", "]"}], "[", "damaged", "]"}]}], 
+  ";"}], "\n", 
+ RowBox[{"Keys", "[", 
+  RowBox[{"Select", "[", 
+   RowBox[{
+    RowBox[{"result", "[", "\"\<Probabilities\>\"", "]"}], ",", " ", 
+    RowBox[{
+     RowBox[{"#", " ", "!=", " ", "0"}], " ", "&"}]}], "]"}], "]"}]}], "Input",\
+
+ CellLabel->"In[1]:= ",
+ CellID->2048690527,ExpressionUUID->"5d7a007e-11ba-e2cb-5c39-a2a85b5bd14c"],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{
+   InterpretationBox[
+    StyleBox[
+     TemplateBox[{
+       RowBox[{
+        "0", "\[InvisibleSpace]", "1", "\[InvisibleSpace]", "1", 
+         "\[InvisibleSpace]", "1", "\[InvisibleSpace]", "0"}]},
+      "Ket"],
+     FontWeight->"Plain"],
+    Wolfram`QuantumFramework`QuditName[{0, 1, 1, 1, 0}, "Dual" -> False]], ",", 
+   InterpretationBox[
+    StyleBox[
+     TemplateBox[{
+       RowBox[{
+        "1", "\[InvisibleSpace]", "0", "\[InvisibleSpace]", "0", 
+         "\[InvisibleSpace]", "1", "\[InvisibleSpace]", "0"}]},
+      "Ket"],
+     FontWeight->"Plain"],
+    Wolfram`QuantumFramework`QuditName[{1, 0, 0, 1, 0}, "Dual" -> False]]}], 
+  "}"}]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->857532458,ExpressionUUID->"7c4e45e8-1279-8b68-50b0-e1d2d6dae397"]
+}, Open  ]],
+
+Cell["In both outcomes the last two qubits read 10:", "ExampleText",
+ CellID->591055773,ExpressionUUID->"30de7724-b0ac-db78-7d13-9c1ca5d18161"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"code", "[", 
+  RowBox[{"\"\<Syndrome\>\"", ",", " ", "\"\<XII\>\""}], "]"}]], "Input",
+ CellLabel->"In[2]:= ",
+ CellID->1539775926,ExpressionUUID->"5d882081-235b-2a01-2e3b-47438ecaf04d"],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1", ",", "0"}], "}"}]], "Output",
+ CellLabel->"Out[2]= ",
+ CellID->534295417,ExpressionUUID->"5faea229-48e0-111f-13ac-a10d9145d365"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "\t", "ExampleDelimiter",ExpressionUUID->
+   "7b86632a-1640-86d3-434d-49d05d48194e"],
+  $Line = 0; Null]], "ExampleDelimiter",
+ CellID->596985347,ExpressionUUID->"7c7074dd-5d61-8c17-6fed-d12594acb36e"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECLogicalErrorRate"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECLogicalErrorRate", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "3b5795ac-d5cf-9ffd-64d4-64377acb33b9"],
+ " of the code and the noise is that of the circuit:"
+}], "ExampleText",
+ CellID->1667701539,ExpressionUUID->"18028e1a-2b02-a89a-19e9-5da4b1ca5f59"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECLogicalErrorRate", "[", 
+   RowBox[{
+    RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}], ",", " ", 
+    RowBox[{"\"\<Circuit\>\"", "[", "p", "]"}], ",", " ", 
+    RowBox[{"\"\<Rounds\>\"", " ", "->", " ", "1"}]}], "]"}], " ", "===", " ", 
+  RowBox[{
+   RowBox[{"QECCircuit", "[", 
+    RowBox[{
+     RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}], ",", " ", 
+     RowBox[{"\"\<Circuit\>\"", "[", "p", "]"}], ",", " ", "1"}], "]"}], 
+   "[", "\"\<LogicalErrorRate\>\"", "]"}]}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->994109600,ExpressionUUID->"26393077-f7d7-77ce-53ec-5ebb70de74e0"],
+
+Cell[BoxData["True"], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->988067273,ExpressionUUID->"76a912d9-e30f-972a-3b2c-a51336de7b32"]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "Possible Issues", "ExampleSection",ExpressionUUID->
+   "47a9312a-7fcc-0617-1c05-ef50258cbcd0"],
+  $Line = 0; Null]], "ExampleSection",
+ CellID->1305812373,ExpressionUUID->"2555cb1d-545a-edb0-238f-8c0a328c6232"],
+
+Cell["\<\
+The bit-flip code has distance 1, because it misses a single phase flip. So \
+one round is taken if you give no number:\
+\>", "ExampleText",
+ CellID->1872846089,ExpressionUUID->"4bf4858f-d61a-f980-2ec4-87abbccfa316"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{
+    RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}], ",", " ", 
+    RowBox[{"\"\<Circuit\>\"", "[", "p", "]"}]}], "]"}], "[", "\"\<Rounds\>\"",
+   "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->1215203386,ExpressionUUID->"7c2b53c0-c869-89b3-65ba-160e53c360a7"],
+
+Cell[BoxData["1"], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->682158918,ExpressionUUID->"5eb09038-1e1f-6e24-0cc9-aea4b8922cd1"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "\t", "ExampleDelimiter",ExpressionUUID->
+   "04fdccd1-2803-2b4b-406d-74296819635f"],
+  $Line = 0; Null]], "ExampleDelimiter",
+ CellID->308994375,ExpressionUUID->"7db5b423-1d92-0805-23f1-9017ea285c56"],
+
+Cell["\<\
+Circuits for single steps carry no noise of their own and have no table of \
+faults:\
+\>", "ExampleText",
+ CellID->1352252598,ExpressionUUID->"126431b7-cd87-e0e1-429b-ea3fd687c6d5"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"QECCircuit", "[", 
+   RowBox[{
+    RowBox[{"QECCode", "[", "\"\<SteaneCode\>\"", "]"}], ",", " ", 
+    RowBox[{"\"\<TransversalGate\>\"", "[", "\"\<H\>\"", "]"}]}], "]"}], 
+  "[", "\"\<DetectorModel\>\"", "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->1398118594,ExpressionUUID->"4885014a-f7c7-269f-7b97-e48526774601"],
+
+Cell[BoxData[
+ RowBox[{"Missing", "[", "\<\"NotAvailable\"\>", "]"}]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->2108547323,ExpressionUUID->"2eb227c3-670d-b794-25e7-c36e3645f716"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "\t", "ExampleDelimiter",ExpressionUUID->
+   "7e46eb6a-0159-b5e0-5ed9-a633ce2acd0b"],
+  $Line = 0; Null]], "ExampleDelimiter",
+ CellID->182212558,ExpressionUUID->"3590c876-fd83-3554-1133-46d577a83e45"],
+
+Cell[TextData[{
+ "The text for Stim uses instructions that ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECCircuit"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECCircuit", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "2d42a09f-9211-65b3-6782-eb6a4432aa13"],
+ " cannot read back, such as ",
+ Cell[BoxData["CZ"], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "20c808a6-321e-6db8-38dd-3ae41ec48e78"],
+ ":"
+}], "ExampleText",
+ CellID->1128696378,ExpressionUUID->"62653187-3565-ebc9-6c16-06974f8b4e4b"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"text", " ", "=", " ", 
+   RowBox[{
+    RowBox[{"QECCircuit", "[", 
+     RowBox[{
+      RowBox[{"QECCode", "[", "\"\<BitFlipCode\>\"", "]"}], ",", " ", 
+      RowBox[{"\"\<Circuit\>\"", "[", 
+       RowBox[{"1", "/", "100"}], "]"}], ",", " ", "1"}], "]"}], 
+    "[", "\"\<Stim\>\"", "]"}]}], ";"}], "\n", 
+ RowBox[{"QECCircuit", "[", 
+  RowBox[{"text", ",", " ", 
+   RowBox[{
+    RowBox[{"1", "/", "100"}], " ", "->", " ", "p"}]}], "]"}]}], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->239505628,ExpressionUUID->"748fb0eb-2d69-2e9f-11e1-e30c9f521e9b"],
+
+Cell[BoxData[
+ RowBox[{
+  StyleBox[
+   RowBox[{"QECCircuit", "::", "unsupported"}], "MessageName"], 
+  RowBox[{":", " "}], "CZ", 
+  RowBox[{" ", 
+   RowBox[{"on", " ", "line", " "}]}], "6", 
+  RowBox[{" ", 
+   RowBox[{
+    RowBox[{"is", " ", "not", " ", 
+     RowBox[{"supported", ".", " ", "This"}], " ", "reader", " ", "takes", " ",
+      "QUBIT_COORDS"}], ",", " ", "SHIFT_COORDS", ",", " ", "TICK", ",", " ", 
+    "R", ",", " ", "H", ",", " ", "CX", ",", " ", "M", ",", " ", "MR", ",", 
+    " ", "REPEAT", ",", " ", "DETECTOR", ",", " ", "OBSERVABLE_INCLUDE", ",", 
+    " ", "DEPOLARIZE1", ",", " ", 
+    RowBox[{"DEPOLARIZE2", " ", "and", " ", 
+     RowBox[{"X_ERROR", "."}]}]}]}]}]], "Message", "MSG",
+ CellID->1195669017,ExpressionUUID->"3f92c6ab-f457-86e2-70e3-e6d52f75a814"],
+
+Cell[BoxData[
+ InterpretationBox[
+  RowBox[{
+   TagBox["Failure",
+    "SummaryHead"], "[", 
+   DynamicModuleBox[{Typeset`open$$ = False, Typeset`embedState$$ = "Ready"}, 
+    
+    TemplateBox[{
+      PaneSelectorBox[{False -> GridBox[{{
+            FrameBox[
+             StyleBox["\"\[WarningSign]\"", 
+              Directive["Message", 35], StripOnInput -> False], 
+             ContentPadding -> False, FrameStyle -> None, 
+             FrameMargins -> {{0, 0}, {0, 0}}, StripOnInput -> False], 
+            GridBox[{{
+               TagBox[
+                GridBox[{{
+                   TagBox["\"Message: \"", "SummaryItemAnnotation"], 
+                   "\[InvisibleSpace]", 
+                   TagBox[
+                   "\"\\!\\(\\*TagBox[\\\"\\\\\\\"CZ\\\\\\\"\\\", \
+Function[Short[Slot[1], 3]]]\\) on line \\!\\(\\*TagBox[\\\"6\\\", \
+Function[Short[Slot[1], 3]]]\\) is not supported. This reader takes \
+QUBIT_COORDS, SHIFT_COORDS, TICK, R, H, CX, M, MR, REPEAT, DETECTOR, \
+OBSERVABLE_INCLUDE, DEPOLARIZE1, DEPOLARIZE2 and X_ERROR.\"", 
+                    "SummaryItem"]}}, 
+                 GridBoxItemSize -> {"Columns" -> {6.5, All, Automatic}}, 
+                 GridBoxAlignment -> {"Columns" -> {{Left}}}, 
+                 GridBoxSpacings -> {"Columns" -> {{0}}}], "SummaryItem"]}, {
+               TagBox[
+                GridBox[{{
+                   TagBox["\"Tag: \"", "SummaryItemAnnotation"], 
+                   "\[InvisibleSpace]", 
+                   TagBox["\"unsupported\"", "SummaryItem"]}}, 
+                 GridBoxItemSize -> {"Columns" -> {6.5, All, Automatic}}, 
+                 GridBoxAlignment -> {"Columns" -> {{Left}}}, 
+                 GridBoxSpacings -> {"Columns" -> {{0}}}], "SummaryItem"]}}, 
+             GridBoxAlignment -> {
+              "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+             False, GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             GridBoxSpacings -> {"Columns" -> {{2}}, "Rows" -> {{Automatic}}},
+              BaseStyle -> {
+              ShowStringCharacters -> False, NumberMarks -> False, 
+               PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+          GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+          AutoDelete -> False, 
+          GridBoxItemSize -> {
+           "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+          BaselinePosition -> {1, 1}], True -> GridBox[{{
+            FrameBox[
+             StyleBox["\"\[WarningSign]\"", 
+              Directive["Message", 35], StripOnInput -> False], 
+             ContentPadding -> False, FrameStyle -> None, 
+             FrameMargins -> {{0, 0}, {0, 0}}, StripOnInput -> False], 
+            GridBox[{{
+               TagBox[
+                GridBox[{{
+                   TagBox["\"Message: \"", "SummaryItemAnnotation"], 
+                   "\[InvisibleSpace]", 
+                   TagBox[
+                   "\"\\!\\(\\*TagBox[\\\"\\\\\\\"CZ\\\\\\\"\\\", \
+Function[Short[Slot[1], 3]]]\\) on line \\!\\(\\*TagBox[\\\"6\\\", \
+Function[Short[Slot[1], 3]]]\\) is not supported. This reader takes \
+QUBIT_COORDS, SHIFT_COORDS, TICK, R, H, CX, M, MR, REPEAT, DETECTOR, \
+OBSERVABLE_INCLUDE, DEPOLARIZE1, DEPOLARIZE2 and X_ERROR.\"", 
+                    "SummaryItem"]}}, 
+                 GridBoxItemSize -> {"Columns" -> {6.5, All, Automatic}}, 
+                 GridBoxAlignment -> {"Columns" -> {{Left}}}, 
+                 GridBoxSpacings -> {"Columns" -> {{0}}}], "SummaryItem"]}, {
+               TagBox[
+                GridBox[{{
+                   TagBox["\"Tag: \"", "SummaryItemAnnotation"], 
+                   "\[InvisibleSpace]", 
+                   TagBox["\"unsupported\"", "SummaryItem"]}}, 
+                 GridBoxItemSize -> {"Columns" -> {6.5, All, Automatic}}, 
+                 GridBoxAlignment -> {"Columns" -> {{Left}}}, 
+                 GridBoxSpacings -> {"Columns" -> {{0}}}], "SummaryItem"]}}, 
+             GridBoxAlignment -> {
+              "Columns" -> {{Left}}, "Rows" -> {{Automatic}}}, AutoDelete -> 
+             False, GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             GridBoxSpacings -> {"Columns" -> {{2}}, "Rows" -> {{Automatic}}},
+              BaseStyle -> {
+              ShowStringCharacters -> False, NumberMarks -> False, 
+               PrintPrecision -> 3, ShowSyntaxStyles -> False}]}}, 
+          GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+          AutoDelete -> False, 
+          GridBoxItemSize -> {
+           "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+          BaselinePosition -> {1, 1}]}, 
+       Dynamic[Typeset`open$$], ImageSize -> Automatic]},
+     "SummaryPanel"],
+    DynamicModuleValues:>{}], "]"}],
+  Failure[
+  "unsupported", <|
+   "MessageTemplate" :> 
+    MessageName[Wolfram`QuantumFramework`QEC`QECCircuit, "unsupported"], 
+    "MessageParameters" -> {"CZ", 6}|>],
+  Editable->False,
+  SelectWithContents->True,
+  Selectable->False]], "Output",
+ CellLabel->"Out[1]= ",
+ CellID->1846775955,ExpressionUUID->"13a5e134-c28f-0496-779d-ba8f616e0ff9"]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]],
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "Interactive Examples", "ExampleSection",ExpressionUUID->
+   "1fabeb2d-f223-6406-659f-aaf85651b4c8"],
+  $Line = 0; Null]], "ExampleSection",
+ CellID->1653164318,ExpressionUUID->"71d17dc0-d3a1-dfdb-4f98-d1403bc30c88"],
+
+Cell[BoxData[
+ InterpretationBox[Cell[
+  "Neat Examples", "ExampleSection",ExpressionUUID->
+   "5ceea9b7-e6ff-460f-75ec-2a7b6f565875"],
+  $Line = 0; Null]], "ExampleSection",
+ CellID->589267740,ExpressionUUID->"51e7c5dc-5c2e-8d09-3f81-125bf0bc2b30"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Metadata", "MetadataSection",
+ CellID->311882160,ExpressionUUID->"5644f1d1-2941-91bc-11d4-0175b788f57e"],
+
+Cell[TextData[{
+ "New in: ",
+ Cell["XX", "HistoryData",
+  CellTags->"New",ExpressionUUID->"3d864aaa-abe0-6f7a-66a8-e7cd36167072"],
+ " | Modified in: ",
+ Cell[" ", "HistoryData",
+  CellTags->"Modified",ExpressionUUID->"652f8140-6c08-57c6-2fca-4cb6f55980ca"],
+ " | Obsolete in: ",
+ Cell[" ", "HistoryData",
+  CellTags->"Obsolete",ExpressionUUID->
+  "0c78a486-4656-764b-0304-af61bc8c0285"]
+}], "History",
+ CellID->341476719,ExpressionUUID->"05966a34-ab43-68bd-14ab-cfad1add60bc"],
+
+Cell[CellGroupData[{
+
+Cell[TextData[{
+ "Categorization",
+ Cell[BoxData[
+  TemplateBox[{"Metadata", 
+    Cell[
+     BoxData[
+      FrameBox[
+       Cell[
+       "Metadata such as page URI, context, and type of documentation page.", 
+        "MoreInfoText"], BaseStyle -> "IFrameBox"]], "MoreInfoTextOuter"]},
+   "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
+  "792195d8-021f-ad00-5ac9-872cf3094503"]
+}], "CategorizationSection",
+ CellID->1755438392,ExpressionUUID->"669b8daf-8687-ac42-2a1c-e90b385c41f9"],
+
+Cell["Symbol", "Categorization",
+ CellLabel->"Entity Type",
+ CellID->686433507,ExpressionUUID->"1301aa98-0246-7dc9-59ba-6c241a43d10e"],
+
+Cell["Wolfram/QuantumFramework", "Categorization",
+ CellLabel->"Paclet Name",
+ CellID->605800465,ExpressionUUID->"008297f7-7991-4003-52f3-2204f8084595"],
+
+Cell["Wolfram`QuantumFramework`", "Categorization",
+ CellLabel->"Context",
+ CellID->468444828,ExpressionUUID->"4a71c0ad-ae8f-a4ef-59dd-a14074723c69"],
+
+Cell["Wolfram/QuantumFramework/ref/QECCircuit", "Categorization",
+ CellLabel->"URI",
+ CellID->1141877058,ExpressionUUID->"28ef6821-141a-2c1e-79f8-ff9d0bac24b3"]
+}, Closed]],
+
+Cell[CellGroupData[{
+
+Cell["Keywords", "KeywordsSection",
+ CellID->477174294,ExpressionUUID->"099e7280-59de-6f85-2052-d1392ad1357e"],
+
+Cell["syndrome extraction", "Keywords",
+ CellID->270011406,ExpressionUUID->"6b8eb580-7f46-8e74-2ddd-4bd0924bfaad"],
+
+Cell["quantum error correction", "Keywords",
+ CellID->1195878507,ExpressionUUID->"2da00aaf-9c0b-b501-0d63-7a9733859b72"],
+
+Cell["circuit noise", "Keywords",
+ CellID->126088457,ExpressionUUID->"6c6beb28-90ae-24c2-005b-fb9f73d873f3"],
+
+Cell["fault tolerance", "Keywords",
+ CellID->293963970,ExpressionUUID->"213d13e7-241e-911d-1120-a220411c2928"],
+
+Cell["transversal gate", "Keywords",
+ CellID->1401974738,ExpressionUUID->"70cd826d-334f-ae28-4024-b838c8b5c026"],
+
+Cell["cat state", "Keywords",
+ CellID->401496314,ExpressionUUID->"1a157b74-8e18-dd8f-5f99-593ecdae5849"],
+
+Cell["extended rectangle", "Keywords",
+ CellID->1119550536,ExpressionUUID->"18c042de-f675-9b06-2df7-8a403499253d"],
+
+Cell["memory experiment", "Keywords",
+ CellID->293961442,ExpressionUUID->"474d3373-0f51-5d08-01a6-2c95536def43"],
+
+Cell["Stim", "Keywords",
+ CellID->835326177,ExpressionUUID->"5289520b-ddc1-33ab-5c5f-d26d707e1f49"]
+}, Closed]],
+
+Cell[CellGroupData[{
+
+Cell["Syntax Templates", "TemplatesSection",
+ CellID->1872225408,ExpressionUUID->"4b2b348b-032d-b21f-1595-c5bd8be46209"],
+
+Cell[BoxData[""], "Template",
+ CellLabel->"Additional Function Template",
+ CellID->1562036412,ExpressionUUID->"08c73bbf-f662-8e75-7f2e-5bb142ca5d21"],
+
+Cell[BoxData[""], "Template",
+ CellLabel->"Arguments Pattern",
+ CellID->158391909,ExpressionUUID->"77336237-6661-cea2-49ee-348213c002e1"],
+
+Cell[BoxData[""], "Template",
+ CellLabel->"Local Variables",
+ CellID->1360575930,ExpressionUUID->"1a6488ed-54f7-cf83-429b-6ac50fa4a7ac"],
+
+Cell[BoxData[""], "Template",
+ CellLabel->"Color Equal Signs",
+ CellID->793782254,ExpressionUUID->"1698a84a-d57b-e173-299a-6dd961613ecd"]
+}, Closed]]
+}, Open  ]]
+},
+WindowSize->{700, 770},
+WindowMargins->{{5, Automatic}, {Automatic, 0}},
+TaggingRules->{
+ "Metadata" -> {
+   "title" -> "QECCircuit", "context" -> "Wolfram`QuantumFramework`", 
+    "keywords" -> {
+     "syndrome extraction", "quantum error correction", "circuit noise", 
+      "fault tolerance", "transversal gate", "cat state", 
+      "extended rectangle", "memory experiment", "Stim"}, "summary" -> "", 
+    "paclet" -> "Wolfram/QuantumFramework", "uri" -> 
+    "Wolfram/QuantumFramework/ref/QECCircuit", "type" -> "Symbol", "index" -> 
+    True, "language" -> "en"}},
+CellContext->CellGroup,
+FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (July 2, 2026)",
+StyleDefinitions->FrontEnd`FileName[{"Wolfram"}, "FunctionPageStylesExt.nb", 
+  CharacterEncoding -> "UTF-8"],
+ExpressionUUID->"138b241f-7c7f-81a4-5ad6-9b56547431c3"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{
+ "ExtendedExamples"->{
+  Cell[59948, 1478, 487, 13, 70, "ExtendedExamplesSection",ExpressionUUID->"3a4f04b1-1bc4-7245-303d-111c7c740d84",
+   CellTags->"ExtendedExamples",
+   CellID->533848431]}
+ }
+*)
+(*CellTagsIndex
+CellTagsIndex->{
+ {"ExtendedExamples", 126648, 3245}
+ }
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[CellGroupData[{
+Cell[576, 22, 108, 1, 70, "ObjectName",ExpressionUUID->"76c947ac-c05f-3c9d-65cc-f8164e3eb2ed",
+ CellID->1224892054],
+Cell[687, 25, 3256, 97, 70, "Usage",ExpressionUUID->"3a23a68b-2b18-9df6-3db0-39b4c00322cd",
+ CellID->38413307],
+Cell[3946, 124, 330, 9, 70, "Notes",ExpressionUUID->"6eb20c24-705c-9fdf-4938-440597f142ac",
+ CellID->1798147401],
+Cell[4279, 135, 374, 6, 70, "Notes",ExpressionUUID->"2587477b-91fa-bff4-4226-cda6ffdef601",
+ CellID->844681989],
+Cell[4656, 143, 985, 23, 70, "Notes",ExpressionUUID->"4a0746c4-36e4-3800-615f-4ee25f3b41a0",
+ CellID->2073722686],
+Cell[5644, 168, 202, 5, 70, "Notes",ExpressionUUID->"6d13c79e-0de2-322b-68c7-02659005f446",
+ CellID->1370450921],
+Cell[5849, 175, 3929, 80, 70, "2ColumnTableMod",ExpressionUUID->"0225cd53-f5a9-0369-1677-44d72c605a78",
+ CellID->1728409084],
+Cell[9781, 257, 663, 16, 70, "Notes",ExpressionUUID->"41c92198-e19d-eb9c-6f5a-9a64796fbb0c",
+ CellID->2129122227],
+Cell[10447, 275, 150, 1, 70, "Notes",ExpressionUUID->"3594315e-57b0-40ef-2ff7-e8fdb9f45a7e",
+ CellID->1477033945],
+Cell[10600, 278, 2689, 49, 70, "3ColumnTableMod",ExpressionUUID->"71361715-986d-f22b-065a-be280519bc86",
+ CellID->164913118],
+Cell[13292, 329, 148, 1, 70, "Notes",ExpressionUUID->"5be1ea5d-76fc-b420-2ed8-ad6fa4ea8b4c",
+ CellID->1937154924],
+Cell[13443, 332, 3695, 70, 70, "2ColumnTableMod",ExpressionUUID->"2101dd84-a9d2-44cc-719b-e6da68e2b737",
+ CellID->945325434],
+Cell[17141, 404, 931, 24, 70, "Notes",ExpressionUUID->"4d9ae824-9389-648b-76e5-e69e5e9ac3a2",
+ CellID->208522248],
+Cell[18075, 430, 964, 32, 70, "Notes",ExpressionUUID->"1b991a85-2f67-1572-6c8c-22cd05ba98cb",
+ CellID->320640136],
+Cell[19042, 464, 120, 1, 70, "Notes",ExpressionUUID->"5389b352-98b5-d7fa-435c-352fab64526b",
+ CellID->560324074],
+Cell[19165, 467, 2556, 53, 70, "2ColumnTableMod",ExpressionUUID->"604f80d2-a37c-42ca-16a6-bae9c97e6b64",
+ CellID->1158499561],
+Cell[21724, 522, 128, 1, 70, "Notes",ExpressionUUID->"521c37cd-4db9-5c88-408e-467cf059da60",
+ CellID->1791376566],
+Cell[21855, 525, 2906, 56, 70, "2ColumnTableMod",ExpressionUUID->"5daebc21-1c7a-f60a-45d3-5d0b9ee6f2b9",
+ CellID->1730940878],
+Cell[24764, 583, 172, 3, 70, "Notes",ExpressionUUID->"66bc5df4-77dd-4ab2-0a5b-ee3ab6084e5c",
+ CellID->234207732],
+Cell[24939, 588, 344, 8, 70, "Notes",ExpressionUUID->"4ac21376-ae81-61df-2c92-acbdb08be64f",
+ CellID->172241097]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[25320, 601, 459, 13, 70, "SeeAlsoSection",ExpressionUUID->"0091939a-14fb-2614-14c5-64d2f03bf370",
+ CellID->1559318232],
+Cell[25782, 616, 2118, 60, 70, "SeeAlso",ExpressionUUID->"26b0c182-5f17-8482-1ea5-cf00cf2211b6",
+ CellID->639866715]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[27937, 681, 435, 12, 70, "TechNotesSection",ExpressionUUID->"272d8e22-cd3f-0256-0e98-688b9425b57d",
+ CellID->792424486],
+Cell[28375, 695, 261, 5, 70, "Tutorials",ExpressionUUID->"5d7a9b20-c294-620e-7513-772e8cbc7cf3",
+ CellID->125422419]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[28673, 705, 116, 1, 70, "MoreAboutSection",ExpressionUUID->"1c15e7f7-11c4-29a8-5a47-d1b07d3a0f24",
+ CellID->38303248],
+Cell[28792, 708, 710, 18, 70, "MoreAbout",ExpressionUUID->"5ad8e5fa-d850-dee6-0e5b-4a3c870e5171",
+ CellID->993269025]
+}, Open  ]],
+Cell[29517, 729, 471, 13, 70, "RelatedLinksSection",ExpressionUUID->"22e71a03-1c32-867c-488f-8a1d1ec9a011",
+ CellID->47113304],
+Cell[CellGroupData[{
+Cell[30013, 746, 531, 14, 70, "ExamplesInitializationSection",ExpressionUUID->"488b5ecc-aeff-3761-1c6c-a1654737f0da",
+ CellID->1718580883],
+Cell[30547, 762, 288, 7, 70, "ExampleInitialization",ExpressionUUID->"449b8627-672c-c674-19e9-201ea0cb3ba3",
+ CellID->1969679695]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[30872, 774, 442, 12, 70, "PrimaryExamplesSection",ExpressionUUID->"50819089-9057-39f2-0e4f-5b9e543ff5aa",
+ CellID->880084151],
+Cell[31317, 788, 573, 14, 70, "ExampleText",ExpressionUUID->"1cd91990-093a-cd47-633c-fc440d628858",
+ CellID->1440440268],
+Cell[CellGroupData[{
+Cell[31915, 806, 468, 11, 70, "Input",ExpressionUUID->"60a37f48-2099-2a7a-63a7-b346f8b2f611",
+ CellID->1885745508],
+Cell[32386, 819, 5879, 120, 70, "Output",ExpressionUUID->"658fede7-1084-a3a2-2765-6c9cea71d000",
+ CellID->906972661]
+}, Open  ]],
+Cell[38280, 942, 175, 3, 70, "ExampleText",ExpressionUUID->"4b952bdc-0798-c6aa-6525-b14c656e093f",
+ CellID->1989669239],
+Cell[CellGroupData[{
+Cell[38480, 949, 174, 3, 70, "Input",ExpressionUUID->"298c7de4-01d2-c0d1-05de-d999fe1b030e",
+ CellID->1231767977],
+Cell[38657, 954, 15632, 344, 70, "Output",ExpressionUUID->"1d9795f9-c390-c94c-4218-77069dd52d79",
+ CellID->1022834448]
+}, Open  ]],
+Cell[54304, 1301, 622, 18, 70, "ExampleText",ExpressionUUID->"6105793e-8844-b35b-061f-6a7099f20d6f",
+ CellID->1465355656],
+Cell[CellGroupData[{
+Cell[54951, 1323, 444, 10, 70, "Input",ExpressionUUID->"21f8186d-e8ac-d71e-626d-2aaab5b150e8",
+ CellID->1584493268],
+Cell[55398, 1335, 245, 7, 70, "Output",ExpressionUUID->"2b0eec8b-2de7-0de2-5866-ec58bb707359",
+ CellID->346861392]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[55680, 1347, 242, 5, 70, "ExampleDelimiter",ExpressionUUID->"6be9e3d9-9a84-ed03-22d2-4e5844d8ff6f",
+ CellID->205835290],
+Cell[55925, 1354, 362, 8, 70, "ExampleText",ExpressionUUID->"299dbe54-cf39-25d1-2e27-a9ffa98c251c",
+ CellID->113145864],
+Cell[CellGroupData[{
+Cell[56312, 1366, 358, 8, 70, "Input",ExpressionUUID->"73327f4c-ab16-847a-2542-e5d3aef83eee",
+ CellID->872659080],
+Cell[56673, 1376, 2854, 85, 70, "Output",ExpressionUUID->"0534162c-27ad-69c5-1116-ad154127ba72",
+ CellID->224976626]
+}, Open  ]],
+Cell[59542, 1464, 357, 8, 70, "ExampleText",ExpressionUUID->"53221798-0331-f7ce-32fd-fb029317f2d1",
+ CellID->1435389673]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[59948, 1478, 487, 13, 70, "ExtendedExamplesSection",ExpressionUUID->"2590b32b-d97e-b954-3a8e-46e5dc05f56f",
+ CellTags->"ExtendedExamples",
+ CellID->533848431],
+Cell[CellGroupData[{
+Cell[60460, 1495, 242, 5, 70, "ExampleSection",ExpressionUUID->"72d8364c-ba62-bf80-6e31-dc2028639619",
+ CellID->1293636265],
+Cell[CellGroupData[{
+Cell[60727, 1504, 109, 1, 70, "ExampleSubsection",ExpressionUUID->"000835a8-d470-9140-589a-5a1ab371ddf9",
+ CellID->236636333],
+Cell[60839, 1507, 132, 1, 70, "ExampleText",ExpressionUUID->"469a2328-b781-8e81-3e0a-fd5076edec20",
+ CellID->316971077],
+Cell[CellGroupData[{
+Cell[60996, 1512, 759, 19, 70, "Input",ExpressionUUID->"0595f89b-744e-4ce8-3f1a-ae03e187178c",
+ CellID->1940059632],
+Cell[61758, 1533, 467, 14, 70, "Output",ExpressionUUID->"08418af7-01f7-9169-3291-3dd234e2eb5f",
+ CellID->607069022]
+}, Open  ]],
+Cell[62240, 1550, 560, 11, 70, "ExampleText",ExpressionUUID->"16a7c959-0eca-fd40-3ba5-e3834dd16ea0",
+ CellID->1497001041]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[62837, 1566, 110, 1, 70, "ExampleSubsection",ExpressionUUID->"44ebeeff-9268-b4a1-1b64-ab8a7397f812",
+ CellID->778033887],
+Cell[62950, 1569, 168, 3, 70, "ExampleText",ExpressionUUID->"6c0be05e-2015-62c8-2006-e710475141d5",
+ CellID->584888712],
+Cell[CellGroupData[{
+Cell[63143, 1576, 332, 8, 70, "Input",ExpressionUUID->"439177e7-123a-55e2-6131-100667598107",
+ CellID->122181400],
+Cell[63478, 1586, 127, 2, 70, "Output",ExpressionUUID->"05cc8972-fb2c-6355-557c-6824a00d3649",
+ CellID->697178203]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[63654, 1594, 243, 5, 70, "ExampleDelimiter",ExpressionUUID->"70751d07-c4f1-f986-0f1d-42b807bb943c",
+ CellID->2137773191],
+Cell[63900, 1601, 187, 4, 70, "ExampleText",ExpressionUUID->"4a394300-dad6-f564-61f0-f78097cc4faa",
+ CellID->309654430],
+Cell[CellGroupData[{
+Cell[64112, 1609, 304, 7, 70, "Input",ExpressionUUID->"713f2d24-1f2b-fc1a-79f2-09a6911c31f7",
+ CellID->705999891],
+Cell[64419, 1618, 5880, 120, 70, "Output",ExpressionUUID->"6f43a8b1-3ed2-76d2-3d16-a336a03568cc",
+ CellID->1529790625]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[70348, 1744, 115, 1, 70, "ExampleSubsection",ExpressionUUID->"3235260e-a571-1294-1268-9b98e36e34c0",
+ CellID->2055855393],
+Cell[70466, 1747, 727, 21, 70, "ExampleText",ExpressionUUID->"62f400e0-c8c5-d895-3060-8ef59cd229cc",
+ CellID->1167528029],
+Cell[CellGroupData[{
+Cell[71218, 1772, 921, 25, 70, "Input",ExpressionUUID->"3f2a2694-4506-4d98-695b-a1669e4d7ec6",
+ CellID->679100166],
+Cell[72142, 1799, 345, 9, 70, "Output",ExpressionUUID->"52a4db9b-0b50-4f57-54eb-1bea9a1d5e09",
+ CellID->467332211]
+}, Open  ]],
+Cell[72502, 1811, 678, 14, 70, "ExampleText",ExpressionUUID->"4794af98-0c4b-8906-2400-31cbbd86d096",
+ CellID->502542711]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[73217, 1830, 118, 1, 70, "ExampleSubsection",ExpressionUUID->"23bdf769-a5f9-ae87-4b46-d057fce04101",
+ CellID->2012660369],
+Cell[73338, 1833, 192, 4, 70, "ExampleText",ExpressionUUID->"3278d158-7132-72c5-2723-c9742f442ba0",
+ CellID->741568542],
+Cell[CellGroupData[{
+Cell[73555, 1841, 359, 8, 70, "Input",ExpressionUUID->"474badda-81d5-7226-73d0-8db43c5e23a9",
+ CellID->1378937250],
+Cell[73917, 1851, 623, 17, 70, "Output",ExpressionUUID->"3612d717-61ff-04cb-574e-5c6760ba12ec",
+ CellID->1129456178]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[74589, 1874, 242, 5, 70, "ExampleDelimiter",ExpressionUUID->"07c9008a-b5ea-79bc-235a-dfa00639243b",
+ CellID->975395316],
+Cell[74834, 1881, 191, 4, 70, "ExampleText",ExpressionUUID->"76dfa01c-0a64-8e00-06d0-bba435d54341",
+ CellID->740075268],
+Cell[CellGroupData[{
+Cell[75050, 1889, 354, 8, 70, "Input",ExpressionUUID->"2bf6ff24-6843-0c63-48d2-ef76fe7d6cf9",
+ CellID->851160114],
+Cell[75407, 1899, 132, 2, 70, "Output",ExpressionUUID->"04b036d2-4b0d-e93c-6e23-122ff1127bb0",
+ CellID->1693024697]
+}, Open  ]],
+Cell[75554, 1904, 1108, 35, 70, "ExampleText",ExpressionUUID->"5086192f-f2b2-30af-0e16-ca1161d426e6",
+ CellID->50576265],
+Cell[CellGroupData[{
+Cell[76687, 1943, 421, 10, 70, "Input",ExpressionUUID->"3e75c375-c897-4d0a-26eb-05cc726eeefc",
+ CellID->401411058],
+Cell[77111, 1955, 407, 11, 70, "Output",ExpressionUUID->"25ce0d58-8bc9-e722-26b1-86cb899f47ce",
+ CellID->2015651395]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[77567, 1972, 114, 1, 70, "ExampleSubsection",ExpressionUUID->"19130701-e225-4b7e-1ea3-c35af5adeb18",
+ CellID->912805009],
+Cell[77684, 1975, 168, 3, 70, "ExampleText",ExpressionUUID->"343106ce-f8c2-9eb3-1ab2-8cac92a039dd",
+ CellID->261454894],
+Cell[CellGroupData[{
+Cell[77877, 1982, 250, 6, 70, "Input",ExpressionUUID->"70dd4c4b-c9e5-c2cd-38ed-f1b7a8a23136",
+ CellID->69337713],
+Cell[78130, 1990, 20993, 473, 70, "Output",ExpressionUUID->"45467490-3889-b7bf-6d5a-320ecc899790",
+ CellID->1679621702]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[99172, 2469, 109, 1, 70, "ExampleSubsection",ExpressionUUID->"40cf9b14-89b5-9628-4861-c03f351c3ea1",
+ CellID->1188961616],
+Cell[99284, 2472, 350, 7, 70, "ExampleText",ExpressionUUID->"225f044f-5f06-0b89-0ced-f6c6f7b2ad9a",
+ CellID->1030784279],
+Cell[99637, 2481, 417, 9, 70, "Input",ExpressionUUID->"036e6434-8fa8-f192-2603-a1cc7f2568df",
+ CellID->2005822149],
+Cell[100057, 2492, 360, 8, 70, "ExampleText",ExpressionUUID->"54998406-ef0f-b213-21ab-3c3325947d13",
+ CellID->325161885],
+Cell[CellGroupData[{
+Cell[100442, 2504, 286, 7, 70, "Input",ExpressionUUID->"670f0ae2-882d-d464-7a00-8e90ffcebd1b",
+ CellID->513503066],
+Cell[100731, 2513, 1648, 50, 70, "Output",ExpressionUUID->"505e4429-ccd7-d2c1-5ec8-e6305ef357e5",
+ CellID->2110564339]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]],
+Cell[102418, 2568, 265, 5, 70, "ExampleSection",ExpressionUUID->"008dcf5b-952c-bfc0-235f-3e43ce2f3ab8",
+ CellID->1020263627],
+Cell[102686, 2575, 244, 5, 70, "ExampleSection",ExpressionUUID->"69ebe31b-1154-3dad-3f31-1863234a7855",
+ CellID->2061341341],
+Cell[CellGroupData[{
+Cell[102955, 2584, 248, 5, 70, "ExampleSection",ExpressionUUID->"6834337b-3011-9ea2-69f8-245f30ac5fa8",
+ CellID->258228157],
+Cell[103206, 2591, 244, 4, 70, "ExampleText",ExpressionUUID->"5ce5f88c-9021-4437-7d9f-7574e101ff3a",
+ CellID->1266982074],
+Cell[CellGroupData[{
+Cell[103475, 2599, 621, 15, 70, "Input",ExpressionUUID->"53a1641d-46fa-1619-7eff-23c8443dff94",
+ CellID->970884424],
+Cell[104099, 2616, 186, 4, 70, "Output",ExpressionUUID->"3f368234-d4d0-8adc-2199-daa0ebf5b723",
+ CellID->916113430]
+}, Open  ]],
+Cell[104300, 2623, 233, 4, 70, "ExampleText",ExpressionUUID->"00d5c8b2-6c0f-d44a-1224-d95897ec462f",
+ CellID->271258606]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[104570, 2632, 259, 5, 70, "ExampleSection",ExpressionUUID->"7f4bac16-d011-04bb-6dab-e892b4ed5e6f",
+ CellID->2123667759],
+Cell[104832, 2639, 529, 13, 70, "ExampleText",ExpressionUUID->"5230e357-9e52-4b0c-0c25-65d89e67f458",
+ CellID->438421512],
+Cell[CellGroupData[{
+Cell[105386, 2656, 1292, 34, 70, "Input",ExpressionUUID->"3bf2ec3d-ec6e-a989-4160-ff78ccbb633f",
+ CellID->1222207036],
+Cell[106681, 2692, 131, 2, 70, "Output",ExpressionUUID->"61ac153d-5a77-562e-05f9-425f27338835",
+ CellID->1502557250]
+}, Open  ]],
+Cell[106827, 2697, 634, 19, 70, "ExampleText",ExpressionUUID->"52a0cddf-e3e1-54ea-0ce6-eec38729a3cc",
+ CellID->1857400097],
+Cell[CellGroupData[{
+Cell[107486, 2720, 242, 5, 70, "ExampleDelimiter",ExpressionUUID->"61f1fd5e-bf3a-146f-3f99-733d513b8c44",
+ CellID->205194464],
+Cell[107731, 2727, 198, 4, 70, "ExampleText",ExpressionUUID->"66e58830-b4fe-83e9-28eb-c1ce633433e1",
+ CellID->663949297],
+Cell[CellGroupData[{
+Cell[107954, 2735, 1051, 28, 70, "Input",ExpressionUUID->"24320408-6c20-5464-007b-63c11bf7e9a0",
+ CellID->2048690527],
+Cell[109008, 2765, 801, 23, 70, "Output",ExpressionUUID->"6c710a60-810c-5215-2043-1dc6ada8dfd4",
+ CellID->857532458]
+}, Open  ]],
+Cell[109824, 2791, 143, 1, 70, "ExampleText",ExpressionUUID->"05833434-62a0-52e0-6a6f-50f826da6bd1",
+ CellID->591055773],
+Cell[CellGroupData[{
+Cell[109992, 2796, 210, 4, 70, "Input",ExpressionUUID->"104c6ddd-868a-924d-15b4-35e479e1fa29",
+ CellID->1539775926],
+Cell[110205, 2802, 172, 4, 70, "Output",ExpressionUUID->"0ef5af62-3f3f-b805-3872-144386719713",
+ CellID->534295417]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[110426, 2812, 242, 5, 70, "ExampleDelimiter",ExpressionUUID->"2fab34a0-17e2-02d8-4e6e-849dd6f8bb87",
+ CellID->596985347],
+Cell[110671, 2819, 484, 12, 70, "ExampleText",ExpressionUUID->"625baf77-8f7e-424b-51f5-e954f1415688",
+ CellID->1667701539],
+Cell[CellGroupData[{
+Cell[111180, 2835, 635, 14, 70, "Input",ExpressionUUID->"2bcaa953-2370-b3c7-21c5-0d77d1a99c20",
+ CellID->994109600],
+Cell[111818, 2851, 130, 2, 70, "Output",ExpressionUUID->"0ec3248b-7e9a-7f83-7dec-00f91ffcce2c",
+ CellID->988067273]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[112009, 2860, 252, 5, 70, "ExampleSection",ExpressionUUID->"4aacd4c3-0859-692e-0e16-c435377f41a2",
+ CellID->1305812373],
+Cell[112264, 2867, 226, 4, 70, "ExampleText",ExpressionUUID->"11085de7-e2b9-6fb2-5261-fa664f9e28cc",
+ CellID->1872846089],
+Cell[CellGroupData[{
+Cell[112515, 2875, 334, 8, 70, "Input",ExpressionUUID->"45f722cd-77a0-68e6-26ce-fc5f84db71c1",
+ CellID->1215203386],
+Cell[112852, 2885, 127, 2, 70, "Output",ExpressionUUID->"04a37261-17a2-fe42-6cb7-2a55ee69824c",
+ CellID->682158918]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[113016, 2892, 242, 5, 70, "ExampleDelimiter",ExpressionUUID->"03ccaa27-d5ef-3614-374b-c268ce9e9e3d",
+ CellID->308994375],
+Cell[113261, 2899, 191, 4, 70, "ExampleText",ExpressionUUID->"582413cc-d644-c4e9-50d5-8a73ecc86aad",
+ CellID->1352252598],
+Cell[CellGroupData[{
+Cell[113477, 2907, 356, 8, 70, "Input",ExpressionUUID->"53b64124-129f-1f69-5948-ac273fe532d5",
+ CellID->1398118594],
+Cell[113836, 2917, 180, 3, 70, "Output",ExpressionUUID->"3a534153-c70e-4ae4-6e8c-44f4320c3ed1",
+ CellID->2108547323]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[114065, 2926, 242, 5, 70, "ExampleDelimiter",ExpressionUUID->"3e686a2b-3c2e-9e03-64f5-780114356ea6",
+ CellID->182212558],
+Cell[114310, 2933, 619, 17, 70, "ExampleText",ExpressionUUID->"7050c46e-3b34-d284-53a4-4f6bfb6da8a9",
+ CellID->1128696378],
+Cell[CellGroupData[{
+Cell[114954, 2954, 583, 15, 70, "Input",ExpressionUUID->"750adbed-ed5e-85d2-3550-0fd16588277f",
+ CellID->239505628],
+Cell[115540, 2971, 783, 17, 70, "Message",ExpressionUUID->"72ba438d-11fb-f871-67c4-d555b06c6bf7",
+ CellID->1195669017],
+Cell[116326, 2990, 5159, 103, 70, "Output",ExpressionUUID->"1a3b1d96-c773-bfc4-40ff-001acc55569d",
+ CellID->1846775955]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]],
+Cell[121524, 3098, 257, 5, 70, "ExampleSection",ExpressionUUID->"2f41b9c2-4dec-0396-45cc-7519740ed0ce",
+ CellID->1653164318],
+Cell[121784, 3105, 249, 5, 70, "ExampleSection",ExpressionUUID->"5e950d68-089d-4844-5633-1e6defc22d1c",
+ CellID->589267740]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[122070, 3115, 110, 1, 70, "MetadataSection",ExpressionUUID->"41814004-1bb1-cd4c-7317-8cd9090a81ec",
+ CellID->311882160],
+Cell[122183, 3118, 476, 12, 70, "History",ExpressionUUID->"1a761929-7f90-1b1b-51da-a49b2e7a7c17",
+ CellID->341476719],
+Cell[CellGroupData[{
+Cell[122684, 3134, 485, 13, 70, "CategorizationSection",ExpressionUUID->"6af13182-5b3d-2bb8-6d75-45072e4e859f",
+ CellID->1755438392],
+Cell[123172, 3149, 134, 2, 70, "Categorization",ExpressionUUID->"36ae2856-4b42-e6bc-0593-09b7fa81431e",
+ CellID->686433507],
+Cell[123309, 3153, 152, 2, 70, "Categorization",ExpressionUUID->"203a0b5b-6349-ce51-137d-e8d129ee66d6",
+ CellID->605800465],
+Cell[123464, 3157, 149, 2, 70, "Categorization",ExpressionUUID->"5dbb70b5-fc62-d10c-67dc-db38b61ed90f",
+ CellID->468444828],
+Cell[123616, 3161, 160, 2, 70, "Categorization",ExpressionUUID->"3563bc16-b421-9b42-51d6-0024e73deebe",
+ CellID->1141877058]
+}, Closed]],
+Cell[CellGroupData[{
+Cell[123813, 3168, 110, 1, 70, "KeywordsSection",ExpressionUUID->"3c426765-4de9-65cf-3f64-48b2016bb994",
+ CellID->477174294],
+Cell[123926, 3171, 114, 1, 70, "Keywords",ExpressionUUID->"19fe91a0-c9b5-5838-2df8-9ba521a5d9d1",
+ CellID->270011406],
+Cell[124043, 3174, 120, 1, 70, "Keywords",ExpressionUUID->"69c41ecb-dcfb-e1ff-4221-d75601397338",
+ CellID->1195878507],
+Cell[124166, 3177, 108, 1, 70, "Keywords",ExpressionUUID->"020c4ac1-c437-e585-4180-fa3211d41c40",
+ CellID->126088457],
+Cell[124277, 3180, 110, 1, 70, "Keywords",ExpressionUUID->"10350667-1c33-7a03-23fc-5e1ad413a82a",
+ CellID->293963970],
+Cell[124390, 3183, 112, 1, 70, "Keywords",ExpressionUUID->"637d0ca2-de27-548f-25de-eb6d7f772f5c",
+ CellID->1401974738],
+Cell[124505, 3186, 104, 1, 70, "Keywords",ExpressionUUID->"1f5bf764-d6a6-9bac-0357-e301b5ba4747",
+ CellID->401496314],
+Cell[124612, 3189, 114, 1, 70, "Keywords",ExpressionUUID->"65d63cc7-d551-dbc2-2d38-f2bd2c7e2c7d",
+ CellID->1119550536],
+Cell[124729, 3192, 112, 1, 70, "Keywords",ExpressionUUID->"06033641-d74e-562a-0f20-200f4d01548f",
+ CellID->293961442],
+Cell[124844, 3195, 99, 1, 70, "Keywords",ExpressionUUID->"24cafb8a-8a75-ee0c-00da-511ffbed1584",
+ CellID->835326177]
+}, Closed]],
+Cell[CellGroupData[{
+Cell[124980, 3201, 120, 1, 70, "TemplatesSection",ExpressionUUID->"6c57946b-f53e-03bb-4024-894862cb33a9",
+ CellID->1872225408],
+Cell[125103, 3204, 149, 2, 70, "Template",ExpressionUUID->"5b82e6e6-28e4-9606-19ca-bfdc3d668f4a",
+ CellID->1562036412],
+Cell[125255, 3208, 137, 2, 70, "Template",ExpressionUUID->"307f71e8-a38e-5fc1-1852-44ce83f7691c",
+ CellID->158391909],
+Cell[125395, 3212, 136, 2, 70, "Template",ExpressionUUID->"4db69efd-27a5-9c5c-3aa8-d26de1c3c6c9",
+ CellID->1360575930],
+Cell[125534, 3216, 137, 2, 70, "Template",ExpressionUUID->"1fbb7796-bb70-3bbb-7c66-7cbeb347a467",
+ CellID->793782254]
+}, Closed]]
+}, Open  ]]
+}
+]
+*)
+
+(* End of internal cache information *)

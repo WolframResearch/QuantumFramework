@@ -6,7 +6,7 @@ ContextPath: [Wolfram`QuantumFramework`QEC`]
 Paclet: Wolfram/QuantumFramework
 URI: Wolfram/QuantumFramework/ref/QECLogicalErrorRate
 Keywords: [logical error rate, quantum error correction, failure probability, decoder, maximum likelihood, majority vote, stabilizer code, noise, exact, symbolic]
-SeeAlso: [QECCode, QECCircuit, QECDetectorModel, QECDecoder, QECPseudothreshold, QECThreshold]
+SeeAlso: [QECCode, QECCircuit, QECDetectorModel, QECDecoder, QECThreshold]
 RelatedTutorials: [LawsOfErrorCorrection]
 RelatedGuides: [QuantumErrorCorrection, WolframQuantumComputationFramework]
 ---
@@ -78,9 +78,9 @@ RelatedGuides: [QuantumErrorCorrection, WolframQuantumComputationFramework]
 | `"Failure"` | the probability that a run is kept and has a logical error, for an exact rate |
 | `"NearTies"` | the number of cases in which the arithmetic could not separate two probabilities |
 | `"Accepted"`, `"Shots"` | the numbers of kept and of all runs, for an estimate |
-| `"Decision"` | the results used, the rule, the choice in a tie, the rates at which the rule is made, and the runs kept |
+| `"Decision"` | the results used, the rule, the choice in a tie, the rates at which the rule is made, and the runs kept. The rates are `"Decoder"` if the decision was made from a table with other faults or probabilities than those of the experiment |
 
-- An exact rate is a sum over all sets of results and logical effects. If it needs more than `$QECExactDetectorLimit` numbers, or with symbols more than `$QECSymbolicLimit`, it is refused.
+- An exact rate is a sum over all sets of results and logical effects. If it needs more than `$QECLimits["Results"]` numbers, or with symbols more than `$QECLimits["SymbolicTerms"]`, it is refused.
 
 ## Basic Examples
 
@@ -359,10 +359,10 @@ N[(QECLogicalErrorRate[QECCode["Surface"[3]], "Depolarizing"[1/20], 100000] - ex
 
 ---
 
-[QECPseudothreshold]() gives the error rate at which this rate reaches that of one unprotected qubit:
+The pseudothreshold, a property of [QECCode](), is the error rate at which this rate reaches that of one unprotected qubit:
 
 ```wl
-QECPseudothreshold[QECCode["5QubitCode"], "Depolarizing"[p]]
+QECCode["5QubitCode"]["Pseudothreshold", "Depolarizing"[p]]
 ```
 <!-- => (3 - Sqrt[6])/4 -->
 

@@ -21,13 +21,13 @@ Four objects describe one experiment:
 
 **code → circuit with noise → table of faults → decoder**
 
-If only the data suffers noise and the checks are perfect, the code and the noise are enough, and the two in the middle are not needed. The other functions answer questions about the experiment. Error rates can be symbols, and exact answers are then formulas in them. Load the functions with ``Needs["Wolfram`QuantumFramework`QEC`"]``.
+If only the data suffers noise and the checks are perfect, the code and the noise are enough, and the two in the middle are not needed. The other functions answer questions about the experiment. Error rates can be symbols, and exact answers are then formulas in them. The association `$QECLimits` says how large a calculation may be. Load the functions with ``Needs["Wolfram`QuantumFramework`QEC`"]``.
 
 ## Functions
 
 ### The four objects
 
-- `QECCode` a stabilizer code: the encoding, its checks and its logical operators
+- `QECCode` a stabilizer code: the encoding, its checks, its logical operators, and its pseudothreshold, the error rate below which it fails less often than its unprotected reference
 - `QECCircuit` the circuit that measures the checks, with its noise, or a circuit whose faults are tested one by one
 - `QECDetectorModel` what each fault flips and how probable it is, and from this the probability of every set of results
 - `QECDecoder` the decision: the correction for each set of results
@@ -35,17 +35,8 @@ If only the data suffers noise and the checks are perfect, the code and the nois
 ### Questions about an experiment
 
 - `QECLogicalErrorRate` the probability that a logical error remains after the correction
-- `QECPseudothreshold` the error rate below which a code fails less often than its unprotected reference
 - `QECThreshold` an estimate of the threshold from the error rate at which codes of different size fail equally often, or, under stated assumptions, a lower bound from the number of harmful sets of faults
 
-### Beyond stabilizer codes and Clifford gates
+### Beyond stabilizer codes
 
 - `QECBosonicCode` a code in the states of an oscillator, with its conditions for correcting photon loss and other errors
-- `QECCliffordHierarchyLevel` how a gate acts on Pauli operators: level 1 for a Pauli, 2 for any other Clifford gate, 3 for the T gate
-
-### Names, tests and limits
-
-- `$QECCodeNames` ▪ `$QECNoiseNames`
-- `QECCodeQ` ▪ `QECCircuitQ` ▪ `QECDetectorModelQ` ▪ `QECDecoderQ`
-- `$QECExactDetectorLimit` ▪ `$QECExactEnumerationLimit` ▪ `$QECSymbolicLimit` ▪ `$QECRunLimit` ▪ `$QECStabilizerGroupLimit` ▪ `$QECDenseQubitLimit`
-- `QECClearCache` frees the memory of stored results

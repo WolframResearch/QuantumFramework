@@ -1,0 +1,448 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Wolfram 15.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       154,          7]
+NotebookDataLength[     17142,        439]
+NotebookOptionsPosition[     11476,        320]
+NotebookOutlinePosition[     12440,        348]
+CellTagsIndexPosition[     12397,        345]
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+
+Cell[CellGroupData[{
+Cell["Quantum Error Correction", "GuideTitle",
+ CellID->942062912,ExpressionUUID->"6d4b35a1-5eba-e261-3545-ed30b96cf6d0"],
+
+Cell["\<\
+Encoding, gates, noise, measurement and recovery are maps. Read backwards, \
+each map carries an observable at its output to an observable at its input. \
+Maps in sequence multiply, and maps side by side form a tensor product.\
+\>", "GuideAbstract",
+ CellID->38413307,ExpressionUUID->"35b09861-2830-44c3-2166-ea2cc5ad00e8"],
+
+Cell[TextData[{
+ "In a fixed circuit of Clifford gates, resets and Pauli measurements, every \
+Pauli observable follows one path back, or becomes zero. With independent \
+Pauli faults its average is the value without noise times one factor for each \
+place where a fault can happen. These averages give the probability of every \
+set of check results together with every logical effect. A decision then \
+chooses the correction for each set of results. The failure rate is the \
+probability that a logical error is left. The tech note ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["The Laws of Quantum Error Correction"]], 
+    "paclet:Wolfram/QuantumFramework/tutorial/LawsOfErrorCorrection"},
+   "RefLinkPlain",
+   BaseStyle->{"InlineFormula"}]], "InlineFormula",ExpressionUUID->
+  "6aa34e1c-8bd0-3ee0-6217-faf3bf036b71"],
+ " states these laws, with an example for each."
+}], "GuideAbstract",
+ CellID->1798147401,ExpressionUUID->"463c6386-2b69-8d0c-1a8e-0db8954265a0"],
+
+Cell["Four objects describe one experiment:", "GuideAbstract",
+ CellID->844681989,ExpressionUUID->"08d0737f-2a48-82f5-66f1-f72f788347ab"],
+
+Cell[TextData[StyleBox["code \[RightArrow] circuit with noise \[RightArrow] \
+table of faults \[RightArrow] decoder",
+ FontWeight->"Bold"]], "GuideAbstract",
+ CellID->2073722686,ExpressionUUID->"0ebe674e-8808-3928-54ad-5d276f25552b"],
+
+Cell[TextData[{
+ "If only the data suffers noise and the checks are perfect, the code and the \
+noise are enough, and the two in the middle are not needed. The other \
+functions answer questions about the experiment. Error rates can be symbols, \
+and exact answers are then formulas in them. The association ",
+ Cell[BoxData["$QECLimits"], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "6bb0ff29-7a4c-f121-6abc-747823fdc722"],
+ " says how large a calculation may be. Load the functions with ",
+ Cell[BoxData[
+  StyleBox[
+   RowBox[{"Needs", "[", "\"\<Wolfram`QuantumFramework`QEC`\>\"", "]"}], 
+   "InlineCode"]], "InlineCode",ExpressionUUID->
+  "57ac0905-17cb-d594-7b26-21f4df370fa9"],
+ "."
+}], "GuideAbstract",
+ CellID->1370450921,ExpressionUUID->"043c6a49-2c40-6804-2a31-24712ddfa8b2"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["", "GuideFunctionsSection",
+ CellID->1866139230,ExpressionUUID->"5cbaa588-6144-da35-66b9-e0fd0c5c367c"],
+
+Cell[CellGroupData[{
+
+Cell["The four objects", "GuideFunctionsSubsection",
+ CellID->789354034,ExpressionUUID->"042d8526-542b-2564-4f69-b4838dee78e9"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECCode"]], "paclet:Wolfram/QuantumFramework/ref/QECCode", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineGuideFunction",
+  TaggingRules->{"PageType" -> "Function"},ExpressionUUID->
+  "47cb90dd-6142-a18e-5e92-ac3b622d625c"],
+ " \[LongDash] ",
+ "a stabilizer code: the encoding, its checks, its logical operators, and its \
+pseudothreshold, the error rate below which it fails less often than its \
+unprotected reference"
+}], "GuideText",
+ CellID->1622978094,ExpressionUUID->"37b592a8-6a8e-790b-3396-990789286d60"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECCircuit"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECCircuit", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineGuideFunction",
+  TaggingRules->{"PageType" -> "Function"},ExpressionUUID->
+  "30cf53e1-f393-d878-6f80-784a7d41cbc1"],
+ " \[LongDash] ",
+ "the circuit that measures the checks, with its noise, or a circuit whose \
+faults are tested one by one"
+}], "GuideText",
+ CellID->1447589432,ExpressionUUID->"56995dc1-470e-9e77-7d85-62f13fbca634"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECDetectorModel"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECDetectorModel", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineGuideFunction",
+  TaggingRules->{"PageType" -> "Function"},ExpressionUUID->
+  "5c22c29d-aac8-8f8c-56e4-b5748eb3a543"],
+ " \[LongDash] ",
+ "what each fault flips and how probable it is, and from this the probability \
+of every set of results"
+}], "GuideText",
+ CellID->1721704083,ExpressionUUID->"20991ed6-8dbb-80cb-25cb-af92b3f67f1d"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECDecoder"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECDecoder", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineGuideFunction",
+  TaggingRules->{"PageType" -> "Function"},ExpressionUUID->
+  "7e17f7fb-ccf4-77a7-4831-e238c364207b"],
+ " \[LongDash] ",
+ "the decision: the correction for each set of results"
+}], "GuideText",
+ CellID->1748022,ExpressionUUID->"263e1f2c-fb2c-f982-5d72-d96c97d1322e"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Questions about an experiment", "GuideFunctionsSubsection",
+ CellID->1547916916,ExpressionUUID->"46252257-b0f5-c4ed-644c-249c331dd400"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECLogicalErrorRate"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECLogicalErrorRate", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineGuideFunction",
+  TaggingRules->{"PageType" -> "Function"},ExpressionUUID->
+  "60836150-e167-22fe-3618-eb959ed55545"],
+ " \[LongDash] ",
+ "the probability that a logical error remains after the correction"
+}], "GuideText",
+ CellID->2039591092,ExpressionUUID->"7c805f55-2ffd-dd4a-5708-fdd11c577972"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECThreshold"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECThreshold", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineGuideFunction",
+  TaggingRules->{"PageType" -> "Function"},ExpressionUUID->
+  "41f7b98d-6461-d82c-0bba-b84963e3b46d"],
+ " \[LongDash] ",
+ "an estimate of the threshold from the error rate at which codes of \
+different size fail equally often, or, under stated assumptions, a lower \
+bound from the number of harmful sets of faults"
+}], "GuideText",
+ CellID->420331958,ExpressionUUID->"11ab515c-f195-1c0f-4426-e281f13e40fe"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Beyond stabilizer codes", "GuideFunctionsSubsection",
+ CellID->115596729,ExpressionUUID->"7b4cb57b-ba00-092b-6d68-96013a28a784"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QECBosonicCode"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QECBosonicCode", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineGuideFunction",
+  TaggingRules->{"PageType" -> "Function"},ExpressionUUID->
+  "0864dc68-9a9a-2eb9-47fb-ce670b935f74"],
+ " \[LongDash] ",
+ "a code in the states of an oscillator, with its conditions for correcting \
+photon loss and other errors"
+}], "GuideText",
+ CellID->739481171,ExpressionUUID->"1ec206f2-09f1-1d01-204f-7beb3545c53b"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Tech Notes", "GuideTutorialsSection",
+ CellID->415694126,ExpressionUUID->"58581d72-c99f-7674-7eed-ce22c2282488"],
+
+Cell[TextData[ButtonBox["20. The Laws of Quantum Error Correction",
+ BaseStyle->"Link",
+ ButtonData->
+  "paclet:Wolfram/QuantumFramework/tutorial/LawsOfErrorCorrection"]], \
+"GuideTutorial",
+ CellID->125422419,ExpressionUUID->"11bc2bfc-81bf-a42e-2bcd-22d87248303b"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Related Guides", "GuideMoreAboutSection",
+ CellChangeTimes->{{3.8430423939366693`*^9, 3.843042395176153*^9}},
+ CellID->23220180,ExpressionUUID->"10cf7f15-0834-2ba0-715f-1ced26ab7dfb"],
+
+Cell[TextData[ButtonBox["Wolfram Quantum Computation Framework",
+ BaseStyle->"Link",
+ ButtonData->
+  "paclet:Wolfram/QuantumFramework/guide/WolframQuantumComputationFramework"]]\
+, "GuideMoreAbout",
+ CellID->993269025,ExpressionUUID->"53628cd7-bbb3-b200-2d7b-8e69c7073564"]
+}, Open  ]],
+
+Cell["Related Links", "GuideRelatedLinksSection",
+ CellID->415694148,ExpressionUUID->"598336ec-1f33-0025-7495-d36520478711"],
+
+Cell[CellGroupData[{
+
+Cell["Metadata", "MetadataSection",
+ CellID->311882160,ExpressionUUID->"7d4daab5-75de-aba9-5649-cf094f07972b"],
+
+Cell[TextData[{
+ "New in: ",
+ Cell["XX", "HistoryData",
+  CellTags->"New",ExpressionUUID->"05551317-1ef8-9ce7-0bcc-2ecc68283667"],
+ " | Modified in: ",
+ Cell[" ", "HistoryData",
+  CellTags->"Modified",ExpressionUUID->"5d10e1fe-8299-2300-54dd-839647c9731e"],
+ " | Obsolete in: ",
+ Cell[" ", "HistoryData",
+  CellTags->"Obsolete",ExpressionUUID->
+  "166f0566-c1f1-f7e4-092f-82ed71a5f353"]
+}], "History",
+ CellID->341476719,ExpressionUUID->"1a87c268-a8ce-79bd-25b5-580db22edbfa"],
+
+Cell[CellGroupData[{
+
+Cell["Categorization", "CategorizationSection",
+ CellID->1122911449,ExpressionUUID->"0620a49f-088c-026a-2941-f2f410851c0c"],
+
+Cell["Guide", "Categorization",
+ CellLabel->"Entity Type",
+ CellID->686433507,ExpressionUUID->"4c38b132-407a-59aa-59e6-21cdb0afac2e"],
+
+Cell["Wolfram/QuantumFramework", "Categorization",
+ CellLabel->"Paclet Name",
+ CellID->605800465,ExpressionUUID->"5e16f1cd-19cd-b1dd-20e3-8b41202209da"],
+
+Cell["Wolfram`QuantumFramework`", "Categorization",
+ CellLabel->"Context",
+ CellID->468444828,ExpressionUUID->"3084a9a7-c082-9f50-4d75-b9ad7786be95"],
+
+Cell["Wolfram/QuantumFramework/guide/QuantumErrorCorrection", "Categorization",
+ CellLabel->"URI",
+ CellID->1999206315,ExpressionUUID->"7c9c6d77-e524-3b90-2e52-7435927c9581"]
+}, Closed]],
+
+Cell[CellGroupData[{
+
+Cell["Keywords", "KeywordsSection",
+ CellID->1427428552,ExpressionUUID->"075fa20c-87f4-981d-535c-8cc0430d3fc7"],
+
+Cell["quantum error correction", "Keywords",
+ CellID->850628690,ExpressionUUID->"01478ae7-1e13-89cb-2f92-758a6b192698"],
+
+Cell["stabilizer code", "Keywords",
+ CellID->1537942526,ExpressionUUID->"4416b512-4887-b304-37ee-63a1ef6ae158"],
+
+Cell["syndrome", "Keywords",
+ CellID->492755187,ExpressionUUID->"602bec11-d739-7372-293e-79500ca8092e"],
+
+Cell["decoder", "Keywords",
+ CellID->645598950,ExpressionUUID->"2612c84a-0155-f77b-4002-84d84b7fafaa"],
+
+Cell["logical error rate", "Keywords",
+ CellID->471782544,ExpressionUUID->"4a364f71-f913-e67b-3ca8-4db33e4a448d"],
+
+Cell["fault tolerance", "Keywords",
+ CellID->378702384,ExpressionUUID->"592aa7c2-bd88-a161-09e3-6f65f656eb71"],
+
+Cell["threshold", "Keywords",
+ CellID->678420951,ExpressionUUID->"0f193539-a824-d95b-75e6-64eea0a73392"]
+}, Closed]]
+}, Open  ]]
+},
+WindowSize->{700, 770},
+WindowMargins->{{4, Automatic}, {Automatic, 0}},
+TaggingRules->{
+ "Metadata" -> {
+   "title" -> "QuantumErrorCorrection", "context" -> 
+    "Wolfram`QuantumFramework`", 
+    "keywords" -> {
+     "quantum error correction", "stabilizer code", "syndrome", "decoder", 
+      "logical error rate", "fault tolerance", "threshold"}, "summary" -> "", 
+    "paclet" -> "Wolfram/QuantumFramework", "uri" -> 
+    "Wolfram/QuantumFramework/guide/QuantumErrorCorrection", "type" -> 
+    "Guide", "index" -> True, "language" -> "en"}},
+CellContext->CellGroup,
+FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (July 2, 2026)",
+StyleDefinitions->FrontEnd`FileName[{"Wolfram"}, "GuidePageStylesExt.nb", 
+  CharacterEncoding -> "UTF-8"],
+ExpressionUUID->"4f1a0760-88d8-53f0-0ca5-7f933cf971d3"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[CellGroupData[{
+Cell[576, 22, 121, 1, 70, "GuideTitle",ExpressionUUID->"49b4a1fc-b1dc-05a6-677c-fdfebaa8dfe2",
+ CellID->942062912],
+Cell[700, 25, 333, 5, 70, "GuideAbstract",ExpressionUUID->"616f94af-e2aa-f291-6179-349920126942",
+ CellID->38413307],
+Cell[1036, 32, 982, 18, 70, "GuideAbstract",ExpressionUUID->"51e72314-6dd6-cfe6-18de-96aeab6a43a9",
+ CellID->1798147401],
+Cell[2021, 52, 137, 1, 70, "GuideAbstract",ExpressionUUID->"502f453a-dc39-6e6f-37d6-08f0987a583f",
+ CellID->844681989],
+Cell[2161, 55, 233, 3, 70, "GuideAbstract",ExpressionUUID->"323cb63d-6ef8-3e89-3933-6861221f87ac",
+ CellID->2073722686],
+Cell[2397, 60, 804, 16, 70, "GuideAbstract",ExpressionUUID->"440c7fc0-cd6d-ce8c-55a5-35094f574156",
+ CellID->1370450921]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[3238, 81, 109, 1, 70, "GuideFunctionsSection",ExpressionUUID->"45af5c39-d746-32a0-6888-bd5d3249d1e1",
+ CellID->1866139230],
+Cell[CellGroupData[{
+Cell[3372, 86, 127, 1, 70, "GuideFunctionsSubsection",ExpressionUUID->"4cd55275-352d-b42b-2807-1513b7b12c47",
+ CellID->789354034],
+Cell[3502, 89, 645, 15, 70, "GuideText",ExpressionUUID->"67f17767-a12d-36cb-1f52-d2c8b4afd427",
+ CellID->1622978094],
+Cell[4150, 106, 585, 15, 70, "GuideText",ExpressionUUID->"4fbe7708-eab8-ce16-6e2f-ae6d332b3838",
+ CellID->1447589432],
+Cell[4738, 123, 595, 15, 70, "GuideText",ExpressionUUID->"71104ab2-abaa-aacc-34c0-edbeec463974",
+ CellID->1721704083],
+Cell[5336, 140, 531, 14, 70, "GuideText",ExpressionUUID->"50636079-68fb-9748-30fd-cccbfafa3cc3",
+ CellID->1748022]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[5904, 159, 141, 1, 70, "GuideFunctionsSubsection",ExpressionUUID->"29403e3c-2495-a7bb-1a79-ec4178705cab",
+ CellID->1547916916],
+Cell[6048, 162, 565, 14, 70, "GuideText",ExpressionUUID->"7f3576f9-71c3-85f7-516e-436c53bf0d50",
+ CellID->2039591092],
+Cell[6616, 178, 676, 16, 70, "GuideText",ExpressionUUID->"5ce0c850-4146-4e30-7aa7-5f10cbda20a0",
+ CellID->420331958]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[7329, 199, 134, 1, 70, "GuideFunctionsSubsection",ExpressionUUID->"170c367e-0186-4080-053f-8d2a2228f011",
+ CellID->115596729],
+Cell[7466, 202, 593, 15, 70, "GuideText",ExpressionUUID->"17ba67d1-5fc5-da1c-367a-848b49b3eebc",
+ CellID->739481171]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[8108, 223, 118, 1, 70, "GuideTutorialsSection",ExpressionUUID->"421c5cb9-2fe1-10c9-4576-0f1651bbc0b6",
+ CellID->415694126],
+Cell[8229, 226, 265, 5, 70, "GuideTutorial",ExpressionUUID->"0ec887f1-8bc1-2035-466f-6cc9ad0d78b5",
+ CellID->125422419]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[8531, 236, 189, 2, 70, "GuideMoreAboutSection",ExpressionUUID->"12ac60b9-2693-1844-7902-9458a423ecb6",
+ CellID->23220180],
+Cell[8723, 240, 273, 5, 70, "GuideMoreAbout",ExpressionUUID->"65ed1f94-be77-8198-68ae-b23dc06bc9c7",
+ CellID->993269025]
+}, Open  ]],
+Cell[9011, 248, 124, 1, 70, "GuideRelatedLinksSection",ExpressionUUID->"766382b8-c8c0-c739-4efc-ab62c7207699",
+ CellID->415694148],
+Cell[CellGroupData[{
+Cell[9160, 253, 110, 1, 70, "MetadataSection",ExpressionUUID->"2f033ec3-9a32-909c-7083-40bd441fab38",
+ CellID->311882160],
+Cell[9273, 256, 476, 12, 70, "History",ExpressionUUID->"4c2e91a3-1004-1d59-32b8-0e95b9cbf3c2",
+ CellID->341476719],
+Cell[CellGroupData[{
+Cell[9774, 272, 123, 1, 70, "CategorizationSection",ExpressionUUID->"413685d9-cca4-06f3-4f3d-d07f8d6f13d0",
+ CellID->1122911449],
+Cell[9900, 275, 133, 2, 70, "Categorization",ExpressionUUID->"3c4bc79e-9a49-fd7c-615d-0438c5ff52c7",
+ CellID->686433507],
+Cell[10036, 279, 152, 2, 70, "Categorization",ExpressionUUID->"7172b8f9-1645-2a83-65bb-3e5a2ff869bc",
+ CellID->605800465],
+Cell[10191, 283, 149, 2, 70, "Categorization",ExpressionUUID->"2c04ef03-8d8d-7f96-54d7-8e253b60fb66",
+ CellID->468444828],
+Cell[10343, 287, 174, 2, 70, "Categorization",ExpressionUUID->"62a820d1-5e34-b13b-3a5d-e506777c57f2",
+ CellID->1999206315]
+}, Closed]],
+Cell[CellGroupData[{
+Cell[10554, 294, 111, 1, 70, "KeywordsSection",ExpressionUUID->"32eb19c8-7f54-8555-1b3c-d2d57a5045e1",
+ CellID->1427428552],
+Cell[10668, 297, 119, 1, 70, "Keywords",ExpressionUUID->"7237ffa2-e5c6-34f2-5768-e88253bbb929",
+ CellID->850628690],
+Cell[10790, 300, 111, 1, 70, "Keywords",ExpressionUUID->"68f1c271-bb45-23e6-4bc4-30cadad953d2",
+ CellID->1537942526],
+Cell[10904, 303, 103, 1, 70, "Keywords",ExpressionUUID->"609a486f-563c-a7d4-0bbb-6ff914b5d74b",
+ CellID->492755187],
+Cell[11010, 306, 102, 1, 70, "Keywords",ExpressionUUID->"384bc1c8-7cd3-e104-73ac-be13856d296d",
+ CellID->645598950],
+Cell[11115, 309, 113, 1, 70, "Keywords",ExpressionUUID->"5d09eda0-2225-eefc-0523-4e6e47ecc51e",
+ CellID->471782544],
+Cell[11231, 312, 110, 1, 70, "Keywords",ExpressionUUID->"6e5f148d-142a-1c87-2fed-83741d372738",
+ CellID->378702384],
+Cell[11344, 315, 104, 1, 70, "Keywords",ExpressionUUID->"1996ec9a-a45d-c0b1-6f7d-ecf577ffd9ba",
+ CellID->678420951]
+}, Closed]]
+}, Open  ]]
+}
+]
+*)
+
+(* End of internal cache information *)

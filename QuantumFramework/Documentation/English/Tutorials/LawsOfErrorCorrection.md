@@ -144,7 +144,7 @@ Every calculation uses at most four objects. Each describes another part of the 
 
 The first three say what happens. The fourth is a choice, and which one is best depends on the aim. Errors with the same results can still differ by a logical operator. This is their logical effect, and the correction has to undo it. If you name no decision, the most probable logical effect is undone, given all results.
 
-If only the data qubits suffer noise and the checks are perfect, there is no circuit to describe. The code and the noise are then enough for [QECDecoder]() and [QECLogicalErrorRate](), and the two objects in the middle refuse such noise.
+If only the data qubits suffer noise and the checks are perfect, one round is enough, and its circuit has noise on the data qubits only. It goes through the same four objects. [QECLogicalErrorRate]() of the code and the noise is a short form that makes the circuit for you.
 
 ## Example: the three-qubit bit-flip code
 
@@ -321,7 +321,7 @@ For a finite circuit with independent faults and fixed rules for deciding and di
 Below this error rate the five-qubit code fails less often than one unprotected qubit, when $X$, $Y$ and $Z$ errors are equally probable:
 
 ```wl
-QECPseudothreshold[QECCode["5QubitCode"], "Depolarizing"[p]]
+QECCode["5QubitCode"]["Pseudothreshold", "Depolarizing"[p]]
 ```
 <!-- => (3 - Sqrt[6])/4 -->
 
