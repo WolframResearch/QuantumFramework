@@ -532,7 +532,23 @@ Cell[TextData[ButtonBox["18. Optical Networks with QuantumInterferometer",
 Cell[TextData[ButtonBox["19. Exact SIC Measurements",
  BaseStyle->"Link",
  ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/ExactSICs"]], "GuideTutorial",
- CellID->700100019,ExpressionUUID->"2af329d2-48f2-4e16-9fd8-3087047bbb0c"]
+ CellID->700100019,ExpressionUUID->"2af329d2-48f2-4e16-9fd8-3087047bbb0c"],
+
+Cell[TextData[ButtonBox["20. The Laws of Quantum Error Correction",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/tutorial/LawsOfErrorCorrection"]], "GuideTutorial",
+ CellID->700100020,ExpressionUUID->"6c0f5d0e-3a5b-4d1e-9b7a-2f0c8a41d7e2"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Related Guides", "GuideMoreAboutSection",
+ CellID->700100021,ExpressionUUID->"0b8e2c64-7d19-4f35-a6c2-91e4d5b7f803"],
+
+Cell[TextData[ButtonBox["Quantum Error Correction",
+ BaseStyle->"Link",
+ ButtonData->"paclet:Wolfram/QuantumFramework/guide/QuantumErrorCorrection"]], "GuideMoreAbout",
+ CellID->700100022,ExpressionUUID->"d41a7f92-5e0c-4b68-8f3d-c6a90b12e574"]
 }, Open  ]],
 
 Cell["Related Links", "GuideRelatedLinksSection",
