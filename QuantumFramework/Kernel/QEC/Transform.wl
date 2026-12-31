@@ -387,11 +387,18 @@ exactly[f_, a_Association] := If[decimalQ[modelRates[a]],
 inDecimals[digits_][x_] := N[If[FreeQ[x, _ ? irrationalQ], x, decimalConstants[x /. y : Power[E, _ ? NumericQ] :> With[{d = N[y, 150]}, d /; True]]], digits]
 irrationalQ[x_] := NumericQ[x] && Precision[x] === Infinity && ! MatchQ[x, _Integer | _Rational]
 
-(* A FORMULA THAT IS SMALL WHERE THE NOISE VANISHES loses its digits there if it is written in powers of a symbol that is
-   not zero at that point: 1 - 3 F^2 + 2 F^3 at a fidelity F close to 1.  Every rate with the symbol F vanishes at F = 1,
-   so a polynomial that vanishes there too is written in powers of 1 - F. *)
-inNoise[x_, a_Association] := With[{points = noiselessPoints[DeleteDuplicates[a["Probabilities"]]]}, If[points === {}, x, aroundPoints[x, points]]]
-noiselessPoints[rates_List] := If[VectorQ[rates, PolynomialQ[#, freeSymbols[rates]] &] && VectorQ[rates /. Thread[freeSymbols[rates] -> 0], # === 0 &], {}, DeleteCases[noiselessPoint[rates, #] & /@ freeSymbols[rates], None]]
+(* A FORMULA THAT IS SMALL WHERE THE NOISE IS SMALL loses its digits there if it is written in powers of a symbol that is
+   not small at that point: 1 - 3 F^2 + 2 F^3 at a fidelity F close to 1.
+   - If every rate with the symbol F vanishes at F = 1, a polynomial that vanishes there too is written in powers of 1 - F.
+   - If the rates vanish nowhere, as 1/1000 + (1 - F)^2, it is written in powers of a rate, where that is possible. *)
+inNoise[x_, a_Association] := With[{rates = DeleteDuplicates[a["Probabilities"]]}, {symbols = freeSymbols[rates]},
+    If[ VectorQ[rates, PolynomialQ[#, symbols] &] && VectorQ[rates /. Thread[symbols -> 0], # === 0 &], x,
+        With[{points = DeleteCases[noiselessPoint[rates, #] & /@ symbols, None]}, {others = Complement[symbols, Keys[points]]},
+            Fold[inPowersOfRate[#1, Select[rates, Function[r, ! FreeQ[r, #2]]], #2] &,
+                If[points === {}, x, onPolynomials[aroundPoints[points], Keys[points], x]],
+                (* a symbol whose rates all vanish at 0 is small there itself *)
+                Select[others, Function[s, ! VectorQ[Select[rates, ! FreeQ[#, s] &], PolynomialQ[#, s] && (# /. s -> 0) === 0 &]]]]]]
+]
 noiselessPoint[rates_List, x_] := With[{own = Select[rates, ! FreeQ[#, x] &]},
     If[ ! AllTrue[own, PolynomialQ[#, x] &], None,
         With[{zeros = Cases[FactorList[First[own]], {factor_, _} /; Exponent[factor, x] === 1 && VectorQ[CoefficientList[factor, x], MatchQ[_Integer | _Rational]] &&
@@ -400,19 +407,30 @@ noiselessPoint[rates_List, x_] := With[{own = Select[rates, ! FreeQ[#, x] &]},
             (* of several such values the one that a fidelity can have *)
             If[zeros === {}, None, x -> SelectFirst[zeros, 0 < # <= 1 &, First[zeros]]]]]
 ]
-aroundPoints[x_Association, points_] := aroundPoints[#, points] & /@ x
-aroundPoints[x_List, points_] := aroundPoints[#, points] & /@ x
-aroundPoints[HoldPattern[Piecewise[pieces_, other_]], points_] := Piecewise[{aroundPoints[First[#], points], Last[#]} & /@ pieces, aroundPoints[other, points]]
-aroundPoints[x_, points_] /; FreeQ[x, Alternatives @@ Keys[points]] := x
-(* the smallest of several polynomials, and sums and multiples of such *)
-aroundPoints[x_Min, points_] := aroundPoints[#, points] & /@ x
-aroundPoints[x_Times, points_] /; ! FreeQ[x, Min] := aroundPoints[#, points] & /@ x
-aroundPoints[x_Plus, points_] /; ! FreeQ[x, Min] := With[{terms = GroupBy[List @@ x, FreeQ[Min]]},
-    aroundPoints[Total[Lookup[terms, True, {}]], points] + Total[aroundPoints[#, points] & /@ Lookup[terms, False, {}]]]
-aroundPoints[x_, points_] /; PolynomialQ[x, Keys[points]] := If[Expand[x /. points] =!= 0, x, With[{small = Array[\[FormalU], Length[points]]},
+aroundPoints[points_][x_] := If[Expand[x /. points] =!= 0, x, With[{small = Array[\[FormalU], Length[points]]},
     Expand[x /. MapThread[First[#1] -> Last[#1] - Sign[Last[#1]] #2 &, {points, small}]] /. MapThread[#2 -> Sign[Last[#1]] (Last[#1] - First[#1]) &, {points, small}]]]
-aroundPoints[x_, points_] := With[{top = Numerator[x], bottom = Denominator[x]},
-    If[bottom =!= 1 && PolynomialQ[top, Keys[points]] && PolynomialQ[bottom, Keys[points]], aroundPoints[top, points] / bottom, x]]
+
+(* c0 + c1 r + c2 r^2 + ... with a rate r that is not linear in the symbol: the remainders of repeated division by r, if
+   none of them contains the symbol; the rates are tried from the lowest degree up. *)
+inPowersOfRate[x_, rates_List, s_] := With[{own = SortBy[Select[rates, PolynomialQ[#, s] && Exponent[#, s] > 1 && NumericQ[Coefficient[#, s, Exponent[#, s]]] &], {Exponent[#, s] &, LeafCount}]},
+    If[own === {}, x, onPolynomials[Function[y, SelectFirst[powersOf[y, #, s] & /@ own, FreeQ[$Failed], y]], {s}, x]]
+]
+powersOf[x_, r_, s_] := With[{digits = Rest[NestWhileList[PolynomialQuotientRemainder[First[#], r, s] &, {x, 0}, First[#] =!= 0 &]][[All, 2]]},
+    If[FreeQ[digits, s], digits . r^Range[0, Length[digits] - 1], $Failed]
+]
+
+(* f put on the polynomials in the symbols that an expression is made of *)
+onPolynomials[f_, symbols_, x : _Association | _List | _Min] := onPolynomials[f, symbols, #] & /@ x
+onPolynomials[f_, symbols_, HoldPattern[Piecewise[pieces_, other_]]] :=
+    Piecewise[{onPolynomials[f, symbols, First[#]], Last[#]} & /@ pieces, onPolynomials[f, symbols, other]]
+onPolynomials[_, symbols_, x_] /; FreeQ[x, Alternatives @@ symbols] := x
+(* sums and multiples of the smallest of several polynomials *)
+onPolynomials[f_, symbols_, x_Times] /; ! FreeQ[x, Min] := onPolynomials[f, symbols, #] & /@ x
+onPolynomials[f_, symbols_, x_Plus] /; ! FreeQ[x, Min] := With[{terms = GroupBy[List @@ x, FreeQ[Min]]},
+    onPolynomials[f, symbols, Total[Lookup[terms, True, {}]]] + Total[onPolynomials[f, symbols, #] & /@ Lookup[terms, False, {}]]]
+onPolynomials[f_, symbols_, x_] /; PolynomialQ[x, symbols] := f[x]
+onPolynomials[f_, symbols_, x_] := With[{top = Numerator[x], bottom = Denominator[x]},
+    If[bottom =!= 1 && PolynomialQ[top, symbols] && PolynomialQ[bottom, symbols], f[top] / bottom, x]]
 
 (* The rates of a model with the Pauli probabilities its rows came from: the probability of
    no error has no row of its own, and may be the one that was given as a decimal. *)

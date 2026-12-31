@@ -374,3 +374,20 @@ VerificationTest[
     {QECLogicalErrorRate::lightest, QECDecoder::level},
     TestID -> "QEC-Pseudothreshold-a-refused-decision-is-reported"
 ]
+
+(* A rate written with a complex amplitude: Abs[1 - Sqrt[1 - 4 p]]^2/4 is ((1 - Sqrt[1 - 4 p])/2)^2 up to p = 1/4 and p
+   from there on, so the physical range is 0 < p <= 1 and the majority vote loses its advantage at p = 1/2. *)
+VerificationTest[
+    With[{noise = "BitFlip"[Abs[1 - Sqrt[1 - 4 p]]^2/4]}, With[{s = rep3["Pseudothreshold", noise, All]},
+        {s["Value"], s["Domain"] /. {{p -> 1/2}, {p -> 1/10}, {p -> 2}}, s["PhysicalErrorRate"], Simplify[s["LogicalErrorRate"] /. p -> 1/3],
+         rep3["Pseudothreshold", noise]}]],
+    {1/2, {True, True, False}, 1/2, 7/27, 1/2},
+    TestID -> "QEC-Pseudothreshold-from-a-complex-amplitude"
+]
+VerificationTest[
+    {rep3["Pseudothreshold", "BitFlip"[Abs[1 - Exp[I a]]^2/4]], rep3["Pseudothreshold", "BitFlip"[(1 - Exp[I a]) Conjugate[1 - Exp[I a]]/4]],
+     Simplify[steane["Pseudothreshold", "Depolarizing"[Abs[Exp[I b] - 1]^2/4], All]["PhysicalErrorRate"] - steanePs["Value"]]},
+    {Pi/2, Pi/2, 0},
+    SameTest -> (Simplify[#1 - #2] === {0, 0, 0} &),
+    TestID -> "QEC-Pseudothreshold-from-a-rotation-angle"
+]

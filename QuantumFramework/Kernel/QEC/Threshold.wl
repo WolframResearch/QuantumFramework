@@ -273,9 +273,9 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
 ]
 
 exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern[QECThreshold]] := Module[
-    {rates, lower},
+    {rates, lower, real = realRates[n]},
     (* the crossings are sought upward from the rate at which the noise vanishes *)
-    lower = zeroNoiseLowEnd[physicalDomain[n, 1, p], harmfulProbability[n["Probabilities"], All], p];
+    lower = zeroNoiseLowEnd[physicalDomain[real, 1, p], harmfulProbability[real["Probabilities"], All], p];
     Replace[lower, {
         Missing["NoPhysicalRange"] :> Message[QECThreshold::nochannel, p],
         Missing["UnsupportedDomain", lo_] :> Message[QECThreshold::zeronoise, lo, p],
@@ -283,7 +283,7 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
     (* the first member whose rate is refused refuses the threshold *)
     rates = Catch[
         Replace[
-            QECLogicalErrorRate[#, n, All, "Decoder" -> decoder,
+            QECLogicalErrorRate[#, real, All, "Decoder" -> decoder,
                 "DecoderReach" -> OptionValue[QECThreshold, {opts}, "DecoderReach"], "Rounds" -> OptionValue[QECThreshold, {opts}, "Rounds"]],
             {f_ ? FailureQ :> Throw[f, exactThreshold], report_ :> Together[report["Rate"]]}
         ] & /@ m["Codes"],
@@ -295,7 +295,7 @@ exactThreshold[m_Association, n_Association, p_, decoder_, opts : OptionsPattern
         True, thresholdObject[m, n, p, <|
         "Method" -> "Exact",
         "Rates" -> AssociationThread[m["Sizes"], rates],
-        Sequence @@ With[{found = MapThread[exactCrossing[#1[[1]], #1[[2]], n, p, lower, #2] &, {Partition[rates, 2, 1], Partition[m["Sizes"], 2, 1]}]},
+        Sequence @@ With[{found = MapThread[exactCrossing[#1[[1]], #1[[2]], real, p, lower, #2] &, {Partition[rates, 2, 1], Partition[m["Sizes"], 2, 1]}]},
             {"Crossings" -> AssociationThread[Partition[m["Sizes"], 2, 1], First /@ found], "Value" -> found[[-1, 2]]}],
         "Decision" -> decisionOf[n, decoder, All, OptionValue[QECThreshold, {opts}, "Rounds"]],
         "Decoder" -> Replace[decoder, Automatic -> "MaximumLikelihood"],
@@ -370,7 +370,7 @@ exactCrossingFrom[diff_, p_, lower_, upper_, sorted_List] := With[
         True, {
             If[rise === None, Missing["NoCrossing"], sorted[[rise - 1]]],
             (* the first place where the curves meet or change places *)
-            FirstCase[Transpose[{sorted, Rest[signs]}], {v_, s_} /; s === 1 || vanishesQ[diff /. p -> v] :> v, Missing["NoCrossing"]]}
+            FirstCase[Transpose[{sorted, Rest[signs]}], {v_, s_} /; s === 1 || vanishesQ[valueAt[diff, p, v]] :> v, Missing["NoCrossing"]]}
     ]
 ]
 

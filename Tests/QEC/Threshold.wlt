@@ -332,3 +332,29 @@ VerificationTest[
     {{2, 5}, {2, 5}, {1, 4}, Missing["NotApplicable"], Missing["NotApplicable"]},
     TestID -> "QEC-Threshold-rates-between-which-the-order-changes"
 ]
+
+(* Repetition codes under bit flips meet where the rate is 1/2: (1 - Sqrt[1 - p])^2 = 1/2 at p = Sqrt[2] - 1/2, and
+   Sin[p]^2 at p = Pi/4 *)
+VerificationTest[
+    FullSimplify[QECThreshold["Repetition"[{3, 5}], "BitFlip"[#]] & /@ {(1 - Sqrt[1 - p])^2, Sin[p]^2, p^2} - {Sqrt[2] - 1/2, Pi/4, 1/Sqrt[2]}],
+    {0, 0, 0},
+    TestID -> "QEC-Threshold-at-an-irrational-rate"
+]
+
+(* rates written with complex amplitudes: Abs[1 - Sqrt[1 - 4 p]]^2/4 = p from p = 1/4 on, and Abs[1 - Exp[I p]]^2/4 = Sin[p/2]^2 *)
+VerificationTest[
+    QECThreshold["Repetition"[{3, 5}], "BitFlip"[#]] & /@
+        {Abs[1 - Sqrt[1 - 4 p]]^2/4, Abs[1 - Exp[I p]]^2/4, Abs[Sin[p]]^2, (1 - Re[Exp[I p]])/2, 0.25 Abs[1 - Exp[I p]]^2},
+    {1/2, Pi/2, Pi/4, Pi/2, N[Pi/2]},
+    SameTest -> (Simplify[Most[#1] - Most[#2]] === {0, 0, 0, 0} && Abs[Last[#1] - Last[#2]] < 10^-12 &),
+    TestID -> "QEC-Threshold-from-complex-amplitudes"
+]
+
+(* Noise that falls back to zero at a kink and then grows past its first maximum, |p - p^2| past p = 1, is not
+   followed up from zero in one direction, so no crossing is reported.  With 3/4 - |p - 3/4| the crossing comes before the kink. *)
+VerificationTest[
+    {QECThreshold["Repetition"[{3, 5}], "BitFlip"[#]], QECCode["Repetition"[3]]["Pseudothreshold", "BitFlip"[#]]} & /@ {Abs[p - p^2], 3/4 - Abs[p - 3/4]},
+    {{Missing["NonMonotoneNoise", 1/2], Missing["NonMonotoneNoise", 1/2]}, {1/2, 1/2}},
+    {QECThreshold::nonmonotone, QECCode::pseudononmonotone},
+    TestID -> "QEC-Threshold-of-noise-with-a-kink"
+]

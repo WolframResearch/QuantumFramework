@@ -10,6 +10,8 @@ PackageScope[pseudothresholdValue]
 PackageScope[reportedValue]
 PackageScope[lowNoiseRatio]
 PackageScope[physicalDomain]
+PackageScope[realRates]
+PackageScope[valueAt]
 PackageScope[zeroNoiseLowEnd]
 PackageScope[crossings]
 PackageScope[componentUpperBound]
@@ -60,10 +62,11 @@ pseudothresholdReport[code : QECCode[a_Association], n_Association, opts___] := 
     noChannelQ[n],
         noChannelReport[a, n, opts],
     True,
-        Replace[QECLogicalErrorRate[code, n, All, opts],
+        With[{real = realRates[n]}, Replace[QECLogicalErrorRate[code, real, All, opts],
             {report_Association /; FailureQ[report["Rate"]] :> report["Rate"],
-             report_Association :> pseudothresholdFrom[a, n, report, opts],
-             refusal_ ? FailureQ :> refusal, _ :> qecMessageFailure[QECCode::pseudorate]}]
+             report_Association :> Replace[pseudothresholdFrom[a, real, report, opts],
+                QECPseudothresholdReport[d_Association] :> QECPseudothresholdReport[Append[d, "Noise" -> n]]],
+             refusal_ ? FailureQ :> refusal, _ :> qecMessageFailure[QECCode::pseudorate]}]]
 ]
 
 (* The value a report carries; a refusal stays a refusal. *)
@@ -116,7 +119,7 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
         "Parameter" -> p,
         "Reference" -> ref,
         "ReferenceKind" -> referenceKind[level],
-        "PhysicalErrorRate" -> If[MissingQ[value], value, ref /. p -> value],
+        "PhysicalErrorRate" -> If[MissingQ[value], value, valueAt[ref, p, value]],
         "Domain" -> domain,
         "LogicalErrorRate" -> rate,
         "Decision" -> report["Decision"],
@@ -155,13 +158,39 @@ referenceKind[_] := "Parameter"
    rate it carries is a real number in [0, 1], p > 0, and a post-selected experiment
    still accepts something. *)
 physicalDomain[n_Association, acceptance_, p_] := With[
-    {probs = Select[Flatten[{Lookup[n, "Probabilities", {}], Lookup[n, "MeasurementError", 0], Values[Lookup[n, "Rates", <||>]]}], ! FreeQ[#, p] &]},
+    {probs = realForm[#, p] & /@ Select[Flatten[{Lookup[n, "Probabilities", {}], Lookup[n, "MeasurementError", 0], Values[Lookup[n, "Rates", <||>]]}], ! FreeQ[#, p] &]},
     Simplify[p > 0 && realRange[probs, p] && And @@ (0 <= # <= 1 & /@ probs) && If[FreeQ[acceptance, p], True, acceptance > 0], Element[p, Reals]]
 ]
 
 (* where the rates are real numbers: 1 - Sqrt[1 - p] up to p = 1 *)
 realRange[{}, _] := True
 realRange[rates_List, p_] := Module[{x}, FunctionDomain[rates /. p -> x, x] /. x -> p]
+
+(* RATES WRITTEN WITH COMPLEX AMPLITUDES, as Abs[1 - Sqrt[1 - 4 p]]^2/4: for p > 1/4 the amplitude is complex and the
+   rate is the real number p.  The solvers over the real numbers leave out every p at which some part of an expression is
+   complex, so such a rate is first written with real numbers alone, piece by piece. *)
+realRates[n_Association] := With[{symbols = noiseVariables[n]},
+    If[Length[symbols] =!= 1, n, MapAt[Function[r, If[AssociationQ[r] || ListQ[r], realForm[#, First[symbols]] & /@ r, realForm[r, First[symbols]]]],
+        n, List /@ Key /@ Intersection[Keys[n], {"Probabilities", "MeasurementError", "Rates"}]]]
+]
+realForm[rate_, p_] /; FreeQ[rate, _Abs | _Re | _Im | _Arg | _Conjugate | _Complex] || FreeQ[rate, p] := rate
+realForm[rate_, p_] := Module[{x, form},
+    form = PiecewiseExpand[exactRates[rate] /. p -> x /. Power[u_, r_Rational] /; ! FreeQ[u, x] :> Piecewise[{{u^r, u >= 0}}, (- u)^r Exp[I Pi r]], Element[x, Reals]];
+    PiecewiseExpand[Replace[form, {
+        HoldPattern[Piecewise[pieces_, other_]] :> Piecewise[{realPiece[#1, #2, x], #2} & @@@ pieces, realPiece[other, ! Or @@ pieces[[All, 2]], x]],
+        one_ :> realPiece[one, True, x]}], Element[x, Reals]] /. x -> p
+]
+(* on one piece every root is real *)
+realPiece[amplitude_, where_, x_] := With[{roots = DeleteDuplicates[Cases[amplitude, Power[u_, _Rational] /; ! FreeQ[u, x], {0, Infinity}]]},
+    {real = Array[\[FormalR], Length[roots]]},
+    Simplify[ComplexExpand[amplitude /. Thread[roots -> real], TargetFunctions -> {Re, Im}] /. Thread[real -> roots], where && Element[x, Reals]]
+]
+
+(* An expression at one value of its symbol.  Where that is the end of a piece, as at 1/2 = (1 - Sqrt[1 - p])^2, both sides
+   of the condition are equal without looking so, which is decided first. *)
+valueAt[expr_, p_, v_] := expr /. HoldPattern[Piecewise[pieces_, other_]] :> Piecewise[{valueAt[#1, p, v], conditionAt[#2, p, v]} & @@@ pieces, valueAt[other, p, v]] /. p -> v
+conditionAt[condition_, p_, v_] := LogicalExpand[condition] /. (side : Less | LessEqual | Greater | GreaterEqual)[l_, r_] :> With[{gap = valueAt[l - r, p, v]},
+    If[vanishesQ[gap], MatchQ[side, LessEqual | GreaterEqual], side[gap, 0]]]
 
 (* THE PATH FROM ZERO NOISE.  A pseudothreshold follows the noise up from where it
    vanishes, so the low end of the physical domain must be a point where the
@@ -223,7 +252,8 @@ risingEnd[ref_, p_, lo_, upper_] := With[{end = smoothRisingEnd[ref, p, lo, uppe
 ]
 
 smoothRisingEnd[ref_, p_, lo_, upper_] := With[
-    {period = FunctionPeriod[ref, p], slope = D[ref, p]},
+    (* at a kink, as of Abs[p - p^2] at p = 1, there is no slope; it counts as a stationary point *)
+    {period = FunctionPeriod[ref, p], slope = D[ref, p] /. Indeterminate -> 0},
     {bound = If[NumericQ[period] && period > 0, Min[upper, lo + period], upper]},
     {stationary = closedFormRoots[slope == 0 && lo < p && If[bound === Infinity, True, p < bound], p, bound]},
     If[ MissingQ[stationary] || stationary === {},
@@ -281,7 +311,7 @@ crossings[rate_, ref_, p_, domain_, lower_, upper_] := Replace[
    physical range ends.  So it does not matter how the same noise is written.  Two rates that are both zero do not
    touch: nothing fails there, as with a bit flip that is certain and so is corrected. *)
 touchingEnd[rate_, other_, p_, upper_, domain_] := If[
-    NumericQ[upper] && TrueQ[Simplify[exactRates[domain] /. p -> exactRates[upper]]] && vanishesQ[rate - other /. p -> upper] && ! vanishesQ[other /. p -> upper],
+    NumericQ[upper] && TrueQ[Simplify[exactRates[domain] /. p -> exactRates[upper]]] && vanishesQ[valueAt[rate - other, p, upper]] && ! vanishesQ[valueAt[other, p, upper]],
     {upper}, {}]
 
 (* The places strictly between two values where an expression in p goes over to another of its

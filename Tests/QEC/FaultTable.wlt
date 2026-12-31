@@ -706,3 +706,25 @@ VerificationTest[
     SameTest -> MatchQ,
     TestID -> "QEC-Stim-rate-zero-up-to-rounding"
 ]
+
+(* rates that vanish nowhere: a decimal put into the formula gives the majority vote's 35 q^4 (1 - q)^3 + ... *)
+VerificationTest[
+    With[{majority = Function[q, Sum[Binomial[7, j] q^j (1 - q)^(7 - j), {j, 4, 7}]], code = QECCode["Repetition"[7]]},
+        Function[{rate, at}, With[{decimal = First[at] -> N[Last[at]]},
+            Abs[(QECLogicalErrorRate[code, "BitFlip"[rate]] /. decimal) / majority[Rationalize[rate, 0] /. at] - 1] < 10^-11]] @@@
+            {{100. (1 - p)^2 + .001, p -> 99/100}, {100 (1 - p)^2 + 1/1000, p -> 99/100}, {(1 - F)^2 + 10^-4, F -> 999/1000},
+             {1.001 - F^2, F -> 999/1000}, {1/1000 + 2 p (1 - p), p -> 999/1000}}],
+    {True, True, True, True, True},
+    TestID -> "QEC-Rate-from-noise-that-never-vanishes"
+]
+(* the same with a second symbol, for a circuit, and beside a fidelity *)
+VerificationTest[
+    With[{q = 1/1000 + (1 - F)^2, at = F -> 999/1000, two = Function[{a, b}, a^2 (1 - b) + 2 a (1 - a) b]},
+        {Abs[(QECLogicalErrorRate[ftFlip, {"BitFlip"[q] -> {1, 2}, "BitFlip"[r] -> 3}, "Decoder" -> "MinimumWeight"] /. {F -> .999, r -> .002}) /
+            (q^2 (1 - r) + 2 q (1 - q) r + q^2 r /. {at, r -> 1/500}) - 1] < 10^-11,
+         Abs[(QECCircuit[ftFlip, "BitFlip"[q], 1]["LogicalErrorRate"] /. F -> .999) / (3 q^2 - 2 q^3 /. at) - 1] < 10^-11,
+         Abs[(QECLogicalErrorRate[ftFlip, {"BitFlip"[1 - F] -> {1, 2}, "BitFlip"[(1 - Exp[-t])/2] -> 3}, "Decoder" -> "MinimumWeight"] /. {F -> .99999, t -> .00002}) /
+            N[two[1 - F, (1 - Exp[-t])/2] + (1 - F)^2 (1 - Exp[-t])/2 /. {F -> 99999/100000, t -> 1/50000}, 30] - 1] < 10^-6}],
+    {True, True, True},
+    TestID -> "QEC-Rate-from-noise-that-never-vanishes-beside-other-symbols"
+]
