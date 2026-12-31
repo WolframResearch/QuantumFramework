@@ -372,7 +372,7 @@ normalProductElement[expr_, pair_, m_, n_, j_, coherent_] :=
     ]
 
 sumProductElement[f_, expr_, gens_] :=
-    With[{t = FixedPoint[Expand[# /. p_NonCommutativeMultiply :> Distribute[p]] &, expr] //.
+    With[{t = FixedPoint[Expand[# /. p_NonCommutativeMultiply :> Distribute[Expand /@ p]] &, expr] //.
             NonCommutativeMultiply[l___, s_ x_, r___] /; FreeQ[s, Alternatives @@ gens] :> s NonCommutativeMultiply[l, x, r]},
         If[ Head[t] === Plus,
             With[{e = f /@ List @@ t}, If[MemberQ[e, $Failed], $Failed, Total[e]]],
@@ -381,7 +381,7 @@ sumProductElement[f_, expr_, gens_] :=
     ]
 
 
-(* coefficient of v^o for a symbolic order o: a Piecewise is read case by case, v^o h(v) gives h(0) *)
+(* coefficient of v^o for a symbolic order o: a Piecewise is read case by case, v^q h(v) gives the coefficient of v^(o - q) in h *)
 symbolicCoefficient[f_, {v_, o_}] :=
     With[{p = If[FreeQ[f, Piecewise], f, PiecewiseExpand[f]] /. Power[E, e_] :> Power[E, Collect[e, v]]},
         Which[
@@ -389,7 +389,8 @@ symbolicCoefficient[f_, {v_, o_}] :=
             Head[p] === Piecewise, Piecewise[MapAt[symbolicCoefficient[#, {v, o}] &, First[p], {All, 1}], symbolicCoefficient[Last[p], {v, o}]],
             IntegerQ[o], SeriesCoefficient[p, {v, 0, o}],
             True, With[{h = Together[PowerExpand[p / v^o, v]]},
-                If[FreeQ[h, v^_?(! IntegerQ[#] &)] && ! PossibleZeroQ[Denominator[h] /. v -> 0], h /. v -> 0, SeriesCoefficient[p, {v, 0, o}]]]
+                If[FreeQ[h, v^_?(! IntegerQ[#] &)] && ! PossibleZeroQ[Denominator[h] /. v -> 0], h /. v -> 0,
+                    With[{e = Total[Cases[Replace[h, {t_Times :> List @@ t, t_ :> {t}}], v^q_. :> q]]}, SeriesCoefficient[h / v^e, {v, 0, -e}]]]]
         ]
     ]
 

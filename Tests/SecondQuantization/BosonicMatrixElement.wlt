@@ -815,4 +815,28 @@ VerificationTest[
     TestID -> "BME-NormalOrderedSymbolicFock"
 ]
 
+(* <d, 0|e^(z b1 b2)|d + n, n> is the adjoint of the element with bd1 bd2, whatever the order of the modes *)
+VerificationTest[
+    With[{v2 = {{bd1, bd2}, {b1, b2}}},
+        {BosonicMatrixElement[{{d, 0}, {d + n, n}}, Exp[z b1 ** b2], v2],
+         BosonicMatrixElement[{{d + n, n}, {d, 0}}, Exp[z bd1 ** bd2], v2]}
+    ],
+    {z^n Sqrt[(d + n)!]/(Sqrt[d!] Sqrt[n!]), z^n Sqrt[(d + n)!]/(Sqrt[d!] Sqrt[n!])},
+    TestID -> "BME-Modes-SymbolicFockAdjoint"
+]
+
+(* annihilators before a pair-creation exponential: two modes in the Fock and coherent bases, and one mode with a symbolic index *)
+VerificationTest[
+    With[{v2 = {{bd1, bd2}, {b1, b2}}},
+        {BosonicMatrixElement[{{1, 1}, {0, 0}}, b1 ** b2 ** Exp[z bd1 ** bd2], v2],
+         Simplify[BosonicMatrixElement[{{a1, a2}, {c1, c2}}, b1 ** b2 ** Exp[z bd1 ** bd2], v2, "Basis" -> "Coherent"] /
+            BosonicMatrixElement[{{a1, a2}, {c1, c2}}, Exp[z bd1 ** bd2], v2, "Basis" -> "Coherent"] -
+            (z + (c1 + z Conjugate[a2]) (c2 + z Conjugate[a1]))],
+         Simplify[Table[BosonicMatrixElement[{n, 0}, av ** av ** Exp[z adv ** adv / 2], $v] /. n -> 2 k, {k, 0, 2}] -
+            Table[Sqrt[(2 k + 1) (2 k + 2) (2 k + 2)!] (z/2)^(k + 1)/(k + 1)!, {k, 0, 2}]]}
+    ],
+    {2 z^2, 0, {0, 0, 0}},
+    TestID -> "BME-AnnihilatorsBeforePairExponential"
+]
+
 EndTestSection[]
