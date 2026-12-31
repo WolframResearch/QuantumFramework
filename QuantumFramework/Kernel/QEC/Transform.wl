@@ -2,7 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[$QECSymbolicLimit]
 
 PackageScope[$QECTransformChunk]
 PackageScope[syndromeVector]
@@ -13,11 +12,13 @@ PackageScope[whtLocationTables]
 PackageScope[whtGroups]
 PackageScope[keptSums]
 PackageScope[demJointLaw]
+PackageScope[jointLaw]
 PackageScope[failureWeights]
 PackageScope[unansweredWeights]
 PackageScope[everyRun]
 PackageScope[leftSums]
 PackageScope[exactly]
+PackageScope[inDecimals]
 PackageScope[demMaximumLikelihoodTable]
 PackageScope[demMaximumLikelihoodData]
 PackageScope[demTableVector]
@@ -68,8 +69,6 @@ PackageScope[whtHadamardBlock]
 
 $QECTransformChunk = 2^22;
 
-$QECSymbolicLimit::usage = "$QECSymbolicLimit limits the size of some tables and formulas in calculations with symbolic rates. A calculation that is estimated to need more numbers is refused.";
-$QECSymbolicLimit = 2^24;
 
 $whtBatchBits = 10;
 
@@ -352,11 +351,13 @@ everyRun[a_Association] := ConstantArray[1, {2^a["Detectors"], 2^a["Observables"
 (* The probability of each logical error e = 0, 1, ... left behind, all from one transform.  The
    weights of e are those of e = 0, W(r, c) = 1 where c = d(r), moved by e in the class, which
    multiplies their transform by the sign (-1)^(e.s), s being the class bits of k.  So the k are
-   grouped by their factors and by s, and a transform over s gives every e.  For perfect checks,
-   whose qubits have at most three different factors, so that the groups can be numbered. *)
+   grouped by their factors and by s, and a transform over s gives every e.  Where there are too
+   many groups to number, w itself is worked out, as in keptSums. *)
 leftSums[a_Association, d_List] := With[{kept = UnitVector[2^Lookup[a, "Heralds", 0], 1]},
-    Replace[classSums[a, whtTransform[Flatten[Outer[Times, 1 - failureWeights[d, a["Observables"]], kept]], demBits[a]]],
-        {vectors_List, monomials_List} :> Expand[monomials . vectors]]
+    Replace[classSums[a, whtTransform[Flatten[Outer[Times, 1 - failureWeights[d, a["Observables"]], kept]], demBits[a]]], {
+        {vectors_List, monomials_List} :> Expand[monomials . vectors + ConstantArray[0, 2^a["Observables"]]],
+        $Failed :> With[{law = Partition[jointLaw[a, demSignatures[a], demBits[a]][[;; ;; Length[kept]]], 2^a["Observables"]], answered = Flatten[Position[d, _ ? NonNegative, {1}, Heads -> False]]},
+            Expand[Total[MapThread[leftOf, {law[[answered]], d[[answered]]}]] + ConstantArray[0, 2^a["Observables"]]]]}]
 ]
 
 (* {integers, groups by classes; the monomial of each group} of the sum over k of signs, the transform of the
@@ -365,7 +366,7 @@ classSums[a_Association, signs_List] := Replace[whtGroups[a, True], {factors_, r
     {n = demBits[a], no = a["Observables"]},
     {size = kmax / 2^no, sums = First[whtSums[batches, n, {signs}, kmax]]},
     {byGroup = GroupBy[Normal[sums], Mod[First[#], size] & -> (Quotient[First[#], size] + 1 -> Last[#] &)]},
-    If[ Length[byGroup] 2^no > $QECSymbolicLimit,
+    If[ Length[byGroup] 2^no > qecLimit["SymbolicTerms"],
         symbolicRefusal[a, Length[byGroup] 2^no],
         {whtTransform[Normal[SparseArray[#, 2^no]], no] & /@ Values[byGroup],
          2^-n (whtMonomial[#, factors, radix, maxCount] & /@ Keys[byGroup])}
@@ -377,9 +378,41 @@ classSums[a_Association, signs_List] := Replace[whtGroups[a, True], {factors_, r
    worked out on the model with its decimal rates read as the fractions they stand for
    (exactModel), and only its result is made decimal, in the precision of the rates. *)
 exactly[f_, a_Association] := If[decimalQ[modelRates[a]],
-    With[{digits = decimalPrecision[modelRates[a]]}, onCoefficients[N[#, digits] &, f[exactModel[a]]]],
-    f[a]
+    With[{digits = decimalPrecision[modelRates[a]], exact = exactModel[a]}, onCoefficients[inDecimals[digits], inNoise[f[exact], exact]]],
+    inNoise[f[a], a]
 ]
+
+(* An exact result to this many digits.  Its irrational constants are first taken to 150 digits, since a small
+   failure is a difference of numbers of order one, as in 1 - 3 q^2 - ... with q = (1 + Exp[-10^-8])/2. *)
+inDecimals[digits_][x_] := N[If[FreeQ[x, _ ? irrationalQ], x, decimalConstants[x /. y : Power[E, _ ? NumericQ] :> With[{d = N[y, 150]}, d /; True]]], digits]
+irrationalQ[x_] := NumericQ[x] && Precision[x] === Infinity && ! MatchQ[x, _Integer | _Rational]
+
+(* A FORMULA THAT IS SMALL WHERE THE NOISE VANISHES loses its digits there if it is written in powers of a symbol that is
+   not zero at that point: 1 - 3 F^2 + 2 F^3 at a fidelity F close to 1.  Every rate with the symbol F vanishes at F = 1,
+   so a polynomial that vanishes there too is written in powers of 1 - F. *)
+inNoise[x_, a_Association] := With[{points = noiselessPoints[DeleteDuplicates[a["Probabilities"]]]}, If[points === {}, x, aroundPoints[x, points]]]
+noiselessPoints[rates_List] := If[VectorQ[rates, PolynomialQ[#, freeSymbols[rates]] &] && VectorQ[rates /. Thread[freeSymbols[rates] -> 0], # === 0 &], {}, DeleteCases[noiselessPoint[rates, #] & /@ freeSymbols[rates], None]]
+noiselessPoint[rates_List, x_] := With[{own = Select[rates, ! FreeQ[#, x] &]},
+    If[ ! AllTrue[own, PolynomialQ[#, x] &], None,
+        With[{zeros = Cases[FactorList[First[own]], {factor_, _} /; Exponent[factor, x] === 1 && VectorQ[CoefficientList[factor, x], MatchQ[_Integer | _Rational]] &&
+            Coefficient[factor, x, 0] =!= 0 && AllTrue[own, Expand[# /. x -> - Coefficient[factor, x, 0] / Coefficient[factor, x]] === 0 &] :>
+                - Coefficient[factor, x, 0] / Coefficient[factor, x]]},
+            (* of several such values the one that a fidelity can have *)
+            If[zeros === {}, None, x -> SelectFirst[zeros, 0 < # <= 1 &, First[zeros]]]]]
+]
+aroundPoints[x_Association, points_] := aroundPoints[#, points] & /@ x
+aroundPoints[x_List, points_] := aroundPoints[#, points] & /@ x
+aroundPoints[HoldPattern[Piecewise[pieces_, other_]], points_] := Piecewise[{aroundPoints[First[#], points], Last[#]} & /@ pieces, aroundPoints[other, points]]
+aroundPoints[x_, points_] /; FreeQ[x, Alternatives @@ Keys[points]] := x
+(* the smallest of several polynomials, and sums and multiples of such *)
+aroundPoints[x_Min, points_] := aroundPoints[#, points] & /@ x
+aroundPoints[x_Times, points_] /; ! FreeQ[x, Min] := aroundPoints[#, points] & /@ x
+aroundPoints[x_Plus, points_] /; ! FreeQ[x, Min] := With[{terms = GroupBy[List @@ x, FreeQ[Min]]},
+    aroundPoints[Total[Lookup[terms, True, {}]], points] + Total[aroundPoints[#, points] & /@ Lookup[terms, False, {}]]]
+aroundPoints[x_, points_] /; PolynomialQ[x, Keys[points]] := If[Expand[x /. points] =!= 0, x, With[{small = Array[\[FormalU], Length[points]]},
+    Expand[x /. MapThread[First[#1] -> Last[#1] - Sign[Last[#1]] #2 &, {points, small}]] /. MapThread[#2 -> Sign[Last[#1]] (Last[#1] - First[#1]) &, {points, small}]]]
+aroundPoints[x_, points_] := With[{top = Numerator[x], bottom = Denominator[x]},
+    If[bottom =!= 1 && PolynomialQ[top, Keys[points]] && PolynomialQ[bottom, Keys[points]], aroundPoints[top, points] / bottom, x]]
 
 (* The rates of a model with the Pauli probabilities its rows came from: the probability of
    no error has no row of its own, and may be the one that was given as a decimal. *)
@@ -399,22 +432,22 @@ modelRates[a_Association] := {a["Probabilities"], Lookup[Replace[Lookup[a, "Nois
    with one monomial in the rates, and the inverse transform of the indicator of a group, an
    integer vector over all x, is what that monomial contributes to every probability.  Patterns
    with the same integers have the same polynomials, so each different minimum is written once,
-   with the number of its patterns.  $QECSymbolicLimit bounds the 2^bits integers of all groups
+   with the number of its patterns.  $QECLimits["SymbolicTerms"] bounds the 2^bits integers of all groups
    and the terms of the polynomials, a term counted as 16 numbers. *)
-QECLogicalErrorRate::symbolbig = "The best decision at every value of `1` needs `2` numbers, past $QECSymbolicLimit (`3`). Put in a number for the rate, or name the rate at which one table is made and kept, as in \"Decoder\" -> {\"MaximumLikelihood\", 1/1000}, or for one readout of a CSS code let the decision use fewer checks, \"Results\" -> \"ReadoutChecks\", or raise the limit.";
+QECLogicalErrorRate::symbolbig = "The best decision at every value of `1` needs `2` numbers, past $QECLimits[\"SymbolicTerms\"] (`3`). Put in a number for the rate, or name the rate at which one table is made and kept, as in \"Decoder\" -> {\"MaximumLikelihood\", 1/1000}, or for one readout of a CSS code let the decision use fewer checks, \"Results\" -> \"ReadoutChecks\", or raise the limit.";
 
 (* {failure}, or with heralds {failure, acceptance}, or the refusal *)
 demBestFailure[a_Association] := Replace[symbolicWeights[a], {weights_List, monomials_List} :> smallestFailures[a, weights, monomials]]
 
 (* {integers, records by classes by groups, of the runs that are kept; the monomial of each
    group}, whose product is w(r, c), or the refusal *)
-symbolicWeights[a_Association] /; 2^demBits[a] > $QECExactDetectorLimit := patternsRefusal[a]
+symbolicWeights[a_Association] /; 2^demBits[a] > qecLimit["Results"] := patternsRefusal[a]
 symbolicWeights[a_Association] := Replace[whtGroups[a], {
     $Failed :> symbolicRefusal[a, Infinity],
     {factors_, radix_, maxCount_, _, batches_} :> With[{n = demBits[a]},
         {keys = If[batches === {}, ConstantArray[0, 2^n], whtScan[batches, n, 0, Plus, Join[#1, #3] &, {}]]},
         {groups = Union[keys]},
-        If[ Length[groups] 2^n > $QECSymbolicLimit,
+        If[ Length[groups] 2^n > qecLimit["SymbolicTerms"],
             symbolicRefusal[a, Length[groups] 2^n],
             {Transpose[ArrayReshape[progressMap[whtTransform[1 - Unitize[keys - #], n] &, groups, "Adding up the probabilities"],
                 {Length[groups], 2^a["Detectors"], 2^a["Observables"], 2^Lookup[a, "Heralds", 0]}][[All, All, All, 1]], {3, 1, 2}],
@@ -423,14 +456,14 @@ symbolicWeights[a_Association] := Replace[whtGroups[a], {
     ]
 }]
 
-symbolicRefusal[a_Association, size_] := qecMessageFailure[QECLogicalErrorRate::symbolbig, Row[Lookup[a, "Symbols", freeSymbols[modelRates[a]]], ", "], size, $QECSymbolicLimit]
+symbolicRefusal[a_Association, size_] := qecMessageFailure[QECLogicalErrorRate::symbolbig, Row[Lookup[a, "Symbols", freeSymbols[modelRates[a]]], ", "], size, qecLimit["SymbolicTerms"]]
 
 smallestFailures[a_Association, weights_List, monomials_List] := With[
     {nh = Lookup[a, "Heralds", 0], variables = Variables[modelRates[a]]},
     {totals = Total[weights, {2}]},
     {patterns = Tally[MapThread[Union[Transpose[Transpose[-#1] + #2]] &, {weights, totals}]]},
     {terms = Total[Length /@ patterns[[All, 1]]] writtenTerms[monomials, variables]},
-    If[ terms > $QECSymbolicLimit / 2^4,
+    If[ terms > qecLimit["SymbolicTerms"] / 2^4,
         symbolicRefusal[a, terms 2^4],
         With[{failures = TakeList[polynomialsIn[Join @@ patterns[[All, 1]], monomials, variables], Length /@ patterns[[All, 1]]]},
             Prepend[If[nh === 0, {}, polynomialsIn[{Total[totals]}, monomials, variables]],
@@ -557,7 +590,7 @@ chosenSum[rows_List, counts_List, rest_, x_] := With[
     {powers = 1 + Max[0, Exponent[Flatten[rows], x]]},
     {coefficients = Map[PadRight[CoefficientList[#, x], powers] &, rows, {2}]},
     Function[{choose, v}, With[{at = If[MatchQ[v, _Integer | _Rational], v, N[v, 100]]},
-        {monomials = at^Range[0, powers - 1] /. Indeterminate -> 1},
+        {monomials = Prepend[at^Range[powers - 1], 1]},
         Expand[rest + (counts . MapThread[Part, {coefficients, choose[# . monomials] & /@ coefficients}]) . x^Range[0, powers - 1]]
     ]]
 ]
@@ -644,7 +677,7 @@ demBestLeft[a_Association] := exactly[inOneNumber[bestLeftIn], a]
 bestLeftIn[a_Association, x_, nonnegative_List] := Replace[symbolicWeights[a], {weights_List, monomials_List} :> With[
     {variables = Variables[modelRates[a]], records = Tally[weights], classes = 2^a["Observables"]},
     {terms = Length[records] classes writtenTerms[monomials, variables]},
-    If[ terms > $QECSymbolicLimit / 2^4,
+    If[ terms > qecLimit["SymbolicTerms"] / 2^4,
         symbolicRefusal[a, terms 2^4],
         With[
             {w = Partition[polynomialsIn[Join @@ records[[All, 1]], monomials, variables], classes], counts = records[[All, 2]]},
@@ -652,7 +685,7 @@ bestLeftIn[a_Association, x_, nonnegative_List] := Replace[symbolicWeights[a], {
             Which[
                 differences =!= None,
                     leftByRange[w, counts, rangesBetweenRoots[differences, x, nonnegative], x],
-                conditionTerms[w] > $QECSymbolicLimit / 2^2,
+                conditionTerms[w] > qecLimit["SymbolicTerms"] / 2^2,
                     symbolicRefusal[a, 2^2 conditionTerms[w]],
                 True,
                     counts . progressMap[leftByCondition, w, "Comparing the classes of each record"]
@@ -722,7 +755,7 @@ demBestClasses[a_Association, records_] := inOneNumber[classesIn[records]][exact
 
 classesIn[records_][a_Association, x_, nonnegative_List] := Replace[classProbabilities[a, records], w_List :> With[
     {rows = DeleteDuplicates[w]},
-    If[ x === None && conditionTerms[rows] > $QECSymbolicLimit / 2^2,
+    If[ x === None && conditionTerms[rows] > qecLimit["SymbolicTerms"] / 2^2,
         symbolicRefusal[a, 2^2 conditionTerms[rows]],
         Lookup[AssociationThread[rows, progressMap[classOf[x, nonnegative], rows, "Comparing the classes of each record"]], w]]
 ]]
@@ -761,7 +794,7 @@ $pointsInRange = 32;
 largestAtSome[polynomials_List, x_, ranges_List] := With[
     {coefficients = PadRight[CoefficientList[#, x] & /@ polynomials], points = N[Union[Catenate[pointsIn /@ ranges]], 100]},
     {powers = Range[0, Length[First[coefficients]] - 1]},
-    Union[polynomials[[First[Ordering[coefficients . (#^powers /. Indeterminate -> 1), -1]]]] & /@ points]
+    Union[polynomials[[First[Ordering[coefficients . Prepend[#^Rest[powers], 1], -1]]]] & /@ points]
 ]
 pointsIn[{start_, inside_, end_}] := If[start === end || ! NumericQ[start] || ! NumericQ[end], {inside},
     Append[start + (end - start) Range[$pointsInRange] / ($pointsInRange + 1), inside]]
@@ -796,13 +829,14 @@ fractionBeside[v_, side_] := Rationalize[N[v, 40], 10^-30] + side 10^-29
 classProbabilities[a_Association, records_] := Replace[If[records === All, symbolicWeights[a], recordWeights[a, records]], {weights_List, monomials_List} :> With[
     {variables = Variables[modelRates[a]], classes = 2^a["Observables"]},
     {terms = Length[weights] classes writtenTerms[monomials, variables]},
-    If[ terms > $QECSymbolicLimit / 2^4,
+    If[ terms > qecLimit["SymbolicTerms"] / 2^4,
         symbolicRefusal[a, terms 2^4],
         Partition[polynomialsIn[Join @@ weights, monomials, variables], classes]]
 ]]
 
 (* what symbolicWeights gives, for the one record r *)
-recordWeights[a_Association, _] /; 2^demBits[a] > $QECSymbolicLimit := symbolicRefusal[a, 2^demBits[a]]
+recordWeights[a_Association, _] /; 2^demBits[a] > qecLimit["SymbolicTerms"] := symbolicRefusal[a, 2^demBits[a]]
+recordWeights[a_Association, _] /; 2^demBits[a] > qecLimit["Results"] := patternsRefusal[a]
 recordWeights[a_Association, r_] := With[{n = demBits[a], unscored = 2^(a["Observables"] + Lookup[a, "Heralds", 0])},
     Replace[classSums[a, whtTransform[Normal[SparseArray[{r unscored + 1} -> 1, 2^n]], n]], {
         {vectors_List, monomials_List} :> {{Transpose[vectors]}, monomials},
@@ -1038,15 +1072,16 @@ demMixCandidates[f_List, tol_] := With[{top = Max /@ Transpose[f]},
    irrational numbers; the other syndromes are counted, and a message says that there are
    some.  Decimal rates and
    references are read as fractions before any arithmetic (see exactRates).  Symbolic
-   rates are read where the largest physical error rate is
+   rates are read where the largest physical error rate with a symbol in it is
    $QECDecoderProbeRate, or the number given instead, or at the point the rules
    given set. *)
 (* The table needs the whole joint distribution of detectors, observables and
    heralds, so its size is checked here, before anything is built or stored. *)
 demMaximumLikelihoodData[a_Association, ref_] /; ! referenceResolvedQ[a, ref] := decoderReference[a, ref]
-demMaximumLikelihoodData[a_Association, _] /; 2^demBits[a] > $QECExactDetectorLimit := patternsRefusal[a]
+demMaximumLikelihoodData[a_Association, _] /; 2^demBits[a] > qecLimit["Results"] := patternsRefusal[a]
 
-demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihoodData[a, ref]] = Module[
+demMaximumLikelihoodData[a_Association, ref_] := demMaximumLikelihoodData[a, ref, qecLimits[]]
+demMaximumLikelihoodData[a_Association, ref_, limits_List] := qecMemoKey[demMaximumLikelihoodData[a, ref, limits]] = Module[
     {exact, reference = exactRates[ref], rules, plan, n = demBits[a], shape, f, candidates, open, exactQ, values, best, nearTies,
         no = a["Observables"], nh = Lookup[a, "Heralds", 0]},
     exact = exactModel[a];
@@ -1082,7 +1117,7 @@ demMaximumLikelihoodData[a_Association, ref_] := qecMemoKey[demMaximumLikelihood
 
 demMaximumLikelihoodTable[a_Association] := demMaximumLikelihoodTable[a, Automatic]
 (* where the table is too large, a rule that works out the records it is asked about *)
-demMaximumLikelihoodTable[a_Association, ref_] /; 2^demBits[a] > $QECExactDetectorLimit && referenceResolvedQ[a, ref] := demRunDecision[a, ref]
+demMaximumLikelihoodTable[a_Association, ref_] /; 2^demBits[a] > qecLimit["Results"] && referenceResolvedQ[a, ref] := demRunDecision[a, ref]
 demMaximumLikelihoodTable[a_Association, ref_] := Replace[demMaximumLikelihoodData[a, ref], d_Association :> d["Table"]]
 
 decoderLookup[syndromeVector[v_List], keys_List] := AssociationThread[keys, v[[keys + 1]]]

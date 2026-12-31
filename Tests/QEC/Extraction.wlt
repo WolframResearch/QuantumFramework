@@ -29,7 +29,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 

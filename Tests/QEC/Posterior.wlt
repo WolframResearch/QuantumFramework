@@ -18,7 +18,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 postScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 {postPlan, postClasses, postObserved, postRule, postLookup, postTable, postDraw} = Symbol[postScope <> #] & /@
@@ -102,7 +102,7 @@ VerificationTest[
 (* The same runs, once with the table of all records and once run by run: the same failures and
    the same number of rejected runs.  A low limit makes the table too large. *)
 postBothWays[low_, code_, noise_, options___] := Function[limit,
-    Block[{$QECExactDetectorLimit = limit}, SeedRandom[11]; QECLogicalErrorRate[code, noise, 3000, All, options]]] /@ {2^24, low}
+    Block[{$QECLimits = <|"Results" -> limit|>}, SeedRandom[11]; QECLogicalErrorRate[code, noise, 3000, All, options]]] /@ {2^24, low}
 
 VerificationTest[
     SameQ @@@ {
@@ -239,8 +239,8 @@ VerificationTest[
 
 (* The numbers carried at once are bounded, and so is each matrix; nothing else is used instead. *)
 VerificationTest[
-    {FailureQ[Block[{$QECRunLimit = 2^6}, QECLogicalErrorRate[postFive, "Circuit"[1/200], 10, "Rounds" -> 5]]],
-     FailureQ[Block[{$QECExactDetectorLimit = 2^5}, QECDecoder[QECDetectorModel[postFive, "Circuit"[1/200], 5]]]],
+    {FailureQ[Block[{$QECLimits = <|"SampledRun" -> 2^6|>}, QECLogicalErrorRate[postFive, "Circuit"[1/200], 10, "Rounds" -> 5]]],
+     FailureQ[Block[{$QECLimits = <|"Results" -> 2^5|>}, QECDecoder[QECDetectorModel[postFive, "Circuit"[1/200], 5]]]],
      NumericQ[QECLogicalErrorRate[postFive, "Circuit"[1/200], 10, "Rounds" -> 5]]},
     {True, True, True},
     {QECLogicalErrorRate::carried, QECLogicalErrorRate::carried},
@@ -250,7 +250,7 @@ VerificationTest[
 (* A limit that is lowered later holds for what was asked before, too. *)
 VerificationTest[
     With[{ask = Function[NumericQ[QECLogicalErrorRate[postFive, "Circuit"[1/200], 10, "Rounds" -> 5]]]},
-        {ask[], Block[{$QECRunLimit = 2^6}, ask[]], Block[{$QECExactDetectorLimit = 2^5}, ask[]], ask[]}],
+        {ask[], Block[{$QECLimits = <|"SampledRun" -> 2^6|>}, ask[]], Block[{$QECLimits = <|"Results" -> 2^5|>}, ask[]], ask[]}],
     {True, False, False, True},
     {QECLogicalErrorRate::carried, QECLogicalErrorRate::carried},
     TestID -> "QEC-Posterior-lowered-limits"
@@ -258,7 +258,7 @@ VerificationTest[
 
 VerificationTest[
     With[{dem = QECDetectorModel[postFive, "Circuit"[1/200], 1]},
-        {NumericQ[dem["LogicalErrorRate"]], FailureQ[Block[{$QECExactDetectorLimit = 2^5}, dem["LogicalErrorRate"]]]}],
+        {NumericQ[dem["LogicalErrorRate"]], FailureQ[Block[{$QECLimits = <|"Results" -> 2^5|>}, dem["LogicalErrorRate"]]]}],
     {True, True},
     {QECLogicalErrorRate::detbig},
     TestID -> "QEC-Posterior-lowered-limit-of-an-exact-rate"

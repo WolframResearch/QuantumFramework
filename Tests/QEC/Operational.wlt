@@ -27,7 +27,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -318,7 +318,7 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    FailureQ[Block[{$QECDenseQubitLimit = 5}, steane["Encoder"]]],
+    FailureQ[Block[{$QECLimits = <|"DenseQubits" -> 5|>}, steane["Encoder"]]],
     True,
     {QECCode::dense},
     TestID -> "QEC-Operational-dense-objects-respect-the-limit"
@@ -327,7 +327,7 @@ VerificationTest[
 (* The cheap objects are not guarded: the logical channel and the Knill-Laflamme
    matrix never form a 2^n vector. *)
 VerificationTest[
-    Block[{$QECDenseQubitLimit = 5}, steane["CorrectableQ", "Weight"[1]]],
+    Block[{$QECLimits = <|"DenseQubits" -> 5|>}, steane["CorrectableQ", "Weight"[1]]],
     True,
     TestID -> "QEC-Operational-Knill-Laflamme-is-not-dense"
 ]

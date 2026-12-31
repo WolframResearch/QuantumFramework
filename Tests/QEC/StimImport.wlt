@@ -21,7 +21,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 stimScope[name_String] := Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> name];
 
@@ -100,7 +100,7 @@ stimResponses[text_String, loc_Integer] := With[
 
 VerificationTest[
     With[{parsed = stimScope["stimParse"][stimMemory1]},
-        {Length[parsed["Instructions"]], Length[parsed["Noise"]], parsed["Records"], Length[parsed["Detectors"]], parsed["Observables"]}
+        {Length[parsed["Instructions"]], Count[parsed["Circuit"], {"Noise", __}], parsed["Records"], Length[parsed["Detectors"]], parsed["Observables"]}
     ],
     {74, 83, 17, 8, {{11, 10, 9}}},
     TestID -> "QEC-StimImport-read-counts"

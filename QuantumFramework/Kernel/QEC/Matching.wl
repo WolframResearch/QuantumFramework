@@ -57,8 +57,8 @@ edgeKeyFor[dets_List, boundary_Integer] := If[Length[dets] === 1, {First[dets], 
 
 (* the logarithm of the odds against an edge being flipped, from {even, odd}; an edge flipped
    half of the time costs next to nothing *)
-edgeWeight[parity_] := edgeWeight @@ N[parity]
-edgeWeight[even_, odd_] := If[odd > 1/2 - 10^-12, Log[(1/2 + 10^-12) / (1/2 - 10^-12)], Log[even / Max[odd, 10^-300]]]
+edgeWeight[parity_] := edgeWeight @@ inDecimals[MachinePrecision][parity]
+edgeWeight[even_, odd_] := If[odd > 1/2 - 10^-15, Log[(1/2 + 10^-15) / (1/2 - 10^-15)], Log[even / Max[odd, 10^-300]]]
 
 (* The graph from mechanisms {detector indices, observable key, probability, payload, location,
    outcome}, or Missing with the condition that fails.  The payload is what the edge contributes
@@ -121,7 +121,7 @@ independentRates[v_List] := With[
     If[ n > 2 && Min[means] <= 0, None, With[
         {powers = Replace[Times @@ (means^#) & /@ (-signs[[2 ;;, 2 ;;]]), x_ /; ! NumberQ[x] && PossibleZeroQ[x - 1] -> 1, {1}]},
         If[ Max[powers] > 1, None,
-            If[top === 0, Identity, MapAt[1 - # &, top]][If[n === 2, (1 - powers) / 2, If[# === 1, 0, N[(1 - #^(2 / n)) / 2, 40]] & /@ powers]]]]]
+            If[top === 0, Identity, MapAt[1 - # &, top]][If[n === 2, (1 - powers) / 2, If[# === 1, 0, exactDigits[(1 - #^(2 / n)) / 2, 40]] & /@ powers]]]]]
 ]
 
 
@@ -132,7 +132,7 @@ approximateFaults[live_List, boundary_Integer] := With[
     {edges = matchingEdges[mergedFaults[partsAsFaults[small]], boundary]},
     {parts = hyperDecompose[edges, boundary, #[[1]], #[[2]]] & /@ large},
     {partsAsFaults[Join[small, Catenate[MapThread[
-        Function[{part, h}, If[FailureQ[part], {}, {DeleteCases[#[[1]], boundary], #[[2]], h[[3]], 0, h[[5]], h[[6]]} & /@ part]],
+        Function[{part, h}, If[FailureQ[part], {}, {DeleteCases[#[[1]], boundary], #[[2]], h[[3]], #[[3]], h[[5]], h[[6]]} & /@ part]],
         {parts, large}]]]], Count[parts, $Failed]}
 ]
 partsAsFaults[pieces_List] := KeyValueMap[
@@ -151,7 +151,7 @@ mergedFaults[faults_List] := KeyValueMap[
    number of flips there were.  The probability is that of the less likely of present and absent. *)
 matchingEdges[faults_List, boundary_Integer] := Map[
     With[{best = likeliest[#, Min[#[[3]]] &]},
-        <|"Observable" -> best[[2]], "Probability" -> Min[best[[3]]], "Parity" -> ReverseSort[best[[3]]], "Payload" -> best[[4]], "Labels" -> Length[#]|>] &,
+        <|"Observable" -> best[[2]], "Probability" -> Min[best[[3]]], "Parity" -> {Max[best[[3]]], Min[best[[3]]]}, "Payload" -> best[[4]], "Labels" -> Length[#]|>] &,
     GroupBy[Select[faults, First[#] =!= {} &], edgeKeyFor[First[#], boundary] &]
 ]
 
@@ -159,17 +159,18 @@ matchingEdges[faults_List, boundary_Integer] := Map[
 likeliest[items_List, f_] := With[{values = f /@ items}, {top = Max[values]},
     items[[First[FirstPosition[values, v_ /; TrueQ[v - top == 0], {1}, {1}, Heads -> False]]]]]
 
-(* The pieces of each outcome, reduced modulo two: an edge it puts down an even
-   number of times is not flipped, and the observables of an odd number add. *)
-outcomeParity[pieces_List] := Catenate @ KeyValueMap[
-    Function[{key, group}, If[OddQ[Length[group]],
-        {{key[[2]], BitXor @@ group[[All, 2]], group[[1, 3]], group[[1, 4]], group[[1, 5]], key[[1]]}},
-        {}]],
-    GroupBy[pieces, {#[[6]], #[[1]]} &]
-]
+(* The pieces of each outcome, reduced modulo two: an edge it puts down an odd number of times is flipped
+   once, with the sums of the observables and of the corrections.  What it puts down an even number of
+   times fires no detector, but the observables can remain; together with its other undetected pieces that
+   is one undetected flip. *)
+outcomeParity[pieces_List] := With[{counts = Counts[pieces[[All, {6, 1}]]]}, KeyValueMap[
+    Function[{key, group}, With[{obs = BitXor @@ group[[All, 2]]},
+        If[key[[2]] === {} && obs === 0, Nothing, {key[[2]], obs, group[[1, 3]], BitXor @@ group[[All, 4]], group[[1, 5]], key[[1]]}]]],
+    GroupBy[pieces, {#[[6]], If[OddQ[counts[#[[{6, 1}]]]], #[[1]], {}]} &]
+]]
 
 (* The detectors of a hyperedge as graph edges whose observables add up to its own:
-   the first such set found, depth first, or $Failed. *)
+   the first such set found, depth first, or $Failed.  Each is {edge, observable, payload}. *)
 hyperDecompose[edges_Association, boundary_Integer, dets_List, obs_] := decomposeFrom[edges, boundary, obs, dets, {}]
 
 decomposeFrom[_Association, _Integer, obs_, {}, acc_List] := If[BitXor @@ Append[acc[[All, 2]], 0] === obs, acc, $Failed]
@@ -183,7 +184,7 @@ decomposeFrom[edges_Association, boundary_Integer, obs_, rest_List, acc_List] :=
     ]},
     FirstCase[
         tries,
-        t_ :> With[{r = decomposeFrom[edges, boundary, obs, t[[2]], Append[acc, {t[[1]], edges[t[[1]]]["Observable"]}]]},
+        t_ :> With[{r = decomposeFrom[edges, boundary, obs, t[[2]], Append[acc, {t[[1]], edges[t[[1]]]["Observable"], edges[t[[1]]]["Payload"]}]]},
             r /; ! FailureQ[r]
         ],
         $Failed
@@ -209,7 +210,7 @@ matchingPathCache[graph_Graph, edges_Association] := With[{c = Unique["matchingP
    matching exists (a lit detector with no path to anything).  The faults that are present from
    the start are taken out first and put back at the end. *)
 matchingDecodeIndices[m_Association, lit_List] := With[{present = m["Present"]},
-    Replace[matchedFaults[m, Complement[oddOnes[Join[lit, First[present]]], Lookup[m, "Unread", {}]]], pieces_List :> BitXor[pieces, Rest[present]]]]
+    Replace[matchedFaults[m, oddOnes[Join[lit, First[present]]]], pieces_List :> BitXor[pieces, Rest[present]]]]
 matchedFaults[m_Association, {}] := {0, 0}
 
 (* The edges of the auxiliary graph for k lit nodes, in a fixed order: lit to lit,
@@ -295,35 +296,33 @@ decoderLookup[matchingLookup[m_Association], keys_List] :=
 (* The matching of a detector model, or the reason there is none. *)
 demMatching[a_Association, approximate_ : False] := Which[
     ! referenceResolvedQ[a], decoderReference[a],
-    approximate && ! KeyExistsQ[a, "Code"] && ! KeyExistsQ[a, "PauliParts"], qecMessageFailure[QECDecoder::matchcircuit],
-    True, Replace[demMatchingGraph[a, approximate], {
+    approximate && ! KeyExistsQ[a, "Code"] && ! partsOfRowsQ[a], qecMessageFailure[QECDecoder::matchcircuit],
+    True, Replace[demMatchingGraph[readTable[a, {"Matching", "Approximate" -> approximate}], approximate], {
         Missing["ManyDetectors", n_] :> qecMessageFailure[QECDecoder::notgraphlike, StringTemplate["Here one fault fires `1` of them"][n]],
         Missing["ExclusiveOutcomes", at_] :> qecMessageFailure[QECDecoder::notgraphlike, StringTemplate["Here the outcomes at `1` exclude each other, and no independent faults with probabilities below 1/2 do the same"][at]]}]
 ]
 
 demMatchingGraph[a_Association, approximate_ : False] := qecMemoKey[demMatchingGraph[a, approximate]] = With[
-    {keys = demRowKeys[a], p = probeProbabilities[a], heralds = Lookup[a, "Heralds", 0], types = detectorTypes[a], basis = Lookup[a, "Basis", All]},
+    {keys = demRowKeys[a], p = probeProbabilities[a], heralds = Lookup[a, "Heralds", 0]},
     {mechs = MapThread[{Flatten[Position[#1, 1]], #2, #3, #4, #5, #6} &,
         {If[heralds > 0, Join[a["DetectorMatrix"], a["HeraldMatrix"], 2], a["DetectorMatrix"]], keys[[2]], p, dataErrors[a], a["Locations"], Range[Length[p]]}]},
     If[ approximate,
         matchingFromMechanisms[a["Detectors"], splitMechanisms[a, Pick[mechs, keys[[3]], 0]], True],
-        With[{unread = If[basis === All || types === None, {}, Flatten[Position[types, Except[basis, _String], {1}]]]},
-            Replace[matchingFromMechanisms[a["Detectors"], If[unread === {}, mechs, MapAt[Complement[#, unread] &, mechs, {All, 1}]], False, heralds],
-                m_Association :> Append[m, "Unread" -> unread]]]]
+        matchingFromMechanisms[a["Detectors"], mechs, False, heralds]]
 ]
 
 (* The type of the check behind each detector, for a CSS code whose checks are all read; None
-   otherwise.  Detector (round, i) is check i, rounds major.  For one readout matching reads the
-   detectors of its type only: the others see the errors that leave it alone. *)
+   otherwise.  Detector (round, i) is check i, rounds major. *)
 detectorTypes[a_Association] := If[
     KeyExistsQ[a, "Code"] && typedChecksQ[a["Code"]] && Lookup[a, "Results", "AllChecks"] === "AllChecks",
-    codeCheckTypes[a["Code"]][[Mod[Range[a["Detectors"]], codeStabilizerCount[a["Code"]], 1]]],
+    codeCheckTypes[a["Code"]][[Mod[Lookup[a, "Read", Range[a["Detectors"]]], codeStabilizerCount[a["Code"]], 1]]],
     None]
 
 (* What each fault does to the data, as a symplectic vector, where the checks are perfect and the
    correction is a Pauli; 0 where it is a flip of logical values. *)
 dataErrors[a_Association] := If[KeyExistsQ[a, "Errors"],
-    With[{n = a["Code"]["Qubits"]}, Function[{q, xz}, ReplacePart[ConstantArray[0, 2 n], {q -> xz[[1]], n + q -> xz[[2]]}]] @@@ a["Errors"]],
+    With[{n = a["Code"]["Qubits"]}, Function[faults, Mod[Total[
+        Function[{q, xz}, ReplacePart[ConstantArray[0, 2 n], {q -> xz[[1]], n + q -> xz[[2]]}]] @@@ faults], 2]] /@ a["Errors"]],
     ConstantArray[0, Length[a["Probabilities"]]]
 ]
 
@@ -336,8 +335,8 @@ dataErrors[a_Association] := If[KeyExistsQ[a, "Errors"],
    performs for PyMatching, done here from the detector's check type: detector
    (round, i) is check i, rounds major; the observable bits are the Xbar products first,
    then the Zbar ones, or those of the one readout that is scored.  A part that trips no
-   detector is an undetectable logical flip, and no decoder can see it, so it is left out
-   of the graph. *)
+   detector but flips an observable is an undetectable logical flip.  It is no edge of the graph,
+   and it is taken as present if it is more probable than not.  A part that does neither is left out. *)
 splitByBasis[mech_List, zCheckQ_List, {xMask_Integer, zMask_Integer}] :=
     Select[
         {
@@ -346,7 +345,7 @@ splitByBasis[mech_List, zCheckQ_List, {xMask_Integer, zMask_Integer}] :=
             (* the Z part: X-check detectors, the Xbar bits *)
             Join[{Select[mech[[1]], ! zCheckQ[[#]] &], BitAnd[mech[[2]], xMask], mech[[3]], onHalf[mech[[4]], {0, 1}]}, Drop[mech, 4]]
         },
-        #[[1]] =!= {} &
+        #[[1]] =!= {} || #[[2]] =!= 0 &
     ]
 onHalf[0, _] := 0
 onHalf[v_List, half_] := v Flatten[ConstantArray[#, Length[v] / 2] & /@ half]
@@ -367,11 +366,16 @@ readoutMasks["Z", k_Integer] := {0, 2^k - 1}
 
 (* A model read from a circuit carries the response of each outcome's X part and Z
    part, the Pauli split by letter, so each mechanism becomes those two. *)
-splitMechanisms[a_Association, mechs_List] /; KeyExistsQ[a, "PauliParts"] := With[
-    {parts = Function[part, {Flatten[Position[#, 1]] & /@ part[[1]], bitRowsToIntegers[part[[2]]]}] /@ a["PauliParts"]},
+splitMechanisms[a_Association, mechs_List] /; partsOfRowsQ[a] := With[
+    {parts = Function[part, {Flatten[Position[#, 1]] & /@ part[[1]], bitRowsToIntegers[part[[2]]]}] /@ a["PauliParts"], halves = <|"X" -> {1, 0}, "Z" -> {0, 1}|>},
     Select[
-        Catenate[Function[mech, {parts[#][[1, mech[[6]]]], parts[#][[2, mech[[6]]]], mech[[3]], 0, mech[[5]], mech[[6]]} & /@ {"X", "Z"}] /@ mechs],
-        #[[1]] =!= {} &
+        Catenate[Function[mech, {parts[#][[1, mech[[6]]]], parts[#][[2, mech[[6]]]], mech[[3]], onHalf[mech[[4]], halves[#]], mech[[5]], mech[[6]]} & /@ {"X", "Z"}] /@ mechs],
+        #[[1]] =!= {} || #[[2]] =!= 0 &
     ]
 ]
 splitMechanisms[_Association, mechs_List] := mechs
+
+(* whether the parts of every outcome add up to what its row says *)
+partsOfRowsQ[a_Association] := MatchQ[Lookup[a, "PauliParts"], KeyValuePattern[{"X" -> {_, _}, "Z" -> {_, _}}]] &&
+    Dimensions[a["PauliParts"]["X"][[1]]] === Dimensions[a["PauliParts"]["Z"][[1]]] === Dimensions[a["DetectorMatrix"]] &&
+    BitXor @@ Values[KeyTake[a["PauliParts"], {"X", "Z"}]] === {a["DetectorMatrix"], a["ObservableMatrix"]}

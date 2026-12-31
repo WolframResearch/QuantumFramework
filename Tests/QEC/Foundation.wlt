@@ -27,7 +27,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];

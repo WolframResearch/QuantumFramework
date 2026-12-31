@@ -81,7 +81,7 @@ QECCode::badsyn = "The syndrome must be a binary vector of length `1`.";
 codeDecode[a_Association, syn : {(0 | 1) ...}] /; Length[syn] === codeStabilizerCount[a] :=
     Replace[Lookup[codeDecoder[a], Key[syn], Missing["UndecodableSyndrome", syn]], v : {__Integer} :> pauliString[v]]
 
-codeDecode[a_Association, _List] := qecMessageFailure[QECCode::badsyn, codeStabilizerCount[a]]
+codeDecode[a_Association, _] := qecMessageFailure[QECCode::badsyn, codeStabilizerCount[a]]
 
 
 (* ---- the cycle ---- *)

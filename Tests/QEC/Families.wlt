@@ -17,7 +17,7 @@ Needs["Wolfram`QuantumFramework`QEC`"];
 (* Derived properties are memoised on the code's data.  A kernel that already
    held results from an earlier load would let those outrank the definitions just
    read, so the tests would silently check the old package. *)
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 qecPauliWeight = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliWeight"];
 
@@ -282,7 +282,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    0.097 < N[QECPseudothreshold[surface3, "Depolarizing"[qecP]]] < 0.098,
+    0.097 < N[surface3["Pseudothreshold", "Depolarizing"[qecP]]] < 0.098,
     True,
     TestID -> "QEC-Topological-surface-pseudothreshold"
 ]
@@ -372,7 +372,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    SubsetQ[$QECCodeNames, {"SteaneCode", "Surface", "Toric", "CSS", "Repetition"}],
+    SubsetQ[Wolfram`QuantumFramework`QEC`PackageScope`$QECCodeNames, {"SteaneCode", "Surface", "Toric", "CSS", "Repetition"}],
     True,
     TestID -> "QEC-Families-code-names"
 ]

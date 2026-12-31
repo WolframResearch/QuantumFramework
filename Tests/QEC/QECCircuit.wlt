@@ -18,7 +18,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -39,7 +39,7 @@ circStim = QECCircuit[circStimFile, 3/1000 -> circP];
    ============================================================================ *)
 
 VerificationTest[
-    {QECCircuitQ[circMemory], circMemory["Kind"], circMemory["Qubits"], circMemory["Rounds"], circMemory["Extraction"], circMemory["Basis"]},
+    {circMemory["ValidQ"], circMemory["Kind"], circMemory["Qubits"], circMemory["Rounds"], circMemory["Extraction"], circMemory["Basis"]},
     {True, "Memory", 13, 2, "BareAncilla", All},
     TestID -> "QEC-Circuit-memory-shape"
 ]
@@ -112,7 +112,7 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    {QECCircuitQ[circStim], circStim["Kind"], circStim["Detectors"], circStim["Observables"], circStim["Noise"], circStim["Code"]},
+    {circStim["ValidQ"], circStim["Kind"], circStim["Detectors"], circStim["Observables"], circStim["Noise"], circStim["Code"]},
     {True, "Stim", 16, 1, 3/1000 -> circP, Missing["NotApplicable"]},
     TestID -> "QEC-Circuit-stim-shape"
 ]
@@ -177,10 +177,9 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    FailureQ[QECCircuit[circSteane, "Depolarizing"[circP], 2]],
-    True,
-    {QECCircuit::level},
-    TestID -> "QEC-Circuit-refuses-code-capacity"
+    QECCircuit[circSteane, "Depolarizing"[circP], 2] /@ {"Kind", "Rounds", "Noise", "Detectors"},
+    {"Memory", 2, "Depolarizing"[circP], 12},
+    TestID -> "QEC-Circuit-takes-code-capacity"
 ]
 
 VerificationTest[
@@ -234,7 +233,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {QECCircuitQ[QECCircuit[3]], QECCircuitQ[circSteane]},
+    {QECCircuit[3]["ValidQ"], Wolfram`QuantumFramework`QEC`PackageScope`QECCircuitQ[circSteane]},
     {False, False},
     TestID -> "QEC-Circuit-predicate"
 ]
@@ -267,9 +266,8 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECCircuit[circSteane, QuantumChannel["BitFlip"[circP]], 2]],
-    True,
-    {QECCircuit::level},
+    QECDetectorModel[circSteane, QuantumChannel["BitFlip"[circP]], 2]["Detectors"],
+    12,
     TestID -> "QEC-Circuit-bare-channel-is-code-capacity"
 ]
 
@@ -359,7 +357,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {QECCircuitQ[circMemory /. circP -> 1/50], FailureQ[circStim /. circP -> 2], FailureQ[QECLogicalErrorRate[circStim /. circP -> 2]]},
+    {(circMemory /. circP -> 1/50)["ValidQ"], FailureQ[circStim /. circP -> 2], FailureQ[QECLogicalErrorRate[circStim /. circP -> 2]]},
     {True, True, True},
     {QECCircuit::rate, QECCircuit::rate},
     TestID -> "QEC-Circuit-stim-impossible-rate-refused-after-substitution"
@@ -431,4 +429,25 @@ VerificationTest[
     ],
     {5, 2, 8, True},
     TestID -> "QEC-QECCircuit-syndrome-circuit-whatever-the-default-options"
+]
+
+
+(* ============================================================================
+   Refusals that say what is missing
+   ============================================================================ *)
+
+VerificationTest[
+    First /@ {QECCircuit[QECCode["SteaneCode"], "LatticeSurgery"["XX"]], QECCircuit[QECCode["SteaneCode"], "LatticeSurgery", 2]},
+    {"name", "name"},
+    {QECCircuit::name, QECCircuit::name},
+    TestID -> "QEC-Circuit-a-name-that-is-not-there"
+]
+
+(* a logical circuit of two blocks declares no checks and no logical readout *)
+VerificationTest[
+    With[{circuit = QECCircuit[QECCode["SteaneCode"], "FaultTolerant"[{"Reset" -> 1, "Reset" -> 2, "H" -> 1, "CNOT" -> {1, 2}}]]},
+        {circuit["ValidQ"], First[circuit["LogicalErrorRate"]], First[QECLogicalErrorRate[circuit]], circuit["DetectorModel"]}],
+    {True, "norate", "norate", Missing["NotAvailable"]},
+    {QECCircuit::norate, QECCircuit::norate},
+    TestID -> "QEC-Circuit-no-failure-rate-for-a-logical-circuit"
 ]

@@ -21,7 +21,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 gcScope[name_String] := Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> name];
 
@@ -45,7 +45,7 @@ gcValues[kind_, props_] := gcCircuits[kind] /@ props
    ============================================================================ *)
 
 VerificationTest[
-    {#["Kind"], QECCircuitQ[#]} & /@ gcCircuits,
+    {#["Kind"], #["ValidQ"]} & /@ gcCircuits,
     AssociationMap[{#, True} &, Keys[gcCircuits]],
     TestID -> "QEC-GadgetCircuit-kinds"
 ]

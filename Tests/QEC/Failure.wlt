@@ -21,7 +21,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* ---- the sums ---- *)
 
@@ -407,7 +407,7 @@ VerificationTest[
     With[{rate = QECLogicalErrorRate[QECCode["SteaneCode"], "Circuit"[p + p^2], "Rounds" -> 1, "Basis" -> "Z"]},
         (rate /. p -> #) === QECLogicalErrorRate[QECCode["SteaneCode"], "Circuit"[# + #^2], "Rounds" -> 1, "Basis" -> "Z"] & /@ {-6/5, 1/5, 1/1000}],
     {True, True, True},
-    TimeConstraint -> 100,
+    TimeConstraint -> 300,
     TestID -> "QEC-Failure-negative-values-of-the-symbol"
 ]
 

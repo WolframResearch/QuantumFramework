@@ -2,7 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[$QECDenseQubitLimit]
 
 PackageScope[codeEncoderMatrix]
 PackageScope[codeEncoderOperator]
@@ -39,20 +38,18 @@ PackageScope[denseAllowedQ]
    otherwise breaks the condition.
 
    The encoder, the codewords, the projector and the syndrome measurement have 2^n rows, and
-   $QECDenseQubitLimit bounds them. *)
+   $QECLimits["DenseQubits"] bounds them. *)
 
-$QECDenseQubitLimit::usage = "$QECDenseQubitLimit is the largest number of physical qubits for which a code materializes its dense operational objects (\"Encoder\", \"Codewords\", \"Codespace\", \"SyndromeMeasurement\", \"Recovery\").";
 
-$QECDenseQubitLimit = 10;
 
-QECCode::dense = "`1` materializes a dense object on `2` qubits, above $QECDenseQubitLimit = `3`. The logical channel, the Knill-Laflamme matrix and the detector model carry the same information without it; raise $QECDenseQubitLimit to force it.";
+QECCode::dense = "`1` materializes a dense object on `2` qubits, above $QECLimits[\"DenseQubits\"] = `3`. The logical channel, the Knill-Laflamme matrix and the detector model carry the same information without it; raise $QECLimits[\"DenseQubits\"] to force it.";
 QECCode::nolevel = "The logical channel is built from code-capacity noise, where it is exact. At the `1` level the rate, its acceptance and its failure are read from the detector model: QECDetectorModel[code, noise].";
-QECCode::noisespec = "`1` is not a description of noise. Give a channel and its rate as \"Depolarizing\"[p], probabilities as <|\"X\" -> px, \"Z\" -> pz|>, noise at every place of the circuit as \"Circuit\"[p], or a single-qubit Pauli QuantumChannel.";
+QECCode::noisespec = "`1` is not a description of noise. Give a channel and its rate as \"Depolarizing\"[p], probabilities as <|\"X\" -> px, \"Z\" -> pz|>, noise at every place of the circuit as \"Circuit\"[p], channels on chosen qubits as {\"BitFlip\"[p] -> 1, ...}, or a single-qubit Pauli QuantumChannel.";
 QECCode::klerrors = "`1` is not an error set. Give a list of Pauli strings or rows on the code's qubits, or \"Weight\"[t] for every Pauli of weight at most t.";
 QECCode::zbarsign = "The encoding circuit's output is not an eigenstate of Zbar_`1`; the codewords cannot be put in the code's logical basis.";
 
 
-denseAllowedQ[a_Association, _String] := a["Qubits"] <= $QECDenseQubitLimit
+denseAllowedQ[a_Association, _String] := a["Qubits"] <= qecLimit["DenseQubits"]
 
 
 (* ---- the isometry and its codewords ---- *)
@@ -156,9 +153,10 @@ codeLogicalPauliProbabilities[a_Association, left_List] := Join[
 
 (* The probabilities of the logical errors that a decision leaves, in the order of the class
    keys, and last that of no answer. *)
+leftBehind[m_Association, spec_, _] /; otherExperiment[m, spec] =!= {} := otherExperimentRefusal[m, spec]
 leftBehind[m_Association, spec_, reachSpec_] := If[bestEverywhereQ[m, spec],
     demBestLeft[m],
-    Replace[decisionTable[m, spec, reachSpec], table : Except[_ ? FailureQ] :> exactly[leftByTable[demTableVector[m, table]], m]]
+    Catch[Replace[decisionTable[m, spec, reachSpec], table : Except[_ ? FailureQ] :> exactly[leftByTable[demTableVector[m, table]], m]], functionDecision]
 ]
 leftByTable[d_List][m_Association] := Append[leftSums[m, d],
     If[MemberQ[d, -1], First[keptSums[m, {unansweredWeights[d, m["Observables"]]}]], 0]]
@@ -229,7 +227,7 @@ Options[codeOperationalChannel] = {"Decoder" -> Automatic, "DecoderReach" -> Aut
 
 (* The checks the exact rate makes, in the same order and with the same messages. *)
 operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperationalChannel]] := With[
-    {noise = noiseRecord[spec]},
+    {noise = withNoise[a, spec, Identity]},
     Which[
         FailureQ[noise], noise,
         codeLogicalQubits[a] === 0, qecMessageFailure[QECLogicalErrorRate::nological],
@@ -244,7 +242,7 @@ operationalChannelData[a_Association, spec_, opts : OptionsPattern[codeOperation
     ]
 ]
 
-(* The dense objects, refused past $QECDenseQubitLimit with the property named. *)
+(* The dense objects, refused past $QECLimits["DenseQubits"] with the property named. *)
 QECCode[a_Association]["Encoder"] := denseProperty[a, "Encoder"]
 QECCode[a_Association]["Codewords"] := denseProperty[a, "Codewords"]
 QECCode[a_Association]["Codespace"] := denseProperty[a, "Codespace"]
@@ -254,7 +252,7 @@ QECCode[a_Association]["Recovery", syn_List] := denseProperty[a, "Recovery", syn
 denseProperty[a_Association, prop_String, args___] := If[
     denseAllowedQ[a, prop],
     denseValue[a, prop, args],
-    qecMessageFailure[QECCode::dense, prop, a["Qubits"], $QECDenseQubitLimit]
+    qecMessageFailure[QECCode::dense, prop, a["Qubits"], qecLimit["DenseQubits"]]
 ]
 
 denseValue[a_, "Encoder"] := codeEncoderOperator[a]

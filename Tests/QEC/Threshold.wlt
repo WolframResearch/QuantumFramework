@@ -29,14 +29,14 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
 
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 qecCodeDetectorModel = Symbol[qecScope <> "codeDetectorModel"];
-qecDemSampledReport = Symbol[qecScope <> "demSampledReport"];
+qecDecisionReport = Symbol[qecScope <> "decisionReport"];
 
 bitFlip = "BitFlip"[qecP];
 phenomenological = {"BitFlip"[qecP], "MeasurementError" -> qecP};
@@ -77,11 +77,10 @@ VerificationTest[
 VerificationTest[
     BlockRandom[SeedRandom[3];
         With[{th = QECThreshold["Repetition"[{3, 5, 7}], bitFlip, All, "Shots" -> 20000, "Decoder" -> "MinimumWeight", "DecoderReach" -> 3, "Range" -> {0.3, 0.7}]},
-            {th["Method"], Head[th["Value"]], Abs[th["Value"]["Value"] - 1/2] < 3 th["Value"]["Uncertainty"],
-             th["Value"]["Uncertainty"] < 0.03}
+            {th["Method"], Abs[th["Value"] - 1/2] < 0.03, #1 < 1/2 < #2 & @@ th["Evidence"][{5, 7}]["Between"], th["Evidence"][{5, 7}]["Between"] === MinMax[th["Evidence"][{5, 7}]["Between"]]}
         ]
     ],
-    {"Sampled", Around, True, True},
+    {"Sampled", True, True, True},
     TestID -> "QEC-Threshold-sampled-estimator-finds-the-exact-crossing"
 ]
 
@@ -90,7 +89,7 @@ VerificationTest[
 VerificationTest[
     BlockRandom[SeedRandom[4];
         With[{th = QECThreshold["Repetition"[{3, 5}], phenomenological, All, "Shots" -> 4000, "Decoder" -> "Matching", "Points" -> 5]},
-            {th["Level"], th["Rounds"], th["Decoder"], 0.08 < th["Value"]["Value"] < 0.13}
+            {th["Level"], th["Rounds"], th["Decoder"], 0.08 < th["Value"] < 0.13}
         ]
     ],
     {"Phenomenological", {3, 5}, "Matching", True},
@@ -100,7 +99,7 @@ VerificationTest[
 VerificationTest[
     BlockRandom[SeedRandom[1];
         With[{th = QECThreshold["Surface"[{3, 5}], bitFlip, All, "Shots" -> 5000, "Decoder" -> "Matching"]},
-            {th["Decoder"], 0.06 < th["Value"]["Value"] < 0.12}
+            {th["Decoder"], 0.06 < th["Value"] < 0.12}
         ]
     ],
     {"Matching", True},
@@ -125,8 +124,8 @@ VerificationTest[
     With[{r5 = QECCode["Repetition"[5]], noise = qecNoise[{"BitFlip"[1/20], "MeasurementError" -> 1/20}]},
         {BlockRandom[SeedRandom[5]; QECLogicalErrorRate[r5, noise, 3000, "Rounds" -> 5, "Decoder" -> "Matching"]],
          BlockRandom[SeedRandom[5];
-            qecDemSampledReport[qecCodeDetectorModel[First[r5], qecNoise[phenomenological], 5, "BareAncilla"] /. qecP -> 1/20,
-                3000, "Matching", Automatic]["Rate"]]}
+            qecDecisionReport[qecCodeDetectorModel[First[r5], qecNoise[phenomenological], 5, "BareAncilla"] /. qecP -> 1/20,
+                "Matching", 3000, Automatic]["Rate"]]}
     ] // Apply[Equal],
     True,
     TestID -> "QEC-Threshold-symbolic-model-substituted-equals-model-built-at-the-point"
@@ -263,7 +262,7 @@ VerificationTest[
 
 (* A sweep whose decoder would pass the table limit returns the refusal itself. *)
 VerificationTest[
-    Block[{$QECExactDetectorLimit = 4},
+    Block[{$QECLimits = <|"Results" -> 4|>},
         BlockRandom[SeedRandom[1]; QECThreshold["Repetition"[{3, 5}], "Circuit"[qecP], All,
             "Decoder" -> "MaximumLikelihood", "Shots" -> 200, "Points" -> 3, "Range" -> {1/100, 1/10}]]] // Head,
     Failure,
@@ -272,16 +271,16 @@ VerificationTest[
 ]
 
 
-(* A threshold is a number, with its error bar when it is sampled, the reason why there is
-   none, or a refusal; with All it is the report that carries the same value. *)
+(* A threshold is a number, the reason why there is none, or a refusal; with All it is the report that
+   carries the same value. *)
 VerificationTest[
     {
         QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP]],
-        MatchQ[BlockRandom[SeedRandom[3]; QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], "Shots" -> 4000, "Decoder" -> "MinimumWeight", "DecoderReach" -> 2, "Range" -> {1/5, 7/10}]], Around[v_, u_] /; Abs[v - 1/2] < 6 u],
+        MatchQ[BlockRandom[SeedRandom[3]; QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], "Shots" -> 4000, "Decoder" -> "MinimumWeight", "DecoderReach" -> 2, "Range" -> {1/5, 7/10}]], v_Real /; Abs[v - 1/2] < 0.05],
         QECThreshold["Repetition"[{3, 5}], "Depolarizing"[qecP]],
-        QECPseudothreshold[QECCode["Repetition"[3]], "PhaseFlip"[qecP]],
+        QECCode["Repetition"[3]]["Pseudothreshold", "PhaseFlip"[qecP]],
         QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP], All]["Value"],
-        QECPseudothreshold[QECCode["SteaneCode"], "Depolarizing"[qecP], All]["Value"] === QECPseudothreshold[QECCode["SteaneCode"], "Depolarizing"[qecP]],
+        QECCode["SteaneCode"]["Pseudothreshold", "Depolarizing"[qecP], All]["Value"] === QECCode["SteaneCode"]["Pseudothreshold", "Depolarizing"[qecP]],
         QECThreshold[QECCode["SteaneCode"], All]["Value"] === QECThreshold[QECCode["SteaneCode"]],
         NumericQ[QECThreshold[QECCode["SteaneCode"]]]
     },
@@ -316,4 +315,20 @@ VerificationTest[
         {of[First[QECCode[#]]], Min[of[First[QECCode[#]]]] === QECCode[#]["Distance"]} & /@ {"BitFlipCode", "PhaseFlipCode", "SteaneCode", "ShorCode", "Surface"[3], "Surface"[5], "Toric"[3], "Repetition"[41]}],
     {{{3, 1}, True}, {{1, 3}, True}, {{3, 3}, True}, {{3, 3}, True}, {{3, 3}, True}, {{5, 5}, True}, {{3, 3}, True}, {{41, 1}, True}},
     TestID -> "QEC-Threshold-distances-against-one-type"
+]
+
+
+(* ============================================================================
+   The two rates between which the order changes
+   ============================================================================ *)
+
+(* Differences in standard errors at the rates 1, 2, ...: from one rate alone, 3 or more; from neighbours together,
+   (1.5 + 2 + 2)/Sqrt[3] = 3.2, which holds for one of the three at least, so the lowest of them counts below a crossing
+   and the highest above it. *)
+VerificationTest[
+    With[{curves = MapThread[{#1, Around[0.1, 0.001/Sqrt[2]], Around[0.1 + 0.001 #2, 0.001/Sqrt[2]]} &, {Range[Length[#]], #}] &},
+        Lookup[Last[Symbol["Wolfram`QuantumFramework`QEC`PackageScope`sampledCrossing"][curves[#], {}]], "Between"] & /@
+            {{-5, -4, -1, 1, 4, 5}, {-5, -1.5, -2, -2, 4}, {-4, 2, 1.5, 2, 5}, {-4, -5, -6}, {-1, 1, 0}}],
+    {{2, 5}, {2, 5}, {1, 4}, Missing["NotApplicable"], Missing["NotApplicable"]},
+    TestID -> "QEC-Threshold-rates-between-which-the-order-changes"
 ]

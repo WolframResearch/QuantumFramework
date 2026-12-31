@@ -22,7 +22,7 @@ Needs["Wolfram`QuantumFramework`QEC`"];
 (* Derived properties are memoised on the code's data.  A kernel that already
    held results from an earlier load would let those outrank the definitions just
    read, so the tests would silently check the old package. *)
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 qecPauliQ = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`pauliQ"];
 

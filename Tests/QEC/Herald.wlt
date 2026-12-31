@@ -23,7 +23,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 
@@ -137,7 +137,7 @@ VerificationTest[
 
 VerificationTest[
     Sort[Keys[qecSamp[toyN, 2000, toyTable]]],
-    {"Acceptance", "Accepted", "Rate", "Shots"},
+    {"Acceptance", "Accepted", "Failure", "Rate", "Shots"},
     TestID -> "QEC-Herald-sampled-returns-rate-with-acceptance"
 ]
 
@@ -174,7 +174,7 @@ VerificationTest[
    a rate computed from nothing. *)
 VerificationTest[
     qecSamp[<|toy, "Probabilities" -> {0., 0., 1.}|>, 1000, toyTable],
-    <|"Rate" -> Indeterminate, "Acceptance" -> 0., "Accepted" -> 0, "Shots" -> 1000|>,
+    <|"Rate" -> Indeterminate, "Acceptance" -> 0., "Failure" -> 0., "Accepted" -> 0, "Shots" -> 1000|>,
     {QECLogicalErrorRate::allrejected},
     TestID -> "QEC-Herald-all-rejected-is-reported"
 ]
@@ -183,7 +183,7 @@ VerificationTest[
    distribution -- so a post-selected model hits the limit sooner, and the message
    counts them. *)
 VerificationTest[
-    FailureQ[Block[{$QECExactDetectorLimit = 4},
+    FailureQ[Block[{$QECLimits = <|"Results" -> 4|>},
         qecExact[toy, toyTable]
     ]],
     True,
@@ -204,10 +204,10 @@ VerificationTest[
 (* A sampled request past the limit makes no table of all records; where the calculation
    run by run is too large as well, it is refused. *)
 VerificationTest[
-    QECClearCache[];
+    Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
     With[{ml = Symbol[qecScope <> "demMaximumLikelihoodData"]},
         With[{before = Length[DownValues[Evaluate[ml]]]},
-            {FailureQ[Block[{$QECExactDetectorLimit = 4},
+            {FailureQ[Block[{$QECLimits = <|"Results" -> 4|>},
                 QECLogicalErrorRate[QECCode["BitFlipCode"], "Circuit"[1/1000], 10, "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]]],
              Length[DownValues[Evaluate[ml]]] - before}]],
     {True, 0},

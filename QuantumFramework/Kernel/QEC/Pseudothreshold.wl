@@ -2,8 +2,7 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECPseudothreshold]
-
+PackageScope[QECPseudothresholdReport]
 PackageScope[crossingDirections]
 PackageScope[jumpPoints]
 PackageScope[orderedPoints]
@@ -16,6 +15,8 @@ PackageScope[crossings]
 PackageScope[componentUpperBound]
 PackageScope[risingEnd]
 PackageScope[closedFormRoots]
+PackageScope[touchingEnd]
+PackageScope[vanishesQ]
 
 
 (* THE PSEUDOTHRESHOLD (Got26 sec. 14.7.6, eqs. 14.64-14.68): the noise rate at which one level
@@ -28,56 +29,56 @@ PackageScope[closedFormRoots]
    So the report names all of these.  Noise with rates in fixed ratios, "Circuit"[<|"TwoQubit" ->
    p, "OneQubit" -> c p|>], gives one point for each c. *)
 
-QECPseudothreshold::usage = "QECPseudothreshold[code, noise] gives the pseudothreshold of the code under a noise model with one symbolic rate p: the rate below which one level of encoding beats no encoding, found exactly as the first value of p at which the logical rate reaches or passes the rate without encoding, on the values of p where the noise is a physical channel.\nThe rate without encoding is 1 - p_I^k for perfect checks, and 1 - p_I for checks with readout errors, where p_I is the probability that a qubit has no error and k is the number of logical qubits; with \"Basis\" -> \"Z\" or \"X\" only the errors that change this readout count. For a circuit it is the rate that all its noisy locations share, 2 p for \"Circuit\"[2 p], or the first symbol if they share none.\nWhere there is no pseudothreshold the result is Missing with the reason.\nQECPseudothreshold[code, noise, All] gives the report ps: ps[\"Value\"] is the pseudothreshold and ps[\"Properties\"] lists the rest, among them every crossing, the code, noise, decoder, rounds and extraction it belongs to, the logical-error polynomial, the caveats that apply and a plot.\nThe options are those of QECLogicalErrorRate.";
 
-QECPseudothreshold::params = "The noise must carry exactly one symbolic rate; the logical error rate depends on `1`.";
-QECPseudothreshold::ranges = "The failure rate of the best decision could not be written as one formula for each range of `1`, so the place where it meets the reference is not known. Name the rate at which one table is made and kept, as in \"Decoder\" -> {\"MaximumLikelihood\", 1/1000}.";
-QECPseudothreshold::rate = "The logical error rate could not be computed exactly for this code and noise.";
-
-Options[QECPseudothreshold] = Options[QECLogicalErrorRate];
+QECCode::pseudoparams = "The noise must carry exactly one symbolic rate; the logical error rate depends on `1`.";
+QECCode::pseudoranges = "The failure rate of the best decision could not be written as one formula for each range of `1`, so the place where it meets the reference is not known. Name the rate at which one table is made and kept, as in \"Decoder\" -> {\"MaximumLikelihood\", 1/1000}.";
+QECCode::pseudorate = "The logical error rate could not be computed exactly for this code and noise.";
 
 
 (* ---- construction ---- *)
 
-(* the value alone; with All, the report it comes from *)
-QECPseudothreshold[code : QECCode[_Association], spec_ ? noiseQ, opts : OptionsPattern[]] := reportedValue[QECPseudothreshold[code, spec, All, opts]]
+(* the value alone; with All, the report it comes from; the options are those of QECLogicalErrorRate *)
+(code : QECCode[_Association])["Pseudothreshold", spec_ ? noiseQ, opts : OptionsPattern[]] := reportedValue[code["Pseudothreshold", spec, All, opts]]
 
-QECPseudothreshold[code : QECCode[a_Association], spec_ ? noiseQ, All, opts : OptionsPattern[]] := withNoise[spec, pseudothresholdReport[code, #, opts] &]
+(code : QECCode[a_Association])["Pseudothreshold", spec_ ? noiseQ, All, opts : OptionsPattern[]] := withNoise[a, spec,
+    Function[n, Replace[elementwiseRefusal["Pseudothreshold", n], None :> pseudothresholdReport[code, n, opts]]]]
+
+QECCode[_Association]["Pseudothreshold", spec_ ? notNoiseQ, ___] := noNoise[spec]
 
 (* Decimal rates are read as fractions, so that a point where the two rates only touch is
    found as such, and the results are made decimal at the end. *)
 pseudothresholdReport[code : QECCode[a_Association], n_Association, opts___] /; decimalQ[n] := Replace[
     pseudothresholdReport[code, exactNoise[n], opts],
-    QECPseudothreshold[d_Association] :> QECPseudothreshold[Join[
+    QECPseudothresholdReport[d_Association] :> QECPseudothresholdReport[Join[
         withDecimals[n, d, {"Value", "Crossings", "LowNoiseRatio", "PhysicalErrorRate", "LogicalErrorRate", "Acceptance"}],
         <|"Noise" -> n, "Reference" -> referenceRate[a, n, d["Basis"]]|>,
         If[MissingQ[d["Acceptance"]], <||>, <|"Domain" -> physicalDomain[n, d["Acceptance"], d["Parameter"]]|>]]]
 ]
 pseudothresholdReport[code : QECCode[a_Association], n_Association, opts___] := Which[
-    ! reachValidQ[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]],
-        reachFailure[OptionValue[QECPseudothreshold, {opts}, "DecoderReach"]],
+    ! reachValidQ[OptionValue[QECLogicalErrorRate, {opts}, "DecoderReach"]],
+        reachFailure[OptionValue[QECLogicalErrorRate, {opts}, "DecoderReach"]],
     noChannelQ[n],
         noChannelReport[a, n, opts],
     True,
         Replace[QECLogicalErrorRate[code, n, All, opts],
             {report_Association /; FailureQ[report["Rate"]] :> report["Rate"],
              report_Association :> pseudothresholdFrom[a, n, report, opts],
-             refusal_ ? FailureQ :> refusal, _ :> qecMessageFailure[QECPseudothreshold::rate]}]
+             refusal_ ? FailureQ :> refusal, _ :> qecMessageFailure[QECCode::pseudorate]}]
 ]
 
 (* The value a report carries; a refusal stays a refusal. *)
-reportedValue[(QECPseudothreshold | QECThreshold)[d_Association]] := d["Value"]
+reportedValue[(QECPseudothresholdReport | QECThreshold)[d_Association]] := d["Value"]
 reportedValue[failure_] := failure
 
 (* A noise model that is a channel at no positive value of its symbol has no rate to
    compare and no reference point for a decoder. *)
 noChannelReport[a_Association, n_Association, opts___] := With[
-    {p = First[noiseVariables[n]], none = Missing["NoPhysicalRange"], basis = OptionValue[QECPseudothreshold, {opts}, "Basis"]},
-    Message[QECPseudothreshold::nochannel, p];
-    QECPseudothreshold[<|
+    {p = First[noiseVariables[n]], none = Missing["NoPhysicalRange"], basis = OptionValue[QECLogicalErrorRate, {opts}, "Basis"]},
+    Message[QECCode::pseudonochannel, p];
+    QECPseudothresholdReport[<|
         AssociationThread[{"Value", "Crossings", "CrossingDirections", "LowNoiseRatio", "PhysicalErrorRate", "LogicalErrorRate", "Acceptance"}, none],
         "Parameter" -> p, "Reference" -> referenceRate[a, n, basis], "ReferenceKind" -> referenceKind[noiseLevel[n]],
-        "Domain" -> False, "Code" -> a, "Noise" -> n, "Level" -> noiseLevel[n], "Decoder" -> OptionValue[QECPseudothreshold, {opts}, "Decoder"],
+        "Domain" -> False, "Code" -> a, "Noise" -> n, "Level" -> noiseLevel[n], "Decoder" -> OptionValue[QECLogicalErrorRate, {opts}, "Decoder"],
         "Rounds" -> None, "Extraction" -> None, "Basis" -> basis, "PostSelectedQ" -> False
     |>]
 ]
@@ -90,8 +91,8 @@ pseudothresholdFrom[a_Association, n_Association, report_Association, opts___] :
     (* a rate that is zero at every value of the symbol still has a reference to be compared with *)
     {params = Replace[freeSymbols[rate], {} :> noiseVariables[n]]},
     Which[
-        Length[params] =!= 1, qecMessageFailure[QECPseudothreshold::params, params],
-        ! FreeQ[rate, Min], qecMessageFailure[QECPseudothreshold::ranges, First[params]],
+        Length[params] =!= 1, qecMessageFailure[QECCode::pseudoparams, params],
+        ! FreeQ[rate, Min], qecMessageFailure[QECCode::pseudoranges, First[params]],
         True, pseudothresholdOf[a, n, report, rate, First[params], opts]
     ]
 ]
@@ -101,12 +102,13 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
     {ref = referenceRate[a, n, basis]},
     {domain = physicalDomain[n, report["Acceptance"], p]},
     {lower = zeroNoisePoint[domain, ref, p]},
-    {upper = risingEnd[ref, p, lower, componentUpperBound[domain, p, lower]]},
-    {roots = withJumps[crossings[rate, ref, p, domain, lower, upper], rate - ref, p, lower, upper]},
+    {bound = componentUpperBound[domain, p, lower]},
+    {upper = risingEnd[ref, p, lower, bound]},
+    {roots = Replace[withJumps[crossings[rate, ref, p, domain, lower, upper], rate - ref, p, lower, upper], {} :> touchingEnd[rate, ref, p, upper, domain]]},
     {directions = crossingDirections[rate - ref, p, roots, lower, upper],
      slope = lowNoiseRatio[rate, ref, p, lower]},
     {value = pseudothresholdValue[slope, roots, directions, lowNoiseAdvantageQ[slope, rate - ref, p, roots, lower, upper]]},
-    QECPseudothreshold[<|
+    QECPseudothresholdReport[<|
         "Value" -> value,
         "Crossings" -> roots,
         "CrossingDirections" -> directions,
@@ -142,7 +144,7 @@ pseudothresholdOf[a_Association, n_Association, report_Association, rate_, p_, o
 referenceRate[a_Association, n_Association, basis_] /; noiseLevel[n] === "CodeCapacity" :=
     With[{r = harmfulProbability[n["Probabilities"], basis]}, Together[r Sum[(1 - r)^j, {j, 0, codeLogicalQubits[a] - 1}]]]
 referenceRate[_Association, n_Association, _] /; noiseLevel[n] === "Circuit" :=
-    Replace[DeleteDuplicates[DeleteCases[Values[n["Rates"]], _ ? zeroRateQ]], {{r_} :> r, _ :> First[n["Parameters"]]}]
+    Replace[DeleteDuplicates[DeleteCases[Values[n["Rates"]], _ ? zeroRateQ]], {{r_} :> r, _ :> First[Join[noiseVariables[n], n["Parameters"]]]}]
 referenceRate[_Association, n_Association, basis_] := Together[harmfulProbability[n["Probabilities"], basis]]
 
 referenceKind["CodeCapacity"] := "UnencodedErrorProbability"
@@ -150,12 +152,16 @@ referenceKind["Phenomenological"] := "DataErrorProbability"
 referenceKind[_] := "Parameter"
 
 (* The values of p at which the model is a physical channel: every probability and
-   rate it carries lies in [0, 1], p > 0, and a post-selected experiment still
-   accepts something. *)
+   rate it carries is a real number in [0, 1], p > 0, and a post-selected experiment
+   still accepts something. *)
 physicalDomain[n_Association, acceptance_, p_] := With[
     {probs = Select[Flatten[{Lookup[n, "Probabilities", {}], Lookup[n, "MeasurementError", 0], Values[Lookup[n, "Rates", <||>]]}], ! FreeQ[#, p] &]},
-    Simplify[p > 0 && And @@ (0 <= # <= 1 & /@ probs) && If[FreeQ[acceptance, p], True, acceptance > 0], Element[p, Reals]]
+    Simplify[p > 0 && realRange[probs, p] && And @@ (0 <= # <= 1 & /@ probs) && If[FreeQ[acceptance, p], True, acceptance > 0], Element[p, Reals]]
 ]
+
+(* where the rates are real numbers: 1 - Sqrt[1 - p] up to p = 1 *)
+realRange[{}, _] := True
+realRange[rates_List, p_] := Module[{x}, FunctionDomain[rates /. p -> x, x] /. x -> p]
 
 (* THE PATH FROM ZERO NOISE.  A pseudothreshold follows the noise up from where it
    vanishes, so the low end of the physical domain must be a point where the
@@ -164,11 +170,11 @@ physicalDomain[n_Association, acceptance_, p_] := With[
    domain [1, 3] -- has no single direction of increasing noise, and is reported as
    unsupported rather than read from the wrong end.  Only the connected piece of the
    domain that starts at the zero-noise point is searched. *)
-QECPseudothreshold::domain = "The physical range `1` of `2` has no low end that can be found in closed form; write the rate so that the range is an interval starting where the noise vanishes.";
-QECPseudothreshold::nochannel = "The noise model is a physical channel at no value of `1`.";
-QECPseudothreshold::nonmonotone = "The noise stops growing at `1` = `2` and it cannot be shown that it stays below its value there further up the range; write the rate so that it grows from zero, or falls back without rising past that value.";
-QECPseudothreshold::roots = "The points where the logical rate meets the reference between `1` = `2` and `3` cannot be found in closed form.";
-QECPseudothreshold::zeronoise = "The noise does not vanish at the low end p = `1` of its physical range; a pseudothreshold follows the noise up from zero, so write the rate so that it grows from zero as `2` increases.";
+QECCode::pseudodomain = "The physical range `1` of `2` has no low end that can be found in closed form; write the rate so that the range is an interval starting where the noise vanishes.";
+QECCode::pseudonochannel = "The noise model is a physical channel at no value of `1`.";
+QECCode::pseudononmonotone = "The noise stops growing at `1` = `2` and it cannot be shown that it stays below its value there further up the range; write the rate so that it grows from zero, or falls back without rising past that value.";
+QECCode::pseudoroots = "The points where the logical rate meets the reference between `1` = `2` and `3` cannot be found in closed form.";
+QECCode::pseudozeronoise = "The noise does not vanish at the low end p = `1` of its physical range; a pseudothreshold follows the noise up from zero, so write the rate so that it grows from zero as `2` increases.";
 
 (* The low end of the physical range, where the noise must vanish.  A range whose
    low end MinValue cannot find, as for a periodic rate such as "BitFlip"[Sin[p]],
@@ -178,15 +184,15 @@ zeroNoiseLowEnd[False, _, _] := Missing["NoPhysicalRange"]
 zeroNoiseLowEnd[domain_, ref_, p_] := With[{lo = MinValue[{p, domain}, p]},
     Which[
         ! NumericQ[lo], Missing["UnresolvedDomain", domain],
-        TrueQ[PossibleZeroQ[Limit[ref, p -> lo, Direction -> "FromAbove"]]], lo,
+        TrueQ[vanishesQ[Limit[ref, p -> lo, Direction -> "FromAbove"]]], lo,
         True, Missing["UnsupportedDomain", lo]
     ]
 ]
 
 zeroNoisePoint[domain_, ref_, p_] := Replace[zeroNoiseLowEnd[domain, ref, p], {
-    m : Missing["NoPhysicalRange"] :> (Message[QECPseudothreshold::nochannel, p]; m),
-    m : Missing["UnsupportedDomain", lo_] :> (Message[QECPseudothreshold::zeronoise, lo, p]; m),
-    m : Missing["UnresolvedDomain", d_] :> (Message[QECPseudothreshold::domain, d, p]; m)}]
+    m : Missing["NoPhysicalRange"] :> (Message[QECCode::pseudonochannel, p]; m),
+    m : Missing["UnsupportedDomain", lo_] :> (Message[QECCode::pseudozeronoise, lo, p]; m),
+    m : Missing["UnresolvedDomain", d_] :> (Message[QECCode::pseudodomain, d, p]; m)}]
 
 (* The end of the piece of the domain that starts at the zero-noise point: the first
    value above it where the model stops being a channel, or Infinity. *)
@@ -247,7 +253,7 @@ smoothRisingEnd[ref_, p_, lo_, upper_] := With[
    Sin[p]^2 Exp[-p] == 1/2, is unresolved without asking. *)
 closedFormRoots[cond_, p_, hi_] /; hi === Infinity && ! endlessRangeSolvableQ[cond, p] := Missing["Unresolved"]
 closedFormRoots[cond_, p_, _] := With[{roots = reducedRoots[Reduce[cond, p, Reals], p]},
-    If[ MissingQ[roots], roots, Block[{$MaxExtraPrecision = 10^4}, NumericalSort[DeleteDuplicates[roots, PossibleZeroQ[#1 - #2] &]]]]
+    If[ MissingQ[roots], roots, Block[{$MaxExtraPrecision = 10^4}, NumericalSort[DeleteDuplicates[roots, vanishesQ[#1 - #2] &]]]]
 ]
 
 endlessRangeSolvableQ[cond_, p_] :=
@@ -262,14 +268,21 @@ reducedRoots[eqs_Or, p_] := With[{roots = reducedRoots[#, p] & /@ List @@ eqs},
 reducedRoots[_, _] := Missing["Unresolved"]
 
 (* Where the logical rate meets the reference inside that piece of the domain, each
-   root once, in increasing order.  Its two ends have no far side inside the domain,
-   so the advantage cannot change there, and neither is a crossing. *)
+   root once, in increasing order.  The end of the piece is not among them. *)
 crossings[_, _, _, _, _Missing, _] := {}
-crossings[_, _, p_, _, _, m : Missing["NonMonotoneNoise", peak_]] := (Message[QECPseudothreshold::nonmonotone, p, peak]; m)
+crossings[_, _, p_, _, _, m : Missing["NonMonotoneNoise", peak_]] := (Message[QECCode::pseudononmonotone, p, peak]; m)
 crossings[rate_, ref_, p_, domain_, lower_, upper_] := Replace[
     closedFormRoots[rate == ref && domain && lower < p && If[upper === Infinity, True, p < upper], p, upper],
-    _Missing :> (Message[QECPseudothreshold::roots, p, lower, upper]; Missing["UnresolvedCrossings"])
+    _Missing :> (Message[QECCode::pseudoroots, p, lower, upper]; Missing["UnresolvedCrossings"])
 ]
+
+(* The largest noise, if the two rates are equal there: they touch, since there is no larger noise.  At 2 p (1 - p)
+   this is p = 1/2, where the noise falls again behind it, and at (1 - Sqrt[1 - 4 p])/2 it is p = 1/4, where the
+   physical range ends.  So it does not matter how the same noise is written.  Two rates that are both zero do not
+   touch: nothing fails there, as with a bit flip that is certain and so is corrected. *)
+touchingEnd[rate_, other_, p_, upper_, domain_] := If[
+    NumericQ[upper] && TrueQ[Simplify[exactRates[domain] /. p -> exactRates[upper]]] && vanishesQ[rate - other /. p -> upper] && ! vanishesQ[other /. p -> upper],
+    {upper}, {}]
 
 (* The places strictly between two values where an expression in p goes over to another of its
    pieces, in increasing order: it may jump there. *)
@@ -282,7 +295,10 @@ jumpPoints[expr_, p_, lower_, upper_] := With[{pieces = PiecewiseExpand[expr, lo
         TrueQ[lower < # < upper] &]
 ]
 
-orderedPoints[points_List] := Block[{$MaxExtraPrecision = 10^4}, NumericalSort[DeleteDuplicates[points, PossibleZeroQ[#1 - #2] &]]]
+(* whether a number or an expression is zero; for roots of polynomials this is decided exactly *)
+vanishesQ[x_] := If[NumericQ[x] && Precision[x] === Infinity && TrueQ[Element[x, Algebraics]], PossibleZeroQ[x, Method -> "ExactAlgebraics"], PossibleZeroQ[x]]
+
+orderedPoints[points_List] := Block[{$MaxExtraPrecision = 10^4}, NumericalSort[DeleteDuplicates[points, vanishesQ[#1 - #2] &]]]
 
 (* The crossings with the jumps at which the difference changes sign: the two rates change
    places there without being equal anywhere. *)
@@ -290,7 +306,7 @@ withJumps[roots_, _, _, _Missing, _] := roots
 withJumps[roots_List, diff_, p_, lower_, upper_] := With[{jumps = jumpPoints[diff, p, lower, upper]},
     {marks = orderedPoints[Join[roots, jumps]]},
     If[ jumps === {}, roots,
-        Pick[marks, MapThread[#2 =!= "Tangency" || AnyTrue[roots, Function[r, PossibleZeroQ[r - #1]]] &, {marks, crossingDirections[diff, p, marks, lower, upper]}]]]
+        Pick[marks, MapThread[#2 =!= "Tangency" || AnyTrue[roots, Function[r, vanishesQ[r - #1]]] &, {marks, crossingDirections[diff, p, marks, lower, upper]}]]]
 ]
 withJumps[roots_, __] := roots
 
@@ -302,7 +318,7 @@ crossingDirections[_, _, {}, _, _] := {}
 crossingDirections[_, _, roots_Missing, _, _] := roots
 crossingDirections[diff_, p_, roots_List, lower_, upper_] := With[
     {marks = Join[{lower}, roots, {If[upper === Infinity, 2 Max[N[roots]] + 1, upper]}]},
-    {signs = Sign[diff /. p -> midpoint[#1, #2]] & @@@ Partition[marks, 2, 1]},
+    {signs = Block[{$MaxExtraPrecision = 10^4}, Sign[diff /. p -> midpoint[#1, #2]] & @@@ Partition[marks, 2, 1]]},
     MapThread[directionOf, {Most[signs], Rest[signs]}]
 ]
 
@@ -315,7 +331,7 @@ directionOf[_, _] := "Tangency"
    limit, is reported rather than compared. *)
 lowNoiseRatio[_, _, _, lower_Missing] := lower
 lowNoiseRatio[rate_, ref_, p_, lower_] := Which[
-    PossibleZeroQ[ref], Missing["ReferenceVanishes"],
+    vanishesQ[ref], Missing["ReferenceVanishes"],
     (* a ratio that diverges means the encoded rate is of lower order than the
        reference: encoding hurts, and the ratio is reported as Infinity *)
     True, Replace[Limit[rate / ref, p -> lower, Direction -> "FromAbove"], {
@@ -360,7 +376,7 @@ pseudothresholdCaveats[d_Association] := {
 }
 
 tangencyCaveat[value_ ? NumericQ, roots_List, directions_List] /; MemberQ[Pick[directions, roots, value], "Tangency"] :=
-    "At the value the two rates touch without crossing: the encoded rate is the smaller one below it, and is not the larger one just above it."
+    "At the value the two rates touch without crossing: the encoded rate is the smaller one below it, and is nowhere the larger one just above it."
 tangencyCaveat[_, _, _] := Nothing
 
 caveatScope["CodeCapacity"] := "this code, this noise model and this decoder"
@@ -400,18 +416,18 @@ $pseudothresholdProperties = {
     "Rounds", "Extraction", "Basis", "PostSelectedQ", "Caveats", "Plot", "Properties"
 };
 
-QECPseudothreshold[_Association]["Properties"] := $pseudothresholdProperties
+QECPseudothresholdReport[_Association]["Properties"] := $pseudothresholdProperties
 
-QECPseudothreshold[d_Association][prop : "Value" | "Crossings" | "CrossingDirections" | "LowNoiseRatio" | "Parameter" | "Reference" | "ReferenceKind" |
+QECPseudothresholdReport[d_Association][prop : "Value" | "Crossings" | "CrossingDirections" | "LowNoiseRatio" | "Parameter" | "Reference" | "ReferenceKind" |
     "PhysicalErrorRate" | "Domain" | "LogicalErrorRate" | "Decision" | "Acceptance" |
     "Level" | "Decoder" | "Rounds" | "Extraction" | "Basis" | "PostSelectedQ"] := d[prop]
-QECPseudothreshold[d_Association]["Code"] := QECCode[d["Code"]]
-QECPseudothreshold[d_Association]["Noise"] := noiseDescription[d["Noise"]]
-QECPseudothreshold[d_Association]["Caveats"] := pseudothresholdCaveats[d]
+QECPseudothresholdReport[d_Association]["Code"] := QECCode[d["Code"]]
+QECPseudothresholdReport[d_Association]["Noise"] := noiseDescription[d["Noise"]]
+QECPseudothresholdReport[d_Association]["Caveats"] := pseudothresholdCaveats[d]
 
 (* The logical rate and its reference on log axes, over the physical domain, with the
    crossing marked: below it the encoded rate is the lower curve, above it the higher. *)
-QECPseudothreshold[d_Association]["Plot", opts___] := With[
+QECPseudothresholdReport[d_Association]["Plot", opts___] := With[
     {p = d["Parameter"], v = d["Value"], range = plotRange[d["Value"], d["Domain"], d["Parameter"]]},
     If[ MissingQ[range],
         range,
@@ -452,9 +468,9 @@ crossingMark[v_, ref_] := {PointSize[Medium], Point[Log[{N[v], N[ref]}]]}
 
 (* ---- formatting ---- *)
 
-QECPseudothreshold /: MakeBoxes[obj : QECPseudothreshold[d_Association] /; KeyExistsQ[d, "Value"], form : (StandardForm | TraditionalForm)] :=
+QECPseudothresholdReport /: MakeBoxes[obj : QECPseudothresholdReport[d_Association] /; KeyExistsQ[d, "Value"], form : (StandardForm | TraditionalForm)] :=
     BoxForm`ArrangeSummaryBox[
-        QECPseudothreshold,
+        QECPseudothresholdReport,
         obj,
         None,
         {

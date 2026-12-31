@@ -18,7 +18,7 @@ Needs["Wolfram`QuantumFramework`SecondQuantization`"];
 Needs["Wolfram`QuantumFramework`QEC`"];
 
 (* one test counts the results that are stored, so none may be there from before *)
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 {{qecAdv}, {qecAv}} = FieldVariables[];
 
@@ -853,4 +853,22 @@ VerificationTest[
         {Normal[sparse] === v, SameQ @@ (QECBosonicCode[{QuantumState[#, 5], QuantumState[UnitVector[5, 3], 5]}]["Codewords"] & /@ {v, sparse})}],
     {True, True},
     TestID -> "QBC-A-state-stored-with-a-nonzero-default"
+]
+
+
+(* a code that no name stands for is refused, with the names that there are *)
+VerificationTest[
+    First[QECBosonicCode["GKP"[1]]],
+    "name",
+    {QECBosonicCode::name},
+    TestID -> "QBC-a-name-that-is-not-there"
+]
+
+(* without the ladder operators of Wolfram Language 15 there is no oscillator code *)
+VerificationTest[
+    Block[{Wolfram`QuantumFramework`SecondQuantization`PackageScope`ladderAlgebraQ = (False &)},
+        FailureQ[QECBosonicCode[#]] & /@ {"Binomial"[1, 1], "Cat"[2, 3]}],
+    {True, True},
+    {QECBosonicCode::version, QECBosonicCode::version},
+    TestID -> "QBC-no-ladder-operators"
 ]

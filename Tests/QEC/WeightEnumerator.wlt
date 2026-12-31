@@ -19,7 +19,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 qecVectors = Symbol[qecScope <> "codeVectors"];
@@ -149,7 +149,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[Block[{$QECStabilizerGroupLimit = 8}, steane["WeightEnumerator"]]],
+    FailureQ[Block[{$QECLimits = <|"StabilizerGroup" -> 8|>}, steane["WeightEnumerator"]]],
     True,
     {QECCode::groupbig},
     TestID -> "QEC-WeightEnumerator-respects-the-group-limit"

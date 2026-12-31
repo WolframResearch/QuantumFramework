@@ -16,6 +16,8 @@ PackageExport["FieldVariables"]
 
 PackageScope["ResolveLadderVariables"]
 
+PackageScope["ladderAlgebraQ"]
+
 PackageExport["ToTruncatedOperator"]
 
 PackageScope["LiftNCScalars"]
@@ -59,7 +61,11 @@ General::ladpairs = "`1` lists one {creator, annihilator} pair per mode; write `
 General::laddagger = "The annihilator `1` carries a dagger; give {{c1, \[Ellipsis], cn}, {a1, \[Ellipsis], an}}, creators first.";
 General::ladpair = "The creator `1` is paired with `2` instead of `3`.";
 General::ladalg = "`1` is not a Weyl algebra.";
+General::ladversion = "Calculations with ladder operators need the function WeylAlgebra, which comes with Wolfram Language 15; this is version `1`.";
 General::ladone = "`1` declares more than one mode; this operator acts on a single mode.";
+
+(* whether this Wolfram Language can calculate with ladder operators *)
+ladderAlgebraQ[] := ladderAlgebraQ[] = MatchQ[WeylAlgebra[{{SuperDagger[\[FormalA]]}, {\[FormalA]}}], _NonCommutativeAlgebra]
 
 daggerVariables[vars_] := With[{as = DeleteDuplicates[Flatten[vars] /. SuperDagger[v_] :> v]}, {SuperDagger /@ as, as}]
 
@@ -86,7 +92,7 @@ ResolveLadderVariables[f_, vars : {cs : {__}, as : {__}}] :=
             True, Replace[WeylAlgebra[vars], {
                 alg_NonCommutativeAlgebra :> <|"Creators" -> cs, "Annihilators" -> as, "Generators" -> Join[cs, as], "Algebra" -> alg,
                     "Modes" -> AssociationThread[Join[cs, as], Join[#, #] & @ Range[Length[cs]]]|>,
-                _ :> (Message[f::ladvars, vars]; $Failed)
+                _ :> (If[ladderAlgebraQ[], Message[f::ladvars, vars], Message[f::ladversion, $VersionNumber]]; $Failed)
             }]
         ]
     ]

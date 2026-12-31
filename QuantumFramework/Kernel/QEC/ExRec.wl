@@ -156,14 +156,14 @@ exRecHeraldChecks[a_Association, parts_Association, ecBlocks_Integer, mode_Strin
         _ -> {}}, {1}]]
 ]
 
-(* The locations of the exRec, each with the faults it can carry: the detector
-   model's enumeration for the instructions, a single-qubit Pauli for each wait. *)
+(* The locations of the exRec, each with the faults it can carry: the outcomes of the
+   noise at each instruction, a single-qubit Pauli for each wait. *)
 exRecLocations[layout_Association] := With[
     {instr = layout["Instructions"]},
     {seam = Length[Lookup[layout["Parts"], "LeadingEC", {}]]},
     Join[
         KeyValueMap[<|"Type" -> #1[[1]], "Index" -> #1[[2]], "Faults" -> #2|> &,
-            GroupBy[circuitMechanisms[instr, $exRecUnitRates], #["Location"] &, #[[All, "Faults"]] &]],
+            GroupBy[noiseLocations[circuitWithNoise[instr, layout["Qubits"], $exRecUnitRates]], #["Location"] &, #[[All, "Faults"]] &]],
         (* the pi/8 gates, which the detector model has no mechanism for: a location each *)
         Function[i, <|"Type" -> "NonClifford", "Index" -> i, "Faults" -> oneQubitFaults[i, instr[[i, 2]]]|>] /@
             Flatten[Position[instr, {g_ /; MemberQ[$nonCliffordOps, g], _}, {1}, Heads -> False]],
@@ -174,7 +174,8 @@ exRecLocations[layout_Association] := With[
     ]
 ]
 
-$exRecUnitRates = <|"OneQubit" -> 1, "TwoQubit" -> 1, "Measurement" -> 1, "Reset" -> 1, "Idle" -> 1|>;
+(* waits are listed by exRecLiveWaits *)
+$exRecUnitRates = <|"OneQubit" -> 1, "TwoQubit" -> 1, "Measurement" -> 1, "Reset" -> 1, "Idle" -> 0|>;
 
 (* the three Paulis a fault at instruction i can leave on qubit q *)
 oneQubitFaults[i_, q_] := Table[{{i, q, p}}, {p, $oneQubitPaulis}]

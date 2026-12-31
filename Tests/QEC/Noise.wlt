@@ -21,7 +21,7 @@ Needs["Wolfram`QuantumFramework`QEC`"];
 (* Derived properties are memoised on the code's data.  A kernel that already
    held results from an earlier load would let those outrank the definitions just
    read, so the tests would silently check the old package. *)
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -707,7 +707,7 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    {qecNoise["BitFlip"]["Probabilities"], qecNoise["Circuit"]["Rates"]["TwoQubit"], $QECNoiseNames},
+    {qecNoise["BitFlip"]["Probabilities"], qecNoise["Circuit"]["Rates"]["TwoQubit"], Wolfram`QuantumFramework`QEC`PackageScope`$QECNoiseNames},
     {{99/100, 1/100, 0, 0}, 1/100, {"Depolarizing", "BitFlip", "PhaseFlip", "BitPhaseFlip", "Circuit"}},
     TestID -> "QEC-Noise-bare-name-is-the-default-rate"
 ]
@@ -807,7 +807,7 @@ Table[
    x; r at the returned p must be that x. *)
 Table[
     VerificationTest[
-        With[{x = r /. qecP -> QECPseudothreshold[QECCode["SteaneCode"], "Depolarizing"[r]]},
+        With[{x = r /. qecP -> QECCode["SteaneCode"]["Pseudothreshold", "Depolarizing"[r]]},
             RootReduce[(qecRateOf["SteaneCode", "Depolarizing"[qecQ]] /. qecQ -> x) - x]],
         0,
         TestID -> "QEC-Pseudothreshold-scaled-" <> ToString[r, InputForm]
@@ -819,8 +819,8 @@ Table[
    where the encoded rate equals 2 p, which is half the p of "Circuit"[q]. *)
 VerificationTest[
     With[{
-        c2 = QECPseudothreshold[QECCode["BitFlipCode"], "Circuit"[2 qecP], All, "Rounds" -> 1],
-        c1 = QECPseudothreshold[QECCode["BitFlipCode"], "Circuit"[qecQ], All, "Rounds" -> 1]},
+        c2 = QECCode["BitFlipCode"]["Pseudothreshold", "Circuit"[2 qecP], All, "Rounds" -> 1],
+        c1 = QECCode["BitFlipCode"]["Pseudothreshold", "Circuit"[qecQ], All, "Rounds" -> 1]},
         RootReduce[2 c2["Crossings"] - c1["Crossings"]]
     ],
     {0},
@@ -832,8 +832,8 @@ VerificationTest[
    which exact root reduction does not take, so it is compared to 40 digits. *)
 VerificationTest[
     With[{
-        e = QECPseudothreshold[QECCode["BitFlipCode"], {<|"X" -> qecP/E|>, "MeasurementError" -> qecP/E}, All, "Rounds" -> 1],
-        b = QECPseudothreshold[QECCode["BitFlipCode"], {"BitFlip"[qecQ], "MeasurementError" -> qecQ}, All, "Rounds" -> 1]},
+        e = QECCode["BitFlipCode"]["Pseudothreshold", {<|"X" -> qecP/E|>, "MeasurementError" -> qecP/E}, All, "Rounds" -> 1],
+        b = QECCode["BitFlipCode"]["Pseudothreshold", {"BitFlip"[qecQ], "MeasurementError" -> qecQ}, All, "Rounds" -> 1]},
         {Length[b["Crossings"]], Max[Abs[N[e["Crossings"]/E, 40] - N[b["Crossings"], 40]]] < 10^-30}
     ],
     {1, True},
@@ -854,8 +854,8 @@ VerificationTest[
    depend on the letter. *)
 VerificationTest[
     {QECThreshold["Repetition"[{3, 5, 7}], "BitFlip"[K]],
-        RootReduce[QECPseudothreshold[QECCode["SteaneCode"], "Depolarizing"[K]] -
-            QECPseudothreshold[QECCode["SteaneCode"], "Depolarizing"[qecQ]]]},
+        RootReduce[QECCode["SteaneCode"]["Pseudothreshold", "Depolarizing"[K]] -
+            QECCode["SteaneCode"]["Pseudothreshold", "Depolarizing"[qecQ]]]},
     {1/2, 0},
     TestID -> "QEC-Rate-scaled-builtin-name"
 ]
@@ -903,7 +903,7 @@ VerificationTest[
    encoded rate equals 2 p rather than p. *)
 VerificationTest[
     With[{n = qecNoise[{<|"X" -> 2 qecP|>, "MeasurementError" -> qecP}]},
-        With[{x = QECPseudothreshold[QECCode["BitFlipCode"], n, "Rounds" -> 2]},
+        With[{x = QECCode["BitFlipCode"]["Pseudothreshold", n, "Rounds" -> 2]},
             RootReduce[(QECLogicalErrorRate[QECCode["BitFlipCode"], n, "Rounds" -> 2] - 2 qecP) /. qecP -> x]]],
     0,
     TestID -> "QEC-Pseudothreshold-phenomenological-reference"
@@ -1000,7 +1000,7 @@ VerificationTest[
         SameQ @@ (c["LogicalErrorRate", #] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>, flip}),
         SameQ @@ (QECDetectorModel[c, {#, "MeasurementError" -> qecP}, 1]["LogicalErrorRate"] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>, flip}),
         SameQ @@ (QECCircuit[c, {#, "MeasurementError" -> 1/50}, 1]["Stim"] & /@ {"BitFlip"[1/10], <|"X" -> 1/10|>}),
-        QECPseudothreshold[c, "BitFlip"[qecP]],
+        c["Pseudothreshold", "BitFlip"[qecP]],
         QECThreshold["Repetition"[{3, 5}], "BitFlip"[qecP]]
     }],
     {True, True, True, True, True, True, 1/2, 1/2},
@@ -1011,7 +1011,7 @@ VerificationTest[
 VerificationTest[
     With[{c = QECCode["BitFlipCode"], bad = "BitFlip"[2]},
         FailureQ /@ {QECLogicalErrorRate[c, bad], QECDecoder[c, bad], c["Decoder", bad], c["LogicalErrorRate", bad], QECDetectorModel[c, bad, 1],
-            QECCircuit[c, bad, 1], QECPseudothreshold[c, bad, All], QECThreshold["Repetition"[{3, 5}], bad, All]}],
+            QECCircuit[c, bad, 1], c["Pseudothreshold", bad, All], QECThreshold["Repetition"[{3, 5}], bad, All]}],
     ConstantArray[True, 8],
     {QECCode::rates, QECCode::rates, QECCode::rates, General::stop},
     TestID -> "QEC-Noise-one-refusal-everywhere"
@@ -1190,7 +1190,7 @@ VerificationTest[
    reference, and what the reference rate of a decoder is set from. *)
 VerificationTest[
     With[{c = QECCode["BitFlipCode"], b = <|"X" -> qecP, "Y" -> 2 qecP, "Z" -> 3 qecP|>},
-        {c["MeanWeight", b], QECPseudothreshold[c, b, All]["Reference"], QECDecoder[QECCode["Surface"[3]], b, "Method" -> {"Matching", "Approximate" -> True}]["ReferenceRates"]}],
+        {c["MeanWeight", b], c["Pseudothreshold", b, All]["Reference"], QECDecoder[QECCode["Surface"[3]], b, "Method" -> {"Matching", "Approximate" -> True}]["ReferenceRates"]}],
     {6 qecP, 6 qecP, {qecP -> 1/6000}},
     TestID -> "QEC-Noise-one-error-probability-of-a-qubit"
 ]
@@ -1274,8 +1274,8 @@ With[{one = IdentityMatrix[2], x = PauliMatrix[1], y = PauliMatrix[2], z = Pauli
           noise = Function[{px, py, pz}, {Sqrt[1 - px - py - pz] one, Sqrt[px] x, Sqrt[py] y, Sqrt[pz] z}]},
         VerificationTest[
             {rates[around[MatrixExp[-I w t z/2], noise[p, p, q]]], rates[around[MatrixExp[-I w t x/2], noise[p/3, p/3, p/3]]],
-             QECPseudothreshold[QECCode["SteaneCode"], QuantumChannel[around[MatrixExp[-I w t z/2], noise[p/3, p/3, p/3]]]] ===
-                 QECPseudothreshold[QECCode["SteaneCode"], "Depolarizing"[p]]},
+             QECCode["SteaneCode"]["Pseudothreshold", QuantumChannel[around[MatrixExp[-I w t z/2], noise[p/3, p/3, p/3]]]] ===
+                 QECCode["SteaneCode"]["Pseudothreshold", "Depolarizing"[p]]},
             {{1 - 2 p - q, p, p, q}, {1 - p, p/3, p/3, p/3}, True},
             TestID -> "QEC-Noise-rotating-frame"
         ];

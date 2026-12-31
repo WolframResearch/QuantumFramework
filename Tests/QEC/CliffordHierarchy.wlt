@@ -19,20 +19,22 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
+
+hierarchyLevel[u_, opts___] := QuantumOperator[u]["CliffordHierarchyLevel", opts];
 
 ccz = DiagonalMatrix[{1, 1, 1, 1, 1, 1, 1, -1}];
 rotation[theta_] := DiagonalMatrix[{1, Exp[I theta]}];
 
 
 VerificationTest[
-    QECCliffordHierarchyLevel /@ {"I", "X", "Y", "Z"},
+    hierarchyLevel /@ {"I", "X", "Y", "Z"},
     {1, 1, 1, 1},
     TestID -> "QEC-CliffordHierarchy-Paulis-are-level-one"
 ]
 
 VerificationTest[
-    QECCliffordHierarchyLevel /@ {"H", "S", "CNOT", "CZ", "SWAP"},
+    hierarchyLevel /@ {"H", "S", "CNOT", "CZ", "SWAP"},
     {2, 2, 2, 2, 2},
     TestID -> "QEC-CliffordHierarchy-Clifford-gates-are-level-two"
 ]
@@ -44,15 +46,15 @@ VerificationTest[
     Module[{h = {{1, 1}, {1, -1}} / Sqrt[2], s = {{1, 0}, {0, I}}, words, normal},
         words = Flatten[Table[Fold[#2 . #1 &, IdentityMatrix[2], w], {len, 0, 6}, {w, Tuples[{h, s}, len]}], 1];
         normal[m_] := Simplify[m / SelectFirst[Flatten[m], # =!= 0 &]];
-        {Union[QECCliffordHierarchyLevel /@ words], Length[DeleteDuplicates[normal /@ words]]}
+        {Union[hierarchyLevel /@ words], Length[DeleteDuplicates[normal /@ words]]}
     ],
     {{1, 2}, 24},
     TestID -> "QEC-CliffordHierarchy-the-one-qubit-Clifford-group"
 ]
 
 VerificationTest[
-    {QECCliffordHierarchyLevel["T"], QECCliffordHierarchyLevel["Toffoli"], QECCliffordHierarchyLevel[ccz],
-     QECCliffordHierarchyLevel["CS"]},
+    {hierarchyLevel["T"], hierarchyLevel["Toffoli"], hierarchyLevel[ccz],
+     hierarchyLevel["CS"]},
     {3, 3, 3, 3},
     TestID -> "QEC-CliffordHierarchy-the-chapter-13-gates-are-level-three"
 ]
@@ -60,29 +62,29 @@ VerificationTest[
 (* diag(1, e^(i pi / 2^k)) is the book's R_(pi / 2^(k+1)) up to phase, so it sits at
    level k + 1: Z at 1, S at 2, T at 3, sqrt(T) at 4, the next at 5. *)
 VerificationTest[
-    Table[QECCliffordHierarchyLevel[rotation[Pi / 2^k], "MaxLevel" -> 6], {k, 0, 4}],
+    Table[hierarchyLevel[rotation[Pi / 2^k], "MaxLevel" -> 6], {k, 0, 4}],
     {1, 2, 3, 4, 5},
     TestID -> "QEC-CliffordHierarchy-dyadic-rotations-climb-one-level-each"
 ]
 
 VerificationTest[
-    QECCliffordHierarchyLevel[rotation[1/10]],
+    hierarchyLevel[rotation[1/10]],
     Missing["AboveLevel", 4],
     TestID -> "QEC-CliffordHierarchy-a-generic-angle-is-in-no-level"
 ]
 
 (* A Clifford times a level-3 gate stays at 3; the global phase never matters. *)
 VerificationTest[
-    {QECCliffordHierarchyLevel[QuantumOperator["H"] @ QuantumOperator["T"]],
-     QECCliffordHierarchyLevel[Exp[I Pi / 7] Normal[QuantumOperator["T"]["MatrixRepresentation"]]],
-     QECCliffordHierarchyLevel[Exp[0.3 I] IdentityMatrix[2]]},
+    {hierarchyLevel[QuantumOperator["H"] @ QuantumOperator["T"]],
+     hierarchyLevel[Exp[I Pi / 7] Normal[QuantumOperator["T"]["MatrixRepresentation"]]],
+     hierarchyLevel[Exp[0.3 I] IdentityMatrix[2]]},
     {3, 3, 1},
     TestID -> "QEC-CliffordHierarchy-Cliffords-and-phases-do-not-move-the-level"
 ]
 
 VerificationTest[
-    FailureQ[QECCliffordHierarchyLevel[{{1, 1}, {0, 1}}]],
+    FailureQ[hierarchyLevel[{{1, 1}, {0, 1}}]],
     True,
-    {QECCliffordHierarchyLevel::gate},
+    {QuantumOperator::cliffordlevel, QuantumOperator::failprop},
     TestID -> "QEC-CliffordHierarchy-refuses-a-non-unitary"
 ]

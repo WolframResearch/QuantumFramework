@@ -23,7 +23,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -121,7 +121,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    {QECCode["9QubitCode"] == QECCode["ShorCode"], MemberQ[$QECCodeNames, "7QubitCode"]},
+    {QECCode["9QubitCode"] == QECCode["ShorCode"], MemberQ[Wolfram`QuantumFramework`QEC`PackageScope`$QECCodeNames, "7QubitCode"]},
     {True, True},
     TestID -> "QEC-Style-pauli-stabilizer-names"
 ]
@@ -140,9 +140,9 @@ VerificationTest[
    ============================================================================ *)
 
 VerificationTest[
-    {QECCodeQ[steane], QECCodeQ[QECCode[<|"Qubits" -> 3|>]], QECCodeQ[3],
-     QECDecoderQ[QECDecoder[steane]],
-     QECCircuitQ[QECCircuit["CatState"[4]]], steane["ValidQ"]},
+    {steane["ValidQ"], QECCode[<|"Qubits" -> 3|>]["ValidQ"], Wolfram`QuantumFramework`QEC`PackageScope`QECCodeQ[3],
+     QECDecoder[steane]["ValidQ"],
+     QECCircuit["CatState"[4]]["ValidQ"], steane["ValidQ"]},
     {True, False, False, True, True, True},
     TestID -> "QEC-Style-predicates"
 ]
@@ -190,7 +190,7 @@ VerificationTest[
 
 VerificationTest[
     Module[{f = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`codeMinimumLogical"], n},
-        QECClearCache[];
+        Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
         n = Length[DownValues[Evaluate[f]]];
         Block[{Wolfram`QuantumFramework`PackageScope`$QuantumFrameworkPropCache = False}, QECCode["SteaneCode"]["Distance"]];
         {Length[DownValues[Evaluate[f]]] - n, QECCode["SteaneCode"]["Distance"]; Length[DownValues[Evaluate[f]]] - n}

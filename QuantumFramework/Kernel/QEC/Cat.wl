@@ -112,15 +112,16 @@ catChecksCoverQ[pairs_List, patterns_List] := AllTrue[
    caught it, hides it.  So the faults of all locations, waits included, are combined up to
    t at a time.  Only the X pattern on the cat and the outcomes of the checks matter, and
    both add mod 2, so a set of faults is one integer: the pattern in the low m bits, the
-   checks above them.  Missing when there are more combinations than $QECExactDetectorLimit. *)
-catFaultTolerantQ[m_Integer, pairs_List, reps_Integer, t_Integer] := qecMemoKey[catFaultTolerantQ[m, pairs, reps, t]] = Catch[
+   checks above them.  Missing when there are more combinations than $QECLimits["Results"]. *)
+catFaultTolerantQ[m_Integer, pairs_List, reps_Integer, t_Integer] := catFaultTolerantQ[m, pairs, reps, t, qecLimits[]]
+catFaultTolerantQ[m_Integer, pairs_List, reps_Integer, t_Integer, limits_List] := qecMemoKey[catFaultTolerantQ[m, pairs, reps, t, limits]] = Catch[
     With[
         {instr = catInstructions[Range[m], m + 1, pairs, reps]},
         {run = framePropagateBatch[instr, m + 1, Catenate[Values[gadgetLocationFaults[instr, m + 1]]]]},
         {single = DeleteCases[Union[bitRowsToIntegers[Join[run["Heralds"], run["Frame"][[1, All, ;; m]], 2]]], 0]},
         Fold[
             Function[{sets, s},
-                If[Length[sets] Length[single] > $QECExactDetectorLimit, Throw[Missing["TooLarge"], catFaultTolerantQ]];
+                If[Length[sets] Length[single] > qecLimit["Results"], Throw[Missing["TooLarge"], catFaultTolerantQ]];
                 With[{more = Union[sets, Flatten[Outer[BitXor, sets, single]]]},
                     {weights = DigitCount[Select[more, # < 2^m &], 2, 1]},
                     If[Max[MapThread[Min, {weights, m - weights}]] > s, Throw[False, catFaultTolerantQ]];

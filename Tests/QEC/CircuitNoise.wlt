@@ -32,7 +32,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -122,10 +122,9 @@ qecBF = QECCode["BitFlipCode"];
 qecDem1 = QECDetectorModel[qecBF, {"BitFlip"[qecP], "MeasurementError" -> qecQ}, 1];
 
 VerificationTest[
-    FailureQ[QECDetectorModel[qecBF, "BitFlip"[qecP], 1]],
-    True,
-    {QECCircuit::level},
-    TestID -> "QEC-CircuitNoise-dem-refuses-code-capacity"
+    With[{dem = QECDetectorModel[qecBF, "BitFlip"[qecP], 1]}, {dem["Detectors"], dem["LogicalErrorRate"] === QECLogicalErrorRate[qecBF, "BitFlip"[qecP]]}],
+    {2, True},
+    TestID -> "QEC-CircuitNoise-dem-of-code-capacity"
 ]
 
 VerificationTest[
@@ -355,10 +354,9 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECCircuit[qecBF, "Depolarizing"[1/100], 1]],
+    StringContainsQ[QECCircuit[qecBF, "Depolarizing"[1/100], 1]["Stim"], "PAULI_CHANNEL_1"],
     True,
-    {QECCircuit::level},
-    TestID -> "QEC-CircuitNoise-stim-refuses-code-capacity"
+    TestID -> "QEC-CircuitNoise-stim-of-code-capacity"
 ]
 
 VerificationTest[

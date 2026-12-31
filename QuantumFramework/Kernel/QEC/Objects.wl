@@ -2,14 +2,13 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECCodeQ]
-PackageExport[QECDecoderQ]
-PackageExport[QECDetectorModelQ]
-PackageExport[QECCircuitQ]
-
+PackageScope[QECCodeQ]
+PackageScope[QECDecoderQ]
+PackageScope[QECDetectorModelQ]
+PackageScope[QECCircuitQ]
 PackageScope[$QECObjectHeads]
 PackageScope[QECThresholdQ]
-PackageScope[QECPseudothresholdQ]
+PackageScope[QECPseudothresholdReportQ]
 PackageScope[qecObjectDataQ]
 PackageScope[qecOrderRules]
 
@@ -29,7 +28,7 @@ $qecObjects = {
     QECDecoder -> {QECDecoderQ, {"Code", "Method"}},
     QECDetectorModel -> {QECDetectorModelQ, {"DetectorMatrix", "ObservableMatrix", "Probabilities"}},
     QECThreshold -> {QECThresholdQ, {"Method", "Value"}},
-    QECPseudothreshold -> {QECPseudothresholdQ, {"Value", "Code", "Noise"}},
+    QECPseudothresholdReport -> {QECPseudothresholdReportQ, {"Value", "Code", "Noise"}},
     QECCircuit -> {QECCircuitQ, {"Kind", "Instructions", "Qubits"}}
 };
 
@@ -58,14 +57,12 @@ qecPropertyMessage[h_, obj_, prop_String, args_List] := If[
 Scan[
     Function[rule, With[{h = First[rule], q = rule[[2, 1]], keys = rule[[2, 2]]},
 
-        q::usage = SymbolName[q] <> "[expr] gives True if expr is a valid " <> SymbolName[h] <> " object, and False otherwise.";
-
         q[obj_h] := System`Private`HoldValidQ[obj] || qecObjectDataQ[obj, keys];
         q[___] := False;
 
         obj_h /; System`Private`HoldNotValidQ[obj] && qecObjectDataQ[obj, keys] := System`Private`HoldSetValid[obj];
 
-        h[a_Association]["ValidQ"] := q[h[a]];
+        obj_h["ValidQ"] := q[obj];
         h[a_Association]["AllProperties"] := Union[h[a]["Properties"], {"Properties", "AllProperties", "ValidQ"}];
 
         MessageName[h, "undefprop"] = StringReplace[$undefpropTemplate, "`2`" -> SymbolName[h]];
@@ -74,6 +71,9 @@ Scan[
     ]],
     $qecObjects
 ];
+
+(* N leaves these as they are, since their matrices and counts are whole numbers.  Their results can be made decimal. *)
+SetAttributes[{QECCode, QECCircuit, QECDetectorModel, QECDecoder}, NHoldAll];
 
 (* A rule whose property is a pattern is not always placed after the named ones, and the
    catch-all would then speak before a named property is tried.  Moving it to the end of

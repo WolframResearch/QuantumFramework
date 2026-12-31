@@ -330,11 +330,11 @@ acceptedQ[heralds_List, checks_List] := ! MemberQ[First[heraldParities[{heralds}
 (* ---- what a single fault leaves behind, with the correction applied ---- *)
 
 (* Every location of an instruction list and the faults each can carry: the
-   detector model's own enumeration, with every rate set to one, grouped by
+   outcomes of the noise at every place, with every rate set to one, grouped by
    location -- a reset, a measurement, a one- or two-qubit gate, or a wait. *)
 gadgetLocationFaults[instr_List, nq_Integer] := With[
     {rates = <|"OneQubit" -> 1, "TwoQubit" -> 1, "Measurement" -> 1, "Reset" -> 1, "Idle" -> 1|>},
-    GroupBy[Join[circuitMechanisms[instr, rates], idleMechanisms[instr, nq, rates]], #["Location"] &, #[[All, "Faults"]] &]
+    GroupBy[noiseLocations[circuitWithNoise[instr, nq, rates]], #["Location"] &, #[[All, "Faults"]] &]
 ]
 
 acceptEitherSpelling[gadgetLocationFaults];

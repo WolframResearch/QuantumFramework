@@ -2,8 +2,7 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[$QECCodeNames]
-
+PackageScope[$QECCodeNames]
 PackageScope[codeCatalog]
 PackageScope[$QECFamilyNames]
 PackageScope[classicalHammingMatrix]
@@ -41,8 +40,6 @@ $QECFamilyNames = {
 
 (* The names the framework's PauliStabilizer gives the same codes. *)
 $QECCodeAliases = <|"7QubitCode" -> "SteaneCode", "9QubitCode" -> "ShorCode"|>;
-
-$QECCodeNames::usage = "$QECCodeNames lists the names of codes and of code families that QECCode accepts.";
 
 $QECCodeNames := Join[Keys[$QECNamedCodes], Keys[$QECCodeAliases], $QECFamilyNames]
 

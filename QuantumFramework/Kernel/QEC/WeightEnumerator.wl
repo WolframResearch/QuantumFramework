@@ -2,7 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[$QECStabilizerGroupLimit]
 
 PackageScope[codeStabilizerGroup]
 PackageScope[codeWeightEnumerator]
@@ -27,13 +26,11 @@ PackageScope[codeCodespaceProbability]
    In general it is needed, so "SignedWeightEnumerator" is Sum phase(M) x^wt M, and
    "CodespaceProbability" gives the trace for any one-qubit state without a 2^n matrix.
 
-   The group is listed once for each code, and $QECStabilizerGroupLimit bounds its size. *)
+   The group is listed once for each code, and $QECLimits["StabilizerGroup"] bounds its size. *)
 
-$QECStabilizerGroupLimit::usage = "$QECStabilizerGroupLimit is the largest stabilizer group, in elements, that a code enumerates to compute its weight enumerators and code-space probabilities.";
 
-$QECStabilizerGroupLimit = 2^20;
 
-QECCode::groupbig = "The stabilizer group has 2^`1` elements, above $QECStabilizerGroupLimit = `2`. Raise the limit to enumerate it.";
+QECCode::groupbig = "The stabilizer group has 2^`1` elements, above $QECLimits[\"StabilizerGroup\"] = `2`. Raise the limit to enumerate it.";
 QECCode::blochstate = "`1` is not a one-qubit state. Give a one-qubit QuantumState that is not zero, or a Bloch vector {x, y, z} of real numbers with length at most 1.";
 
 
@@ -47,7 +44,7 @@ codeStabilizerGroup[a_Association] := qecMemoKey[codeStabilizerGroup[a]] = Fold[
     codeVectors[a]
 ]
 
-stabilizerGroupAllowedQ[a_Association] := 2^codeStabilizerCount[a] <= $QECStabilizerGroupLimit
+stabilizerGroupAllowedQ[a_Association] := 2^codeStabilizerCount[a] <= qecLimit["StabilizerGroup"]
 
 (* Hermitian elements only have phase 0 or 2; i^e is then +1 or -1. *)
 rowSigns[rows_List] := I^rows[[All, -1]]
@@ -116,7 +113,7 @@ QECCode[a_Association]["DualWeightEnumerator", x_] := groupProperty[a, "DualWeig
 groupProperty[a_Association, prop_String, args___] := If[
     stabilizerGroupAllowedQ[a],
     enumerator[a, prop, args],
-    qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], $QECStabilizerGroupLimit]
+    qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], qecLimit["StabilizerGroup"]]
 ]
 
 (* the coefficients, or with a variable the polynomial *)
@@ -128,7 +125,7 @@ enumerator[a_, prop_String, x_] := enumeratorPolynomial[enumerator[a, prop], x]
 QECCode[a_Association]["CodespaceProbability", state_] := With[{r = blochVector[state]},
     Which[
         FailureQ[r], qecMessageFailure[QECCode::blochstate, state],
-        ! stabilizerGroupAllowedQ[a], qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], $QECStabilizerGroupLimit],
+        ! stabilizerGroupAllowedQ[a], qecMessageFailure[QECCode::groupbig, codeStabilizerCount[a], qecLimit["StabilizerGroup"]],
         True, codeCodespaceProbability[a, r]
     ]
 ]

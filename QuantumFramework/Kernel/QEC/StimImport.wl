@@ -4,6 +4,7 @@ Package["Wolfram`QuantumFramework`QEC`"]
 
 PackageScope[stimParse]
 PackageScope[stimMechanisms]
+PackageScope[stimNoisyCircuit]
 PackageScope[stimEffects]
 PackageScope[stimModel]
 PackageScope[stimExactMarker]
@@ -111,8 +112,9 @@ stimRecord[s_String] := Replace[
 
 (* ---- the whole circuit ---- *)
 
-(* <|"Instructions" -> the package's instruction list,
-     "Noise" -> {{anchor, channel, qubits, line}, ...},
+(* <|"Circuit" -> the package's list with the noise in place, where an element still has the
+        text of its rate, {"Noise", {channel, number}, qubits, {line, arguments}},
+     "Instructions" -> the same without the noise,
      "Detectors" -> record numbers of each detector, "Observables" -> likewise,
      "DetectorCoordinates", "Qubits", "Records"|>
    or a Failure that names the line at fault. *)
@@ -126,33 +128,36 @@ stimParse[text_String] := Catch[
 
 stimParseLines[lines_List] := With[{read = FoldPairList[stimStep, {0, 0, {}}, lines]},
     {all = Function[kind, Catenate[Cases[read, (kind -> entries_) :> entries]]]},
-    {instructions = all["Instructions"], noise = all["Noise"], detectors = all["Detectors"],
+    {circuit = all["Circuit"], detectors = all["Detectors"],
      observables = GroupBy[all["Observables"], First -> Last, Catenate]},
     stimFixedParities[<|
-        "Instructions" -> instructions,
-        "Noise" -> noise,
+        "Circuit" -> circuit,
+        "Instructions" -> noiselessCircuit[circuit],
         "Detectors" -> detectors[[All, 1]],
         "Observables" -> Table[Lookup[observables, k, {}], {k, 0, Max[-1, Keys[observables]]}],
         "DetectorCoordinates" -> detectors[[All, 2]],
-        "Qubits" -> Max[1, Cases[instructions, _Integer, {2}], Flatten[noise[[All, 3]]]],
-        "Records" -> Count[instructions, {"M", _}]
+        "Qubits" -> Max[1, Flatten[Replace[circuit, {{"Noise", _, on_, _} :> on, {_, on__} :> {on}}, {1}]]],
+        "Records" -> Count[circuit, {"M", _}]
     |>, detectors[[All, 3]]]
 ]
 
-(* What one line adds, as kind -> entries, and the state after it: the numbers of instructions
+(* What one line adds, as kind -> entries, and the state after it: the numbers of noise elements
    and of measurement records so far, and the shift of the coordinates. *)
-stimStep[state : {instructions_, records_, shift_}, l : {n_, name_, args_, _}] := With[
-    {gates = Function[list, {"Instructions" -> list, {instructions + Length[list], records + Count[list, {"M", _}], shift}}]},
+stimStep[state : {choices_, records_, shift_}, l : {n_, name_, args_, _}] := With[
+    {gates = Function[list, {"Circuit" -> list, {choices, records + Count[list, {"M", _}], shift}}],
+     noise = Function[targets, {
+        "Circuit" -> MapIndexed[{"Noise", {name, choices + First[#2]}, #1, {n, args}} &, targets],
+        {choices + Length[targets], records, shift}}]},
     Switch[name,
         "QUBIT_COORDS", stimCoordinates[l]; stimTargets[l]; {"None" -> {}, state},
         "TICK", stimBare[l]; stimNoTargets[l]; {"None" -> {}, state},
         "SHIFT_COORDS", stimNoTargets[l]; With[{c = stimCoordinates[l]}, {k = Max[Length[shift], Length[c]]},
-            {"None" -> {}, {instructions, records, PadRight[shift, k] + PadRight[c, k]}}],
+            {"None" -> {}, {choices, records, PadRight[shift, k] + PadRight[c, k]}}],
         "R" | "H" | "M", stimBare[l]; gates[{name, #} & /@ stimTargets[l]],
         "MR", stimBare[l]; gates[Catenate[{{"M", #}, {"R", #}} & /@ stimTargets[l]]],
         "CX", stimBare[l]; gates[{"CNOT", Splice[#]} & /@ stimPairs[l]],
-        "DEPOLARIZE1" | "X_ERROR", {"Noise" -> ({instructions, name, {#}, n, args} & /@ stimTargets[l]), state},
-        "DEPOLARIZE2", {"Noise" -> ({instructions, name, #, n, args} & /@ stimPairs[l]), state},
+        "DEPOLARIZE1" | "X_ERROR", noise[List /@ stimTargets[l]],
+        "DEPOLARIZE2", noise[stimPairs[l]],
         "DETECTOR", With[{r = stimRecords[l, records], c = stimCoordinates[l]},
             {"Detectors" -> {{r, c + PadRight[shift, Length[c]], n}}, state}],
         "OBSERVABLE_INCLUDE", With[{k = Replace[args, {{x_} :> stimNumber[x], _ -> $Failed}]},
@@ -222,26 +227,20 @@ stimRecords[{n_, name_, _, ts_}, records_Integer] := With[{k = stimRecord /@ ts}
 
 (* ---- noise ---- *)
 
-(* Every mutually exclusive outcome of every location, with the marker replaced:
-   the rows of faultLocation, with {channel, location number} as the location.
-   A noise argument other than the marker is refused, and so is a rate that is a
-   number but not a probability. *)
-stimMechanisms[_Association, _ -> rate_] /; ! probabilityQ[rate] := qecMessageFailure[QECCircuit::rate, rate]
-stimMechanisms[parsed_Association, marker_ -> rate_] := Catch[
-    Catenate @ MapIndexed[stimLocation[#1, First[#2], marker, rate] &, parsed["Noise"]],
-    stimTag
-]
+(* Every outcome of every choice, the rows of noiseLocations, with the marker replaced and
+   {channel, number} as the location.  A noise argument other than the marker is refused, and so
+   is a rate that is a number but not a probability. *)
+stimMechanisms[_Association, _ -> rate_] /; ! possibleRateQ[rate] := qecMessageFailure[QECCircuit::rate, rate]
+stimMechanisms[parsed_Association, spec_Rule] := Replace[stimNoisyCircuit[parsed, spec], circuit_List :> noiseLocations[circuit]]
+stimNoisyCircuit[parsed_Association, marker_ -> rate_] := Catch[stimNoise[#, marker, rate] & /@ parsed["Circuit"], stimTag]
 
-stimLocation[{anchor_, channel_, qs_, n_, args_}, k_Integer, marker_, rate_] := (
+stimNoise[{"Noise", label : {channel_, _}, qs_, {n_, args_}}, marker_, rate_] := (
     If[ Length[args] =!= 1 || stimNumber[First[args]] =!= marker,
         Throw[qecMessageFailure[QECCircuit::othermarker, StringRiffle[args, ", "], channel, n, marker], stimTag]
     ];
-    faultLocation[{channel, k}, anchor, qs, Switch[channel,
-        "X_ERROR", flipOutcomes[rate],
-        "DEPOLARIZE1", depolarizingOutcomes[rate, 1],
-        "DEPOLARIZE2", depolarizingOutcomes[rate, 2]
-    ]]
+    {"Noise", label, qs, If[channel === "X_ERROR", "BitFlip", "Depolarizing"][rate]}
 )
+stimNoise[instruction_, _, _] := instruction
 
 
 (* ---- what each outcome does ---- *)
@@ -282,6 +281,7 @@ stimModel[parsed_Association, spec_Rule] := Replace[
                 "Z" -> {zparts[[1, keep]], zparts[[2, keep]]}
             |>,
             "Source" -> "Stim",
+            "Marker" -> First[spec],
             "Rate" -> Last[spec],
             "Experiment" -> stimExperiment[parsed]
         |>]]

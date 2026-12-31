@@ -19,7 +19,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -68,7 +68,7 @@ VerificationTest[
 
 VerificationTest[
     Keys[QECLogicalErrorRate[bitFlip, "BitFlip"[1/10], 1000, All]],
-    {"Rate", "Acceptance", "Accepted", "Shots", "Decision"},
+    {"Rate", "Acceptance", "Failure", "Accepted", "Shots", "Decision"},
     TestID -> "QEC-Decoder-sampled-report-keys"
 ]
 
@@ -99,7 +99,7 @@ VerificationTest[
     With[{r = bitFlipDem["LogicalErrorRate", 2000, All]},
         {Keys[r], r["Acceptance"], 0 <= r["Rate"] < 0.05}
     ],
-    {{"Rate", "Acceptance", "Accepted", "Shots", "Decision"}, 1., True},
+    {{"Rate", "Acceptance", "Failure", "Accepted", "Shots", "Decision"}, 1., True},
     TestID -> "QEC-Decoder-detector-model-samples"
 ]
 
@@ -214,13 +214,12 @@ VerificationTest[
     TestID -> "QEC-Decoder-wrong-syndrome-correction-refused-by-exact-rate"
 ]
 
-(* refused before any sample is drawn: the random state is untouched *)
+(* with random runs the function is asked about the syndromes that were drawn, and refused as well *)
 VerificationTest[
-    {FailureQ[SeedRandom[7]; QECLogicalErrorRate[bitFlip, "BitFlip"[1/10], 2000, "Decoder" -> qecWrongDecoder]],
-     RandomReal[] === (SeedRandom[7]; RandomReal[])},
-    {True, True},
+    FailureQ[BlockRandom[SeedRandom[7]; QECLogicalErrorRate[bitFlip, "BitFlip"[1/10], 2000, "Decoder" -> qecWrongDecoder]]],
+    True,
     {QECDecoder::wrongsyn},
-    TestID -> "QEC-Decoder-wrong-syndrome-correction-refused-before-sampling"
+    TestID -> "QEC-Decoder-wrong-syndrome-correction-refused-by-sampled-rate"
 ]
 
 (* A valid correction in the wrong logical class is still a valid answer, scored as a
@@ -374,7 +373,7 @@ VerificationTest[
 (* A likelihood decoder object is refused when both its table and the calculation for one
    record would pass the limit, and never hands back an unevaluated lookup. *)
 VerificationTest[
-    Block[{$QECExactDetectorLimit = 4},
+    Block[{$QECLimits = <|"Results" -> 4|>},
         FailureQ[QECDecoder[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[1/1000], 1], "Method" -> "MaximumLikelihood"]]],
     True,
     {QECLogicalErrorRate::carried},

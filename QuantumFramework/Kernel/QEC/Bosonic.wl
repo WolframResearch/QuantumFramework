@@ -32,12 +32,17 @@ ncTimes[x_, y_] := x ** y
 
 
 QECBosonicCode::words = "Codewords must be two associations <|n -> amplitude|> in the Fock basis, or two lists of {coefficient, amplitude} pairs in the coherent basis.";
+QECBosonicCode::name = "`1` is not a code that is built by its name. The names are \"Binomial\"[N, S], with two integers that are not negative, and \"Cat\"[legs, alpha]. Any other code of one mode is given by its two codewords.";
 QECBosonicCode::legs = "A cat code needs an even number of at least 2 legs; `1` was given.";
 QECBosonicCode::vars = "`1` does not name the ladder operators of a single mode.";
 QECBosonicCode::states = "QuantumState codewords must be pure states of a single mode.";
 QECBosonicCode::channel = "`1` is not an error channel: use \"Loss\"[L], \"Gain\"[G], \"Dephasing\"[D], \"Displacement\"[L], a list of these, a list of channel names at a common order such as {\"Loss\", \"Dephasing\"}[K], or a list of ladder-operator errors.";
 
 Options[QECBosonicCode] = {Assumptions -> True};
+
+(* every property of an oscillator code is calculated with ladder operators *)
+QECBosonicCode[_Association] /; ! Wolfram`QuantumFramework`SecondQuantization`PackageScope`ladderAlgebraQ[] := qecMessageFailure[QECBosonicCode::version, $VersionNumber]
+QECBosonicCode::version = "Codes for an oscillator need the function WeylAlgebra, which comes with Wolfram Language 15; this is version `1`.";
 
 fockWordQ[w_] := AssociationQ[w] && AllTrue[Keys[w], IntegerQ[#] && NonNegative[#] &]
 coherentWordQ[w_] := MatchQ[w, {{_, _} ..}]
@@ -95,6 +100,8 @@ QECBosonicCode["Cat"[legs_Integer, al_], vars : Except[_Rule | _RuleDelayed] : A
                 {r, {0, legs/2}}],
             "Coherent", <|"Legs" -> legs, "Alpha" -> al|>, vars, OptionValue[Assumptions]]
     ]
+
+QECBosonicCode[spec : _String | _String[___], ___] := qecMessageFailure[QECBosonicCode::name, spec]
 
 
 componentElement[a_Association, x_, y_, expr_] :=

@@ -18,7 +18,7 @@ Needs["Wolfram`QuantumFramework`QEC`"];
 (* Derived properties are memoised on the code's data.  A kernel that already
    held results from an earlier load would let those outrank the definitions just
    read, so the tests would silently check the old package. *)
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* The row functions and helpers that Pauli strings and QECCode["CSS"[...]]
    stand on, in PackageScope since step 5 of the API redesign. *)

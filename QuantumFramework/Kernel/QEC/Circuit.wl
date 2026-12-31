@@ -258,11 +258,10 @@ gapWaits[q_Integer, {layer_, anchor_}, {next_, _}] := Table[{anchor, L, q}, {L, 
 
 (* Every idle (layer, qubit) of the circuit, as {anchor, layer, qubit}.
 
-   This is the single source of truth for idling, and it is shared deliberately: the
-   detector model turns each slot into a mechanism, and the Stim writer turns each
-   slot into a DEPOLARIZE1 at the same anchor.  If the two computed their own the
-   exported circuit could drift from the model it is supposed to cross-check, which
-   would break the one thing the bridge is for. *)
+   The waits of every circuit are found here, except those of extended rectangles (exRecLiveWaits
+   in ExRec.wl).  waitingNoise (CircuitNoise.wl) writes the noise of
+   each into the list of the circuit, and the detector model and the text for Stim are both made
+   from that list. *)
 circuitIdleSlots[instr_List, nq_Integer] :=
     SortBy[Catenate[gapWaits @@@ circuitGaps[instr, nq]], {#[[2]], #[[3]]} &]
 

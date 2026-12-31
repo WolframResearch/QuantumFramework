@@ -11,7 +11,7 @@
    idle mechanisms hang off the layers.
 
    The load-bearing test in this file is the regression one: with Idle -> 0, the
-   default, idleMechanisms returns {} and every number the package produced before
+   default, no waiting noise is written and every number the package produced before
    the schedule existed is unchanged.  Everything else here is about the schedule
    being a valid schedule.
    ============================================================================ *)
@@ -21,7 +21,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -30,8 +30,10 @@ qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 
 qecSchedule   = Symbol[qecScope <> "circuitSchedule"];
 qecIdleQubits = Symbol[qecScope <> "circuitIdleQubits"];
-qecIdleMech   = Symbol[qecScope <> "idleMechanisms"];
-qecMechanisms = Symbol[qecScope <> "circuitFaultMechanisms"];
+(* the outcomes of all noise in a circuit, and those of waiting alone, read from the circuit with its noise in place *)
+qecLocations  = Symbol[qecScope <> "noiseLocations"];
+qecIdleMech[instr_, nq_, rates_] := Select[qecLocations[Symbol[qecScope <> "circuitWithNoise"][instr, nq, rates]], First[#["Location"]] === "Idle" &];
+qecMechanisms[a_, noise_, rounds_] := qecLocations[Symbol[qecScope <> "noisyCircuit"][a, noise, rounds]];
 qecCodeData   = Symbol[qecScope <> "codeData"];
 qecCircInstr  = Symbol[qecScope <> "codeCircuitInstructions"];
 qecFrame      = Symbol[qecScope <> "framePropagate"];

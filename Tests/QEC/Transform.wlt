@@ -30,7 +30,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -102,7 +102,7 @@ VerificationTest[
 ]
 
 VerificationTest[
-    $QECExactDetectorLimit,
+    $QECLimits["Results"],
     2^24,
     TestID -> "QEC-Transform-exact-limit"
 ]
@@ -381,9 +381,9 @@ VerificationTest[
    limit tests the order without a large allocation: the refusal arrives and no
    table is stored. *)
 VerificationTest[
-    QECClearCache[];
+    Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
     With[{before = Length[DownValues[Evaluate[qecMLData]]]},
-        {FailureQ[Block[{$QECExactDetectorLimit = 4},
+        {FailureQ[Block[{$QECLimits = <|"Results" -> 4|>},
             QECLogicalErrorRate[QECCode["BitFlipCode"], "Circuit"[1/1000], "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]]],
          Length[DownValues[Evaluate[qecMLData]]] - before}],
     {True, 0},
@@ -392,10 +392,10 @@ VerificationTest[
 ]
 
 VerificationTest[
-    QECClearCache[];
+    Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
     With[{before = Length[DownValues[Evaluate[qecMLData]]],
             dem = First[QECDetectorModel[QECCode["BitFlipCode"], "Circuit"[1/1000], 1]]},
-        {FailureQ[Block[{$QECExactDetectorLimit = 4}, qecMLData[dem, Automatic]]],
+        {FailureQ[Block[{$QECLimits = <|"Results" -> 4|>}, qecMLData[dem, Automatic]]],
          Length[DownValues[Evaluate[qecMLData]]] - before}],
     {True, 0},
     {QECLogicalErrorRate::detbig},
@@ -404,7 +404,7 @@ VerificationTest[
 
 (* The control: at the ordinary limit the same request builds its table once. *)
 VerificationTest[
-    QECClearCache[];
+    Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
     With[{before = Length[DownValues[Evaluate[qecMLData]]]},
         {NumericQ[QECLogicalErrorRate[QECCode["BitFlipCode"], "Circuit"[1/1000], "Rounds" -> 1, "Decoder" -> "MaximumLikelihood"]],
          Length[DownValues[Evaluate[qecMLData]]] - before}],
@@ -460,7 +460,7 @@ VerificationTest[
    goes through at its own rate. *)
 VerificationTest[
     With[{dem = QECCircuit["R 0\nX_ERROR(0.01) 0\nM 0\nOBSERVABLE_INCLUDE(0) rec[-1]", 1/100 -> 1/100]["DetectorModel"]},
-        Function[method, QECClearCache[]; dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]] /@
+        Function[method, Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[]; dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]] /@
             {Automatic, "MaximumLikelihood", "Matching"}
     ],
     {1/100, 1/100, 1/100},
@@ -470,7 +470,7 @@ VerificationTest[
 (* A circuit that declares no observable has no logical error rate, whatever the decoder. *)
 VerificationTest[
     With[{dem = QECCircuit["R 0\nX_ERROR(0.01) 0\nM 0", 1/100 -> 1/100]["DetectorModel"]},
-        Function[method, QECClearCache[]; First[dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]]] /@
+        Function[method, Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[]; First[dem["LogicalErrorRate", QECDecoder[dem, "Method" -> method]]]] /@
             {Automatic, "MaximumLikelihood", "Matching"}
     ],
     {"nological", "nological", "nological"},

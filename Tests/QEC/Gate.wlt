@@ -14,7 +14,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 gtScope = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`" <> #] &;
 

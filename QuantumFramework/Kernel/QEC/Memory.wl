@@ -2,8 +2,8 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[$QECExactDetectorLimit]
 
+PackageScope[tableDecision]
 PackageScope[demRowKeys]
 PackageScope[demGroups]
 PackageScope[drawnRuns]
@@ -12,14 +12,23 @@ PackageScope[failedRuns]
 PackageScope[demSampledWith]
 PackageScope[sampledRate]
 PackageScope[demExactFailure]
-PackageScope[demRate]
-PackageScope[demRateOf]
+PackageScope[codeExperiment]
+PackageScope[$experimentKeys]
+PackageScope[experimentTableOf]
+PackageScope[decisionReport]
+PackageScope[rateCallQ]
+PackageScope[askedRate]
 PackageScope[decisionTable]
 PackageScope[exactDecision]
 PackageScope[conditionalReport]
-PackageScope[demSampledReport]
-PackageScope[demTableFor]
 PackageScope[resultsRead]
+PackageScope[readTable]
+PackageScope[oneTypeRead]
+PackageScope[functionDecision]
+PackageScope[readoutOf]
+PackageScope[otherExperiment]
+PackageScope[otherExperimentRefusal]
+PackageScope[functionAnswers]
 
 
 (* THE MEMORY EXPERIMENT.  Prepare a codeword, run r noisy rounds, read all checks once without
@@ -32,7 +41,7 @@ PackageScope[resultsRead]
        P'[s] = P[s] (1 - sum_i p_i) + sum_i p_i P[s xor sig_i],
 
    and the exact rate is a sum over this law (Transform.wl), an exact expression if the rates
-   have symbols.  $QECExactDetectorLimit bounds its size; larger experiments are sampled.
+   have symbols.  $QECLimits["Results"] bounds its size; larger experiments are sampled.
 
    The default decision is the most probable class given all results: from the table of all
    records (Transform.wl) or, for the sampled runs of a larger experiment, run by run
@@ -44,11 +53,10 @@ PackageScope[resultsRead]
    for which it proves fault tolerance.  Here all rounds are used together.  The failure rate is
    exact, and it is no proof of fault tolerance. *)
 
-$QECExactDetectorLimit::usage = "$QECExactDetectorLimit is the most numbers that one table or matrix may have, among them the probabilities of all records and classes that an exact logical error rate with noisy checks sums over.";
-$QECExactDetectorLimit = 2^24;
 
-QECLogicalErrorRate::detbig = "The detector model has `1` detectors and `2` observables, so an exact rate, or a table of all decisions, needs `3` numbers, above $QECExactDetectorLimit = `4`. Give a number of samples as a third argument, use fewer rounds, or for one readout of a CSS code let the decision use fewer checks, \"Results\" -> \"ReadoutChecks\".";
+QECLogicalErrorRate::detbig = "The detector model has `1` detectors and `2` observables, so an exact rate, or a table of all decisions, needs `3` numbers, above $QECLimits[\"Results\"] = `4`. Give a number of samples as a third argument, use fewer rounds, or for one readout of a CSS code let the decision use fewer checks, \"Results\" -> \"ReadoutChecks\".";
 QECLogicalErrorRate::lightest = "\"MinimumWeight\" undoes the lightest error that explains one syndrome, so it needs checks that are read without error. With noisy checks use the default, the most probable class given the results of all rounds, or \"Decoder\" -> \"Matching\".";
+QECLogicalErrorRate::runs = "The number of random runs must be a positive integer; got `1`.";
 QECLogicalErrorRate::symbolicshots = "A sampled rate needs numeric noise rates.";
 QECLogicalErrorRate::decoder = "`1` is not a decoder; the choices are `2`.";
 QECLogicalErrorRate::refrate = "A decoder cannot be chosen at the reference `1`; give a physical error rate above 0 and at most 1 that the noise reaches, or rules that make every rate of the noise a probability.";
@@ -93,19 +101,20 @@ drawnRuns[a_Association, count_Integer] := With[
         ConstantArray[0, {3, count}],
         Function[rows,
             keys[[All, RandomChoice[
-                Append[a["Probabilities"][[rows]], 1 - Total[a["Probabilities"][[rows]]]] -> Append[rows, 0],
+                Append[a["Probabilities"][[rows]], Max[0, 1 - Total[a["Probabilities"][[rows]]]]] -> Append[rows, 0],
                 count
             ] + 1]]
         ] /@ demGroups[a]
     ]
 ]
 
-(* One cycle of perfect checks: the errors are drawn on the qubits and labelled, which is much
-   faster for many qubits than drawing one location after the other. *)
-drawnRuns[m_Association ? oneCycleQ, count_Integer] := With[
+(* One cycle of perfect checks with the same independent choice on every qubit: the errors
+   of all qubits are drawn at once and labelled, which is much faster for many qubits than drawing
+   one location after the other.  A table without a description of its noise is drawn row by row. *)
+drawnRuns[m_Association ? oneCycleQ, count_Integer] /; KeyExistsQ[m, "Noise"] && ! elementNoiseQ[m["Noise"]] := With[
     {labels = codeErrorLabels[m["Code"], noiseSampleRows[m["Noise"], m["Code"]["Qubits"], count]],
      read = readoutColumns[m["Code"], Lookup[m, "Basis", All], Lookup[m, "Results", "AllChecks"]]},
-    Append[bitRowsToIntegers[labels[[All, #]]] & /@ {First[read], m["Checks"] + Last[read]}, ConstantArray[0, count]]
+    Append[bitRowsToIntegers[labels[[All, #]]] & /@ {Lookup[m, "Read", First[read]], m["Checks"] + Last[read]}, ConstantArray[0, count]]
 ]
 
 (* What a decision answers to each of the results, -1 where it gives no answer.  A matching
@@ -140,6 +149,7 @@ acceptedReport[accepted_List, count_Integer] := (
     <|
         "Rate" -> N[conditionalRate[Total[accepted], Length[accepted]]],
         "Acceptance" -> N[Length[accepted] / count],
+        "Failure" -> N[Total[accepted] / count],
         "Accepted" -> Length[accepted],
         "Shots" -> count
     |>
@@ -177,10 +187,10 @@ possibleRates[a_Association, symbols_List] := With[{rates = a["Probabilities"]},
 (* Heralds join the state space, because conditioning needs the JOINT distribution:
    P(fail | accepted) = P(fail and accepted) / P(accepted), and both numerator and
    denominator are sums over it.  That makes the space 2^(det+obs+heralds), so
-   $QECExactDetectorLimit bites sooner on a post-selected circuit -- which is
+   $QECLimits["Results"] bites sooner on a post-selected circuit -- which is
    honest, since post-selection is exactly where sampling is the better route. *)
 (* The report of a table on a model, exact: the common sum of Transform.wl, over state spaces up
-   to $QECExactDetectorLimit = 2^24. *)
+   to $QECLimits["Results"] = 2^24. *)
 demExactFailure[a_Association, table_, cycles_Integer : 1] := Replace[patternsRefusal[a], None :>
     exactly[failureReport[demTableVector[a, table], cycles], a]
 ]
@@ -202,20 +212,20 @@ conditionalReport[{num_, den_}, a_Association] := With[{rate = whereAccepted[con
 ]
 
 
-(* ---- any decoder as a table ---- *)
+(* ---- a table that is given ---- *)
 
-(* What the exact rate dem["LogicalErrorRate", dec] scores: a table, a detector-model or matching
-   QECDecoder, or a decoder name as the rate's "Decoder" option takes it. *)
-(* A table is read in either spelling: a detector pattern as its 0/1 list or as the
-   integer of those bits (most significant first), an observable flip likewise. *)
-demTableFor[a_Association, t_Association] := With[
+(* A table from results to logical flips.  It is read in either spelling: the results as their 0/1 list or as the
+   integer of those bits (most significant first), the flips likewise. *)
+tableDecision[a_Association, t_Association] := With[
     {nd = a["Detectors"], no = a["Observables"], rules = DeleteCases[Normal[t], _ -> _Missing]},
-    If[ AllTrue[rules, demPatternQ[First[#], nd] && demPatternQ[Last[#], no] &],
-        Association[(demPatternKey[First[#]] -> demPatternKey[Last[#]]) & /@ rules],
-        qecMessageFailure[QECDetectorModel::table, nd, no]
+    If[ ! AllTrue[rules, demPatternQ[First[#], nd] && demPatternQ[Last[#], no] &],
+        qecMessageFailure[QECDetectorModel::table, nd, no],
+        With[{answers = GroupBy[rules, demPatternKey @* First -> demPatternKey @* Last, DeleteDuplicates]},
+            If[ AllTrue[answers, Length[#] === 1 &],
+                First /@ answers,
+                qecMessageFailure[QECDetectorModel::twice, IntegerDigits[First[Keys[Select[answers, Length[#] > 1 &]]], 2, nd]]]]
     ]
 ]
-demTableFor[a_Association, spec_] := exactDecision[a, spec, Automatic]
 
 demPatternQ[k_Integer, bits_Integer] := 0 <= k < 2^bits
 demPatternQ[v_List, bits_Integer] := Length[v] === bits && VectorQ[v, MatchQ[0 | 1]]
@@ -225,33 +235,103 @@ demPatternKey[k_Integer] := k
 demPatternKey[v_List] := FromDigits[v, 2]
 
 
-(* ---- the entry point for the two noisy levels ---- *)
+(* ---- from an experiment and a decision to the rate ---- *)
 
-demRate[a_Association, noise_Association, rounds_Integer, count_, reachSpec_, mode_String, spec_, basis_, results_] := With[
-    {dem = demRestrictBasis[codeDetectorModel[a, noise, rounds, mode], basis, resultsRead[a, spec, basis, results]]},
-    withDecision[dem, spec, basis] @ rateReport[demRateOf[dem, count, spec, reachSpec], count]
+(* THE EXPERIMENT of a code: the code, the noise, the rounds, the way the checks are measured, the readout that is
+   scored and the results a decision may use; or the reason why there is none.  A circuit, a detector
+   model and the short form QECLogicalErrorRate[code, noise] all state it here. *)
+$experimentKeys = {"Code", "Noise", "Rounds", "Extraction", "Basis", "Results"};
+codeExperiment[a_Association, noise_Association, given_, mode_, basis_, results_] := With[{rounds = experimentRounds[a, noise, given]},
+    Replace[memoryRefusal[a, noise, rounds, mode, basis, results], None :> AssociationThread[$experimentKeys, {a, noise, rounds, mode, basis, results}]]
 ]
 
-(* Matching on a CSS code pairs the results of the X checks and of the Z checks apart, so for
-   one readout it reads one type only, and its rate is that of the smaller model.  A decoder that
-   is given reads the results of the model it was made for. *)
+(* Its table of faults.  A detector model is that table already. *)
+experimentTableOf[e_Association] /; KeyExistsQ[e, "DetectorMatrix"] := e
+experimentTableOf[e_Association] := demRestrictBasis[codeDetectorModel[e["Code"], e["Noise"], e["Rounds"], e["Extraction"]], e["Basis"], e["Results"]]
+
+(* THE ONE WAY FROM AN EXPERIMENT AND A DECISION TO THE REPORT, exact (None) or from a number of runs.
+   Every rate of the package is asked for here.
+
+   - Rounds of perfect checks that a decision corrects one by one need the table of one round only
+     (cyclesFailure in ErrorRate.wl).  The errors are independent from round to round, each decision
+     reads its own round, and the errors that are left add up, so this is exact.
+   - Matching for one readout reads the checks of one type (readTable).
+   - The random runs of one round with the same noise on every qubit draw all qubits at once (drawnRuns). *)
+decisionReport[e_Association, spec_, count_ : None, reachSpec_ : Automatic] := Which[
+    ! logicalReadoutQ[e], If[KeyExistsQ[e, "DetectorMatrix"], qecMessageFailure[QECDetectorModel::nological], qecMessageFailure[QECLogicalErrorRate::nological]],
+    ! reachValidQ[reachSpec], reachFailure[reachSpec],
+    otherExperiment[e, spec] =!= {}, otherExperimentRefusal[e, spec],
+    KeyExistsQ[e, "DetectorMatrix"] && roundByRoundQ[e, decoderChoice[spec]] && ! KeyExistsQ[e, "Noise"], qecMessageFailure[QECDetectorModel::ownrates],
+    True, With[
+        {cycles = If[roundByRoundQ[e, decoderChoice[spec]], e["Rounds"], 1]},
+        {table = experimentTableOf[If[cycles === 1, e, oneRoundOf[e]]]},
+        {m = readTable[table, spec], decision = readDecision[spec]},
+        withDecision[m, spec, Lookup[m, "Basis", All], cycles] @ rateReport[Catch[decisionRate[m, decision, count, reachSpec, cycles], functionDecision], count]
+    ]
+]
+
+(* The lightest error as the decision of a circuit is a rule for its results: the same code, readout and rounds, or
+   any number of rounds if it was made for one.  With perfect checks no choice of results leaves any out. *)
+otherExperiment[e_Association, QECDecoder[d_Association]] /; KeyExistsQ[d, "Circuit"] := With[
+    {two = KeyTake[#, If[d["Circuit"]["Rounds"] === 1, {"Code", "Basis", "Results"}, {"Code", "Rounds", "Basis", "Results"}]] & /@ {d["Circuit"], e}},
+    If[demSameShapeQ @@ two, {}, two]]
+otherExperiment[_, _] := {}
+otherExperimentRefusal[e_, spec_] := qecMessageFailure[QECDecoder::detector, differenceNames @@ otherExperiment[e, spec]]
+
+(* the same experiment with one round; a table that scores whole classes says nothing about readout and results *)
+oneRoundOf[e_Association] := Join[<|"Extraction" -> "BareAncilla", "Basis" -> All, "Results" -> "AllChecks"|>, KeyTake[e, $experimentKeys], <|"Rounds" -> 1|>]
+
+logicalReadoutQ[e_Association] := If[KeyExistsQ[e, "DetectorMatrix"], e["Observables"], codeLogicalQubits[e["Code"]]] > 0
+
+(* Rounds of perfect checks under a decision that corrects each of them by itself (allRoundsQ). *)
+roundByRoundQ[e_Association, choice_] := Lookup[e, "Rounds", 1] > 1 && perfectChecksQ[e] &&
+    choice =!= None && ! allRoundsQ[choice, e["Rounds"]]
+
+decisionRate[m_Association, spec_, count_, reachSpec_, cycles_Integer] := Which[
+    count === None && oneCycleQ[m] && 2^demBits[m] > qecLimit["Results"], qecMessageFailure[QECLogicalErrorRate::toobig, 2^demBits[m], qecLimit["Results"]],
+    count === None && cycles === 1 && bestEverywhereQ[m, spec], demBestReport[m],
+    count =!= None && decisionQ[spec] && ! recordNumericQ[m], qecMessageFailure[QECLogicalErrorRate::symbolicshots],
+    True, Replace[If[count === None, exactDecision, decisionTable][m, spec, reachSpec], table : Except[_ ? FailureQ] :>
+        If[count === None, demTableReport[m, table, spec, cycles], demSampledWith[m, count, table, cycles]]]
+]
+
+(* what names a decision: a choice, a decoder, or a table *)
+decisionQ[spec_] := decoderChoice[spec] =!= None || AssociationQ[spec]
+
+(* HOW A RATE IS ASKED of a circuit or a detector model: after "LogicalErrorRate" the decision, a number of runs,
+   and All for the report; each can be left out.  The report of the default decision is remembered. *)
+rateCallQ[asked___] := MatchQ[{asked}, {Repeated[Except[_Integer | All], {0, 1}], Repeated[_Integer ? Positive, {0, 1}], Repeated[All, {0, 1}]}]
+askedRate[e_Association, asked_List] := If[MemberQ[asked, All], Identity, demReportPart[#, "Rate"] &] @ With[
+    {spec = FirstCase[asked, Except[_Integer | All], Automatic], count = FirstCase[asked, _Integer, None]},
+    If[spec === Automatic && count === None, demExactReport[e], decisionReport[e, spec, count]]]
+
+(* WHICH RESULTS A DECISION READS.  Matching on a CSS code pairs the results of the X checks and of the Z
+   checks apart, so for one readout it reads one type only.  This is so for matching by name and for
+   a matching decoder made from the table of one readout.  A decoder made from a code reads all checks and names a
+   whole logical class; every other decision reads all the results there are. *)
 resultsRead[a_Association, spec_, "X" | "Z", _] /; typedChecksQ[a] && MatchQ[decoderChoice[spec], {"Matching", _}] := "ReadoutChecks"
 resultsRead[a_Association, QECDecoder[d_Association ? matchingMethodQ], _, results_] /; KeyExistsQ[d, "Model"] := resultsRead[a, d["Method"], Lookup[d["Model"], "Basis", All], results]
 resultsRead[_, _, _, results_] := results
 
-(* THE RATE OF A DECISION on a model that is built, exact (None) or from a number of shots; with
-   perfect checks also over several cycles that are corrected one by one. *)
-demRateOf[dem_Association, count_, spec_, reachSpec_, cycles_Integer : 1] := Which[
-    count === None && cycles === 1 && bestEverywhereQ[dem, spec], demBestReport[dem],
-    count =!= None && decoderChoice[spec] =!= None && ! recordNumericQ[dem], qecMessageFailure[QECLogicalErrorRate::symbolicshots],
-    True, Replace[If[count === None, exactDecision, decisionTable][dem, spec, reachSpec], table : Except[_ ? FailureQ] :>
-        If[count === None, demTableReport[dem, table, spec, cycles], demSampledWith[dem, count, table, cycles]]]
+(* The table with the results that a decision reads.  "Read" gives their numbers among all the results.  The
+   others do not enter the decision, so leaving them out is an exact marginal. *)
+readTable[m_Association, spec_] /; MatchQ[Lookup[m, "Basis", All], "X" | "Z"] && KeyExistsQ[m, "Code"] && ! KeyExistsQ[m, "Read"] &&
+    Lookup[m, "Results", "AllChecks"] === "AllChecks" && resultsRead[m["Code"], spec, m["Basis"], "AllChecks"] === "ReadoutChecks" := oneTypeRead[m]
+readTable[m_Association, _] := m
+
+oneTypeRead[m_Association] := qecMemoKey[oneTypeRead[m]] = With[
+    {read = Flatten[Outer[Plus, Range[0, m["Detectors"] - 1, Max[m["Checks"], 1]], First[readoutColumns[m["Code"], m["Basis"], "ReadoutChecks"]]]]},
+    Append[tableColumns[m, read, Range[m["Observables"]]], "Read" -> read]
 ]
+
+(* a matching decoder with its own table read in the same way *)
+readDecision[QECDecoder[d_Association ? matchingMethodQ]] /; KeyExistsQ[d, "Model"] := QECDecoder[Append[d, "Model" -> readTable[d["Model"], d["Method"]]]]
+readDecision[spec_] := spec
 
 (* A decision for an exact rate, which is a sum over all records.  Its size is looked at before
    the table is made, but after the question whether there is a decision at all. *)
 exactDecision[dem_Association, spec_, reachSpec_] := With[{choice = decoderChoice[spec]},
-    Replace[If[choice === None || ! oneCycleQ[dem] && oneSyndromeQ[choice], None, patternsRefusal[dem]],
+    Replace[If[! decisionQ[spec] || ! oneCycleQ[dem] && oneSyndromeQ[choice], None, patternsRefusal[dem]],
         None :> decisionTable[dem, spec, reachSpec]]
 ]
 
@@ -260,28 +340,16 @@ oneSyndromeQ[{"MinimumWeight", _}] := True
 oneSyndromeQ[{"Object", d_Association}] := ! KeyExistsQ[d, "Model"]
 oneSyndromeQ[_] := False
 
-(* The sampled report for a model already built.  A sweep over the noise rate --
-   QECThreshold's -- builds the model once with the rate symbolic and substitutes
-   each value into it, since the fault list and the detectors do not depend on the
-   rate; building it again at every point is what the sweep would otherwise spend
-   nearly all its time on.  The report has the shape of QECLogicalErrorRate[..., All]
-   whether or not anything was post-selected. *)
-demSampledReport[_Association, _Integer, _, reachSpec_] /; ! reachValidQ[reachSpec] := reachFailure[reachSpec]
-demSampledReport[dem_Association, count_Integer, spec_, reachSpec_] := Replace[
-    decisionTable[dem, spec, reachSpec],
-    table : Except[_ ? FailureQ] :> withDecision[dem, spec, Lookup[dem, "Basis", All]][rateReport[demSampledWith[dem, count, table], count]]
-]
-
 (* THE ONE READING OF A DECISION, for perfect and for noisy checks: results -> observable flip,
    as a table or as a rule that decoderLookup asks about the results it needs.  Results
    without an answer are left out.
 
    Maximum likelihood, the default, is the most probable flip given all the results, from
    the exact distribution (Transform.wl, Posterior.wl).  Minimum weight is the correction by
-   the lightest error, for perfect checks.  With perfect checks minimum weight and a decoder
-   that is given name whole logical classes, whatever is scored. *)
+   the lightest error, for perfect checks.  With perfect checks minimum weight and a decoder made
+   from a code name whole logical classes, whatever is scored. *)
 decisionTable[m_Association, spec_, reachSpec_] := Replace[decoderChoice[spec], {
-    None :> decoderRefusal[spec],
+    None :> If[AssociationQ[spec], tableDecision[m, spec], decoderRefusal[spec]],
     {"Object", d_ ? symbolicDecoderQ} :> qecMessageFailure[QECDecoder::symbolic, Row[freeSymbols[Lookup[d, "Model", d["Noise"]]], ", "]],
     {"Object", d_} :> givenDecision[m, d],
     {"MaximumLikelihood", ref_} :> demMaximumLikelihoodTable[m, ref],
@@ -302,30 +370,49 @@ decoderLookup[readoutOf[table_, basis_, k_], results_List] := With[{answers = de
 
 (* A decoder object built from a detector model with numbers for its rates is a fixed rule, not a recipe: it
    decodes with the model it was built from, at that model's rates, and scores any
-   experiment of the same shape -- same code, rounds, extraction, basis and
-   detectors -- whatever its rates.  For a circuit read from Stim the experiment is its
+   experiment of the same shape -- same code, rounds, basis and detectors, and with
+   noisy checks the same extraction -- whatever its rates.  For a circuit read from Stim the experiment is its
    operations and the records its detectors and observables compare, in order: two
    circuits with the same number of detectors can still mean different things by the
-   first one.  A model that says neither what code nor what circuit it came from is
-   matched by its responses.  An experiment of another shape is refused, and
-   a decoder built for code-capacity noise has no detector patterns to read. *)
-demSameShapeQ[m1_Association, m2_Association] := AllTrue[
+   first one.  A table that says neither what code nor what circuit it is of, as one that was
+   measured, is taken to list its results in the order of the experiment, so only their numbers
+   are compared.  An experiment of another shape is refused, and the refusal says in what
+   it differs. *)
+demSameShapeQ[m1_Association, m2_Association] := shapeDifferences[m1, m2] === {}
+shapeDifferences[m1_Association, m2_Association] /; statedTableQ[m1] || statedTableQ[m2] :=
+    Select[Keys[$countNames], Lookup[m1, #, 0] =!= Lookup[m2, #, 0] &]
+statedTableQ[m_Association] := KeyExistsQ[m, "DetectorMatrix"] && ! KeyExistsQ[m, "Code"] && ! KeyExistsQ[m, "Experiment"]
+shapeDifferences[m1_Association, m2_Association] := Replace[Select[
     Join[
-        {"Code", "Rounds", "Extraction", "Basis", "Results", "Checks", "Detectors", "Observables", "Heralds", "Experiment"},
-        If[KeyExistsQ[m1, "Code"] || KeyExistsQ[m1, "Experiment"], {}, {"DetectorMatrix", "ObservableMatrix"}]
+        {"Code", "Rounds", "Basis", "Results", "Experiment"},
+        If[AllTrue[{m1, m2}, perfectChecksQ], {}, {"Extraction"}],
+        {"Checks", "Detectors", "Observables", "Heralds"}
     ],
-    Lookup[m1, #, None] === Lookup[m2, #, None] &
-]
+    Lookup[m1, #, shapeDefault[#]] =!= Lookup[m2, #, shapeDefault[#]] &
+    (* the same number of results: "ReadoutChecks" left none out, because all checks are of the type of the readout *)
+], {"Results"} -> {}]
+shapeDefault["Basis"] = All;
+shapeDefault["Results"] = "AllChecks";
+shapeDefault[_] = None;
 
-(* One cycle of perfect checks.  A detector-model decoder has no answer to a syndrome, and
+(* in words, the first of them that says something: the numbers of results follow from the others *)
+$shapeNames = <|"Code" -> "the code", "Rounds" -> "the number of rounds", "Basis" -> "the readout that is scored", "Results" -> "the results a decision may use",
+    "Experiment" -> "the operations, or the results that the detectors and observables compare", "Extraction" -> "the way the checks are measured"|>;
+$countNames = <|"Detectors" -> "the number of results", "Observables" -> "the number of logical values", "Heralds" -> "the number of results that reject a run"|>;
+differenceNames[m1_Association, m2_Association] := With[{differences = shapeDifferences[m1, m2]},
+    {names = Values[KeyTake[$shapeNames, differences]]},
+    StringRiffle[If[names === {}, Values[KeyTake[$countNames, differences]], names], ", "]]
+
+(* One cycle of perfect checks.  A function made from a circuit gives the logical flips itself, one made
+   from a code gives a correction.  A decoder of another experiment has no answer to a syndrome, and
    a decoder built for one code cannot score another.  A code equal to the decoder's but
    written with other generators is the same stabilizer group: minimum weight and
    maximum likelihood choose the correction from the group alone, so they are built
    again on the scored generators; a matching graph or a decoding function reads the
    generators themselves, and is refused. *)
-givenDecision[m_Association ? oneCycleQ, d_Association] := With[{a = m["Code"]}, Which[
+givenDecision[m_Association ? oneCycleQ, d_Association] /; ! (KeyExistsQ[d, "Model"] && demSameShapeQ[d["Model"], m]) := With[{a = m["Code"]}, Which[
     KeyExistsQ[d, "Model"],
-        qecMessageFailure[QECDecoder::detector],
+        qecMessageFailure[QECDecoder::detector, differenceNames[d["Model"], m]],
     d["Code"] =!= a && ! TrueQ[QECCode[d["Code"]] == QECCode[a]],
         qecMessageFailure[QECDecoder::othercode],
     d["Method"] === "MinimumWeight",
@@ -335,7 +422,7 @@ givenDecision[m_Association ? oneCycleQ, d_Association] := With[{a = m["Code"]},
     d["Code"] =!= a,
         qecMessageFailure[QECDecoder::othergens],
     True,
-        onReadout[functionClasses[d], m]
+        onReadout[functionDecision[d], m]
 ]]
 
 (* Noisy checks.  A decoder made from a code turns one syndrome into a correction.  Here there is
@@ -345,7 +432,23 @@ givenDecision[dem_Association, d_Association] := Which[
     ! KeyExistsQ[d, "Model"],
         qecMessageFailure[QECDecoder::level],
     ! demSameShapeQ[d["Model"], dem],
-        qecMessageFailure[QECDetectorModel::othermodel],
+        qecMessageFailure[QECDetectorModel::othermodel, differenceNames[d["Model"], dem]],
+    d["Method"] === "Function",
+        functionDecision[d],
     True,
         decisionTable[d["Model"], d["Method"], Automatic]
+]
+
+(* A FUNCTION OF THE USER as a decision, asked about the results it is needed for: all of them for an exact rate,
+   those that were drawn for a sampled one.  An answer that is refused refuses the rate. *)
+decoderLookup[functionDecision[d_Association], results_List] := functionAnswers[d, DeleteDuplicates[results]]
+functionAnswers[_Association, {}] := <||>
+functionAnswers[d_Association, results_List] := With[
+    {answers = DeleteMissing[AssociationMap[
+        Replace[decoderDecode[d, IntegerDigits[#, 2, decoderSyndromeLength[d]]], f_ ? FailureQ :> Throw[f, functionDecision]] &, results]]},
+    Which[
+        answers === <||>, <||>,
+        KeyExistsQ[d, "Model"], FromDigits[#, 2] & /@ answers,
+        True, AssociationThread[Keys[answers], Last[codeLabelKeys[d["Code"], pauliVector /@ Values[answers]]]]
+    ]
 ]

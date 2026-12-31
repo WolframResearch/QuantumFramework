@@ -15,7 +15,9 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 Needs["Wolfram`QuantumFramework`QEC`"];
 Get[FileNameJoin[{DirectoryName[FindFile["Wolfram`QuantumFramework`"], 3], "Tests", "QEC", "StateVector.wl"}]];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
+
+hierarchyLevel[u_, opts___] := QuantumOperator[u]["CliffordHierarchyLevel", opts];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -46,7 +48,7 @@ ceGHZ = QECCode[Join[StringJoin[#, "IIII"] & /@ ceSteane["Generators"], StringJo
 ceBell = QECCode[{"XX", "ZZ"}];
 
 (* an answer worked out from the start, with nothing remembered *)
-ceFresh = Function[expr, QECClearCache[]; expr, HoldAll];
+ceFresh = Function[expr, Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[]; expr, HoldAll];
 ceTag[f_] := If[FailureQ[f], First[f], f];
 
 (* dense Pauli products *)
@@ -250,8 +252,8 @@ VerificationTest[
 (* where the longer arithmetic stops, the undecided syndromes are reported *)
 VerificationTest[
     With[{limit = First[Names["Wolfram`QuantumFramework`QEC`*`$demMixDigitsBits"]]},
-        QECClearCache[];
-        Block @@ Join[ToExpression["{" <> limit <> " = 1, $QECExactEnumerationLimit = 1}", InputForm, Hold],
+        Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
+        Block @@ Join[ToExpression["{" <> limit <> " = 1, $QECLimits = <|\"ErrorList\" -> 1|>}", InputForm, Hold],
             Hold[PolynomialQ[QECLogicalErrorRate[ceRep[3], "BitFlip"[p], "Decoder" -> {"MaximumLikelihood", 1/2 + Sqrt[2] 10^-30}], p]]]],
     True,
     {QECLogicalErrorRate::neartie},
@@ -395,7 +397,7 @@ ceSamples[z_] := MapThread[{#1, Around[1/10., 0.001/Sqrt[2]], Around[1/10. + 0.0
 VerificationTest[
     First[ceScope["sampledCrossing"][ceSamples[#], {}]] & /@ {
         {-4, -5, -3, -1, 1, 4, 5}, {-4, -5, -3, -1, -2, -4, -5}, {4, 5, 3, 2, 2, 3, 3}, {.5, -.2, .1, .4, -.5, .3, .2}, {5, 4, -6, -5, 5, 5, 6}
-    } // MapAt[Function[a, Abs[a["Value"] - Sqrt[0.2 0.25]] < 10^-10], 1],
+    } // MapAt[Function[a, Abs[a - Sqrt[0.2 0.25]] < 10^-10], 1],
     {True, Missing["AboveRange"], Missing["BelowRange"], Missing["Unresolved"], Missing["Unresolved"]},
     TestID -> "QEC-Corrected-12-sampled-crossing-needs-support-on-both-sides"
 ]
@@ -421,7 +423,7 @@ VerificationTest[
 ceSamplesAt[grid_, z_] := MapThread[{#1, #2, #3} &, {grid, ceSamples[z][[All, 2]], ceSamples[z][[All, 3]]}];
 
 VerificationTest[
-    With[{c = First[ceScope["sampledCrossing"][ceSamplesAt[N[#1], #2], ceSamplesAt[N[#3], #4]]]}, Head[c] === Around && #5 < c["Value"] < #6 && NumericQ[c["Uncertainty"]]] & @@@ {
+    With[{c = First[ceScope["sampledCrossing"][ceSamplesAt[N[#1], #2], ceSamplesAt[N[#3], #4]]]}, NumericQ[c] && #5 < c < #6] & @@@ {
         {.04 2^(Range[0, 6]/2), {-1, 2, 2, 2, 2, 2, 2}, .005 2^Range[0, 6], {-9, -9, 9, 9, 9, 9, 9}, 0.01, 0.02},
         {{1/50, 1/40, 1/30}, {-5, 5, 6}, {1/100, 1/50, 1/25}, {-9, -4, 9}, 0.02, 0.025},
         {{1/50, 1/40, 1/30}, {-5, 1, 5}, {1/100, 1/40, 1/25}, {-9, 3, 9}, 0.02, 0.025}},
@@ -429,22 +431,22 @@ VerificationTest[
     TestID -> "QEC-Corrected-12-crossing-lies-where-the-evidence-puts-it"
 ]
 
-(* The two sweeps reach one rate by two roundings, and it is one point of the evidence: the
-   uncertainty is that of the samples.  The curves cross at 2/25. *)
+(* The two sweeps reach one rate by two roundings, and it is one point of the evidence, whose
+   two samples cancel here; so the crossing is there.  The curves cross at 2/25. *)
 VerificationTest[
     With[{c = First[ceScope["sampledCrossing"][
             ceSamplesAt[{0.05, 0.07745966692414832, 0.09, 0.12}, {-5, 1, 4, 6}], ceSamplesAt[{0.02, 0.07745966692414835, 0.3}, {-9, -1, 9}]]]},
-        c["Uncertainty"] > 10^-4],
+        0.05 < c < 0.09],
     True,
     TestID -> "QEC-Corrected-12-one-rate-with-two-roundings-is-one-point"
 ]
 
 VerificationTest[
     SeedRandom[2];
-    With[{c = QECThreshold["Repetition"[{3, 5}], "BitFlip"[p/(p + 2/25)], "Shots" -> 5000, "Decoder" -> "MinimumWeight", "DecoderReach" -> 2]},
-        {c["Uncertainty"] > 10^-4, Abs[c["Value"] - 2/25] < 4 c["Uncertainty"]}],
+    With[{c = QECThreshold["Repetition"[{3, 5}], "BitFlip"[p/(p + 2/25)], All, "Shots" -> 5000, "Decoder" -> "MinimumWeight", "DecoderReach" -> 2]},
+        {Abs[c["Value"] - 2/25] < 0.02, #1 < 2/25 < #2 & @@ First[c["Evidence"]]["Between"]}],
     {True, True},
-    TestID -> "QEC-Corrected-12-sampled-threshold-has-the-uncertainty-of-its-samples"
+    TestID -> "QEC-Corrected-12-sampled-threshold-lies-between-its-rates"
 ]
 
 (* two roots closer than any fixed resolution *)
@@ -656,7 +658,7 @@ VerificationTest[
 (* An idle rate of zero is no rate: the locations share 2 p, and 4 p^2 never meets it below
    p = 1/2. *)
 VerificationTest[
-    Table[QECPseudothreshold[ceRep[3], "Circuit"[<|"Measurement" -> 2 p, "Idle" -> z|>], All, "Rounds" -> 1][#] & /@ {"Value", "PhysicalErrorRate"}, {z, {0, 0.}}] // SameQ @@ # &,
+    Table[ceRep[3]["Pseudothreshold", "Circuit"[<|"Measurement" -> 2 p, "Idle" -> z|>], All, "Rounds" -> 1][#] & /@ {"Value", "PhysicalErrorRate"}, {z, {0, 0.}}] // SameQ @@ # &,
     True,
     TestID -> "QEC-Corrected-15-decimal-zero-does-not-change-the-reference"
 ]
@@ -923,7 +925,7 @@ VerificationTest[
 VerificationTest[
     With[{m = qecNoise[QuantumChannel[{Sqrt[1 - q] IdentityMatrix[2], Sqrt[q] Cos[0.5 t] PauliMatrix[1], Sqrt[q] Sin[0.5 t] PauliMatrix[1]}]],
           w = qecNoise[QuantumChannel[{Sqrt[1 - 0.3 q] IdentityMatrix[2], Sqrt[0.3 q] Cos[2. t] PauliMatrix[3], Sqrt[0.3 q] Sin[2. t] PauliMatrix[3]}]]},
-        {m["Probabilities"], QECPseudothreshold[ceRep[3], m], qecNoise[m /. {q -> 1, t -> 0.1}]["Probabilities"],
+        {m["Probabilities"], ceRep[3]["Pseudothreshold", m], qecNoise[m /. {q -> 1, t -> 0.1}]["Probabilities"],
          FreeQ[w["Probabilities"], t], Abs[(w["Probabilities"][[4]] /. q -> 0.5) - 0.15] < 10^-15}],
     {{1 - q, q, 0, 0}, 1/2, {0, 1, 0, 0}, True, True},
     TestID -> "QEC-Corrected-18-angle-without-effect-drops-out"
@@ -932,7 +934,7 @@ VerificationTest[
 (* A share that is a decimal and its complement: 0.5 and what Sqrt[0.5] squares back to. *)
 VerificationTest[
     With[{m = qecNoise[QuantumChannel[{Sqrt[1 - q] IdentityMatrix[2], Sqrt[q (1 - # t)] PauliMatrix[1], Sqrt[# q t] PauliMatrix[1]}]]},
-        {FreeQ[m["Probabilities"], t], Abs[(m["Probabilities"][[2]] /. q -> 0.4) - 0.4] < 10^-15, Abs[QECPseudothreshold[ceRep[3], m] - 1/2] < 10^-12}] & /@ {0.5, 0.3, 0.7},
+        {FreeQ[m["Probabilities"], t], Abs[(m["Probabilities"][[2]] /. q -> 0.4) - 0.4] < 10^-15, Abs[ceRep[3]["Pseudothreshold", m] - 1/2] < 10^-12}] & /@ {0.5, 0.3, 0.7},
     ConstantArray[True, {3, 3}],
     TestID -> "QEC-Corrected-18-decimal-share-drops-out"
 ]
@@ -1053,11 +1055,12 @@ VerificationTest[
 
 (* The same with the phase squared or to the fourth power, for amplitudes of several sizes, one
    of them the constant that the other comes down to: a fall common to both has no effect, the
-   ratio has. *)
+   ratio has.  The times are exact numbers, because Wolfram Language 14.3 cannot add a decimal
+   number to E^1196. *)
 VerificationTest[
     Function[{a, b, k}, With[{u = ((a + I b)/(a - I b))^k},
         {m = qecNoise[QuantumChannel[{0.5 (1 + u) IdentityMatrix[2], 0.5 (1 - u) PauliMatrix[1]}]]["Probabilities"][[2]]},
-        Max[Function[v, Abs[(m /. v) - Sin[k ArcTan[N[SetPrecision[b/a, 60] /. SetPrecision[v, 60]]]]^2]] /@ {{t -> 0.8, q -> 0.37}, {t -> 0.9, q -> 1.}, {t -> 0.99, q -> 0.5}, {t -> 1., q -> 0.8}}] < 10^-12]] @@@ {
+        Max[Function[v, Abs[(m /. v) - Sin[k ArcTan[N[SetPrecision[b/a, 60] /. SetPrecision[v, 60]]]]^2]] /@ {{t -> 4/5, q -> 37/100}, {t -> 9/10, q -> 1}, {t -> 99/100, q -> 1/2}, {t -> 1, q -> 4/5}}] < 10^-12]] @@@ {
             {Exp[-20 t], Exp[-20], 4}, {Exp[-598 t], Exp[-598], 1}, {q 10^-45, 7.76*^-46, 2}, {q Exp[-71], 9.44*^-32, 2}, {Exp[-216. - 0.5 t] q, 0.76 Exp[-216. - 0.5 t], 2}},
     {True, True, True, True, True},
     TestID -> "QEC-Corrected-18-ratio-kept-common-fall-dropped"
@@ -1285,7 +1288,7 @@ VerificationTest[
 VerificationTest[
     With[{z = 1 - t + # t},
         {m = qecNoise[QuantumChannel[{Sqrt[1 - q] IdentityMatrix[2], Sqrt[q (1 - t)/z] PauliMatrix[1], Sqrt[q # t/z] PauliMatrix[1]}]]},
-        FreeQ[m["Probabilities"], t] && QECPseudothreshold[ceRep[3], m] == 1/2] & /@ {0.00390625, 0.0078125, 0.003, 0.3},
+        FreeQ[m["Probabilities"], t] && ceRep[3]["Pseudothreshold", m] == 1/2] & /@ {0.00390625, 0.0078125, 0.003, 0.3},
     {True, True, True, True},
     TestID -> "QEC-Corrected-18-shares-over-a-small-sum-drop-out"
 ]
@@ -1299,9 +1302,9 @@ VerificationTest[
 ]
 
 VerificationTest[
-    Abs[QECPseudothreshold[ceRep[3], QuantumChannel[
+    Abs[ceRep[3]["Pseudothreshold", QuantumChannel[
         {Sqrt[1 - 0.70710678 q] IdentityMatrix[2], Sqrt[0.70710678 q (1 - 0.5 t)] PauliMatrix[1], Sqrt[0.5 0.70710678 q t] PauliMatrix[1]}]] -
-        QECPseudothreshold[ceRep[3], QuantumChannel["BitFlip"[0.70710678 q]]]] < 10^-12,
+        ceRep[3]["Pseudothreshold", QuantumChannel["BitFlip"[0.70710678 q]]]] < 10^-12,
     True,
     TestID -> "QEC-Corrected-18-share-does-not-reach-the-pseudothreshold"
 ]
@@ -1554,7 +1557,7 @@ VerificationTest[
 VerificationTest[
     ceTag /@ {
         ceSteane["LogicalChannel", "BitFlip"[p], "DecoderReach" -> 0],
-        QECPseudothreshold[ceRep[3], "BitFlip"[p], All, "DecoderReach" -> 0],
+        ceRep[3]["Pseudothreshold", "BitFlip"[p], All, "DecoderReach" -> 0],
         QECThreshold["Repetition"[{3, 5}], "BitFlip"[p], All, "DecoderReach" -> 0]},
     {"reach", "reach", "reach"},
     {QECLogicalErrorRate::reach, QECLogicalErrorRate::reach, QECLogicalErrorRate::reach, General::stop},
@@ -1616,10 +1619,10 @@ VerificationTest[
 (* diag(1, 1, 1, -1) on two qubits is CZ, a Clifford gate; on one four-level system it is not
    a gate on qubits *)
 VerificationTest[
-    {QECCliffordHierarchyLevel[DiagonalMatrix[{1, 1, 1, -1}]], QECCliffordHierarchyLevel["CZ"], QECCliffordHierarchyLevel["T"], QECCliffordHierarchyLevel["Toffoli"],
-     ceTag @ QECCliffordHierarchyLevel[QuantumOperator[DiagonalMatrix[{1, 1, 1, -1}], QuantumBasis[{4}, {4}]]]},
-    {2, 2, 3, 3, "gate"},
-    {QECCliffordHierarchyLevel::gate},
+    {hierarchyLevel[DiagonalMatrix[{1, 1, 1, -1}]], hierarchyLevel["CZ"], hierarchyLevel["T"], hierarchyLevel["Toffoli"],
+     ceTag @ hierarchyLevel[QuantumOperator[DiagonalMatrix[{1, 1, 1, -1}], QuantumBasis[{4}, {4}]]]},
+    {2, 2, 3, 3, "cliffordlevel"},
+    {QuantumOperator::cliffordlevel, QuantumOperator::failprop},
     TestID -> "QEC-Corrected-29-four-level-system-is-not-two-qubits"
 ]
 
@@ -1929,25 +1932,25 @@ VerificationTest[
 (* A rate that jumps over the crossing: encoding helps up to the jump and not after it.  A
    jump below the crossing, as in the last one, is not a crossing itself. *)
 VerificationTest[
-    {QECPseudothreshold[QECCode["5QubitCode"], "Depolarizing"[Piecewise[{{t/2, 0 <= t < 1/5}}, 3 t/2]]],
-     QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Piecewise[{{t, 0 <= t < 2/5}}, t + 1/5]]],
+    {QECCode["5QubitCode"]["Pseudothreshold", "Depolarizing"[Piecewise[{{t/2, 0 <= t < 1/5}}, 3 t/2]]],
+     QECCode["BitFlipCode"]["Pseudothreshold", "BitFlip"[Piecewise[{{t, 0 <= t < 2/5}}, t + 1/5]]],
      QECThreshold["Repetition"[{3, 5}], "BitFlip"[Piecewise[{{t, 0 <= t < 2/5}}, t + 1/5]]],
-     QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Piecewise[{{t, 0 <= t < 1/5}}, t + 1/10]]]},
+     QECCode["BitFlipCode"]["Pseudothreshold", "BitFlip"[Piecewise[{{t, 0 <= t < 1/5}}, t + 1/10]]]},
     (* a flip rate that jumps from 2/5 to 3/5 passes over 1/2, and is decided as well as 2/5 *)
     {1/5, Missing["NoCrossing"], Missing["NoCrossing"], 2/5},
     TestID -> "QEC-Corrected-crossing-at-a-jump"
 ]
 
 VerificationTest[
-    QECPseudothreshold[QECCode["5QubitCode"], "Depolarizing"[Piecewise[{{t, 0 <= t < 1/10}}, t/2]]],
+    QECCode["5QubitCode"]["Pseudothreshold", "Depolarizing"[Piecewise[{{t, 0 <= t < 1/10}}, t/2]]],
     Missing["NonMonotoneNoise", 1/10],
-    {QECPseudothreshold::nonmonotone},
+    {QECCode::pseudononmonotone},
     TestID -> "QEC-Corrected-noise-that-falls-at-a-jump"
 ]
 
 (* The name of a domain is not a symbol of the noise. *)
 VerificationTest[
-    QECPseudothreshold[QECCode["BitFlipCode"], "BitFlip"[Piecewise[{{t, Element[t, Reals] && t < 1/4}}, 2 t]]],
+    QECCode["BitFlipCode"]["Pseudothreshold", "BitFlip"[Piecewise[{{t, Element[t, Reals] && t < 1/4}}, 2 t]]],
     1/4,
     TestID -> "QEC-Corrected-noise-domain-is-not-a-symbol"
 ]
@@ -2027,15 +2030,15 @@ VerificationTest[
 
 (* A rotation by Pi/2^40 is far from the identity to fifty digits. *)
 VerificationTest[
-    With[{u = DiagonalMatrix[{1, Exp[I Pi / 2^40]}]}, QECCliffordHierarchyLevel /@ {u, N[u, 50]}],
+    With[{u = DiagonalMatrix[{1, Exp[I Pi / 2^40]}]}, hierarchyLevel /@ {u, N[u, 50]}],
     {Missing["AboveLevel", 4], Missing["AboveLevel", 4]},
     TestID -> "QEC-Corrected-hierarchy-digits-of-the-entries"
 ]
 
 VerificationTest[
-    FailureQ[QECCliffordHierarchyLevel[QuantumOperator[{{1, 0, 0, 0}, {0, 1, 0, 0}}, {{1}, {1, 2}}]]],
+    FailureQ[hierarchyLevel[QuantumOperator[{{1, 0, 0, 0}, {0, 1, 0, 0}}, {{1}, {1, 2}}]]],
     True,
-    {QECCliffordHierarchyLevel::gate},
+    {QuantumOperator::cliffordlevel, QuantumOperator::failprop},
     TestID -> "QEC-Corrected-hierarchy-two-qubits-to-one"
 ]
 
@@ -2240,14 +2243,14 @@ VerificationTest[
 (* Whether the checks of a cat state suffice: refused under a small limit, and answered after
    the limit is raised and the stored answers are cleared. *)
 VerificationTest[
-    QECClearCache[];
+    Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
     With[{check := ceScope["catFaultTolerantQ"][4, {{2, 3}}, 1, 1]},
-        {Block[{$QECExactDetectorLimit = 1}, check], QECClearCache[]; check}],
+        {Block[{$QECLimits = <|"Results" -> 1|>}, check], Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[]; check}],
     {Missing["TooLarge"], True},
     TestID -> "QEC-Corrected-cat-state-check-is-cleared"
 ]
 
-(* Every function that stores its answers does so through the common store, and QECClearCache knows it. *)
+(* Every function that stores its answers does so through the common store, and Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache knows it. *)
 VerificationTest[
     With[{storing = Select[Names["Wolfram`QuantumFramework`QEC`*"] ~Join~ Names["Wolfram`QuantumFramework`QEC`*`*"],
             ToExpression[#, InputForm, Function[s, ! FreeQ[DownValues[s], ceScope["qecMemoKey"]] || ! FreeQ[DownValues[s], HoldPattern[s[___] = _]], HoldAll]] &]},

@@ -2,8 +2,7 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[QECCliffordHierarchyLevel]
-
+PackageScope[cliffordHierarchyLevel]
 PackageScope[cliffordHierarchyMemberQ]
 PackageScope[proportionalToPauliQ]
 PackageScope[hierarchyPaulis]
@@ -24,39 +23,45 @@ PackageScope[hierarchyPaulis]
    "MaxLevel".
 
    Exact entries are compared exactly, machine numbers within Chop's tolerance, and numbers of
-   stated precision to their digits. *)
+   stated precision to their digits.
 
-QECCliffordHierarchyLevel::usage = "QECCliffordHierarchyLevel[u] gives the least k such that the gate u is in the k-th level of the Clifford hierarchy: 1 for a Pauli, 2 for a Clifford gate, 3 for T, Toffoli, CCZ or controlled-S, and so on. u may be a QuantumOperator, a gate name such as \"T\", or a unitary matrix on qubits.\nIf u is in no level up to \"MaxLevel\" (default 4), the result is Missing[\"AboveLevel\", max].";
+   QuantumOperator[...]["CliffordHierarchyLevel"] asks for the level.  It is 1 for a Pauli, 2 for a Clifford
+   gate, 3 for T, Toffoli, CCZ or controlled-S, and so on.  If the gate is in no level up to
+   "MaxLevel" (default 4), the result is Missing["AboveLevel", max]. *)
 
-QECCliffordHierarchyLevel::gate = "`1` is not a unitary on qubits. Give a QuantumOperator, a gate name, or a 2^n x 2^n unitary matrix.";
 
-Options[QECCliffordHierarchyLevel] = {"MaxLevel" -> 4};
+Wolfram`QuantumFramework`QuantumOperator::cliffordlevel = "Only a unitary operator on qubits has a level in the Clifford hierarchy.";
+
+Options[cliffordHierarchyLevel] = {"MaxLevel" -> 4};
 
 
 (* ---- the input, as an exact unitary matrix on n qubits ---- *)
 
 (* The levels are defined by the Paulis of n qubits, so an operator has to act on qubits:
-   a four-level system is not two of them.  A bare 2^n x 2^n matrix is read on n qubits. *)
+   a four-level system is not two of them. *)
 gateMatrix[op_Wolfram`QuantumFramework`QuantumOperator] := If[
     MatchQ[op["InputDimensions"], {2 ..}] && op["InputDimensions"] === op["OutputDimensions"],
-    Normal[op["MatrixRepresentation"]],
+    asRootsOfUnity[Normal[op["MatrixRepresentation"]]],
     $Failed
 ]
-gateMatrix[name : _String | _String[___]] := gateMatrix[Wolfram`QuantumFramework`QuantumOperator[name]]
-gateMatrix[m_ ? SquareMatrixQ] := Normal[m]
-gateMatrix[_] := $Failed
 
 qubitUnitaryQ[m_] := SquareMatrixQ[m] && With[{d = Length[m]},
-    d >= 2 && IntegerQ[Log2[d]] && AllTrue[Flatten[m . ConjugateTranspose[m] - IdentityMatrix[d]], zeroQ]
+    d >= 2 && IntegerQ[Log2[d]] && AllTrue[Flatten[asRootsOfUnity[m . ConjugateTranspose[m]] - IdentityMatrix[d]], zeroQ]
 ]
+
+
+(* Exact entries written as sums of roots of unity.  Products of products of sines and cosines grow with every
+   level, and their sums that vanish are hard to recognize; expanded they are short sums. *)
+asRootsOfUnity[m_List] := If[Precision[m] === Infinity, Expand[TrigToExp[m]], m]
 
 
 (* ---- level 1: proportional to a Pauli ---- *)
 
-(* Exact entries are decided exactly; machine-precision ones to Chop's tolerance, so a
-   numerically built gate is not refused for rounding in its last digit; and entries given
-   to a stated number of digits to those digits. *)
-zeroQ[x_] := PossibleZeroQ[If[Precision[x] === MachinePrecision, Chop[x], x]]
+(* Exact entries are decided exactly: those of a rotation by a rational part of Pi are algebraic numbers,
+   for which the method named here proves the answer.  Machine-precision ones are decided to Chop's
+   tolerance, so a numerically built gate is not refused for rounding in its last digit, and entries
+   given to a stated number of digits to those digits. *)
+zeroQ[x_] := PossibleZeroQ[If[Precision[x] === MachinePrecision, Chop[x], x], Method -> "ExactAlgebraics"]
 
 (* The first nonzero entry of row 1 says which X string the matrix carries; with it
    divided out what is left has to be diagonal, and that diagonal a Z string. *)
@@ -88,16 +93,16 @@ hierarchyRows[n_Integer, _Integer] := Rest[Append[#, 0] & /@ Tuples[{0, 1}, 2 n]
 cliffordHierarchyMemberQ[m_List, 1] := proportionalToPauliQ[m]
 
 cliffordHierarchyMemberQ[m_List, k_Integer /; k >= 2] := With[{md = ConjugateTranspose[m]},
-    AllTrue[hierarchyPaulis[Log2[Length[m]], k], cliffordHierarchyMemberQ[m . # . md, k - 1] &]
+    AllTrue[hierarchyPaulis[Log2[Length[m]], k], cliffordHierarchyMemberQ[asRootsOfUnity[m . # . md], k - 1] &]
 ]
 
 
 (* ---- the function ---- *)
 
-QECCliffordHierarchyLevel[u_, opts : OptionsPattern[]] := With[
+cliffordHierarchyLevel[u_Wolfram`QuantumFramework`QuantumOperator, opts : OptionsPattern[]] := With[
     {m = gateMatrix[u], max = OptionValue["MaxLevel"]},
     If[ FailureQ[m] || ! qubitUnitaryQ[m],
-        qecMessageFailure[QECCliffordHierarchyLevel::gate, u],
+        qecMessageFailure[Wolfram`QuantumFramework`QuantumOperator::cliffordlevel],
         Replace[SelectFirst[Range[max], cliffordHierarchyMemberQ[m, #] &, None], None -> Missing["AboveLevel", max]]
     ]
 ]

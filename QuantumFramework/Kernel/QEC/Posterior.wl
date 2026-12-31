@@ -2,7 +2,6 @@
 
 Package["Wolfram`QuantumFramework`QEC`"]
 
-PackageExport[$QECRunLimit]
 
 PackageScope[demRunDecision]
 PackageScope[posteriorPlan]
@@ -29,8 +28,6 @@ PackageScope[mostProbableOf]
    numbers cannot decide is calculated again in whole numbers.  Records with the same beginning
    share the work up to where they differ. *)
 
-$QECRunLimit::usage = "$QECRunLimit is the most numbers that are carried at once when the most probable class is calculated for one sampled run. The parity that is being finished is counted with those that are carried.";
-$QECRunLimit = 2^16;
 
 QECLogicalErrorRate::carried = "The most probable class of a run needs `1` numbers at once, above the limit `2` = `3`. Name another decision, such as \"Decoder\" -> \"Matching\", or raise the limit. For one readout of a CSS code with noisy checks the decision can also use fewer checks: \"Basis\" -> \"Z\", \"Results\" -> \"ReadoutChecks\".";
 
@@ -65,8 +62,8 @@ posteriorPlan[a_Association, rules_, arithmetic_] := With[
     {order = finishingOrder[BitOr @@ Keys[#] & /@ laws, Join[Reverse[Range[a["Detectors"]]] + no + nh - 1, Reverse[Range[nh]] - 1], Range[no] + nh - 1]},
     {carried = Max[Length[Union[#[[2]], #[[3]]]] & /@ order], matrix = Max[Length[Intersection[#[[2]], #[[3]]]] + Length[#[[3]]] & /@ order]},
     Which[
-        2^carried > $QECRunLimit, qecMessageFailure[QECLogicalErrorRate::carried, 2^carried, "$QECRunLimit", $QECRunLimit],
-        2^matrix > $QECExactDetectorLimit, qecMessageFailure[QECLogicalErrorRate::carried, 2^matrix, "$QECExactDetectorLimit", $QECExactDetectorLimit],
+        2^carried > qecLimit["SampledRun"], qecMessageFailure[QECLogicalErrorRate::carried, 2^carried, "$QECLimits[\"SampledRun\"]", qecLimit["SampledRun"]],
+        2^matrix > qecLimit["Results"], qecMessageFailure[QECLogicalErrorRate::carried, 2^matrix, "$QECLimits[\"Results\"]", qecLimit["Results"]],
         True, <|
             "Steps" -> (posteriorStep[laws, arithmetic] @@@ order),
             "Carried" -> carried,
@@ -173,7 +170,7 @@ carriedAs[numbers_, from_, to_] := ArrayReshape[
 (* The most probable class as a rule that is asked about records, for a model whose full table is
    too large, at its own rates or at the reference point; or the refusal, which is not
    remembered.  What is remembered belongs to the limits under which it was asked for. *)
-demRunDecision[a_Association, ref_] := demRunDecision[a, ref, {$QECRunLimit, $QECExactDetectorLimit}]
+demRunDecision[a_Association, ref_] := demRunDecision[a, ref, qecLimits[]]
 demRunDecision[a_Association, ref_, limits_List] := With[{exact = exactModel[a]},
     {rules = decoderReference[exact, exactRates[ref]]},
     Replace[posteriorPlan[exact, rules, "Real"],
@@ -188,7 +185,7 @@ decoderLookup[mostProbableOf[plan_Association, {a_Association, rules_}], results
     {open = Keys[Select[quick, Last[#] > 1 &]]},
     Join[First /@ quick, If[open === {}, <||>, First /@ largestClasses[
         (* the size was accepted when the plan was made *)
-        Block[{$QECRunLimit = Infinity, $QECExactDetectorLimit = Infinity}, posteriorPlan[a, rules, "Exact"]], open]]]
+        Block[{$QECLimits = <|"SampledRun" -> Infinity, "Results" -> Infinity|>}, posteriorPlan[a, rules, "Exact"]], open]]]
 ]
 
 (* record -> {the lowest class that can be the largest, how many can}; one that cannot occur has

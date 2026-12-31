@@ -84,10 +84,10 @@ PackageScope[codeCosetRepresentatives]
 PackageScope[logicalErrorRate]
 PackageScope[exactEnumerableQ]
 PackageScope[likelihoodRefusal]
+PackageScope[withinResults]
 PackageScope[decoderChoice]
 PackageScope[decoderRefusal]
 PackageScope[$decoderNames]
-PackageScope[functionClasses]                (* Decoder.wl *)
 
 PackageScope[correctableWeight]              (* Syndrome.wl *)
 
@@ -106,7 +106,7 @@ PackageScope[basisRefusal]
 
    Everything else is derived from these and computed once for each code. *)
 
-QECCode::usage = "QECCode[{gen1, gen2, ...}] represents a stabilizer code with the given Pauli string generators.\nQECCode[name] builds a named code, such as \"SteaneCode\" or \"5QubitCode\", or a code family at its default size.\nQECCode[name[params]] builds a member of a code family, such as QECCode[\"Surface\"[3]], QECCode[\"Repetition\"[5]] or QECCode[\"CSS\"[hx, hz]].\nQECCode[\"Concatenated\"[outer, inner]] encodes every qubit of the outer code again with the inner code, which has one logical qubit.\nQECCode[\"Pasted\"[code1, code2, s1, s2]] puts two codes side by side: the first s1 generators of code1 and the first s2 of code2 act alone, and the rest are multiplied in pairs.\nQECCode[\"QubitRemoved\"[code, q]] removes qubit q, which uses up two generators; without q, the last qubit that can be removed.\nQECCode[ps] takes the generators of a Wolfram`QuantumFramework`PauliStabilizer as the checks of a code. PauliStabilizer[\"SteaneCode\"], like the other codes it names, is an encoded state, whose generators include a logical operator, so the code made from it has no logical qubit; QECCode[\"SteaneCode\"] has one.\ncode[\"TransversalGate\", g] gives the circuit that applies the gate g to every qubit of a block, and code[\"LogicalAction\", g] what it does to the logical qubits; with All in place of g, every one-qubit Clifford gate that keeps the code space.\ncode[\"ErrorProbability\", noise, pauli], code[\"MeanWeight\", noise], code[\"RandomErrors\", noise, count] and code[\"QuantumChannel\", noise, qubits] describe noise on its qubits; $QECNoiseNames says how noise is written.\ncode[prop] gives a property; code[\"Properties\"] lists them; $QECCodeNames lists the names.";
+QECCode::usage = "QECCode[{gen1, gen2, ...}] represents a stabilizer code with the given Pauli string generators.\nQECCode[name] builds a named code, \"BitFlipCode\", \"PhaseFlipCode\", \"5QubitCode\", \"SteaneCode\" (also \"7QubitCode\") or \"ShorCode\" (also \"9QubitCode\"), or a code family at its default size: \"Repetition\", \"PhaseRepetition\", \"DistanceTwo\", \"Hamming\", \"Surface\" or \"Toric\". The families \"CSS\", \"Concatenated\", \"Pasted\" and \"QubitRemoved\" need their parameters.\nQECCode[name[params]] builds a member of a code family, such as QECCode[\"Surface\"[3]], QECCode[\"Repetition\"[5]] or QECCode[\"CSS\"[hx, hz]].\nQECCode[\"Concatenated\"[outer, inner]] encodes every qubit of the outer code again with the inner code, which has one logical qubit.\nQECCode[\"Pasted\"[code1, code2, s1, s2]] puts two codes side by side: the first s1 generators of code1 and the first s2 of code2 act alone, and the rest are multiplied in pairs.\nQECCode[\"QubitRemoved\"[code, q]] removes qubit q, which uses up two generators; without q, the last qubit that can be removed.\nQECCode[ps] takes the generators of a Wolfram`QuantumFramework`PauliStabilizer as the checks of a code. PauliStabilizer[\"SteaneCode\"], like the other codes it names, is an encoded state, whose generators include a logical operator, so the code made from it has no logical qubit; QECCode[\"SteaneCode\"] has one.\ncode[\"TransversalGate\", g] gives the circuit that applies the gate g to every qubit of a block, and code[\"LogicalAction\", g] what it does to the logical qubits; with All in place of g, every one-qubit Clifford gate that keeps the code space.\ncode[\"ErrorProbability\", noise, pauli], code[\"MeanWeight\", noise], code[\"RandomErrors\", noise, count] and code[\"QuantumChannel\", noise, qubits] describe noise on its qubits; the usage of QECCircuit says how noise is written.\ncode[\"Pseudothreshold\", noise] gives the pseudothreshold for noise with one symbolic rate p: the rate below which one level of encoding fails less often than no encoding. It is found exactly, as the first value of p at which the logical rate reaches or passes the rate without encoding, on the values of p where the noise is a physical channel. The rate without encoding is that of k unprotected qubits, 1 - p_I^k, for perfect checks, and 1 - p_I for checks with wrong results, where p_I is the probability that a qubit has no error and k is the number of logical qubits; with \"Basis\" -> \"Z\" or \"X\" only the errors that change this readout count. For noise at every place of a circuit it is the rate that all its noisy places share, 2 p for \"Circuit\"[2 p], or the first symbol if they share none. Where there is no pseudothreshold the result is Missing with the reason. The options are those of QECLogicalErrorRate; \"Decoder\" names the decision.\ncode[\"Pseudothreshold\", noise, All] gives the report ps: ps[\"Value\"] is the pseudothreshold, ps[\"Reference\"] and ps[\"ReferenceKind\"] say with what the logical rate is compared, and ps[\"Properties\"] lists the rest, among them every crossing, the code, noise, decision, rounds and extraction it belongs to, the logical rate, the caveats that apply and a plot.\ncode[prop] gives a property; code[\"Properties\"] lists them.";
 
 
 (* ---- equality ---- *)
@@ -260,7 +260,7 @@ $codeParametrizedProperties = {
     "LogicalPauliQ", "StabilizerMemberQ",
     "Recovery", "LogicalChannel", "LogicalPauliProbabilities", "KnillLaflammeMatrix", "CorrectableQ",
     "Stim", "CodespaceProbability", "TransversalGate", "LogicalAction",
-    "ErrorProbability", "MeanWeight", "RandomError", "RandomErrors", "QuantumChannel"
+    "ErrorProbability", "MeanWeight", "RandomError", "RandomErrors", "QuantumChannel", "Pseudothreshold"
 };
 
 
@@ -289,19 +289,22 @@ QECCode[a_Association]["StandardForm"] := codeStandardForm[a]
 QECCode[a_Association]["CompletedGenerators"] := codeCompletedGenerators[a]
 
 QECCode[a_Association]["SyndromeTable"] := codeSyndromeTable[a]
-QECCode[a_Association]["Decoder"] := codeDecoder[a]
+QECCode[a_Association]["Decoder"] := withinResults[codeDecoder[a]]
+(* a table with more entries than the limit allows is not given out *)
+withinResults[table_Association] /; Length[table] > qecLimit["Results"] := Missing["TooLarge", Length[table]]
+withinResults[table_] := table
 
 (* Given a noise model, the decoder stops being a minimum-weight table and becomes
    an inference: for each syndrome, the coset carrying the most probability.
 
    Weighing cosets means enumerating them, so this refuses rather than grinding on a
    code that cannot be enumerated; code["Decoder", w] is the cheap table for those. *)
-QECCode[a_Association]["Decoder", spec_ ? noiseQ] := withNoise[spec,
+QECCode[a_Association]["Decoder", spec_ ? noiseQ] := withNoise[a, spec,
     Function[noise, Replace[likelihoodRefusal[a, noise], None :> Replace[codeCosetRepresentatives[a, noise],
-        table_Association :> (onPieces[pauliString, #] & /@ table)]]]]
+        table_Association :> withinResults[onPieces[pauliString, #] & /@ table]]]]]
 
 QECCode[a_Association]["LogicalErrorRate", spec_ ? noiseQ, rest___] := QECLogicalErrorRate[QECCode[a], spec, rest]
-QECCode[a_Association]["Decoder", maxWeight_Integer] := codeDecoderToWeight[a, maxWeight]
+QECCode[a_Association]["Decoder", maxWeight_Integer] := withinResults[codeDecoderToWeight[a, maxWeight]]
 QECCode[a_Association]["PerfectQ"] := codePerfectQ[a]
 QECCode[a_Association]["CSSQ"] := codeCSSQ[a]
 

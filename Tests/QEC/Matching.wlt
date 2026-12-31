@@ -31,7 +31,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 (* the noise a description stands for, as the calculations read it *)
 qecNoise = Symbol["Wolfram`QuantumFramework`QEC`PackageScope`noiseRecord"];
@@ -477,4 +477,89 @@ VerificationTest[
             model["LogicalErrorRate", QECDecoder[model, "Method" -> "Matching"], All]}],
     {{"AllChecks", "Matching"}, {"AllChecks", {"Matching", "Approximate" -> True}}, {"ReadoutChecks", "Matching"}},
     TestID -> "QEC-Matching-the-report-of-a-decoder-that-is-given"
+]
+
+(* THE MOST LIKELY SET OF FAULTS, found by going through every set without the package (matching-direct.py): {code, noise,
+   rounds, readout, failure rate}, with rates up to 9/10, joint errors and wrong check results.  Exact matching gives these
+   rates.  Approximate matching gives them too where every error is of X only or of Z only, and it gives the same rate by
+   name, from the circuit and with a decoder made from its table. *)
+matchingCases = {
+        {"PhaseFlipCode", {<|"XZ" -> 1/13|> -> {1, 2}, <|"ZX" -> 2/5|> -> {1, 2}, <|"Z" -> 1/13|> -> {3}, <|"Y" -> 13/17|> -> {1}}, 1, "Z", 503/1105},
+        {"PhaseFlipCode", {<|"X" -> 1/11|> -> {3}, <|"X" -> 9/10|> -> {3}}, 1, "Z", 19/110},
+        {"PhaseFlipCode", {<|"X" -> 9/10|> -> {2}, <|"X" -> 1/7|> -> {2}}, 1, All, 3/14},
+        {"PhaseFlipCode", {<|"Z" -> 1/19|> -> {3}, <|"Z" -> 1/11|> -> {2}, <|"ZX" -> 13/17|> -> {1, 3}, <|"X" -> 1/23|> -> {1}}, 1, "Z", 101/391},
+        {"PhaseFlipCode", {{<|"XZ" -> 9/10|> -> {1, 3}, <|"ZX" -> 1/19|> -> {1, 3}, <|"Z" -> 1/7|> -> {1}, <|"Z" -> 3/5|> -> {1}}, "MeasurementError" -> 3/7}, 1, "Z", 27/190},
+        {"PhaseFlipCode", {<|"Y" -> 9/10|> -> {3}, <|"Y" -> 3/11|> -> {1}, <|"Z" -> 1/13|> -> {1}}, 1, "Z", 7/22},
+        {"BitFlipCode", {<|"XXY" -> 3/5|> -> {1, 2, 3}, <|"XZ" -> 1/19|> -> {1, 2}, <|"XY" -> 5/9|> -> {2, 3}}, 1, "Z", 39/95},
+        {"PhaseFlipCode", {<|"XZX" -> 1/23|> -> {1, 2, 3}, <|"ZX" -> 1/19|> -> {1, 3}, <|"ZXY" -> 2/5|> -> {1, 2, 3}, <|"Y" -> 13/17|> -> {2}}, 1, "Z", 5/19},
+        {"BitFlipCode", {<|"Z" -> 1/17|> -> {3}, <|"Z" -> 3/5|> -> {3}}, 1, "X", 7/17},
+        {"Repetition"[5], {{<|"Z" -> 1/13|> -> {1}, <|"ZYZ" -> 1/7|> -> {1, 2, 3}, <|"Y" -> 3/5|> -> {3}}, "MeasurementError" -> 1/29}, 1, "X", 40/91},
+        {"Repetition"[5], {<|"Y" -> 3/5|> -> {5}, <|"XX" -> 1/23|> -> {1, 2}}, 1, "X", 2/5},
+        {"PhaseFlipCode", {<|"XY" -> 1/23|> -> {2, 3}, <|"X" -> 5/9|> -> {3}, <|"Z" -> 3/5|> -> {3}}, 1, "Z", 4/9},
+        {"Repetition"[5], {<|"Z" -> 3/5|> -> {1}, <|"X" -> 5/9|> -> {4}}, 1, All, 2/5},
+        {"PhaseFlipCode", {<|"ZZZ" -> 13/17|> -> {1, 2, 3}, <|"X" -> 2/5|> -> {3}, <|"YXX" -> 1/23|> -> {1, 2, 3}}, 1, "X", 4/17},
+        {"BitFlipCode", {<|"YXZ" -> 9/10|> -> {1, 2, 3}, <|"ZY" -> 3/5|> -> {2, 3}, <|"XXY" -> 5/9|> -> {1, 2, 3}}, 1, "Z", 41/90},
+        {"Repetition"[5], {<|"Z" -> 3/5|> -> {1}, <|"Z" -> 3/11|> -> {1}}, 1, "X", 5/11},
+        {"BitFlipCode", {<|"X" -> 1/17|> -> {2}, <|"Z" -> 3/5|> -> {3}, <|"X" -> 5/9|> -> {3}}, 1, All, 2/5},
+        {"PhaseFlipCode", {<|"ZY" -> 1/17|> -> {2, 3}, <|"Y" -> 13/17|> -> {2}}, 1, "Z", 77/289},
+        {"BitFlipCode", {<|"XXX" -> 9/10|> -> {1, 2, 3}, <|"X" -> 1/17|> -> {3}}, 1, "Z", 1/10},
+        {"PhaseFlipCode", {<|"X" -> 1/23|> -> {3}, <|"Z" -> 3/11|> -> {3}, <|"X" -> 9/10|> -> {3}}, 1, "Z", 31/230},
+        {"PhaseFlipCode", {{<|"Z" -> 1/13|> -> {2}, <|"Y" -> 9/10|> -> {3}}, "MeasurementError" -> 3/7}, 1, "Z", 1/10},
+        {"BitFlipCode", {<|"Z" -> 1/11|> -> {1}, <|"ZZZ" -> 9/10|> -> {1, 2, 3}}, 1, All, 19/110},
+        {"BitFlipCode", {<|"Z" -> 1/7|> -> {1}, <|"XZY" -> 3/5|> -> {1, 2, 3}, <|"Z" -> 13/17|> -> {1}, <|"Y" -> 1/11|> -> {2}}, 1, "X", 452/1309},
+        {"BitFlipCode", {<|"X" -> 1/11|> -> {2}, <|"Z" -> 5/9|> -> {3}}, 1, All, 4/9},
+        {"BitFlipCode", {<|"XXX" -> 5/9|> -> {1, 2, 3}, <|"Z" -> 3/11|> -> {2}, <|"YXZ" -> 3/11|> -> {1, 2, 3}}, 1, "Z", 4/9}};
+
+matchingWays[{code_, noise_, rounds_, basis_, _}, method_] := With[
+    {circuit = QECCircuit[QECCode[code], noise, rounds, "Basis" -> basis]},
+    {circuit["LogicalErrorRate", method], circuit["LogicalErrorRate", QECDecoder[circuit["DetectorModel"], "Method" -> method]],
+     QECLogicalErrorRate[QECCode[code], noise, "Rounds" -> rounds, "Basis" -> basis, "Decoder" -> method]}
+]
+
+VerificationTest[
+    Union /@ (matchingWays[#, "Matching"] & /@ matchingCases),
+    List /@ matchingCases[[All, 5]],
+    TestID -> "QEC-Matching-the-most-likely-set-of-faults"
+]
+
+VerificationTest[
+    Length[Union[matchingWays[#, {"Matching", "Approximate" -> True}]]] & /@ matchingCases,
+    ConstantArray[1, Length[matchingCases]],
+    TestID -> "QEC-Matching-approximate-is-one-rule"
+]
+
+VerificationTest[
+    With[{oneType = Select[matchingCases, AllTrue[Cases[#[[2]], (letters_Association -> _) :> First[Keys[letters]], {0, Infinity}], StringMatchQ["X" .. | "Z" ..]] &]},
+        {Length[oneType], Union /@ (matchingWays[#, {"Matching", "Approximate" -> True}] & /@ oneType) === List /@ oneType[[All, 5]]}],
+    {10, True},
+    TestID -> "QEC-Matching-approximate-is-exact-for-errors-of-one-type"
+]
+
+
+(* ============================================================================
+   The correction that belongs to a decision, and flips that no check sees
+   ============================================================================ *)
+
+matchingPerfect = Join[
+    Tuples[{QECCode /@ {"5QubitCode", "SteaneCode", "BitFlipCode", "ShorCode"}, {"Depolarizing"[1/20], <|"X" -> 1/1000, "Y" -> 1/100, "Z" -> 1/1000|>, <|"X" -> 1/50, "Y" -> 7/10, "Z" -> 1/40|>}}],
+    {{QECCode["Repetition"[4]], <|"XI" -> 1/1000, "IX" -> 1/1000, "XX" -> 1/100|> -> {1, 3}},
+     {QECCode["5QubitCode"], {"Depolarizing"[1/50] -> {1, 2, 3, 4, 5}, <|"XZ" -> 1/30, "YY" -> 1/60|> -> {2, 4}}}}];
+
+(* A correction has the results it answers, and as a function of one's own, which is read by its logical effect,
+   it fails as often as the decision itself. *)
+VerificationTest[
+    Function[{code, noise}, With[{decoder = QECDecoder[code, noise, "Method" -> {"Matching", "Approximate" -> True}]},
+        {AllTrue[Normal[decoder["Table"]], code["Syndrome", Last[#]] === First[#] &],
+         QECLogicalErrorRate[code, noise, "Decoder" -> decoder] === QECLogicalErrorRate[code, noise, "Decoder" -> QECDecoder[code, decoder[#] &]]}]] @@@ matchingPerfect,
+    ConstantArray[{True, True}, Length[matchingPerfect]],
+    TestID -> "QEC-Matching-the-correction-of-the-approximation"
+]
+
+(* YYY on the bit-flip code is seen by no check and flips both logical values: with probability q it is best
+   undone if q > 1/2, and the rate is Min[q, 1 - q] *)
+VerificationTest[
+    Table[QECLogicalErrorRate[QECCircuit[QECCode["BitFlipCode"], <|"YYY" -> q|> -> {1, 2, 3}, 1, "Basis" -> basis], method],
+        {q, {1/10, 9/10}}, {method, {"Matching", {"Matching", "Approximate" -> True}, Automatic}}, {basis, {All, "X", "Z"}}],
+    ConstantArray[1/10, {2, 3, 3}],
+    TestID -> "QEC-Matching-an-error-that-no-check-sees"
 ]

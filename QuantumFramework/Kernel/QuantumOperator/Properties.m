@@ -33,6 +33,7 @@ $QuantumOperatorProperties = {
     "TraceNorm",
     "PauliDecompose",
     "KAK", "Decompose",
+    "CliffordHierarchyLevel",
     "CircuitDiagram",
     "OrderedFormula",
     "Simplify", "FullSimplify", "Chop", "ComplexExpand",
@@ -1103,6 +1104,15 @@ kakInteractionGadgetSymbolic[c_, basis_, {o1_, o2_}] := If[PossibleZeroQ[c], {},
 ]
 
 QuantumCircuitOperator::kaksymbolic = "KAK could not decompose `1` symbolically (a generic dense symbolic 2-qubit unitary is a Root blowup); it is returned undecomposed. Substitute numeric parameters, or pass a structured / parametric gate.";
+
+(* The least k such that the gate is in the k-th level of the Clifford hierarchy: 1 for a Pauli, 2 for a
+   Clifford gate, 3 for T.  The error-correction part of the framework calculates it; it is loaded here if it
+   is not yet, and $ContextPath stays as it was. *)
+QuantumOperatorProp[qo_, "CliffordHierarchyLevel", opts : OptionsPattern[]] := (
+    Block[{$ContextPath = $ContextPath}, Needs["Wolfram`QuantumFramework`QEC`"]];
+    Wolfram`QuantumFramework`QEC`PackageScope`cliffordHierarchyLevel[qo, opts]
+)
+
 
 QuantumOperatorProp[qo_, "KAK"] /; qo["Dimension"] == 16 && MatchQ[qo["Dimensions"], {2, 2, 2, 2}] :=
 Enclose @ Module[{

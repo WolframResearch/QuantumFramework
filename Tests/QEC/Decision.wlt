@@ -24,7 +24,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 
 Needs["Wolfram`QuantumFramework`QEC`"];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 {decBitFlip, decFive, decSteane, decSurface} = QECCode /@ {"BitFlipCode", "5QubitCode", "SteaneCode", "Surface"[3]};
 decSmall = QECCode /@ {{"YZY", "XIX"}, {"XYI", "ZXY"}, {"XXXX", "ZZZZ"}};
@@ -184,7 +184,7 @@ VerificationTest[
 (* Up to 1/2 the encoded bit fails less often than the bare one, and the larger code less
    often than the smaller one; at 1/2 the curves touch and do not cross. *)
 VerificationTest[
-    {With[{ps = QECPseudothreshold[decBitFlip, "BitFlip"[p], All]}, {ps["Value"], ps["CrossingDirections"]}],
+    {With[{ps = decBitFlip["Pseudothreshold", "BitFlip"[p], All]}, {ps["Value"], ps["CrossingDirections"]}],
      With[{th = QECThreshold["Repetition"[{3, 5}], "BitFlip"[p], All]}, {th["Value"], Values[th["Crossings"]]}]},
     {{1/2, {"Tangency"}}, {1/2, {Missing["NoCrossing"]}}},
     TestID -> "QEC-Decision-curves-that-touch"
@@ -192,7 +192,7 @@ VerificationTest[
 
 (* Only readings go wrong, so the encoded bit never fails. *)
 VerificationTest[
-    With[{ps = QECPseudothreshold[decBitFlip, "Circuit"[<|"Measurement" -> p|>], All, "Rounds" -> 1]}, {ps["LogicalErrorRate"], ps["Value"]}],
+    With[{ps = decBitFlip["Pseudothreshold", "Circuit"[<|"Measurement" -> p|>], All, "Rounds" -> 1]}, {ps["LogicalErrorRate"], ps["Value"]}],
     {0, Missing["NoCrossing"]},
     TestID -> "QEC-Decision-a-rate-that-is-zero"
 ]
@@ -217,9 +217,9 @@ VerificationTest[
 ]
 
 VerificationTest[
-    FailureQ[QECPseudothreshold[decFive, "Circuit"[p], "Rounds" -> 1]],
+    FailureQ[decFive["Pseudothreshold", "Circuit"[p], "Rounds" -> 1]],
     True,
-    {QECPseudothreshold::ranges},
+    {QECCode::pseudoranges},
     TestID -> "QEC-Decision-stop-too-many-ranges"
 ]
 
@@ -385,7 +385,7 @@ VerificationTest[
 
 (* A refusal keeps its own reason. *)
 VerificationTest[
-    QECPseudothreshold[decFive, "Circuit"[p], "Rounds" -> 1, "Extraction" -> "Transversal"][[1]],
+    decFive["Pseudothreshold", "Circuit"[p], "Rounds" -> 1, "Extraction" -> "Transversal"][[1]],
     "symbolbig",
     {QECLogicalErrorRate::symbolbig},
     TestID -> "QEC-Decision-pseudothreshold-refused-for-size"
@@ -394,16 +394,16 @@ VerificationTest[
 (* Repetition codes touch where the flip rate is 1/2, also for decimal coefficients. *)
 VerificationTest[
     Chop[{QECThreshold["Repetition"[{3, 5}], "BitFlip"[0.3 p]], QECThreshold["Repetition"[{3, 5}], "BitFlip"[0.7 p]],
-        QECThreshold["Repetition"[{5, 7}], "BitFlip"[0.1 p]], QECPseudothreshold[QECCode["Repetition"[7]], "BitFlip"[0.1 p]]} - {5/3, 5/7, 5, 5}, 10^-12],
+        QECThreshold["Repetition"[{5, 7}], "BitFlip"[0.1 p]], QECCode["Repetition"[7]]["Pseudothreshold", "BitFlip"[0.1 p]]} - {5/3, 5/7, 5, 5}, 10^-12],
     {0, 0, 0, 0},
     TestID -> "QEC-Decision-threshold-with-decimal-coefficients"
 ]
 
 (* Rates with no fixed ratio that are no polynomials with rational coefficients. *)
 VerificationTest[
-    First /@ {QECThreshold["Repetition"[{3, 5}], <|"X" -> p/Pi, "Z" -> p^2/2|>], QECPseudothreshold[decBitFlip, <|"X" -> p/Pi, "Z" -> p^2/2|>]},
-    {"ranges", "ranges"},
-    {QECThreshold::ranges, QECPseudothreshold::ranges},
+    First /@ {QECThreshold["Repetition"[{3, 5}], <|"X" -> p/Pi, "Z" -> p^2/2|>], decBitFlip["Pseudothreshold", <|"X" -> p/Pi, "Z" -> p^2/2|>]},
+    {"ranges", "pseudoranges"},
+    {QECThreshold::ranges, QECCode::pseudoranges},
     TimeConstraint -> 20,
     TestID -> "QEC-Decision-no-ranges-is-said"
 ]

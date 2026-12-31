@@ -32,7 +32,7 @@ Needs["Wolfram`QuantumFramework`PackageScope`"];
 Needs["Wolfram`QuantumFramework`QEC`"];
 Get[FileNameJoin[{DirectoryName[FindFile["Wolfram`QuantumFramework`"], 3], "Tests", "QEC", "StateVector.wl"}]];
 
-QECClearCache[];
+Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
 
 qecScope = "Wolfram`QuantumFramework`QEC`PackageScope`";
 qecSym[name_String] := Symbol[qecScope <> name];
@@ -324,7 +324,7 @@ VerificationTest[
    malignant; the phase-flip code's logical readout is the parity of all three
    bits, so the flip before each of the three measurements is. *)
 VerificationTest[
-    QECClearCache[];
+    Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[];
     Table[
         With[{r = QECCircuit[QECCode[c], "ExtendedRectangle"["Measurement"], "Ancilla" -> mode]},
             {r["MalignantSingles"], r["MalignantPairs"], r["FaultToleranceCheck"]["Status"]}],
@@ -365,11 +365,11 @@ VerificationTest[
 ]
 
 (* The single-fault search behind every bound is cached like the full count, and
-   QECClearCache[] releases it. *)
+   Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[] releases it. *)
 VerificationTest[
     With[{cached := Count[DownValues[Evaluate[qecSym["exRecMalignantSingles"]]], r_ /; FreeQ[First[r], Pattern]]},
         QECCircuit[steane, "ExtendedRectangle"["H"]]["FaultToleranceCheck"];
-        {cached >= 1, QECClearCache[]; cached}
+        {cached >= 1, Wolfram`QuantumFramework`QEC`PackageScope`QECClearCache[]; cached}
     ],
     {True, 0},
     TestID -> "QEC-ExRec-single-fault-cache-is-cleared"
