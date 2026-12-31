@@ -224,15 +224,19 @@ BosonicMatrixElement[{m_, n_}, e_, vars : Except[_Rule | _RuleDelayed], opts : O
                         Alternatives @@ lv["Generators"] | _NormalOrdered | _AntinormalOrdered],
                 (d /. Thread[Array[j, Length[ns]] -> ns]) Times @@ MapThread[KroneckerDelta, {ms, ns}],
             If[ Length[lv["Annihilators"]] === 1, ListQ[m] || ListQ[n],
-                Length[ms] =!= Length[lv["Annihilators"]] || ! coherentBasisQ[opts] && ! MatrixQ[{ms, ns}, IntegerQ]], $Failed,
+                Length[ms] =!= Length[lv["Annihilators"]]], $Failed,
             True,
                 With[{el = If[Length[lv["Annihilators"]] === 1,
-                        Replace[normalProductElement[#, pair, m, n, j, coherentBasisQ[opts]], $Failed :> normalSymbolElement[#, pair, m, n, coherentBasisQ[opts]]] &,
+                        Replace[normalProductElement[#, pair, m, n, j, coherentBasisQ[opts]], $Failed :> symbolElement[#, lv, ms, ns, coherentBasisQ[opts]]] &,
                         symbolElement[#, lv, ms, ns, coherentBasisQ[opts]] &]},
                     Replace[sumProductElement[el, expr, lv["Generators"]],
                         $Failed :>
                             sumProductElement[el, BosonicExpOrder[expr, {lv["Creators"], lv["Annihilators"]}, Assumptions -> OptionValue[Assumptions]], lv["Generators"]]]
                 ]
+        ];
+        If[ r =!= $Failed && ! coherentBasisQ[opts] && ! VectorQ[Join[ms, ns], IntegerQ],
+            r = With[{asm = OptionValue[Assumptions] && Element[Join[ms, ns], Integers] && And @@ Thread[Join[ms, ns] >= 0]},
+                r /. pw_Piecewise :> Refine[pw, asm]]
         ];
         r /; lv === $Failed || r =!= $Failed
     ]
@@ -367,21 +371,8 @@ normalProductElement[expr_, pair_, m_, n_, j_, coherent_] :=
         If[FreeQ[r, SeriesCoefficient], r, $Failed]
     ]
 
-normalSymbolElement[s_. NormalOrdered[f_, _], pair_, m_, n_, coherent_] /; FreeQ[s, Alternatives @@ pair] :=
-    Module[{x, y, g, r},
-        g = dequantize[f, Thread[pair -> {x, y}]];
-        r = Which[
-            ! FreeQ[g, Alternatives @@ pair | _NormalOrdered | _AntinormalOrdered], $Failed,
-            coherent, (g /. {x -> Conjugate[m], y -> n}) coherentOverlap[m, n],
-            True, Sqrt[m! n!] SeriesCoefficient[g E^(x y), {x, 0, m}, {y, 0, n}]
-        ];
-        If[FreeQ[r, $Failed | SeriesCoefficient], s r, $Failed]
-    ]
-
-normalSymbolElement[___] := $Failed
-
 sumProductElement[f_, expr_, gens_] :=
-    With[{t = FixedPoint[Expand[# /. p_NonCommutativeMultiply :> Distribute[p]] &, expr] //.
+    With[{t = FixedPoint[Expand[# /. p_NonCommutativeMultiply :> Distribute[Expand /@ p]] &, expr] //.
             NonCommutativeMultiply[l___, s_ x_, r___] /; FreeQ[s, Alternatives @@ gens] :> s NonCommutativeMultiply[l, x, r]},
         If[ Head[t] === Plus,
             With[{e = f /@ List @@ t}, If[MemberQ[e, $Failed], $Failed, Total[e]]],
@@ -390,6 +381,19 @@ sumProductElement[f_, expr_, gens_] :=
     ]
 
 
+(* coefficient of v^o for a symbolic order o: a Piecewise is read case by case, v^q h(v) gives the coefficient of v^(o - q) in h *)
+symbolicCoefficient[f_, {v_, o_}] :=
+    With[{p = If[FreeQ[f, Piecewise], f, PiecewiseExpand[f]] /. Power[E, e_] :> Power[E, Collect[e, v]]},
+        Which[
+            ! FreeQ[p, SeriesCoefficient | DifferenceRoot], p,
+            Head[p] === Piecewise, Piecewise[MapAt[symbolicCoefficient[#, {v, o}] &, First[p], {All, 1}], symbolicCoefficient[Last[p], {v, o}]],
+            IntegerQ[o], SeriesCoefficient[p, {v, 0, o}],
+            True, With[{h = Together[PowerExpand[p / v^o, v]]},
+                If[FreeQ[h, v^_?(! IntegerQ[#] &)] && ! PossibleZeroQ[Denominator[h] /. v -> 0], h /. v -> 0,
+                    With[{e = Total[Cases[Replace[h, {t_Times :> List @@ t, t_ :> {t}}], v^q_. :> q]]}, SeriesCoefficient[h / v^e, {v, 0, -e}]]]]
+        ]
+    ]
+
 symbolElement[expr_, lv_, ms_, ns_, coherent_] :=
     Module[{x, y, k, val, xs, ys, ks, toXY, factors, num, middles},
         {xs, ys, ks} = Array[#, Length[ms]] & /@ {x, y, k};
@@ -397,22 +401,30 @@ symbolElement[expr_, lv_, ms_, ns_, coherent_] :=
             Thread[lv["Creators"] -> xs], Thread[lv["Annihilators"] -> ys]]] &;
         factors = Replace[FixedPoint[Flatten[Replace[#, p : _Times | _NonCommutativeMultiply :> List @@ p, {1}]] &, {expr}], {
             NormalOrdered[f_, ___] :> {2, toXY[f] /. Thread[ks -> xs ys]},
-            f_ :> With[{c = toXY[f]}, {Replace[Union[Cases[c, (h : x | k | y)[_] :> h, {0, Infinity}]], {{} -> 0, {x} -> 1, {k} -> 2, {y} -> 3, _ -> 4}], c}]
+            f_ :> With[{c = toXY[f]}, {Replace[Union[Cases[c, (h : x | k | y)[_] :> h, {0, Infinity}]], {{} -> 0, {x} -> 1, {k} -> 2, {y} -> 3,
+                {x, y} /; FreeQ[f, _NormalOrdered | _AntinormalOrdered] && DisjointQ @@ (Cases[c, #[i_] :> i, {0, Infinity}] & /@ {x, y}) -> 2, _ -> 4}], c}]
         }, {1}] //. {
             {a___, c : {3, y[i_]^p_.}, {2, g_}, b___} /; ! FreeQ[g, k] :> {a, {2, g /. k[i] -> k[i] + p}, c, b},
             {a___, {2, g_}, c : {1, x[i_]^p_.}, b___} /; ! FreeQ[g, k] :> {a, c, {2, g /. k[i] -> k[i] + p}, b}};
         num = Times @@ Select[factors[[All, 2]], ! FreeQ[#, k] &];
         middles = Append[Cases[factors, {2, f_} /; FreeQ[f, k] :> f], num];
         If[ MemberQ[factors[[All, 1]], 4] || ! OrderedQ[DeleteCases[factors[[All, 1]], 0]] ||
-                ! DuplicateFreeQ[Catenate[Union[Cases[#, (x | y | k)[i_] :> i, {0, Infinity}]] & /@ middles]],
+                ! DuplicateFreeQ[Catenate[Union[Cases[#, (x | y | k)[i_] :> i, {0, Infinity}]] & /@ middles]] ||
+                ! coherent && ! MatrixQ[{ms, ns}, IntegerQ] && TrueQ[(Denominator[Together[num]] /. Thread[ks -> 0]) == 0],
             $Failed,
-            With[{
-                s = Times @@ Select[factors[[All, 2]], FreeQ[#, k] &] Exp[-xs . ys] *
-                    Sum[val @@ ks Times @@ ((xs ys)^ks / ks!), Evaluate[Sequence @@ Thread[{ks, 0, If[coherent, Infinity, MapThread[Min, {ms, ns}]]}]]],
-                vals = val[kk__] :> (num /. Thread[ks -> {kk}])},
-                If[ coherent,
-                    Times @@ MapThread[coherentOverlap, {ms, ns}] (s /. vals /. Join[Thread[xs -> Conjugate[ms]], Thread[ys -> ns]]),
-                    (D[Exp[xs . ys] s, Sequence @@ Thread[{Join[xs, ys], Join[ms, ns]}]] /. Thread[Join[xs, ys] -> 0] /. vals) / Sqrt[Times @@ (ms! ns!)]
+            With[{finite = ! coherent && MatrixQ[{ms, ns}, IntegerQ]},
+                {f = If[finite, val @@ ks, num], top = If[finite, MapThread[Min, {ms, ns}], Infinity]},
+                {s = Times @@ Select[factors[[All, 2]], FreeQ[#, k] &] Exp[-xs . ys] *
+                    If[num === 1, Exp[xs . ys], Sum[f Times @@ ((xs ys)^ks / ks!), Evaluate[Sequence @@ Thread[{ks, 0, top}]]]]},
+                Which[
+                    coherent, Times @@ MapThread[coherentOverlap, {ms, ns}] (s /. Join[Thread[xs -> Conjugate[ms]], Thread[ys -> ns]]),
+                    finite, (D[Exp[xs . ys] s, Sequence @@ Thread[{Join[xs, ys], Join[ms, ns]}]] /. Thread[Join[xs, ys] -> 0] /.
+                        val[kk__] :> (num /. Thread[ks -> {kk}])) / Sqrt[Times @@ (ms! ns!)],
+                    ! FreeQ[s, Sum], $Failed,
+                    True, With[{p = Reverse[Transpose[{Join[xs, ys], Join[ms, ns]}]]},
+                        {c = Fold[symbolicCoefficient, Exp[xs . ys] s, Join[Select[p, IntegerQ[Last[#]] &], Select[p, ! IntegerQ[Last[#]] &]]]},
+                        If[FreeQ[c, SeriesCoefficient | DifferenceRoot | Indeterminate | _DirectedInfinity], Times @@ Sqrt[Join[ms, ns]!] c, $Failed]
+                    ]
                 ]
             ]
         ]

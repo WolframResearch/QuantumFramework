@@ -50,6 +50,8 @@ chk["X-004", ! FreeQ[BosonicExpOrder[Exp[x bd1 ** b2 - y bd2 ** b1], v2, "Orderi
 chk["P-024", Simplify[BosonicMatrixElement[{{j + m + 1, j - m - 1}, {j + m, j - m}}, bd1 ** b2, v2] - Sqrt[j - m] Sqrt[j + m + 1]] === 0];
 chk["P-026", zeroQ[BosonicExpSimplify[Exp[z bd1 ** b2] ** bd2 ** Exp[-z bd1 ** b2], v2] - (bd2 - z bd1), v2] ||
     zeroQ[BosonicExpSimplify[Exp[z bd1 ** b2] ** bd2 ** Exp[-z bd1 ** b2], v2] - (bd2 + z bd1), v2]];
+chk["P-026 symbolic j", FullSimplify[BosonicMatrixElement[{{2 j - m, m}, {2 j, 0}}, Exp[z bd2 ** b1], v2] - Sqrt[Binomial[2 j, m]] z^m,
+    Element[{2 j, m}, Integers] && 0 <= m <= 2 j] === 0];
 chk["C-042", zeroQ[BosonicExpSimplify[Exp[z bd1 ** b2] ** (bd2 ** b1) ** Exp[-z bd1 ** b2], v2] - (z bd1 + bd2) ** (b1 - z b2), v2]];
 chk["P-030 k=1/4", zeroQ[BosonicExpSimplify[Exp[z bd ** bd/2] ** ((b ** b)/2) ** Exp[-z bd ** bd/2], v] - ((b - z bd) ** (b - z bd))/2, v]];
 chk["Idea2 <a|D|b>", With[{ov = Function[{x, y}, Exp[Conjugate[x] y - (x Conjugate[x] + y Conjugate[y])/2]]},
@@ -140,6 +142,27 @@ chk["P-020 rho |m>", Table[With[{chi = BosonicMatrixElement[{m, m}, Displacement
     Simplify[polyGauss[Simplify[chi Exp[al Conjugate[al]/2]], Exp[-al Conjugate[al]/2] coh[{z, w0}, disp[-al]]] - coh[{z, 0}, 1] coh[{0, w0}, 1] (Conjugate[z] w0)^m/m!]], {m, 0, 3}] === {0, 0, 0, 0}];
 chk["P-030 measure k=3/4", With[{st = BosonicMatrixElement[{2 # + 1, 1}, Exp[ze bd ** bd/2], v] /. ze -> r Exp[I ph] &},
     Table[Simplify[1/(2 Pi) Integrate[r (1 - r^2)^(-1/2) ComplexExpand[st[m] Conjugate[st[n]]], {r, 0, 1}, {ph, 0, 2 Pi}]], {m, 0, 2}, {n, 0, 2}] === IdentityMatrix[3]]];
+su11 = <|"+" -> bd1 ** bd2, "-" -> b1 ** b2, "0" -> (bd1 ** b1 + bd2 ** b2 + 1)/2|>;
+su11As = Element[d | n, Integers] && d >= 0 && n >= 1;
+su11El[m_, op_, l_] := BosonicMatrixElement[{{d + m, m}, {d + l, l}}, op, v2, Assumptions -> su11As];
+su11Zero[x_] := And @@ (FullSimplify[FunctionExpand[x /. #1], #2] === 0 & @@@ {{{}, su11As && d >= 1}, {d -> 0, su11As}});
+chk["P-028 symbolic k", With[{kp = su11["+"], km = su11["-"], k0 = su11["0"], k = (d + 1)/2},
+    And[zeroQ[km ** kp - kp ** km - 2 k0, v2], zeroQ[k0 ** kp - kp ** k0 - kp, v2], zeroQ[k0 ** km - km ** k0 + km, v2],
+        su11Zero[su11El[n, k0 ** k0 - (kp ** km + km ** kp)/2, n] - k (k - 1)], su11Zero[su11El[n, k0, n] - (k + n)],
+        su11Zero[su11El[n + 1, kp, n] - Sqrt[(n + 1) (2 k + n)]], su11Zero[su11El[n - 1, km, n] - Sqrt[n (2 k + n - 1)]]]]];
+chk["P-028 holomorphic", With[{f = su11El[n, Exp[z su11["+"]], 0], k = (d + 1)/2},
+    And[su11Zero[(su11El[n, su11["+"] ** Exp[z su11["+"]], 0] - D[f, z])/z^n], su11Zero[(su11El[n, su11["0"] ** Exp[z su11["+"]], 0] - z D[f, z] - k f)/z^n],
+        su11Zero[(su11El[n, su11["-"] ** Exp[z su11["+"]], 0] - z^2 D[f, z] - 2 k z f)/z^n]]]];
+chk["P-030 symbolic k", With[{f = su11El[n, Exp[z su11["+"]], 0], k = (d + 1)/2},
+    And[su11Zero[f/z^n - Sqrt[Gamma[2 k + n]/(Gamma[2 k] n!)]],
+        Simplify[BosonicMatrixElement[{{d, 0}, {d, 0}}, Exp[w su11["-"]] ** Exp[z su11["+"]], v2] (1 - w z)^(2 k)] === 1,
+        zeroQ[BosonicExpSimplify[Exp[z su11["+"]] ** su11["-"] ** Exp[-z su11["+"]], v2] - (su11["-"] - 2 z su11["0"] + z^2 su11["+"]), v2]]]];
+chk["P-030 measure", With[{f = su11El[n, Exp[z su11["+"]], 0] /. z -> r, as = su11As && d >= 1},
+    And[FullSimplify[d Integrate[2 r (1 - r^2)^(d - 1) f^2, {r, 0, 1}, Assumptions -> as], as] === 1,
+        Simplify[Integrate[Exp[I (n - m) ph], {ph, 0, 2 Pi}], Element[m | n, Integers] && m != n] === 0]]];
+su11Phase[s_] := With[{f = su11El[n, Exp[z su11["+"]], 0], k = (d + 1)/2, dz = be - bec z^2 - I ga z, dzc = bec - be zc^2 + I ga zc},
+    (dz D[f, z] - k (s (bec z - be zc) + I ga + (dz zc + z dzc)/(1 - z zc)) f - su11El[n, (be su11["+"] - bec su11["-"] - I ga su11["0"]) ** Exp[z su11["+"]], 0])/z^n];
+chk["P2-013", su11Zero[su11Phase[1]] && ! su11Zero[su11Phase[-1]]];
 chk["X-003 TMSV Fock series", With[{s2 = Exp[r E^(I th) bd1 ** bd2 - r E^(-I th) b1 ** b2], as = r > 0 && th \[Element] Reals},
     And[Table[Simplify[BosonicMatrixElement[{{k, k}, {0, 0}}, s2, v2, Assumptions -> as] - E^(I k th) Tanh[r]^k Sech[r], as], {k, 0, 3}] === {0, 0, 0, 0},
         BosonicMatrixElement[{{1, 2}, {0, 0}}, s2, v2, Assumptions -> as] === 0]]];
