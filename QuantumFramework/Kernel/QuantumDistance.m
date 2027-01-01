@@ -11,20 +11,20 @@ PackageScope["numericStateNotPSDQ"]
 $QuantumDistances = {"Fidelity", "RelativeEntropy", "RelativePurity", "Trace", "Bures", "BuresAngle", "HilbertSchmidt", "Bloch"}
 
 
-(* Whether a state is not physical, for the entanglement monotones. QuantumDistance takes its notphysical
-   verdict on an input from the same functions on the same matrix, so the two warn on the same states. A
-   monotone computes from a state divided by its trace (a state vector divided by its norm), and a state
-   vector is physical unless it is 0, which zeroVectorQ reads without forming its density matrix; a mixed
-   state is judged by densityReading. Multiplying a machine state by a positive machine number, or a state
-   of exact rational or complex rational entries by a positive rational number, leaves the verdict as it
-   is when the entries, before and after the division by the trace, and a state vector's squared norm lie
-   in the normal range of machine numbers, and no quantity compared with a tolerance lies within round-off
-   of it. Another multiplier can change the Hermiticity test from exact to one with the tolerance: a
-   machine number makes an exact state machine, and an irrational number can leave a trace that does not
-   cancel from the divided entries, as the trace 1/(3 Sqrt[2]) + Sqrt[2]/3 of diag(1/3, 2/3) / Sqrt[2]
-   does. The state is read in its dense form: QuantumState can store an input holding several unsimplified
-   exact zeros in a SparseArray whose default element is such a zero, and Norm, which traceScale takes of a
-   matrix, can crash the kernel on such an array. *)
+(* Whether a state is not physical, to the fixed tolerance $distanceTolerance. QuantumDistance takes its
+   notphysical verdict on an input from the same functions on the same matrix. A state is judged divided by
+   its trace (a state vector divided by its norm), and a state vector is physical unless it is 0, which
+   zeroVectorQ reads without forming its density matrix; a mixed state is judged by densityReading.
+   Multiplying a machine state by a positive machine number, or a state of exact rational or complex
+   rational entries by a positive rational number, leaves the verdict as it is when the entries, before and
+   after the division by the trace, and a state vector's squared norm lie in the normal range of machine
+   numbers, and no quantity compared with a tolerance lies within round-off of it. Another multiplier can
+   change the Hermiticity test from exact to one with the tolerance: a machine number makes an exact state
+   machine, and an irrational number can leave a trace that does not cancel from the divided entries, as
+   the trace 1/(3 Sqrt[2]) + Sqrt[2]/3 of diag(1/3, 2/3) / Sqrt[2] does. The state is read in its dense
+   form: QuantumState can store an input holding several unsimplified exact zeros in a SparseArray whose
+   default element is such a zero, and Norm, which traceScale takes of a matrix, can crash the kernel on
+   such an array. *)
 numericStateNotPSDQ[qs_ ? QuantumStateQ] := If[
     qs["VectorQ"],
     zeroVectorQ[Normal @ qs["Computational"]["StateVector"]],

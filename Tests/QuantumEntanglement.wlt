@@ -978,10 +978,10 @@ VerificationTest[
 
 (* A numerical solution of the master equation is known only to the solver's error, about 10^-8 here, far above the
    round-off of its machine entries. At a zero rate the exact state has a zero eigenvalue (the |00>,|11> block is
-   rank one when only qubit A decays), which that error pushes to either sign. Tolerance -> e accepts a state with no
-   eigenvalue below -e (Weyl's inequality: a state within e of a density matrix has none) and reads the monotone on
-   the nearest density matrix. The method, its references and the error each monotone keeps are in the comments of
-   toleratedState and stateToleranceCut in QuantumEntanglement.m. *)
+   rank one when only qubit A decays), which that error pushes to either sign. Tolerance -> e accepts a state whose
+   nearest density matrix is closer than e to it in operator norm, and reads the monotone on that density matrix. The
+   method, its references and the error each monotone keeps are in the comments of toleratedState and $stateTolerance
+   in QuantumEntanglement.m. *)
 numericDampedPair[th_, gA_, gB_] := QuantumEvolve[
     QuantumOperator[0 IdentityMatrix[4]],
     {QuantumOperator["-", {1}], QuantumOperator["-", {2}]} -> {gA, gB},
@@ -1085,6 +1085,24 @@ VerificationTest[
     {True, True},
     {QuantumEntanglementMonotone::notphysical},
     TestID -> "Tolerance-AntiHermitianError"
+]
+
+(* the accuracy is compared with the whole correction, not with one eigenvalue or one entry: three eigenvalues of
+   -9 10^-7 need a correction of 2.7 10^-6, and an antisymmetric error of entries 8 10^-7 has operator norm 1.6 10^-6,
+   so both states are refused at 10^-6 and accepted at 3 10^-6, by both functions *)
+VerificationTest[
+    With[{states = {
+            QuantumState[DiagonalMatrix[{1. + 2.7*^-6, -9.*^-7, -9.*^-7, -9.*^-7}], {2, 2}],
+            QuantumState[IdentityMatrix[4] / 4 + 8.*^-7 {{0, 0, 1, 1}, {0, 0, 1, 1}, {-1, -1, 0, 0}, {-1, -1, 0, 0}}, {2, 2}]
+        }},
+        Table[
+            {FailureQ[QuantumEntanglementMonotone[st, "Negativity", Tolerance -> e]], FailureQ[QuantumEntangledQ[st, Tolerance -> e]]},
+            {e, {10^-6, 3 10^-6}}, {st, states}
+        ]
+    ],
+    {{{True, True}, {True, True}}, {{False, False}, {False, False}}},
+    {QuantumEntanglementMonotone::notphysical, QuantumEntangledQ::notphysical, QuantumEntanglementMonotone::notphysical, QuantumEntangledQ::notphysical},
+    TestID -> "Tolerance-WholeCorrection"
 ]
 
 (* a rule that is not an option is refused with the arguments, as a split *)

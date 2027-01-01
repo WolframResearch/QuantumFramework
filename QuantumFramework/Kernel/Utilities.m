@@ -24,6 +24,7 @@ PackageScope["powerPrimeFactors"]
 PackageScope["normalizeMatrix"]
 PackageScope["nearestDensityMatrix"]
 PackageScope["simplexProjection"]
+PackageScope["densityMatrixCorrection"]
 PackageScope["hermitianEigensystem"]
 PackageScope["hermitianPart"]
 PackageScope["tensorToVector"]
@@ -172,6 +173,22 @@ nearestDensityMatrix[{mu_, v_}] := With[{w = Orthogonalize[v]}, Transpose[w] . D
 simplexProjection[mu_] := With[{s = Sort[mu, Greater]},
     With[{k = Last @ Pick[Range[Length[s]], Thread[s - (Accumulate[s] - 1) / Range[Length[s]] > 0]]},
         Ramp[mu - (Total[s[[;; k]]] - 1) / k]
+    ]
+]
+
+(* {the density matrix nearest to m, the operator norm of m minus it} for an inexact matrix m of trace 1. The nearest
+   density matrix is that of the Hermitian part of m, and the Hermitian part itself when it has no negative eigenvalue.
+   For a Hermitian m the norm is the largest change of an eigenvalue, the larger of -Min[mu] and the amount theta that
+   simplexProjection lowers the others by, and no density matrix is closer to m in operator norm: in the eigenbasis of
+   m, a density matrix within e of it has diagonal entries of at least Max[mu_i - e, 0], which add up to at most 1 only
+   for e >= theta, and none below -Min[mu] is within e for e < -Min[mu]. Many small negative eigenvalues make theta far
+   larger than each of them: 59 eigenvalues of -10^-4 need a correction of 0.0059. For any other m the norm includes
+   its anti-Hermitian part. *)
+densityMatrixCorrection[m_] := With[{h = hermitianPart[m], es = hermitianEigensystem[m]},
+    With[{mu = Re[First[es]]},
+        With[{rho = If[Min[mu] < 0, nearestDensityMatrix[es], h]},
+            {rho, If[m === h, Max[Abs[mu - If[Min[mu] < 0, simplexProjection[mu], mu]]], Norm[m - rho, 2]]}
+        ]
     ]
 ]
 

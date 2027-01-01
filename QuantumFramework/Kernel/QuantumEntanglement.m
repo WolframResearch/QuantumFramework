@@ -214,11 +214,17 @@ unphysicalStateQ[qs_] := ! qs["VectorQ"] && With[{computationalQ = qs["Computati
 approximateUnphysicalQ[m_, k_] := With[{s = Max[Abs[m]]},
     TrueQ[Precision[s] > 0 && arrayDigits[m] > Log10[Length[m]] + 1] && With[{r = m / s, machineQ = Precision[m] === MachinePrecision},
         With[{t = Re[Tr[r]], roundoff = SetPrecision[k, Infinity] If[machineQ, criterionCut[m], Length[m] 10 ^ -Floor[arrayDigits[m]]]},
-        With[{cut = Max[stateToleranceCut[], roundoff]},
-            SetPrecision[Max[Abs[r - ConjugateTranspose[r]]], Infinity] > Max[2 stateToleranceCut[] SetPrecision[t, Infinity], roundoff] ||
-                SetPrecision[t, Infinity] <= 0 ||
-                ! PositiveDefiniteMatrixQ[If[machineQ, hermitianPart[r] / t + N[cut] IdentityMatrix[Length[r]], SetPrecision[hermitianPart[r] / t, 2 wholeDigits[m]] + cut IdentityMatrix[Length[r]]]]
-        ]]
+            Which[
+                SetPrecision[t, Infinity] <= 0, True,
+                NumericQ[$stateTolerance],
+                With[{e = SetPrecision[Last @ densityMatrixCorrection[If[machineQ, r / t, SetPrecision[r / t, 2 wholeDigits[m]]]], Infinity]},
+                    e > roundoff && e >= SetPrecision[$stateTolerance, Infinity]
+                ],
+                True,
+                SetPrecision[Max[Abs[r - ConjugateTranspose[r]]], Infinity] > roundoff ||
+                    ! PositiveDefiniteMatrixQ[If[machineQ, hermitianPart[r] / t + N[roundoff] IdentityMatrix[Length[r]], SetPrecision[hermitianPart[r] / t, 2 wholeDigits[m]] + roundoff IdentityMatrix[Length[r]]]]
+            ]
+        ]
     ]
 ]
 
@@ -235,16 +241,14 @@ approximateUnphysicalQ[m_, k_] := With[{s = Max[Abs[m]]},
    trace-norm bounds for numerical solutions of the Lindblad equation are derived by Etienney, Robin and Rouchon,
    Quantum 10, 2031 (2026), doi:10.22331/q-2026-03-16-2031.
 
-   The cut is Weyl's inequality: an eigenvalue of a Hermitian matrix moves by at most the operator norm of a Hermitian
-   perturbation, so a matrix within e of a density matrix has no eigenvalue below -e, and one that has is within e of
-   none. The test is strict, so an eigenvalue of exactly -e is refused as well. The anti-Hermitian part is held to the
-   same accuracy: every entry of (m - m^dagger) / Tr[m] is at most its operator norm, at most 2 e, so the entries of
-   r - r^dagger, r the matrix divided by its largest entry, are compared with 2 e Tr[r]. The literature has no universal threshold for small negative eigenvalues; the decision is made against a
+   The matrix is accepted when the nearest density matrix is closer than e to it in operator norm, or within the
+   round-off of its entries (densityMatrixCorrection). No eigenvalue is then below
+   -e, by Weyl's inequality, but that alone is not enough: several eigenvalues just above -e together need a correction
+   larger than e. The test is strict, so a correction of exactly e is refused. The anti-Hermitian part counts in the
+   norm. The literature has no universal threshold for small negative eigenvalues; the decision is made against a
    stated error, as tomography makes it against a confidence region (de Gois and Kleinmann, PRA 109, 062417 (2024)).
    Automatic keeps the round-off of the entries alone. An exact matrix is exact, and the accuracy does not apply. *)
 $stateTolerance = Automatic;
-
-stateToleranceCut[] := If[NumericQ[$stateTolerance], SetPrecision[$stateTolerance, Infinity], 0]
 
 (* An exact matrix m is not Hermitian when an entry of m - m^dagger is a nonzero Gaussian rational, or another entry
    whose magnitude, read with 60 digits by SetPrecision, keeps a digit; an entry that keeps none, a zero written as
@@ -396,7 +400,7 @@ QuantumEntangledQ[qs_ ? QuantumStateQ, args___, opts : OptionsPattern[]] := Whic
 (* Whether every state within an accuracy e of the approximate density matrix qs is entangled across the split.
 
    Tolerance -> e states that the true state rho0 is within e of the given matrix in operator norm, as in
-   QuantumEntanglementMonotone (stateToleranceCut). A matrix with an eigenvalue below -e is refused before this, by
+   QuantumEntanglementMonotone. A matrix that no density matrix is within e of is refused before this, by
    entanglementArguments. The answer must hold for every such rho0: True when each is entangled, False when each is
    separable, and Indeterminate when the data allow both, as near the time a decaying pair loses its entanglement.
 
