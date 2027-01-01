@@ -211,14 +211,10 @@ QuantumStateProp[qs_, "PhysicalQ"] := ! qs["UnknownQ"]
    it into an array of scalar Functions.
 
    The amplitudes of an array-valued InterpolatingFunction applied to its
-   parameter, the state a numeric QuantumEvolve returns, are expanded by
-   ExpandInterpolatingFunction when the function agrees with the cubic Hermite
-   interpolant of its values and first derivatives on the grid at two points
-   inside every step, as NDSolve's does for a first-order system at its default
-   interpolation order: each amplitude is rebuilt from the same values and
-   derivatives, so binding the parameter gives the solution's own values.
-   ArrayComputable rebuilds each from the values alone. That reproduces an
-   interpolant Interpolation builds from values alone by its default method,
+   parameter, the state a numeric QuantumEvolve returns, are read by
+   interpolantEntries, each with the values of the function at every time.
+   ArrayComputable rebuilds each from the values on the grid alone. That reproduces
+   an interpolant Interpolation builds from values alone by its default method,
    but departs from NDSolve's between grid times, and swings far beyond
    it through the pair of grid times, apart by about 1e-13 of their magnitude
    or less, by which NDSolve brackets a discontinuity it crosses. *)
@@ -234,7 +230,7 @@ computableState[qs_] := With[{state = qs["State"]},
         lazyMatrixMapAmplitudesQ[state],
         lazyClosedForm[state],
         MatchQ[state, _InterpolatingFunction[_]] && ArrayLazyQ[state],
-        onceInPrecision[state, If[hermiteInterpolantQ[Head[state]], ExpandInterpolatingFunction[state], ArrayComputable[state]]],
+        onceInPrecision[state, interpolantEntries[state]],
         True,
         onceInPrecision[state, ArrayComputable[state]]
     ]
@@ -562,7 +558,7 @@ QuantumStateProp[qs_, prop : "Chop" | "ComplexExpand", args___] :=
     QuantumState[Symbol[prop][computableState[qs], args], qs["Basis"][prop]]
 
 QuantumStateProp[qs_, prop : "Simplify" | "FullSimplify", args___] :=
-    QuantumState[ArrayMap[Symbol[prop][#, args] &, qs["State"], {If[qs["VectorQ"], 1, 2]}], qs["Basis"][prop]]
+    QuantumState[ArrayMap[Symbol[prop][#, args] &, computableState[qs], {If[qs["VectorQ"], 1, 2]}], qs["Basis"][prop]]
 
 
 (* normalization *)
@@ -1341,7 +1337,7 @@ QuantumStateProp[qs_, "Inverse"] := QuantumState[qs["State"], qs["Basis"]["Inver
 QuantumStateProp[qs_, "UnstackOutput", n_Integer : 1] /; 1 <= n <= qs["OutputQudits"] :=
     Module[{state = If[n == 1, qs, qs["PermuteOutput", FindPermutation[RotateLeft[Range[qs["OutputQudits"]], n - 1]]]], basis},
         basis = QuantumBasis[state["Basis"], "Output" -> Last @ state["Output"]["Split", 1]];
-        QuantumState[#, basis] & /@ ReshapeArray[state["State"], {First @ state["Dimensions"], Times @@ Rest @ state["Dimensions"]}]
+        QuantumState[#, basis] & /@ ReshapeArray[computableState[state], {First @ state["Dimensions"], Times @@ Rest @ state["Dimensions"]}]
     ]
 
 QuantumStateProp[qs_, "UnstackInput", n_Integer : 1] /; 1 <= n <= qs["InputQudits"] :=

@@ -929,3 +929,583 @@ VerificationTest[
 ]
 
 EndTestSection[]
+
+
+BeginTestSection["QuantumEvolve - Interpolated drives"]
+
+(* A spin-1/2 driven on resonance in the laboratory frame: w Z/2 + W(t) (Cos[w t] X + Sin[w t] Y)/2.
+   In the frame rotating at w only W(t) X/2 is left, which commutes with itself at all times, so the
+   state is Exp[-I w t Z/2] . Exp[-I A X/2] . |0>, with A the area of the envelope W: the Bloch vector turns by A. (For a
+   drive g(t) X, without the factor 1/2, it turns by twice the area of g.) The area under
+   the parabola through (0, 0), (T/2, m) and (T, 0) is 2 m T/3. Straight lines through the three
+   points have the area m T/2, and the carrier is not resolved by them at all. *)
+$parabola[m_, T_] := ListInterpolation[{0., m, 0.}, {{0., T / 2, T}}, InterpolationOrder -> 2]
+$rotating[w_, envelope_] := w / 2 QuantumOperator["Z"] + envelope / 2 (Cos[w \[FormalT]] QuantumOperator["X"] + Sin[w \[FormalT]] QuantumOperator["Y"])
+$resonantState[w_, area_, T_] := MatrixExp[- I w T / 2 PauliMatrix[3]] . MatrixExp[- I area / 2 PauliMatrix[1]] . {1, 0}
+
+VerificationTest[
+    Table[
+        Norm[Normal[QuantumEvolve[$rotating[7., $parabola[m, 2][\[FormalT]]], {\[FormalT], 0, 2},
+            "MergeInterpolatingFunctions" -> merge, AccuracyGoal -> 10, PrecisionGoal -> 10][2.]["StateVector"]] - $resonantState[7., 4 m / 3, 2.]] < 10 ^ -7,
+        {m, {0.6, 2.5}}, {merge, {True, False}}
+    ],
+    {{True, True}, {True, True}},
+    TestID -> "Evolve-curved-envelope-area-theorem"
+]
+
+(* Two spins driven independently, by envelopes known at different times: the state is a product, and
+   each spin turns by the area of its own envelope. *)
+VerificationTest[
+    With[{
+        f = ListInterpolation[{0., 2., 0.}, {{0., 0.5, 1.}}, InterpolationOrder -> 1],
+        g = ListInterpolation[{0., 3., 1., 0.}, {{0., 0.3, 0.7, 1.}}, InterpolationOrder -> 1]
+    },
+        Norm[
+            Normal[QuantumEvolve[f[\[FormalT]] QuantumOperator["X", {1}] + g[\[FormalT]] QuantumOperator["X", {2}], {\[FormalT], 0, 1},
+                AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["StateVector"]] -
+            Flatten[KroneckerProduct[{Cos[1.], - I Sin[1.]}, {Cos[1.4], - I Sin[1.4]}]]
+        ] < 10 ^ -7
+    ],
+    True,
+    TestID -> "Evolve-drives-on-different-grids"
+]
+
+(* The propagator of a commuting family is the exponential of the area, and is unitary; a drive that is
+   read at another time, f(t/2), has the area of the stretched envelope. *)
+VerificationTest[
+    With[{u = Normal[QuantumEvolve[$parabola[1.5, 1][\[FormalT] / 2] QuantumOperator["XX"], None, {\[FormalT], 0, 2},
+        AccuracyGoal -> 10, PrecisionGoal -> 10][2.]["Matrix"]]},
+        {Norm[u - MatrixExp[- 2. I KroneckerProduct[PauliMatrix[1], PauliMatrix[1]]]] < 10 ^ -7, Norm[ConjugateTranspose[u] . u - IdentityMatrix[4]] < 10 ^ -7}
+    ],
+    {True, True},
+    TestID -> "Evolve-propagator-of-a-stretched-envelope"
+]
+
+(* Spontaneous emission with a rate that varies in time leaves the excited population Exp[-area of the
+   rate] and the coherence Exp[-area/2] of what they were, 1/2 each, whether the rate is given or, as it is nowhere
+   negative, its square root is folded into the jump operator. *)
+VerificationTest[
+    With[{rate = $parabola[3., 1][\[FormalT]], lower = QuantumOperator[{{0, 1}, {0, 0}}], h = QuantumOperator["I"]},
+        Map[
+            Max[Abs[Normal[QuantumEvolve[h, #, QuantumState["+"], {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["DensityMatrix"]] -
+                {{1 - Exp[-2.] / 2, Exp[-1.] / 2}, {Exp[-1.] / 2, Exp[-2.] / 2}}]] < 10 ^ -7 &,
+            {{lower} -> {rate}, {Sqrt[rate] lower}}
+        ]
+    ],
+    {True, True},
+    TestID -> "Evolve-interpolated-decay-rate"
+]
+
+(* The returned equations, their sparse arrays made dense, turn the spins by the area of the envelope in
+   NDSolveValue. Merged, the two nonzero matrix elements share one interpolating function; apart, each has its own. *)
+VerificationTest[
+    Table[
+        With[{equations = ReplaceAll[
+            QuantumEvolve[$parabola[1.2, 1][\[FormalT]] QuantumOperator["X"], {\[FormalT], 0, 1}, "MergeInterpolatingFunctions" -> merge, "ReturnEquations" -> True],
+            a_SparseArray :> Normal[a]
+        ]},
+            {
+                Norm[(NDSolveValue @@ equations)[1.] - {Cos[0.8], - I Sin[0.8]}] < 10 ^ -5,
+                Count[equations, _InterpolatingFunction[_], Infinity]
+            }
+        ],
+        {merge, {True, False}}
+    ],
+    {{True, 1}, {True, 2}},
+    TestID -> "Evolve-returned-equations-of-an-interpolated-drive"
+]
+
+(* With the interpolating functions kept apart, a small system whose Hamiltonian depends on time without
+   any of them is solved too: the area under t is T^2/2. *)
+VerificationTest[
+    Abs[QuantumEvolve[\[FormalT] QuantumOperator["X"], {\[FormalT], 0, 1}, "MergeInterpolatingFunctions" -> False][1.]["ProbabilitiesList"][[1]] - Cos[0.5] ^ 2] < 10 ^ -6,
+    True,
+    TestID -> "Evolve-separate-interpolation-of-a-small-system"
+]
+
+(* A pulse that falls as 53 (1 - t)^52 has area 1. Expanded in powers of t its terms are larger than 10^16 and cancel, so the
+   pulse keeps its factors in every form of the equation. *)
+VerificationTest[
+    With[{ramp = ListInterpolation[{0., 1.}, {{0., 1.}}, InterpolationOrder -> 1]},
+        Table[
+            Norm[Normal[QuantumEvolve[53 (1 - ramp[\[FormalT]]) ^ 52 QuantumOperator["X"], {\[FormalT], 0, 1}, "MergeInterpolatingFunctions" -> merge][1.]["StateVector"]] -
+                {Cos[1.], - I Sin[1.]}] < 10 ^ -6,
+            {merge, {True, False}}
+        ]
+    ],
+    {True, True},
+    TestID -> "Evolve-steep-polynomial-pulse-area"
+]
+
+(* Every level of a 24-level system has its own fluctuating frequency, as one dephasing operator with 24 different time
+   dependences: the coherence of levels j and k falls as Exp[-(area of (f_j - f_k)^2)/2] and the populations stay. *)
+VerificationTest[
+    With[{d = 24, ramp = ListInterpolation[{0., 1.}, {{0., 1.}}, InterpolationOrder -> 1]},
+        With[{slopes = N[Range[d] / d], functions = Table[ListInterpolation[{0., N[j / d]}, {{0., 1.}}, InterpolationOrder -> 1][\[FormalT]], {j, d}]},
+            Max[Abs[
+                Normal[QuantumEvolve[
+                    QuantumOperator[IdentityMatrix[d], {1}, d], {QuantumOperator[DiagonalMatrix[functions], {1}, d]},
+                    QuantumState[ConstantArray[1 / Sqrt[d], d], d], {\[FormalT], 0, 1}
+                ][1.]["DensityMatrix"]] - Exp[- Outer[Subtract, slopes, slopes] ^ 2 / 6] / d
+            ]] < 10 ^ -6
+        ]
+    ],
+    True,
+    TimeConstraint -> 10,
+    TestID -> "Evolve-dephasing-with-many-time-dependences"
+]
+
+(* A sparse Hamiltonian may be stored with a value other than 0 for the entries it does not list: f(t) I + X written so gives
+   the phase Exp[-I area] and the rotation of X. *)
+VerificationTest[
+    With[{f = $parabola[1., 1][\[FormalT]]},
+        Norm[Normal[QuantumEvolve[QuantumOperator[SparseArray[{{1, 1} -> f, {2, 2} -> f}, {2, 2}, 1]], {\[FormalT], 0, 1}][1.]["StateVector"]] -
+            Exp[-2. I / 3] {Cos[1.], - I Sin[1.]}] < 10 ^ -6
+    ],
+    True,
+    TestID -> "Evolve-sparse-Hamiltonian-with-a-background"
+]
+
+(* At 40 digits the area 2/3 of the parabola turns the spin to 20 digits: every number in the equation keeps the precision of
+   the solve. *)
+VerificationTest[
+    With[{pulse = ListInterpolation[SetPrecision[{0, 1, 0}, 55], {SetPrecision[{0, 1 / 2, 1}, 55]}, InterpolationOrder -> 2]},
+        Norm[
+            Normal[QuantumEvolve[pulse[\[FormalT]] QuantumOperator["X"], QuantumState["0"], {\[FormalT], 0, 1},
+                WorkingPrecision -> 40, AccuracyGoal -> 24, PrecisionGoal -> 24][1]["StateVector"]] - {Cos[2 / 3], - I Sin[2 / 3]}
+        ] < 10 ^ -20
+    ],
+    True,
+    TestID -> "Evolve-interpolated-drive-at-40-digits"
+]
+
+(* For H = g(t) X the Bloch vector rotates about x by twice the area under g, here a product of 14 factors, which has 16384
+   terms when it is expanded. *)
+VerificationTest[
+    With[{g = Times @@ Table[1 + Sin[k #], {k, 14}] &},
+        With[{area = NIntegrate[g[s], {s, 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10]},
+            Norm[
+                Normal[QuantumEvolve[g[\[FormalT]] QuantumOperator["X"], {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["StateVector"]] -
+                {Cos[area], - I Sin[area]}
+            ] < 10 ^ -6
+        ]
+    ],
+    True,
+    TimeConstraint -> 10,
+    TestID -> "Evolve-drive-that-is-a-product-of-many-factors"
+]
+
+(* The equations returned are those given to NDSolveValue, with sparse arrays made lists. Solving them gives the rotation by the
+   area 2/3. A small system holds the interpolating function once if merged and else in both entries of X, and one above the
+   sparse threshold once. *)
+VerificationTest[
+    With[{
+        pulse = ListInterpolation[{0., 1., 0.}, {{0., 0.5, 1.}}, InterpolationOrder -> 2],
+        count = Count[#, _InterpolatingFunction[_], Infinity] &
+    },
+        Table[
+            Block[{$QuantumEvolveSparseThreshold = threshold},
+                With[{
+                    returned = QuantumEvolve[pulse[\[FormalT]] QuantumOperator["X"], {\[FormalT], 0, 1},
+                        "MergeInterpolatingFunctions" -> merge, "ReturnEquations" -> True] /. array_SparseArray :> Normal[array],
+                    solved = Block[{NDSolveValue},
+                        NDSolveValue[equations_, __] := count[equations];
+                        QuantumEvolve[pulse[\[FormalT]] QuantumOperator["X"], {\[FormalT], 0, 1},
+                            "MergeInterpolatingFunctions" -> merge, "ReturnSolution" -> True]
+                    ]
+                },
+                    {
+                        Norm[(NDSolveValue @@ returned)[1.] - {Cos[2 / 3], - I Sin[2 / 3]}] < 10 ^ -6,
+                        count[First[returned]],
+                        solved
+                    }
+                ]
+            ],
+            {threshold, {0, 1024}}, {merge, {True, False}}
+        ]
+    ],
+    {{{True, 1, 1}, {True, 1, 1}}, {{True, 1, 1}, {True, 2, 2}}},
+    TestID -> "Evolve-returned-equations-are-those-solved"
+]
+
+(* A window of width 10^-4 opened on a ramp, with the ramp as data: the area of the pulse of height 10^4 is the value of the
+   ramp at the middle of the window. The ramp is read at one time or two, and stands before the window, in an exponent with it,
+   in the value of a Piecewise, in the condition that opens the window, as a positive factor of its argument, or in the square of a field with a constant part. *)
+VerificationTest[
+    With[{
+        ramp = ListInterpolation[{0., 1.}, {{0., 1.}}, InterpolationOrder -> 1][\[FormalT]],
+        half = ListInterpolation[{0., 1.}, {{0., 1.}}, InterpolationOrder -> 1][\[FormalT] / 2], middle = 6283 / 20000, w = 1 / 20000
+    },
+        With[{open = Abs[\[FormalT] - middle] < w},
+            Map[
+                With[{ket = Normal[QuantumEvolve[10 ^ 4 First[#] QuantumOperator["X"], {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["StateVector"]]},
+                    Norm[ket - {Cos[Last[#]], - I Sin[Last[#]]}] < 10 ^ -6
+                ] &,
+                {
+                    {(1 - ramp) Boole[open], 1 - middle},
+                    {Exp[(1 - ramp) Boole[open]] - 1, 10 ^ 4 Exp[1 - middle] 2 Sinh[w] - 1},
+                    {Exp[(ramp - half) Boole[open]] - 1, 4 10 ^ 4 Exp[middle / 2] Sinh[w / 2] - 1},
+                    {Piecewise[{{ramp - half, open}}], middle / 2},
+                    {Boole[open && ramp < 2], 1},
+                    {UnitStep[(w ^ 2 - (\[FormalT] - middle) ^ 2) (1 + ramp)], 1},
+                    {Boole[(w ^ 2 - (\[FormalT] - middle) ^ 2) (1 + ramp) > 0], 1},
+                    {UnitStep[(w ^ 2 - (\[FormalT] - middle) ^ 2) Max[0, 3 / 2 - ramp]], 1},
+                    {Boole[(w ^ 2 - (\[FormalT] - middle) ^ 2) Max[0, 3 / 2 - ramp] > 0], 1},
+                    {Boole[(1 + ramp) (\[FormalT] - middle) ^ 2 / w ^ 2 < 1 + ramp], 1},
+                    {Boole[(\[FormalT] - middle) ^ 2 / w ^ 2 + (ramp - half - middle / 2) ^ 2 < 1], 1},
+                    {10 (1 - half) Boole[(\[FormalT] - middle) ^ 2 / (w / 10) ^ 2 < ramp], (1 - middle / 2) Sqrt[middle]},
+                    With[{width = w / 5 Sqrt[middle / 2]}, {
+                        10 ^ -4 (1 / 2 + 500 (1 - ramp) Boole[(\[FormalT] - middle) ^ 2 / (w / 5) ^ 2 < half]) ^ 2,
+                        1 / 4 + 2 width (500 (1 - middle) + 500 ^ 2 ((1 - middle) ^ 2 + width ^ 2 / 3))
+                    }]
+                }
+            ]
+        ]
+    ],
+    ConstantArray[True, 13],
+    TestID -> "Evolve-short-window-on-an-interpolated-ramp"
+]
+
+(* A step function of several arguments is the product of its steps: a window of width 10^-4 and height 10^4 in the first
+   argument has the area 1. A square wave between data and 0 is restarted at each of its edges. *)
+VerificationTest[
+    With[{ramp = ListInterpolation[{0., 1.}, {{0., 1.}}, InterpolationOrder -> 1][\[FormalT]], window = (1 / 20000) ^ 2 - (\[FormalT] - 6283 / 20000) ^ 2},
+        Append[
+            Map[
+                Norm[Normal[QuantumEvolve[10 ^ 4 #[window, 1 + ramp] QuantumOperator["X"], {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["StateVector"]] -
+                    {Cos[1.], - I Sin[1.]}] < 10 ^ -6 &,
+                {UnitStep, HeavisideTheta}
+            ],
+            Max[Abs[
+                Cases[
+                    QuantumEvolve[SquareWave[{ramp, 0}, 2 \[FormalT] + 1 / 5] QuantumOperator["X"], {\[FormalT], 0, 1}, "ReturnEquations" -> True],
+                    HoldPattern[WhenEvent[_ == time_, "CrossDiscontinuity"]] :> time,
+                    Infinity
+                ] - {0.15, 0.4, 0.65, 0.9}
+            ]] < 10 ^ -12
+        ]
+    ],
+    {True, True, True},
+    TestID -> "Evolve-step-functions-of-time-and-data"
+]
+
+(* The time is the first parameter that the Hamiltonian declares, or else the jump operator, whether the Hamiltonian is an operator or a superoperator, with
+   unit rates, other rates and a matrix of rates. A spin driven into dephasing at the rate (u X)^2 loses its polarization
+   along Z as Exp[-2 u^3/3]. *)
+VerificationTest[
+    With[{h = QuantumOperator["X"], hv = QuantumOperator[v PauliMatrix[3], "ParameterSpec" -> {v, 0, 2}], jump = QuantumOperator[u PauliMatrix[1], "ParameterSpec" -> {u, 0, 1}]},
+        {
+            Table[
+                Last[QuantumEvolve[op, jumps, QuantumState["0"], "ReturnEquations" -> True]],
+                {op, {h, QuantumOperator["Hamiltonian"[h]], hv, QuantumOperator["Hamiltonian"[hv]]}}, {jumps, {{jump}, {jump} -> {2}, {jump} -> {{1}}}}
+            ],
+            With[{rho = Normal[QuantumEvolve[I QuantumOperator["Liouvillian"[None, {jump}]], QuantumState["0"], {u, 0, 1}][1.]["DensityMatrix"]]},
+                Abs[rho[[1, 1]] - rho[[2, 2]] - Exp[-2 / 3]] < 10 ^ -6
+            ]
+        }
+    ],
+    {{{u, u, u}, {u, u, u}, {v, v, v}, {v, v, v}}, True},
+    TestID -> "Evolve-time-declared-by-the-operators"
+]
+
+(* A triangular drive along X, given as a periodic matrix with the area 1/2 in each period and half of that in half a period,
+   turns the spin through whole periods and through two and a half. *)
+VerificationTest[
+    With[{drive = Interpolation[{{0., 0. PauliMatrix[1]}, {0.5, 1. PauliMatrix[1]}, {1., 0. PauliMatrix[1]}}, PeriodicInterpolation -> True, InterpolationOrder -> 1]},
+        Table[
+            Norm[Normal[QuantumEvolve[QuantumOperator[drive[\[FormalT]]], {\[FormalT], 0, T}, MaxStepSize -> 0.05, AccuracyGoal -> 10, PrecisionGoal -> 10][N[T]]["StateVector"]] -
+                {Cos[T / 2], - I Sin[T / 2]}] < 10 ^ -6,
+            {T, {2, 5 / 2}}
+        ]
+    ],
+    {True, True},
+    TestID -> "Evolve-periodic-drive-over-several-periods"
+]
+(* The jump operator f(t) X flips the spin at the rate f^2, so the population of the other state grows to (1 - Exp[-2 A])/2, A
+   the area 8/15 of f^2. f is held as the entry that the sparse matrix does not list. *)
+VerificationTest[
+    With[{f = ListInterpolation[{0., 1., 0.}, {{0., 0.5, 1.}}, InterpolationOrder -> 2][\[FormalT]]},
+        Abs[
+            Normal[QuantumEvolve[QuantumOperator["I"], {QuantumOperator[SparseArray[{{1, 1} -> 0, {2, 2} -> 0}, {2, 2}, f]]},
+                QuantumState["1"], {\[FormalT], 0, 1}][1.]["DensityMatrix"]][[1, 1]] - (1 - Exp[-16 / 15]) / 2
+        ] < 10 ^ -6
+    ],
+    True,
+    TestID -> "Evolve-sparse-jump-operator-with-a-background"
+]
+
+(* The same jump operator with the data and the solve at 40 digits and more. *)
+VerificationTest[
+    With[{f = ListInterpolation[SetPrecision[{0, 1, 0}, 55], {SetPrecision[{0, 1 / 2, 1}, 55]}, InterpolationOrder -> 2][\[FormalT]]},
+        Abs[
+            Normal[QuantumEvolve[QuantumOperator["I"], {QuantumOperator[SparseArray[{{1, 1} -> 0, {2, 2} -> 0}, {2, 2}, f]]},
+                QuantumState["1"], {\[FormalT], 0, 1}, WorkingPrecision -> 40, AccuracyGoal -> 24, PrecisionGoal -> 24][1]["DensityMatrix"]][[1, 1]] -
+            (1 - Exp[-16 / 15]) / 2
+        ] < 10 ^ -20
+    ],
+    True,
+    TestID -> "Evolve-sparse-jump-operator-at-40-digits"
+]
+
+(* A Hamiltonian matrix given as one interpolating function keeps the slopes it was given. t (1 - t) (1 - 2 t)^2 X is zero at
+   the three grid times, and its area 1/30 comes from the slopes alone. *)
+VerificationTest[
+    With[{h = Interpolation[Table[{{s}, 0. PauliMatrix[1], (1. - 2 s) PauliMatrix[1]}, {s, 0., 1., 0.5}], InterpolationOrder -> 5]},
+        Norm[
+            Normal[QuantumEvolve[QuantumOperator[h[\[FormalT]]], {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["StateVector"]] -
+            {Cos[1 / 30], - I Sin[1 / 30]}
+        ] < 10 ^ -8
+    ],
+    True,
+    TestID -> "Evolve-matrix-drive-given-by-its-slopes"
+]
+
+(* The Hamiltonian A'(t), with A(t) = a(t) n.sigma an interpolating function, gives exactly the rotation by A(1) - A(0). *)
+VerificationTest[
+    With[{axis = {1, 2, 2} / 3., angle = Sin[3. #] + # ^ 2 &},
+        With[{generator = Sum[axis[[k]] PauliMatrix[k], {k, 3}]},
+            With[{a = Interpolation[Table[{{s}, angle[s] generator, angle'[s] generator}, {s, 0., 1., 0.25}]]},
+                Norm[
+                    Normal[QuantumEvolve[QuantumOperator[a'[\[FormalT]]], {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["StateVector"]] -
+                    MatrixExp[- I (angle[1.] - angle[0.]) generator, {1., 0.}]
+                ] < 10 ^ -7
+            ]
+        ]
+    ],
+    True,
+    TestID -> "Evolve-derivative-of-a-rotation-angle"
+]
+
+EndTestSection[]
+
+
+BeginTestSection["QuantumEvolve - Rates below zero and generators"]
+
+(* The equation of a density matrix is linear in the rates, also where a rate is negative, as the rates of
+   a time-local master equation with memory are at some times. Under the rates 1/2, 1/2, -Tanh[t]/2 of the
+   Pauli operators (Hall, Cresser, Li and Andersson, Phys. Rev. A 89, 042120 (2014)) the third rate is
+   negative at all times t > 0, and the map is still completely positive: it scales the x and y components of the
+   Bloch vector by (1 + Exp[-2 t])/2 and the z component by Exp[-2 t]. *)
+VerificationTest[
+    With[{r = {0.48, -0.36, 0.6}, jumps = QuantumOperator /@ {"X", "Y", "Z"}},
+        With[{evolved = QuantumEvolve[QuantumOperator["I"], jumps -> {1 / 2, 1 / 2, - Tanh[\[FormalT]] / 2},
+            QuantumState[(IdentityMatrix[2] + r . Array[PauliMatrix, 3]) / 2], {\[FormalT], 0, 3}, AccuracyGoal -> 10, PrecisionGoal -> 10]},
+            AllTrue[{0.5, 1.5, 3.}, t |->
+                Max[Abs[Table[Tr[PauliMatrix[k] . Normal[evolved[t]["DensityMatrix"]]], {k, 3}] - {(1 + Exp[-2 t]) / 2, (1 + Exp[-2 t]) / 2, Exp[-2 t]} r]] < 10 ^ -7
+            ]
+        ]
+    ],
+    True,
+    TestID -> "Evolve-eternally-negative-rate"
+]
+
+(* An atom coupled to a cavity mode of width l, detuned by d: its excited amplitude is multiplied by G(t),
+   and the exact master equation has the rate -2 Re[G'/G] and the level shift -2 Im[G'/G]. At strong
+   coupling the rate is negative at some times and the atom takes excitation back from the cavity. The
+   excited population must be p |G|^2 and the coherence c G, at the revivals too. *)
+VerificationTest[
+    With[{l = 0.4, d = 1.5, coupling = 5., T = 6.},
+        With[{k = l - I d}, With[{w = Sqrt[k ^ 2 - 2 coupling l]},
+            With[{
+                G = t |-> Exp[- k t / 2] (Cosh[w t / 2] + k / w Sinh[w t / 2]),
+                step = 0.01
+            },
+                With[{log = t |-> G'[t] / G[t]},
+                    With[{
+                        rate = Interpolation[Table[{t, -2 Re[log[t]]}, {t, 0., T, step}]],
+                        shift = Interpolation[Table[{t, -2 Im[log[t]]}, {t, 0., T, step}]],
+                        p = 0.8, c = 0.3 + 0.2 I, times = {1., 2., 3.5, 5., 6.}
+                    },
+                        With[{rho = QuantumEvolve[
+                            shift[\[FormalT]] / 2 QuantumOperator[{{1, 0}, {0, 0}}], {QuantumOperator[{{0, 0}, {1, 0}}]} -> {rate[\[FormalT]]},
+                            QuantumState[{{p, c}, {Conjugate[c], 1 - p}}], {\[FormalT], 0, T}, MaxStepSize -> step
+                        ]},
+                            {
+                                Min[rate["ValuesOnGrid"]] < -0.5,
+                                Max[Differences[Abs[G /@ Range[0., T, 0.1]]]] > 0.01,
+                                Max[Abs[Normal[rho[#]["DensityMatrix"]][[1]] - {p Abs[G[#]] ^ 2, c G[#]}] & /@ times] < 10 ^ -5
+                            }
+                        ]
+                    ]
+                ]
+            ]
+        ]]
+    ],
+    {True, True, True},
+    TestID -> "Evolve-atom-takes-excitation-back-from-a-cavity"
+]
+
+(* A rate solved for with its symbol holds for every real value of it: the population grows where the rate
+   is negative, and the trace stays 1. *)
+VerificationTest[
+    With[{rho = Normal[QuantumEvolve[QuantumOperator["Z"], {QuantumOperator[{{0, 1}, {0, 0}}]} -> {\[FormalG]}, QuantumState["1"], \[FormalT]]["DensityMatrix"]]},
+        Simplify[{rho[[2, 2]] - Exp[- \[FormalG] \[FormalT]], Tr[rho] - 1} /. \[FormalG] -> - 3 / 2]
+    ],
+    {0, 0},
+    TestID -> "Evolve-symbolic-rate-at-a-negative-value"
+]
+
+(* One master equation by two ways, from the jump operators and from the Liouvillian superoperator built
+   of them, with one rate below zero. *)
+VerificationTest[
+    With[{
+        h = QuantumOperator[{{1., 0.3 - 0.2 I}, {0.3 + 0.2 I, -0.5}}],
+        jumps = {QuantumOperator[{{0, 1}, {0, 0}}], QuantumOperator[{{0.2, 0.5 I}, {1., -0.2}}]}, rates = {0.9, -0.15},
+        rho = QuantumState[{{0.7, 0.1 - 0.2 I}, {0.1 + 0.2 I, 0.3}}]
+    },
+        Max[Abs[Normal[
+            QuantumEvolve[h, jumps -> rates, rho, {\[FormalT], 0, 2}, AccuracyGoal -> 10, PrecisionGoal -> 10][2.]["DensityMatrix"] -
+            QuantumEvolve[I QuantumOperator["Liouvillian"[h, jumps, rates]], rho, {\[FormalT], 0, 2}, AccuracyGoal -> 10, PrecisionGoal -> 10][2.]["DensityMatrix"]
+        ]]] < 10 ^ -8
+    ],
+    True,
+    TestID -> "Evolve-signed-rates-agree-with-the-Liouvillian"
+]
+
+(* Jump operators can be given as dissipators, superoperators that generate the evolution by themselves. The
+   propagator is then Exp[t (g1 D1 + g2 D2)], linear in the rates. With D1 the spontaneous emission of a qubit
+   and D2 its dephasing, D2[r] = Z r Z - r, the excited population decays as Exp[-g1 t] and the coherence as
+   Exp[-(g1/2 + 2 g2) t]. The rates differ from 1, where a rate and its square root are the same. *)
+VerificationTest[
+    With[{
+        dissipators = QuantumOperator["Liouvillian"[None, {#}]] & /@ {QuantumOperator[{{0, 1}, {0, 0}}], QuantumOperator["Z"]},
+        none = QuantumOperator["Hamiltonian"[QuantumOperator[{{0., 0.}, {0., 0.}}]]],
+        rho = QuantumState[{{0.3, 0.2 - 0.1 I}, {0.2 + 0.1 I, 0.7}}], g1 = 2.5, g2 = 0.3, t = 0.8
+    },
+        With[{excited = 0.7 Exp[- g1 t], coherence = (0.2 - 0.1 I) Exp[- (g1 / 2 + 2 g2) t]},
+            Max[Abs[
+                Normal[QuantumEvolve[none, dissipators -> {g1, g2}, None, {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][t][rho]["DensityMatrix"]] -
+                {{1 - excited, coherence}, {Conjugate[coherence], excited}}
+            ]] < 10 ^ -7
+        ]
+    ],
+    True,
+    TestID -> "Evolve-rates-of-dissipators"
+]
+
+(* The rate 1 - 2 t of spontaneous emission is positive up to t = 1/2 and negative after: the population falls to Exp[-1/4]
+   and is back at 1 at t = 1. A phase on a jump operator, unlike the sign of its rate, changes nothing. *)
+VerificationTest[
+    With[{h = QuantumOperator["I"], lower = QuantumOperator[{{0, 1}, {0, 0}}], excited = QuantumState["1"]},
+        With[{rho = QuantumEvolve[h, {lower} -> {1 - 2 \[FormalT]}, excited, {\[FormalT], 0, 1}]},
+            Max[Abs[{
+                Normal[rho[0.5]["DensityMatrix"]][[2, 2]] - Exp[-0.25], Normal[rho[1.]["DensityMatrix"]][[2, 2]] - 1,
+                Normal[QuantumEvolve[h, {I lower}, excited, {\[FormalT], 0, 1}][1.]["DensityMatrix"]][[2, 2]] - Exp[-1.]
+            }]] < 10 ^ -6
+        ]
+    ],
+    True,
+    TestID -> "Evolve-rate-changes-sign-and-the-population-recovers"
+]
+
+(* A superoperator as the Hamiltonian or among the jump operators adds its generator, in any order, for a density matrix,
+   its propagator and the phase-space picture alike: one Lindblad equation given five ways. The Hamiltonian X commutes with
+   neither dissipator, and spontaneous emission at the rate 3/2 and dephasing at the rate 1/5 are not interchangeable. The
+   solution is the exponential of the 4 by 4 matrix that the equation has for the elements of the density matrix. *)
+VerificationTest[
+    With[{
+        x = PauliMatrix[1], z = PauliMatrix[3], a = {{0, 1}, {0, 0}}, one = IdentityMatrix[2], excited = QuantumState["1"],
+        left = {m, n} |-> KroneckerProduct[m, Transpose[n]]
+    },
+        With[{dissipator = l |-> left[l, ConjugateTranspose[l]] - (left[ConjugateTranspose[l] . l, one] + left[one, ConjugateTranspose[l] . l]) / 2},
+            With[{
+                expected = ArrayReshape[MatrixExp[N[- I (left[x, one] - left[one, x]) + 3 / 2 dissipator[a] + 1 / 5 dissipator[z]], {0., 0., 0., 1.}], {2, 2}],
+                h = QuantumOperator["X"], emission = QuantumOperator[a], dephasing = QuantumOperator["Liouvillian"[None, {QuantumOperator["Z"]}]],
+                evolve = QuantumEvolve[##, {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][1.] &
+            },
+                Map[
+                    Max[Abs[Normal[#] - expected]] < 10 ^ -7 &,
+                    {
+                        evolve[h, {emission, dephasing} -> {3 / 2, 1 / 5}, excited]["DensityMatrix"],
+                        evolve[h, {dephasing, emission} -> {1 / 5, 3 / 2}, excited]["DensityMatrix"],
+                        evolve[QuantumOperator["Hamiltonian"[h]], {emission, QuantumOperator["Z"]} -> {3 / 2, 1 / 5}, excited]["DensityMatrix"],
+                        evolve[h, {dephasing, emission} -> {1 / 5, 3 / 2}, None][excited["MatrixState"]]["DensityMatrix"],
+                        QuantumWeylTransform[evolve[h, {dephasing, emission} -> {1 / 5, 3 / 2}, QuantumPhaseSpaceTransform[excited]]]["DensityMatrix"]
+                    }
+                ]
+            ]
+        ]
+    ],
+    {True, True, True, True, True},
+    TestID -> "Evolve-generators-add"
+]
+
+(* The matrix {{1, -I}, {I, 1}}/4 of rates of X and Y is spontaneous emission by (X + I Y)/2 at the rate 1, also where the
+   Hamiltonian is a superoperator: the excited population is 1/E at t = 1. *)
+VerificationTest[
+    Map[
+        Abs[Normal[QuantumEvolve[#, {QuantumOperator["X"], QuantumOperator["Y"]} -> {{1, - I}, {I, 1}} / 4, QuantumState["1"], {\[FormalT], 0, 1}][1.]["DensityMatrix"]][[2, 2]] - Exp[-1]] < 10 ^ -6 &,
+        {QuantumOperator["Z"], QuantumOperator["Hamiltonian"[QuantumOperator["Z"]]]}
+    ],
+    {True, True},
+    TestID -> "Evolve-rate-matrix-with-a-superoperator-Hamiltonian"
+]
+
+(* Rates that are all 0 add nothing: the spin turns under X alone, its trace stays 1, and the excited population is Cos[1]^2. *)
+VerificationTest[
+    With[{rho = Normal[QuantumEvolve[QuantumOperator["Hamiltonian"[QuantumOperator["X"]]], {QuantumOperator["Z"]} -> #, QuantumState["1"], {\[FormalT], 0, 1}][1.]["DensityMatrix"]]},
+        Thread[Abs[{Tr[rho] - 1, rho[[2, 2]] - Cos[1.] ^ 2}] < 10 ^ -6]
+    ] & /@ {{{0}}, {0}},
+    {{True, True}, {True, True}},
+    TestID -> "Evolve-rates-that-are-all-zero"
+]
+
+(* A matrix of rates couples pairs of jump operators and has no meaning for a generator; a rate that is a list is no rate. *)
+VerificationTest[
+    First @ QuantumEvolve[QuantumOperator["Z"], {QuantumOperator["Liouvillian"[None, {QuantumOperator["X"]}]]} -> {{1}}, QuantumState["1"], {\[FormalT], 0, 1}],
+    "InvalidRates",
+    {QuantumEvolve::generatorrates},
+    TestID -> "Evolve-rate-matrix-with-a-generator-fails"
+]
+
+VerificationTest[
+    First[QuantumEvolve[QuantumOperator["Z"], {QuantumOperator["X"]} -> {#}, QuantumState["1"], {\[FormalT], 0, 1}]] & /@
+        ({1, 2} Interpolation[{{0., {1., 2.}}, {1., {2., 3.}}}, InterpolationOrder -> 1][\[FormalT]]),
+    {"InvalidRates", "InvalidRates"},
+    {QuantumEvolve::rates, QuantumEvolve::rates},
+    TestID -> "Evolve-rate-that-is-a-list-fails"
+]
+
+(* In the phase-space picture a rate that depends on time enters by its integral: with the rate t the population is Exp[-t^2/2]. *)
+VerificationTest[
+    With[{rho = QuantumWeylTransform[QuantumEvolve[QuantumOperator["I"], {QuantumOperator[{{0, 1}, {0, 0}}]} -> {\[FormalT]},
+        QuantumPhaseSpaceTransform[QuantumState["1"]], \[FormalT]]]},
+        Simplify[Normal[rho["DensityMatrix"]] - {{1 - Exp[- \[FormalT] ^ 2 / 2], 0}, {0, Exp[- \[FormalT] ^ 2 / 2]}}]
+    ],
+    {{0, 0}, {0, 0}},
+    TestID -> "Evolve-phase-space-symbolic-rate-that-depends-on-time"
+]
+
+EndTestSection[]
+
+(* A pulse of width 10^-5 in the square of a field with a smooth part that is no elementary function: the quadratic B-spline
+   2 t (1 - t). The rotation angle about X is the integral of the square of the field. *)
+VerificationTest[
+    With[{middle = 6283 / 20000, width = 10 ^ -5},
+        With[{
+            field = BSplineBasis[{2, {0, 0, 0, 1, 1, 1}}, 1, \[FormalT]] + 300 Boole[Abs[\[FormalT] - middle] < width / 2],
+            area = Integrate[(2 s (1 - s)) ^ 2, {s, 0, 1}] + Integrate[600 2 s (1 - s) + 300 ^ 2, {s, middle - width / 2, middle + width / 2}]
+        },
+            Norm[Normal[QuantumEvolve[field ^ 2 QuantumOperator["X"], {\[FormalT], 0, 1}][1.]["StateVector"]] - {Cos[area], - I Sin[area]}] < 10 ^ -6
+        ]
+    ],
+    True,
+    {QuantumEvolve::pulseedges},
+    TestID -> "Evolve-short-pulse-in-the-square-of-a-field"
+]
+
+(* The returned equations of a splitting a and a jump operator t Z, with t as data, solved for several values of a at once: the
+   coherence of |+> turns by 2 a and decays by the integral of 2 t^2. *)
+VerificationTest[
+    With[{ramp = ListInterpolation[{0., 1.}, {{0., 1.}}, InterpolationOrder -> 1][\[FormalT]]},
+        With[{solution = ParametricNDSolveValue @@ Append[
+            QuantumEvolve[\[FormalA] QuantumOperator["Z"], {ramp QuantumOperator["Z"]}, QuantumState["+"], {\[FormalT], 0, 1}, "ReturnEquations" -> True] /.
+                array_SparseArray ? SparseArrayQ :> Normal[array],
+            {\[FormalA]}
+        ]},
+            Abs[solution[#][1.][[1, 2]] - Exp[- 2 / 3 - 2 I #] / 2] < 10 ^ -6 & /@ {1 / 2, 1, 2}
+        ]
+    ],
+    {True, True, True},
+    TestID -> "Evolve-returned-equations-with-a-parameter"
+]

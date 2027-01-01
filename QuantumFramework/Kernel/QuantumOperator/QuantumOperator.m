@@ -305,10 +305,7 @@ QuantumOperator[matrix_ ? matrixContainerQ, args__, opts : OptionsPattern[]] := 
             ]
         ];
         state = ConfirmBy[
-            QuantumState[
-                ArrayVector[newMatrix],
-                basis
-            ],
+            rearrangedState[newMatrix, QuantumState[ArrayVector[#], basis] &],
             QuantumStateQ,
             Message[QuantumOperator::invalidState]
         ];
@@ -961,11 +958,16 @@ padJumpOperators[None, ls : {___ ? QuantumOperatorQ}] := {None, If[SameQ @@ Thro
 padJumpOperators[h_, ls_] := {h, ls}
 
 (* rates for a list of jump operators: none (every rate is 1), one rate per jump operator,
-   or a square matrix of them (a Kossakowski matrix) *)
+   or a square matrix of them (a Kossakowski matrix). A rate is a scalar, also where it is a
+   function of time: a Listable function is one if all its arguments are. *)
 jumpRatesQ[ls_List, gammas_] :=
     gammas === {} ||
-    VectorQ[gammas] && Length[gammas] == Length[ls] ||
-    MatrixQ[gammas] && Dimensions[gammas] === {Length[ls], Length[ls]}
+    VectorQ[gammas, scalarRateQ] && Length[gammas] == Length[ls] ||
+    MatrixQ[gammas, scalarRateQ] && Dimensions[gammas] === {Length[ls], Length[ls]}
+
+scalarRateQ[f_Symbol[args__]] /; MemberQ[Attributes[f], Listable] := AllTrue[{args}, scalarRateQ]
+
+scalarRateQ[rate_] := ! ListQ[rate] && ArrayDimensions[rate] === {}
 
 addQuantumOperators[qo1_QuantumOperator ? QuantumOperatorQ, qo2_QuantumOperator ? QuantumOperatorQ] := Enclose @ Module[{
     ordered1, ordered2

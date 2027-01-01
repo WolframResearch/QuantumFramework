@@ -436,3 +436,242 @@ VerificationTest[
    an unreleased fix. *)
 
 EndTestSection[]
+
+BeginTestSection["QuantumStateContainers - Interpolated matrices"]
+
+(* An operator made of an interpolated matrix M(t) is M(t) at every time, not only at the grid times, and so are its
+   adjoint and its products. The data gives slopes, slopes and curvatures, a derivative, a period and values alone. Near the
+   ends of its range a periodic interpolant differs most from one through the same values that is not periodic. *)
+VerificationTest[
+    With[{
+        m = Sin[3 #] PauliMatrix[1] + Cos[2 #] PauliMatrix[2] + # ^ 2 PauliMatrix[3] &, grid = Range[0., 1., 0.25],
+        x = PauliMatrix[1], times = {0.04, 0.13, 0.4, 0.77, 0.96}
+    },
+        With[{data = Table[{{s}, m[s], m'[s], m''[s]}, {s, grid}]},
+            Map[
+                f |-> With[{op = QuantumOperator[f[\[FormalT]]]},
+                    With[{at = {qo, time} |-> Normal[qo["Matrix"]] /. \[FormalT] -> time},
+                        Max[Abs[Table[{at[op, s] - f[s], at[op["Dagger"], s] - ConjugateTranspose[f[s]], at[QuantumOperator["X"][op], s] - x . f[s]}, {s, times}]]] < 10 ^ -13
+                    ]
+                ],
+                {
+                    Interpolation[data[[All, ;; 3]]], Interpolation[data, InterpolationOrder -> 5], Interpolation[data[[All, ;; 3]]]',
+                    Interpolation[Table[{s, Cos[2 Pi s] x}, {s, 0., 1., 0.125}], PeriodicInterpolation -> True], Interpolation[data[[All, {1, 2}]]]
+                }
+            ]
+        ]
+    ],
+    {True, True, True, True, True},
+    TestID -> "Container-operator-of-an-interpolated-matrix"
+]
+
+(* The amplitudes of a spin as an interpolating function of order 5 are those of the function between the grid times, and so
+   are their conjugates; the function itself is within 10^-7 of the amplitudes it samples. *)
+VerificationTest[
+    With[{amplitudes = {Cos[2 #], Exp[I #] Sin[2 #]} &, s = 0.37},
+        With[{f = Interpolation[Table[{{u}, amplitudes[u], amplitudes'[u], amplitudes''[u]}, {u, 0., 1., 0.125}], InterpolationOrder -> 5]},
+            With[{state = QuantumState[f[\[FormalT]]]},
+                {
+                    Max[Abs[(Normal[state["StateVector"]] /. \[FormalT] -> s) - f[s]]] < 10 ^ -14,
+                    Max[Abs[(Normal[state["Conjugate"]["StateVector"]] /. \[FormalT] -> s) - Conjugate[f[s]]]] < 10 ^ -14,
+                    Max[Abs[f[s] - amplitudes[s]]] < 10 ^ -7
+                }
+            ]
+        ]
+    ],
+    {True, True, True},
+    TestID -> "Container-state-of-order-five-interpolated-amplitudes"
+]
+
+(* A periodic interpolant repeats beyond its grid, as an operator, as its adjoint, as a ket and as the conjugate of a ket, for
+   values alone and with slopes. *)
+VerificationTest[
+    With[{
+        q = (1 - Cos[2 Pi #]) PauliMatrix[2] &, s = 2.3,
+        ket = Interpolation[{{0., {1., 0.}}, {0.5, {0., 1. I}}, {1., {1., 0.}}}, PeriodicInterpolation -> True, InterpolationOrder -> 1]
+    },
+        Max[Abs[#]] < 10 ^ -14 & /@ Join[
+            Catenate[Map[
+                f |-> With[{op = QuantumOperator[f[\[FormalT]]]}, {
+                    (Normal[op["Matrix"]] /. \[FormalT] -> s) - f[0.3], (Normal[op["Dagger"]["Matrix"]] /. \[FormalT] -> s) - ConjugateTranspose[f[0.3]]
+                }],
+                {
+                    Interpolation[Table[{u, q[u]}, {u, 0., 1., 0.125}], PeriodicInterpolation -> True],
+                    Interpolation[N @ Table[{{u}, q[u], q'[u]}, {u, 0, 1, 1 / 4}], PeriodicInterpolation -> True]
+                }
+            ]],
+            With[{state = QuantumState[ket[\[FormalT]]]},
+                {(Normal[state["StateVector"]] /. \[FormalT] -> s) - ket[0.3], (Normal[state["Conjugate"]["StateVector"]] /. \[FormalT] -> s) - Conjugate[ket[0.3]]}
+            ]
+        ]
+    ],
+    ConstantArray[True, 6],
+    TestID -> "Container-periodic-interpolants-beyond-their-grid"
+]
+
+(* The amplitudes of a solution are interpolating functions, which D differentiates, at early and late times and at 30 digits,
+   and so are the entries of a matrix interpolated from rounded values at uneven times. The derivative obeys the Schrodinger
+   equation at a grid time. *)
+VerificationTest[
+    With[{h = QuantumOperator["X"] + Cos[3 \[FormalT]] QuantumOperator["Z"]},
+        Append[
+            MapThread[
+                {start, precision} |-> With[{state = QuantumEvolve[h, {\[FormalT], start, start + 20}, WorkingPrecision -> precision, AccuracyGoal -> 8, PrecisionGoal -> 8]},
+                    With[{amplitudes = Normal[state["StateVector"]]},
+                        With[{s = Part[First[First[Cases[amplitudes, _InterpolatingFunction, Infinity, Heads -> True]]["Coordinates"]], 60]},
+                            FreeQ[amplitudes, Indexed | Dot] &&
+                                Max[Abs[(D[amplitudes, \[FormalT]] + I Normal[h["Matrix"]] . amplitudes) /. \[FormalT] -> s]] < 10 ^ -6
+                        ]
+                    ]
+                ],
+                {{0, 10 ^ 5, 0}, {MachinePrecision, MachinePrecision, 30}}
+            ],
+            With[{times = 10 ^ 5 + Accumulate[1. + Sin[Range[200]] / 2]},
+                FreeQ[Normal[QuantumOperator[Interpolation[Table[{s, Sin[s] PauliMatrix[1] + Cos[7 s] PauliMatrix[3]}, {s, times}]][\[FormalT]]]["Matrix"]], Indexed | Dot]
+            ]
+        ]
+    ],
+    {True, True, True, True},
+    TestID -> "Container-amplitudes-of-a-solution-are-interpolating-functions"
+]
+
+(* The derivative of an operator and of a ket made of periodic interpolants is the derivative of those, in the first period and
+   in a later one: straight lines and cubics through values, and cubics through values and slopes. *)
+VerificationTest[
+    With[{
+        samples = {a, slopes} |-> Table[If[slopes, {{s}, Cos[2 Pi s] a, - 2 Pi Sin[2 Pi s] a}, {s, Cos[2 Pi s] a}], {s, 0, 1, 1 / 8}],
+        x = PauliMatrix[1], ket = {1, I / 2}
+    },
+        Map[
+            f |-> With[{
+                op = f[x][\[FormalT]], amplitudes = f[ket][\[FormalT]]
+            },
+                Max[Abs[Flatten[Table[
+                    {
+                        (D[Normal[QuantumOperator[op]["Matrix"]], \[FormalT]] /. \[FormalT] -> s) - f[x]'[s],
+                        (D[Normal[QuantumState[amplitudes]["StateVector"]], \[FormalT]] /. \[FormalT] -> s) - f[ket]'[s]
+                    },
+                    {s, {0.2, 2.7}}
+                ]]]] < 10 ^ -12
+            ],
+            {
+                a |-> Interpolation[N[samples[a, False]], PeriodicInterpolation -> True, InterpolationOrder -> 1],
+                a |-> Interpolation[N[samples[a, False]], PeriodicInterpolation -> True],
+                a |-> Interpolation[N[samples[a, True]], PeriodicInterpolation -> True]
+            }
+        ]
+    ],
+    {True, True, True},
+    TestID -> "Container-derivative-of-a-periodic-interpolant"
+]
+
+(* Components of an interpolant that its values and slopes do not determine are differentiable too: the amplitudes of a rotation
+   about X solved with InterpolationOrder -> All, and a population that moves as 3 t^2 - 2 t^3, with its first two
+   derivatives 3/2 and 0 at the middle. *)
+VerificationTest[
+    With[{
+        amplitudes = Normal[QuantumEvolve[QuantumOperator["X"], {\[FormalT], 0, 1}, InterpolationOrder -> All, MaxStepSize -> 1 / 100]["StateVector"]],
+        population = Normal[QuantumState[
+            Interpolation[
+                Table[{{s}, DiagonalMatrix[{1 - 3 s ^ 2 + 2 s ^ 3, 3 s ^ 2 - 2 s ^ 3}], (6 s - 6 s ^ 2) DiagonalMatrix[{-1, 1}], (6 - 12 s) DiagonalMatrix[{-1, 1}]}, {s, {0., 1.}}],
+                InterpolationOrder -> 5
+            ][\[FormalT]]
+        ]["DensityMatrix"]][[2, 2]]
+    },
+        {
+            Max[Abs[(D[amplitudes, \[FormalT]] /. \[FormalT] -> 0.37) - {- Sin[0.37], - I Cos[0.37]}]] < 10 ^ -6,
+            Max[Abs[({population, D[population, \[FormalT]], D[population, {\[FormalT], 2}]} /. \[FormalT] -> 0.5) - {1 / 2, 3 / 2, 0}]] < 10 ^ -12
+        }
+    ],
+    {True, True},
+    TestID -> "Container-derivative-of-higher-order-interpolants"
+]
+
+(* The velocity of a ket over times so short that its amplitudes round to the same numbers: under t Y from (3, 4)/5 it is
+   t (-4, 3)/5 to first order in t. *)
+VerificationTest[
+    With[{step = 10 ^ -8, ket = {3 Cos[#^2 / 2] - 4 Sin[#^2 / 2], 4 Cos[#^2 / 2] + 3 Sin[#^2 / 2]} / 5 &},
+        With[{amplitudes = Normal[QuantumState[
+            Interpolation[N[Table[{{s}, ket[s], ket'[s], ket''[s]}, {s, step Range[0, 6]}]], InterpolationOrder -> 5][\[FormalT]]
+        ]["StateVector"]]},
+            Max[Abs[(D[amplitudes, \[FormalT]] /. \[FormalT] -> N[step]) / step - {-4, 3} / 5]] < 10 ^ -6
+        ]
+    ],
+    True,
+    TestID -> "Container-velocity-over-very-short-times"
+]
+
+(* A ket with the same value and the same slope at every grid time keeps the slope, however short the steps. *)
+VerificationTest[
+    With[{step = 10. ^ -13},
+        Table[
+            With[{f = Interpolation[Table[{{s}, {0.6, 0.8}, {-0.8, 0.6}}, {s, Range[0, 4] step}], PeriodicInterpolation -> periodic]},
+                With[{amplitudes = Normal[QuantumState[f[\[FormalT]]]["StateVector"]]},
+                    Max[Abs[Table[(D[amplitudes, \[FormalT]] /. \[FormalT] -> s) - f'[s], {s, {step, step / 4}}]]] < 10 ^ -12
+                ]
+            ],
+            {periodic, {False, True}}
+        ]
+    ],
+    {True, True},
+    TestID -> "Container-slopes-over-short-steps"
+]
+
+(* Values that change by 1 on top of 10^12 are interpolated as the function interpolates them, at every order. *)
+VerificationTest[
+    Table[
+        With[{f = Interpolation[Table[{s, (10. ^ 12 + Boole[s >= 3]) PauliMatrix[1]}, {s, 0, 6}], InterpolationOrder -> order]},
+            With[{op = QuantumOperator[f[\[FormalT]], "ParameterSpec" -> {\[FormalT], 0, 6}]},
+                Max[Abs[{Normal[op[2.5]["Matrix"]] - f[2.5], (Normal[op["Dagger"]["Matrix"]] /. \[FormalT] -> 2.5) - f[2.5]}]] < 0.01
+            ]
+        ],
+        {order, 0, 3}
+    ],
+    {True, True, True, True},
+    TestID -> "Container-step-on-a-large-constant"
+]
+
+(* Entries of an interpolated matrix that a comparison with its values alone, or with its largest entry, would miss: a polynomial
+   of degree 7 that meets the cubic through the same values and slopes at both thirds of the step, an entry 10^13 times smaller
+   than another, and 55 digits, for a curvature and for the bend of straight lines through values. *)
+VerificationTest[
+    With[{
+        x = PauliMatrix[1], z = PauliMatrix[3],
+        g = 1 + 100 # ^ 2 (1 - #) ^ 2 (3 # - 1) (3 # - 2) (1 / 2 + #) &,
+        read = {f, s} |-> Normal[QuantumOperator[f[\[FormalT]]]["Matrix"]] /. \[FormalT] -> s
+    },
+        With[{
+            seventh = Interpolation[Table[{{s}, g[s] x, g'[s] x, g''[s] x, Derivative[3][g][s] x}, {s, 0., 1.}], InterpolationOrder -> 7],
+            uneven = Interpolation[Table[{{s}, 10. ^ 13 z, x, 0. x}, {s, 0., 5.}], InterpolationOrder -> 5],
+            lines = Interpolation[Table[{s, N[(1 + 10 ^ -14 s ^ 2) x, 55]}, {s, 0, 2}], InterpolationOrder -> 1],
+            precise = Interpolation[Table[{{s}, N[x, 55], N[10 ^ -14 x, 55], 0 x}, {s, 0, 5}], InterpolationOrder -> 5]
+        },
+            {
+                Max[Abs[read[seventh, 0.5] - g[0.5] x]] < 10 ^ -12,
+                Abs[read[uneven, 0.25][[1, 2]] / uneven[0.25][[1, 2]] - 1] < 10 ^ -12,
+                Max[Abs[read[precise, 1 / 4] - precise[1 / 4]]] < 10 ^ -48,
+                Max[Abs[read[lines, 3 / 2] - lines[3 / 2]]] < 10 ^ -48
+            }
+        ]
+    ],
+    {True, True, True, True},
+    TestID -> "Container-interpolated-matrix-entries-of-any-size"
+]
+
+(* The cubic with the value 0 at every grid time and the slope 1 - 2 t is 1/16 at t = 1/4. Simplifying an operator or a state
+   made of it keeps it, and so does taking a ket of two qubits apart by its first qubit. *)
+VerificationTest[
+    With[{cubic = data |-> Interpolation[Table[{{s}, 0. data, (1. - 2 s) data}, {s, 0., 1., 0.5}], InterpolationOrder -> 3][\[FormalT]]},
+        With[{x = PauliMatrix[1], ket = {1., 2., 3., 4.}, at = # /. \[FormalT] -> 0.25 &},
+            {
+                Max[Abs[at[Normal[FullSimplify[QuantumOperator[cubic[x]]]["Matrix"]]] - x / 16]] < 10 ^ -14,
+                Max[Abs[at[Normal[Simplify[QuantumState[cubic[ket]]]["StateVector"]]] - ket / 16]] < 10 ^ -14,
+                Max[Abs[at[Normal /@ Through[QuantumState[cubic[ket]]["UnstackOutput"]["StateVector"]]] - Partition[ket, 2] / 16]] < 10 ^ -14
+            }
+        ]
+    ],
+    {True, True, True},
+    TestID -> "Container-simplify-and-unstack-an-interpolated-state"
+]
+
+EndTestSection[]

@@ -9,6 +9,8 @@ PackageExport[LindbladTransitionRates]
 PackageScope[$QuantumEvolveSparseThreshold]
 PackageScope[ExpandInterpolatingFunction]
 PackageScope[hermiteInterpolantQ]
+PackageScope[interpolantEntries]
+PackageScope[rearrangedState]
 PackageScope[conjugatedAmplitudes]
 
 
@@ -17,6 +19,7 @@ QuantumEvolve::error = "Differential Solver failed to find a solution"
 QuantumEvolve::jump = "the jump operators `1` are not QuantumOperators"
 QuantumEvolve::jumpdims = "the Hamiltonian, of dimensions `1`, and the jump operators, of dimensions `2`, do not act on the same space"
 QuantumEvolve::rates = "the rates `1` do not fit the jump operators: give as many rates as there are jump operators, `2`, or a `2` by `2` rate matrix"
+QuantumEvolve::generatorrates = "a matrix of rates needs jump operators, and cannot be used with a superoperator among them"
 QuantumEvolve::args = "the arguments `1` do not fit QuantumEvolve[hamiltonian, jumps, state, time]: jumps are {L1, ...} or {L1, ...} -> {rate1, ...}, the state is a QuantumState, Automatic or None, and the time is a symbol t or {t, t0, t1} with numeric t0 and t1"
 QuantumEvolve::pulseedges = "the discontinuities of `1` in [`2`, `3`] are not all given as a list of times, so restart times are read only off those that are; if it holds a pulse shorter than the steps NDSolve takes around it, bound them with MaxStepSize"
 QuantumEvolve::pulsetime = "the discontinuities of `1` were not found within `2` seconds, so no restart times are read off them; if it holds a pulse shorter than the steps NDSolve takes around it, bound them with MaxStepSize"
@@ -78,6 +81,30 @@ QuantumEvolve[
     args___
 ] := QuantumEvolve[hamiltonian, ToList[lindblad] -> ToList[gamma], args]
 
+(* A superoperator, as "Liouvillian" and "Hamiltonian" give, generates an evolution by itself. With one in the place of the
+   Hamiltonian or of a jump operator, the evolution is that of the sum of all generators, each times its rate, where "+"
+   extends each by the identity. Its parameters are those of the Hamiltonian, then those of the jump operators. The rates between different jump operators have no meaning for a generator. *)
+QuantumEvolve[hamiltonian_ ? QuantumOperatorQ, lindblad : {__ ? QuantumOperatorQ} -> gammas_List, args___] /;
+    jumpRatesQ[lindblad, gammas] && AnyTrue[Prepend[lindblad, hamiltonian], #["MatrixQ"] &] :=
+    If[ MatrixQ[gammas] && AnyTrue[lindblad, #["MatrixQ"] &],
+        Message[QuantumEvolve::generatorrates];
+        Failure["InvalidRates", <|"MessageTemplate" :> QuantumEvolve::generatorrates|>],
+        QuantumEvolve[
+            QuantumOperator[
+                Fold[
+                    Plus,
+                    If[hamiltonian["MatrixQ"], hamiltonian, QuantumOperator["Hamiltonian"[hamiltonian]]],
+                    If[ MatrixQ[gammas],
+                        {I QuantumOperator["Liouvillian"[None, lindblad, gammas]]},
+                        MapThread[I #1 If[#2["MatrixQ"], #2, QuantumOperator["Liouvillian"[None, {#2}]]] &, {PadRight[gammas, Length[lindblad], 1], lindblad}]
+                    ]
+                ],
+                "ParameterSpec" -> MergeParameterSpecs[hamiltonian, Sequence @@ lindblad]
+            ],
+            args
+        ]
+    ]
+
 (* a jump operator on some of the qudits acts as the identity on the rest *)
 QuantumEvolve[hamiltonian_ ? QuantumOperatorQ, lindblad : {__ ? QuantumOperatorQ} -> gammas_List, args___] /;
     AnyTrue[lindblad, #["Order"] =!= hamiltonian["Order"] &] :=
@@ -103,7 +130,7 @@ QuantumEvolve[
     opts : OptionsPattern[]
 ] /; jumpRatesQ[lindblad, gammas] := Enclose @ Block[{
     state = None, basis,
-    matrix, jumps,
+    matrix, jumps, rates,
     parameter, parameterSpec,
     numericQ, solution,
     rhs, init, events = {},
@@ -137,32 +164,36 @@ QuantumEvolve[
         ],
         <|"Text" -> "Preparing Hamiltonian"|>
     ];
-    jumps = Progress`EvaluateWithProgress[
-        If[ (phaseSpaceQ || state === None) && lindblad =!= {} && ! First[lindblad]["MatrixQ"],
-            PadRight[gammas, Length[lindblad], 1] * LindbladTransitionRates[lindblad, If[phaseSpaceQ, basis, basis["Double"]]],
-            PadRight[Sqrt[gammas], Length[lindblad], 1] * (QuantumOperator[#, basis]["Matrix"] & /@ lindblad)
+    (* transition rates are linear in the rates of the jump operators and take them as factors; a jump operator keeps its
+       rate apart, since the equation of a density matrix is linear in the rate and quadratic in the operator *)
+    {jumps, rates} = Progress`EvaluateWithProgress[
+        With[{gamma = PadRight[gammas, Length[lindblad], 1]},
+            If[ phaseSpaceQ || state === None,
+                {gamma * LindbladTransitionRates[lindblad, If[phaseSpaceQ, basis, basis["Double"]]], {}},
+                {QuantumOperator[#, basis]["Matrix"] & /@ lindblad, gamma}
+            ]
         ],
         <|"Text" -> "Preparing Lindblad jumps"|>
     ];
-    (* A numeric solve reads its restart times off the time dependence as written, before the
-       interpolating functions in it are merged and before TrigToExp *)
+    (* A numeric solve reads its restart times off the time dependence as written, before TrigToExp *)
     If[ numericQ,
-        {matrix, jumps} = rangeConditions[{matrix, jumps}, parameter, Rest[parameterSpec]];
+        {matrix, jumps, rates} = rangeConditions[{matrix, jumps, rates}, parameter, Rest[parameterSpec]];
         events = restartEvents[
-            {matrix, jumps}, parameter, Rest[parameterSpec],
+            {matrix, jumps, rates}, parameter, Rest[parameterSpec],
             Min[Replace[OptionValue[MaxStepSize], Except[_ ? NumericQ] -> Infinity], OptionValue[MaxStepFraction] Abs[Subtract @@ Rest[parameterSpec]]],
             OptionValue[WorkingPrecision]
         ]
     ];
     (* TrigToExp helps with some examples *)
     matrix = Progress`EvaluateWithProgress[
-        TrigToExp @ Confirm @ If[mergeQ, MergeInterpolatingFunctions, Identity][matrix],
+        TrigToExp[matrix],
         <|"Text" -> "Preparing Hamiltonian"|>
     ];
     jumps = Progress`EvaluateWithProgress[
-        TrigToExp @ Confirm @ If[mergeQ, Map[MergeInterpolatingFunctions], Identity][jumps],
+        TrigToExp[jumps],
         <|"Text" -> "Preparing Lindblad jumps"|>
     ];
+    rates = TrigToExp[rates];
     If[ jumps =!= {},
         If[ phaseSpaceQ || state === None,
             matrix += Total[jumps],
@@ -172,7 +203,7 @@ QuantumEvolve[
     rhs = With[{s = \[FormalS][parameter]}, If[
         phaseSpaceQ || state === None || jumps === {} && (state["VectorQ"] || hamiltonian["MatrixQ"]),
         matrix . s,
-        matrix . s - s . matrix + Total[With[{L = #, Ldg = ConjugateTranspose[#]}, L . s . Ldg - 1 / 2 (Ldg . L . s + s . Ldg . L)] & /@ jumps]
+        matrix . s - s . matrix + Total[MapThread[With[{L = #1 #2, Ldg = ConjugateTranspose[#2]}, L . s . Ldg - 1 / 2 (Ldg . L . s + s . Ldg . L)] &, {rates, jumps}]]
     ]];
     If[ state =!= None && ! phaseSpaceQ,
         (* the equation acts on all qudits as outputs; an input whose elements are not real and orthonormal has others as
@@ -187,6 +218,14 @@ QuantumEvolve[
     ];
     init = If[defaultState === None, IdentityMatrix[Length[matrix], SparseArray], state["State"]];
     additional = Join[Flatten[{OptionValue["AdditionalEquations"]}], events];
+    (* NDSolve integrates the dense equations of a small system faster, and those of a large one, or of one driven by
+       interpolating functions, with sparse arrays *)
+    If[ numericQ && (
+            Times @@ ArrayDimensions[init] > $QuantumEvolveSparseThreshold ||
+            mergeQ && ! FreeQ[arrayValues[{matrix, jumps}], _InterpolatingFunction]
+        ),
+        rhs = numericRHS[rhs, parameter, OptionValue[WorkingPrecision]]
+    ];
     equations = Join[
         {
             \[FormalS]'[parameter] == rhs,
@@ -200,46 +239,14 @@ QuantumEvolve[
             \[FormalS][parameter],
             If[ state === None,
                 Matrices[Dimensions[matrix]],
-                If[state["VectorQ"], Vectors[state["Dimension"], If[phaseSpaceQ, Reals, Complexes]], Matrices[state["MatrixDimensions"]]]
+                If[state["VectorQ"], Vectors[state["Dimension"], Complexes], Matrices[state["MatrixDimensions"]]]
             ]
         ]
     ];
     param = If[numericQ, parameterSpec, parameter];
     If[TrueQ[OptionValue["ReturnEquations"]], Return[{equations, return, param}]];
 
-    (* hide sparse arrays over delayed definitions and inject numeric paratemer, initial condition is always dense *)
-    If[ numericQ && ! mergeQ,
-        Module[{frhs},
-            Block[{s, t},
-                With[{
-                    def = rhs /. {
-                        \[FormalS][_] -> s,
-                        f_InterpolatingFunction[_] :> f[t],
-                        parameter -> t
-                    }
-                },
-                    SetDelayed @@ Hold[frhs[s_ ? ArrayQ, t_], Unevaluated[def] /. sa_SparseArray ? SparseArrayQ :> MapSparseArray[ReplaceAll[parameter -> t], sa]]
-                ]
-            ];
-            equations = Join[
-                {
-                    \[FormalS]'[parameter] == frhs[\[FormalS][parameter], parameter],
-                    \[FormalS][parameterSpec[[2]]] == Normal[init]
-                },
-                additional
-            ]
-        ],
-        equations = If[ numericQ && Times @@ ArrayDimensions[init] > $QuantumEvolveSparseThreshold,
-            Join[
-                {
-                    \[FormalS]'[parameter] == sparseNumericRHS[rhs, parameter, OptionValue[WorkingPrecision]],
-                    \[FormalS][parameterSpec[[2]]] == Normal[init]
-                },
-                additional /. sa_SparseArray ? SparseArrayQ :> Normal[sa]
-            ],
-            equations /. sa_SparseArray ? SparseArrayQ :> Normal[sa]
-        ]
-    ];
+    equations = equations /. sa_SparseArray ? SparseArrayQ :> Normal[sa];
 
     solution = If[numericQ,
         Module[{time, protectedQ = MemberQ[Attributes[Evaluate[parameter]], Protected]},
@@ -262,11 +269,10 @@ QuantumEvolve[
                 If[protectedQ, Protect[Evaluate[parameter]]]
             ]
         ],
-        If[ phaseSpaceQ && FreeQ[matrix, parameter],
+        If[ phaseSpaceQ && FreeQ[arrayValues[matrix], parameter],
             (* Phase-space evolution is the linear system s'[t] == R.s[t] with a
                time-independent rate matrix R, whose closed form is the matrix
-               exponential.  DSolveValue can fail to return it under the real
-               vector domain, so form it directly. *)
+               exponential. *)
             MatrixExp[parameter Normal[matrix]] . Normal[init],
             DSolveValue[
                 equations,
@@ -340,31 +346,11 @@ QuantumEvolve[_QuantumOperator, lindblad_List -> gammas_, args___] := Which[
 ]
 
 
-MapSparseArray[f_, sa_] := SparseArray[Thread[sa["ExplicitPositions"] -> f /@ sa["ExplicitValues"]], Dimensions[sa]]
+(* The values the arrays hold, those of a SparseArray with the one of the entries it does not list, which ReplaceAll, FreeQ
+   and Cases do not see into *)
+arrayValues[arrays_] := Flatten[{arrays /. sa_SparseArray ? SparseArrayQ :> sparseValues[sa]}]
 
-(* A sparse array whose entries depend on the parameter, as {coefficient, array} terms whose
-   arrays do not: each entry expands into terms, and each term splits into the factors that
-   hold the parameter and the rest. Plus leaves an exact and an inexact multiple of the same
-   factor apart, so one entry can contribute several terms to an array; they are summed. *)
-parameterTerms[sa_SparseArray, parameter_] := KeyValueMap[
-    {#1, SparseArray[Normal @ Merge[#2, Total], Dimensions[sa]]} &,
-    GroupBy[
-        Catenate @ MapThread[
-            {pos, value} |-> Map[
-                term |-> With[{factors = If[MatchQ[term, _Times], List @@ term, {term}]},
-                    Times @@ Select[factors, ! FreeQ[#, parameter] &] -> (pos -> Times @@ Select[factors, FreeQ[#, parameter] &])
-                ],
-                If[MatchQ[#, _Plus], List @@ #, {#}] & @ Expand[value]
-            ],
-            {sa["ExplicitPositions"], sa["ExplicitValues"]}
-        ],
-        First -> Last
-    ]
-]
-
-(* The values the arrays hold, the explicit ones of a SparseArray, which ReplaceAll, FreeQ and
-   Cases do not see into *)
-arrayValues[arrays_] := Flatten[{arrays /. sa_SparseArray ? SparseArrayQ :> sa["ExplicitValues"]}]
+sparseValues[sa_] := Append[sa["ExplicitValues"], sa["ImplicitValue"]]
 
 (* Each condition on the time is refined on the open range of a numeric solve: one that is
    constant there becomes True or False, and one bounded at an end of the range loses that bound.
@@ -381,22 +367,62 @@ rangeConditions[arrays_, t_, {t0_, t1_}] := With[{
 },
     If[ rules === {},
         arrays,
-        ReplaceAll[arrays /. sa_SparseArray ? SparseArrayQ :> MapSparseArray[ReplaceAll[rules], sa], rules]
+        ReplaceAll[arrays /. sa_SparseArray ? SparseArrayQ :> ArrayReplaceAll[sa, rules], rules]
     ]
 ]
 
-(* The factors of the time dependence: each term of each value, without its constant factors *)
-timeFactors[arrays_, t_] := DeleteDuplicates @ Cases[
-    Catenate[If[MatchQ[#, _Plus], List @@ #, {#}] & /@ Expand[Select[arrayValues[arrays], ! FreeQ[#, t] &]]],
-    term_ /; ! FreeQ[term, t] :> Times @@ Select[If[MatchQ[term, _Times], List @@ term, {term}], ! FreeQ[#, t] &]
+(* The formulas in the time that the values are made of, none of them a sum, a product or a power. The discontinuities of a value are
+   among those of its formulas. An expression that holds data, or another function that is no formula, is taken apart down to
+   the formulas in it, and a condition on the time found there counts as its Boole. A step of several arguments is the product
+   of the steps of each, and a product changes sign only where one of its factors does. Every such expression, at any depth,
+   is also read with 1 in place of the data, or of a component of it, for a function of both, as SquareWave[{f[t], 0}, t]. *)
+timeFormulas[values_, t_] := DeleteDuplicates @ Flatten @ formulaParts[booleTerms[values], t]
+
+formulaParts[x_, t_] /; FreeQ[x, t] || x === t := {}
+
+formulaParts[x : _List | _Plus | _Times, t_] := formulaParts[#, t] & /@ List @@ x
+
+formulaParts[x : _Less | _LessEqual | _Greater | _GreaterEqual | _Inequality | _Equal | _Unequal | _And | _Or | _Not, t_] :=
+    formulaParts[Boole[x], t]
+
+formulaParts[Power[x_, _Integer ? Positive], t_] := formulaParts[x, t]
+
+formulaParts[x_, t_] /; FreeQ[x, f_ /; opaqueQ[f, t]] := {x}
+
+formulaParts[x_, t_] := {
+    formulaParts[x /. {HoldPattern[Dot[___, f_ /; opaqueQ[f, t], ___]] -> 1, f_ /; opaqueQ[f, t] -> 1}, t],
+    innerParts[x, t]
+}
+
+innerParts[Boole[condition_], t_] := Replace[
+    BooleanVariables[LogicalExpand[condition]],
+    {
+        comparison_ /; FreeQ[comparison, f_ /; opaqueQ[f, t]] :> Boole[comparison],
+        (Less | LessEqual | Greater | GreaterEqual)[x_, y_] :> formulaParts[{x, y, UnitStep[x - y]}, t],
+        comparison_ :> formulaParts[List @@ comparison, t]
+    },
+    {1}
 ]
+
+innerParts[(step : UnitStep | UnitBox | HeavisideTheta | HeavisidePi)[x_, y__], t_] := formulaParts[step /@ {x, y}, t]
+
+innerParts[(step : UnitStep | HeavisideTheta | Sign)[x_], t_] := Replace[Factor[x], {
+    product_Times :> formulaParts[step /@ List @@ product, t],
+    _ :> formulaParts[{x}, t]
+}]
+
+innerParts[x_, t_] := formulaParts[List @@ x, t]
 
 (* The parts of a factor that are no formula in the time: data, as an InterpolatingFunction, and
    functions that are not System` symbols, which FunctionDiscontinuities knows nothing about *)
 opaqueParts[g_, t_] := DeleteDuplicates @ Cases[g,
-    f : h_[__] /; ! MatchQ[h, _Symbol ? (Context[#] === "System`" &)] && ! FreeQ[f, t],
+    f_ /; opaqueQ[f, t],
     {0, Infinity}
 ]
+
+opaqueQ[f : h_[__], t_] := ! MatchQ[h, _Symbol ? (Context[#] === "System`" &)] && ! FreeQ[f, t]
+
+opaqueQ[_, _] := False
 
 (* No restart times are read off data. It is named when its samples lie closer together than the
    largest step NDSolve may take, beyond rounding, since a pulse they resolve can then fit inside
@@ -465,17 +491,17 @@ restartEvents[arrays_, t_, {t0_, t1_}, maxStep_, precision_] := With[{
     lower = Min[t0, t1],
     upper = Max[t0, t1],
     tolerance = 10 ^ -9 Abs[t1 - t0],
-    factors = timeFactors[arrays, t]
+    values = DeleteDuplicates @ Select[arrayValues[arrays], ! FreeQ[#, t] &]
 },
-    With[{opaque = DeleteDuplicates @ Catenate[opaqueParts[#, t] & /@ factors]},
-        Scan[opaqueMessage[#, {lower, upper}, maxStep] &, opaque];
-        With[{edges = Union @ N[Catenate[edgeTimes[# /. Thread[opaque -> 1], t, {lower, upper}] & /@ factors], precision]},
+    With[{formulas = timeFormulas[values, t]},
+        Scan[opaqueMessage[#, {lower, upper}, maxStep] &, opaqueParts[values, t]];
+        With[{edges = Union @ N[Catenate[edgeTimes[#, t, {lower, upper}] & /@ formulas], precision]},
             Join[
                 WhenEvent[t == #, "CrossDiscontinuity"] & /@ Select[edges, lower < # < upper &],
                 WhenEvent[t == #, "RestartIntegration"] & /@ First /@ Split[
                     Sort @ Join[
                         Mean /@ Partition[edges, 2, 1],
-                        Select[N[Catenate[profileTimes[#, t] & /@ factors], precision], lower < # < upper && Min[Abs[# - edges]] > tolerance &]
+                        Select[N[profileTimes[values, t], precision], lower < # < upper && Min[Abs[# - edges]] > tolerance &]
                     ],
                     Abs[#2 - #1] < tolerance &
                 ]
@@ -484,53 +510,51 @@ restartEvents[arrays_, t_, {t0_, t1_}, maxStep_, precision_] := With[{
     ]
 ]
 
-(* NDSolve multiplies a numeric SparseArray without densifying it but rejects one holding a
-   symbol, so an array that depends on the parameter becomes a sum of numeric arrays with
-   parameter-dependent coefficients *)
-sparseNumericRHS[rhs_, parameter_, precision_] := ReplaceAll[
-    ReplaceRepeated[rhs,
-        Dot[a___, sa_SparseArray ? SparseArrayQ /; ! FreeQ[sa["ExplicitValues"], parameter], b___] :>
-            Total[#1 Dot[a, #2, b] & @@@ parameterTerms[sa, parameter]]
-    ],
-    sa_SparseArray ? SparseArrayQ :> N[sa, precision]
+(* NDSolve rejects a SparseArray that holds a symbol. The entries of the arrays are linear in their factors that are no numbers,
+   so the right side is given as a function of the values of the factors and of the state, which multiplies numeric sparse
+   arrays. The factors stay in the equation as they are written, where NDSolve evaluates them and finds their
+   discontinuities, and where a parameter can be given a value, as in ParametricNDSolveValue. *)
+numericRHS[rhs_, parameter_, precision_] := Module[{f, factor, operand, variable, count = 0, slot = 1, arrays, entries, factors, functions, product},
+    factor[x_] := factor[x] = (Sow[x]; variable[++ count]);
+    operand[x_] := operand[x] = (Sow[SparseArray[x]]; Slot[++ slot]);
+    {product, arrays} = MapAt[Catenate, 2] @ Reap[
+        rhs /. {\[FormalS][parameter] -> Slot[1], x : _SparseArray ? SparseArrayQ | _List ? MatrixQ :> operand[x]}
+    ];
+    {entries, factors} = MapAt[Catenate, 2] @ Reap[
+        mapFactors[factor, sparseValues /@ arrays]
+    ];
+    functions = MapThread[linearArray[#1, CoefficientArrays[#2, Array[variable, count]], precision] &, {arrays, entries}];
+    With[{functions = functions, product = Function @@ {product}},
+        f[values_List, s_ ? ArrayQ] /; VectorQ[values, NumericQ] := Normal[product[s, Sequence @@ Through[functions[values]]]]
+    ];
+    Format[f, StandardForm] ^:= Interpretation["SparseLinearFunction", f];
+    f[factors, \[FormalS][parameter]]
 ]
 
-MergeInterpolatingFunctions[array_ ? SparseArrayQ] := Enclose @ Block[{pos, values, ifs, grid, dims, dim, params, param},
-    pos = array["ExplicitPositions"];
-    values = array["ExplicitValues"];
-	ifs = Cases[values, _InterpolatingFunction[_], {ArrayDepth[array], Infinity}, Heads -> True];
-	If[Length[ifs] == 0, Return[array]];
-    params = First /@ ifs;
-    ConfirmAssert[SameQ @@ params];
-    ifs = Head /@ ifs;
-	dims = Through[ifs["OutputDimensions"]];
-	ConfirmAssert[SameQ @@ dims];
-    param = First[params];
-	dim = First[dims];
-	ConfirmAssert[dim === {}];
-	grid = Catenate[Intersection @@ Through[ifs["Grid"]]];
-    (* make custom linear interpolation supporting sparse arrays *)
-	(* Interpolation[{#, Normal @ SparseArray[Thread[pos -> (values /. param -> #)], Dimensions[array]]} & /@ grid, InterpolationOrder -> 1][param] *)
-	With[{arrays = SparseArray[Thread[pos -> (values /. param -> #)], Dimensions[array]] & /@ grid},
-        Module[{f, getArray},
-            Block[{t},
-                With[{rhs = Piecewise @ MapIndexed[
-                    With[{a = (#[[2]] - t) / (#[[2]] - #[[1]]), b = (t - #[[1]]) / (#[[2]] - #[[1]])},
-                        {a getArray[#2[[1]]] + b getArray[#2[[1]] + 1], Between[t, #]}
-                    ] &,
-                    Partition[grid, 2, 1]
-                ]},
-                    SetDelayed @@ {f[t_ ? NumericQ], rhs}
-                ];
-                Format[f] ^:= Interpretation["SparseInterpolationFunction", f];
-                getArray[i_] := arrays[[i]];
-                f[param]
-            ]
-        ]
+(* f at the factors of each entry: the largest parts that are no number, no sum and no numeric multiple of another part *)
+mapFactors[_, x_ ? NumericQ] := x
+
+mapFactors[_, x_List ? (VectorQ[#, NumericQ] &)] := x
+
+mapFactors[f_, x : _List | _Plus] := mapFactors[f, #] & /@ x
+
+mapFactors[f_, x_Times] /; Count[List @@ x, Except[_ ? NumericQ]] == 1 := mapFactors[f, #] & /@ x
+
+mapFactors[f_, x_] := f[x]
+
+(* The array whose entries have these coefficients, as a function of the values of the factors. ArrayPack speeds up machine
+   numbers, and can turn numbers of a higher precision into them. *)
+linearArray[sa_, {constant_}, precision_] := With[{array = N[sa, precision]}, array &]
+
+linearArray[sa_, {constant_, linear_}, precision_] := With[{pack = If[precision === MachinePrecision, ArrayPack, Identity]},
+    With[{
+        positions = sa["ExplicitPositions"], dimensions = Dimensions[sa],
+        c0 = pack[N[Normal[constant], precision]],
+        c1 = SparseArray[linear["ExplicitPositions"] -> pack[N[linear["ExplicitValues"], precision]], Dimensions[linear]]
+    },
+        With[{entries = Normal[c0 + c1 . #]}, SparseArray[positions -> Most[entries], dimensions, Last[entries]]] &
     ]
 ]
-
-MergeInterpolatingFunctions[array_ ? ArrayQ] := MergeInterpolatingFunctions[SparseArray[array]]
 
 
 (* For a first-order system, as QuantumEvolve's are, NDSolve's InterpolatingFunction at its
@@ -550,12 +574,12 @@ MergeInterpolatingFunctions[array_ ? ArrayQ] := MergeInterpolatingFunctions[Spar
    solution takes the value before the reset at the time itself. A repeat carrying the same value
    and derivative is no reset and is dropped. The join is built with Apply, so the bound variable
    is not renamed. *)
-gridInterpolation[rows_List] := With[{
+gridInterpolation[rows_List, periodic_ : False] := With[{
     runs = If[DuplicateFreeQ[rows[[All, 1]]], {rows}, Split[DeleteDuplicates[rows], First[#1] =!= First[#2] &]]
 },
     With[{interpolants = If[ Length[#] == 1,
         With[{value = #[[1, 2]]}, value &],
-        Interpolation[#, InterpolationOrder -> 3]
+        Interpolation[#, InterpolationOrder -> 3, PeriodicInterpolation -> periodic]
     ] & /@ runs},
         If[ Length[interpolants] == 1,
             First[interpolants],
@@ -567,6 +591,9 @@ gridInterpolation[rows_List] := With[{
     ]
 ]
 
+(* Whether an interpolant of one time repeats beyond its grid *)
+periodicInterpolantQ[f_InterpolatingFunction] := f["Periodicity"] === {True}
+
 (* The values and the first derivatives on the grid, each with the grid index moved last, so
    that the components of the two pair up level by level. The rebuild reproduces what NDSolve
    returns for a first-order system, and not an interpolant built from values alone, so
@@ -576,7 +603,7 @@ ExpandInterpolatingFunction[f_InterpolatingFunction, parameter_] := With[{
     rank = ArrayDepth[f["ValuesOnGrid"]] - 1
 },
     MapThread[
-        gridInterpolation[Thread[{times, #1, #2}]][parameter] &,
+        gridInterpolation[Thread[{times, #1, #2}], periodicInterpolantQ[f]][parameter] &,
         Transpose[#, InversePermutation[Cycles[{Range[rank + 1]}]]] & /@ {f["ValuesOnGrid"], f'["ValuesOnGrid"]},
         rank
     ]
@@ -592,11 +619,14 @@ ExpandInterpolatingFunction[f_InterpolatingFunction, parameter_] := With[{
    if it vanishes everywhere. Each s is read off its point as rounded, since rounding moves the
    point off the exact third by more than the tolerance allows, and each value is compared against
    the size of the four terms that make it, so that the check holds to rounding at any scale of the
-   values. One that Interpolation builds from values alone reports the same "InterpolationMethod"
+   values. Numbers of higher precision carry their own rounding errors and need no tolerance. Within
+   the tolerance, a large constant can hide that the values alone make the interpolant, so it is
+   read as one of values where those give it back. One that Interpolation builds from values alone reports the same "InterpolationMethod"
    but passes a cubic through four neighbouring values instead, and generally fails the check.
-   Only a function of one time, with no units on the time or the values, is checked; a step of
-   zero length, at a repeated time, has no interior, and values that are not numbers fail. *)
-hermiteInterpolantQ[f_InterpolatingFunction] := Length[f["Domain"]] == 1 && f["QuantityUnits"] === {None, None} && f["InterpolationMethod"] === "Hermite" && With[{
+   Only a function of one time and of order 3 or less, with no units on the time or the values,
+   is checked; a step of zero length, at a repeated time, has no interior, and values that are not
+   numbers fail. *)
+hermiteInterpolantQ[f_InterpolatingFunction] := MatchQ[f["InterpolationOrder"], {0 | 1 | 2 | 3}] && f["QuantityUnits"] === {None, None} && f["InterpolationMethod"] === "Hermite" && With[{
     times = First[f["Coordinates"]],
     values = f["ValuesOnGrid"],
     slopes = f'["ValuesOnGrid"]
@@ -608,24 +638,62 @@ hermiteInterpolantQ[f_InterpolatingFunction] := Length[f["Domain"]] == 1 && f["Q
                     (2 s ^ 3 - 3 s ^ 2 + 1) values[[steps]], (s ^ 3 - 2 s ^ 2 + s) w slopes[[steps]],
                     (3 s ^ 2 - 2 s ^ 3) values[[steps + 1]], (s ^ 3 - s ^ 2) w slopes[[steps + 1]]
                 }},
-                    TrueQ[Max[Abs[f[points] - Total[terms]] - 10 ^ -12 Total[Abs[terms]]] <= 0]
+                    With[{value = f[points]},
+                        TrueQ[Max[Abs[value - Total[terms]] - If[Precision[value] === MachinePrecision, 10 ^ -12, 0] Total[Abs[terms]]] <= 0]
+                    ]
                 ]
             ]]]]
         ]
-    ]
+    ] && ! valuesInterpolantQ[f]
 ]
 
 ExpandInterpolatingFunction[f_InterpolatingFunction[parameter_]] := ExpandInterpolatingFunction[f, parameter]
 
-ExpandInterpolatingFunction[array_ ? ArrayQ] := ExpandInterpolatingFunction[MergeInterpolatingFunctions[array]]
+(* The values of an interpolant on its grid, interpolated at its order *)
+valuesInterpolant[f_InterpolatingFunction] := Interpolation[
+    Thread[{List /@ First[f["Coordinates"]], f["ValuesOnGrid"]}],
+    InterpolationOrder -> First[f["InterpolationOrder"]],
+    PeriodicInterpolation -> periodicInterpolantQ[f]
+]
 
-ExpandInterpolatingFunction[qs_QuantumState] := QuantumState[ExpandInterpolatingFunction @ qs["State"], qs["Basis"]]
+(* Whether interpolating the values on the grid at the order of the interpolant gives the same interpolant back. One that was
+   given slopes or is a derivative holds other data, even where its values round to the same numbers. *)
+valuesInterpolantQ[f_InterpolatingFunction] := MatchQ[f["InterpolationOrder"], {_Integer}] && With[{times = First[f["Coordinates"]]},
+    Length[times] > First[f["InterpolationOrder"]] && DuplicateFreeQ[times] && valuesInterpolant[f] === f
+]
+
+(* Whether Arrays rearranges an interpolant without changing it: Arrays interpolates the values on the grid again, and not
+   periodically *)
+arraysInterpolantQ[f_InterpolatingFunction] := ! periodicInterpolantQ[f] && valuesInterpolantQ[f]
+
+(* The entries of an array-valued interpolant as scalar functions of its parameter with the values of the interpolant at every
+   time: interpolating functions where its data determine it, and else the components of the interpolant itself, as its
+   products with unit vectors, which D differentiates *)
+interpolantEntries[state : f_InterpolatingFunction[parameter_]] := Which[
+    hermiteInterpolantQ[f], ExpandInterpolatingFunction[state],
+    arraysInterpolantQ[f], ArrayComputable[state],
+    valuesInterpolantQ[f], With[{times = List /@ First[f["Coordinates"]], rank = ArrayDepth[f["ValuesOnGrid"]] - 1},
+        Map[
+            Interpolation[Thread[{times, #}], InterpolationOrder -> First[f["InterpolationOrder"]], PeriodicInterpolation -> True][parameter] &,
+            Transpose[f["ValuesOnGrid"], InversePermutation[Cycles[{Range[rank + 1]}]]],
+            {rank}
+        ]
+    ],
+    True, arrayComponents[state, ArrayDimensions[state]]
+]
+
+arrayComponents[state_, {n_}] := Array[SparseArray[{#} -> 1, {n}] . state &, n]
+
+arrayComponents[state_, {n_, m_}] := Array[SparseArray[{#1} -> 1, {n}] . state . SparseArray[{#2} -> 1, {m}] &, {n, m}]
+
+arrayComponents[state_, dimensions_] := Array[Indexed[state, {##}] &, dimensions]
 
 
-(* The state that build makes of the propagator NDSolve returns, where build only moves the entries
-   of the array it is given, as a reshape or a transpose does. Where it moves each entry is read off
+(* The state that build makes of an array, where build only moves the entries of the array it is
+   given, as a reshape or a transpose does. The array can be an interpolant, as the propagator
+   NDSolve returns is. Where it moves each entry is read off
    the array of the entries' own positions, and the values and first derivatives on the grid are
-   moved alike: their cubic Hermite interpolant is the propagator so rearranged, as NDSolve's own
+   moved alike: their cubic Hermite interpolant is the array so rearranged, as NDSolve's own
    interpolant is the cubic Hermite interpolant of its values and derivatives. Given the interpolant
    itself, a reshape is rebuilt by Arrays from the values alone, which swings far beyond the
    solution where NDSolve, crossing an edge, puts grid times at the edge and within 2e-11 of
@@ -633,7 +701,8 @@ ExpandInterpolatingFunction[qs_QuantumState] := QuantumState[ExpandInterpolating
 
    Interpolation refuses a repeated time, which an event that resets the state gives: each entry is
    then expanded on its own, run by run, before it is moved. An interpolant that is no cubic Hermite
-   interpolant of its values and derivatives is given to build as it is. hermiteInterpolantQ tells
+   interpolant of its values and derivatives is given to build as it is if Arrays keeps it,
+   and else by its entries. hermiteInterpolantQ tells
    one apart by its method before it reads any derivative value, and the values of its derivative
    are read here only after that: reading those of the "Local Taylor series" interpolant that
    InterpolationOrder -> All gives NDSolve can end the kernel or abort with General::nomem. *)
@@ -649,7 +718,8 @@ rearrangedState[f_InterpolatingFunction[parameter_], build_] /; hermiteInterpola
                             ArrayReshape[ArrayReshape[#, {Length[times], Length[order]}][[All, order]], shape] & /@ {f["ValuesOnGrid"], f'["ValuesOnGrid"]},
                             List /@ times
                         ]],
-                        InterpolationOrder -> 3
+                        InterpolationOrder -> 3,
+                        PeriodicInterpolation -> periodicInterpolantQ[f]
                     ][parameter],
                     positions["Basis"]
                 ]
@@ -659,17 +729,21 @@ rearrangedState[f_InterpolatingFunction[parameter_], build_] /; hermiteInterpola
     ]
 ]
 
-rearrangedState[solution_, build_] := build[solution]
+rearrangedState[array : f_InterpolatingFunction[_], build_] /; ArrayLazyQ[array] && ! arraysInterpolantQ[f] := build[interpolantEntries[array]]
+
+rearrangedState[array_, build_] := build[array]
 
 (* The conjugate of the amplitudes of a state. ArrayConjugate conjugates an interpolant by its values alone, which swings far
    beyond the solution at the edge of a pulse, as rebuilding one from its values does in rearrangedState. The cubic Hermite
    interpolant that NDSolve returns is built again from the conjugates of its values and of its derivatives, for a real time. *)
 conjugatedAmplitudes[state : f_InterpolatingFunction[parameter_]] /; hermiteInterpolantQ[f] := With[{times = First[f["Coordinates"]]},
     If[ DuplicateFreeQ[times],
-        Interpolation[Thread[{List /@ times, Conjugate[f["ValuesOnGrid"]], Conjugate[f'["ValuesOnGrid"]]}], InterpolationOrder -> 3][parameter],
+        Interpolation[Thread[{List /@ times, Conjugate[f["ValuesOnGrid"]], Conjugate[f'["ValuesOnGrid"]]}], InterpolationOrder -> 3, PeriodicInterpolation -> periodicInterpolantQ[f]][parameter],
         ArrayConjugate[ExpandInterpolatingFunction[state]]
     ]
 ]
+
+conjugatedAmplitudes[state : f_InterpolatingFunction[_]] /; ArrayLazyQ[state] && ! arraysInterpolantQ[f] := ArrayConjugate[interpolantEntries[state]]
 
 conjugatedAmplitudes[state_] := ArrayConjugate[state]
 

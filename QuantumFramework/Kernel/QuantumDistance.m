@@ -99,17 +99,20 @@ $distanceTolerance = 1.*^-8
    physical, and one notphysical message, naming each such input, covers the call. *)
 distanceMatrices[qs1_, qs2_] := With[{inputs = MapThread[distanceMatrix, {{qs1, qs2}, {1, 2}}]},
     If[ Or @@ inputs[[All, 2]],
-        Message[QuantumDistance::notphysical, Row[MapIndexed[If[#1[[2]], notPhysicalReason[#1, First[#2]], Nothing] &, inputs], " "]]
+        Message[QuantumDistance::notphysical, StringRiffle[MapIndexed[If[#1[[2]], notPhysicalReason[#1, First[#2]], Nothing] &, inputs], " "]]
     ];
     inputs[[All, 1]]
 ]
 
-(* What makes an input {matrix, True, class of its trace} not physical, in a sentence. *)
-notPhysicalReason[{_, _, "Zero" | "Other"}, i_] := StringForm["The trace of input `1` is not positive.", i]
+(* What makes an input {matrix, True, class of its trace} not physical, in a sentence. The sentence is a string,
+   which a notebook wraps as running text, and its eigenvalue is written on one line, as -2.74*10^-7. *)
+notPhysicalReason[{_, _, "Zero" | "Other"}, i_] := StringTemplate["The trace of input `1` is not positive."][i]
 notPhysicalReason[{m_, _, _}, i_] := If[ hermitianInputQ[m],
-    StringForm["Input `1` is not a positive-semidefinite density matrix: its smallest eigenvalue is `2`.", i, Min[Re @ Eigenvalues[Normal @ N[m]]]],
-    StringForm["Input `1` is not a density matrix: it is not Hermitian.", i]
+    StringTemplate["Input `1` is not a positive-semidefinite density matrix: its smallest eigenvalue is `2`."][i, shortNumber @ Min[Re @ Eigenvalues[Normal @ N[m]]]],
+    StringTemplate["Input `1` is not a density matrix: it is not Hermitian."][i]
 ]
+
+shortNumber[x_] := ToString[NumberForm[x, 3, NumberFormat -> (If[#3 === "", #1, #1 <> "*10^" <> #3] &)], OutputForm]
 
 (* The two density matrices when the inputs are known to an accuracy e, given with Tolerance -> e, each as
    {the matrix, whether it was corrected}, or the Failure of the first input that is not a physical state to

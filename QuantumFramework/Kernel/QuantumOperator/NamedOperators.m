@@ -1155,7 +1155,7 @@ jumpOperator[l_] := With[{op = QuantumOperator[l]},
     ]
 ]
 
-QuantumOperator["Liouvillian"[H_, Ls : _ : {}, Gammas : _ : {}], opts___] := Enclose @ Block[{ls, gammas = ToList[Gammas], h = If[H === None, None, QuantumOperator[H]], basis},
+QuantumOperator["Liouvillian"[H_, Ls : _ : {}, Gammas : _ : {}], opts___] := Enclose @ Block[{ls, gammas = ToList[Gammas], h = If[H === None, None, QuantumOperator[H]], basis, parameterSpec},
     ls = Confirm[jumpOperator[#]] & /@ jumpOperatorList[Ls];
     If[ ! jumpRatesQ[ls, gammas],
         Message[QuantumOperator::rates, gammas, Length[ls]];
@@ -1167,6 +1167,7 @@ QuantumOperator["Liouvillian"[H_, Ls : _ : {}, Gammas : _ : {}], opts___] := Enc
         Message[QuantumOperator::jumpdims, If[h === None, None, h["Dimensions"]], Through[ls["Dimensions"]]];
         Confirm[Failure["InvalidJumpDimensions", <|"MessageTemplate" :> QuantumOperator::jumpdims, "MessageParameters" -> {If[h === None, None, h["Dimensions"]], Through[ls["Dimensions"]]}|>]]
     ];
+    parameterSpec = MergeParameterSpecs @@ DeleteCases[Prepend[ls, h], None];
     (* represent everything in one common basis (the Hamiltonian's output basis, or the computational
        basis when there is no Hamiltonian), so a named operator carrying its own basis (e.g. "J-")
        enters with its operator meaning rather than its raw matrix; QuantumEvolve's direct path
@@ -1182,11 +1183,12 @@ QuantumOperator["Liouvillian"[H_, Ls : _ : {}, Gammas : _ : {}], opts___] := Enc
                 VectorQ[gammas],
                     PadRight[gammas, Length[ls], 1] . (LindbladMixedOperator /@ ls),
                 MatrixQ[gammas],
-                    (* the If only skips terms with a provably zero rate; symbolic rates fall through to the general term *)
-                    Total[MapThread[If[TrueQ[#1 == 0], 0, #1 * LindbladMixedOperator @@ #2] &, {PadRight[gammas, {Length[ls], Length[ls]}, 1], Outer[List, ls, ls, 1]}, 2], 2],
+                    (* the If only skips terms with a provably zero rate; symbolic rates fall through to the general term.
+                       With all of them skipped the sum is the zero operator on the space of the jump operators *)
+                    0 LindbladMixedOperator[First[ls]] + Total[MapThread[If[TrueQ[#1 == 0], 0, #1 * LindbladMixedOperator @@ #2] &, {PadRight[gammas, {Length[ls], Length[ls]}, 1], Outer[List, ls, ls, 1]}, 2], 2],
                 True, Confirm[Failure["InvalidGammas", <|"MessageTemplate" -> "Gammas must be a vector or matrix."|>]]
             ],
-        opts, "Label" -> "Liouvillian"
+        opts, "ParameterSpec" -> parameterSpec, "Label" -> "Liouvillian"
     ]
 ]
 
