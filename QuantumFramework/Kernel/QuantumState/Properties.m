@@ -1201,9 +1201,10 @@ QuantumStateProp[qs_, "ConjugateTranspose" | "Dagger"] := simplifyLabel @ Quantu
    Hilbert-Schmidt norm, nearestDensityMatrix: the eigenvalues are projected onto
    the probability simplex, so the smallest are set to 0 and the others all
    shifted by one common amount. A spectrum that is not numeric cannot be
-   ordered, so its negative eigenvalues are set to 0 and the rest rescaled. Only a
-   machine-precision result has its entries below 10^-10 set to 0; at higher
-   precision such an entry is part of the nearest state.
+   ordered, so its negative eigenvalues are set to 0 and the rest rescaled. The
+   result is returned with every entry it has: setting a small entry to 0 can
+   give the matrix a negative eigenvalue again, as the population 2.5 10^-11 of a
+   pure state does when it is removed and its coherence 5 10^-6 is kept.
    "EigenPrune" is a different operation: it keeps the n eigenvalues of largest
    magnitude, whatever their sign, and by default ("Normalize" -> True)
    rescales them to trace 1, a rank-n truncation rather than a nearest state. *)
@@ -1221,7 +1222,7 @@ QuantumStateProp[qs_, "Physical"] := If[qs["PhysicalQ"], qs,
 			If[ VectorQ[Re[d], NumericQ],
 				nearestDensityMatrix[{d, u}],
 				Transpose[u] . DiagonalMatrix[Normalize[Max[#, 0] & /@ Re[d], Total]] . Conjugate[u]
-			] // If[Precision[d] === MachinePrecision, Chop, Identity],
+			],
 			qs["Basis"]
 		]
     ]

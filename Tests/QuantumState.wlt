@@ -1709,6 +1709,36 @@ VerificationTest[
     TestID -> "Physical-NearestStateCloserThanClipped"
 ]
 
+(* A small entry of the nearest state is kept: the pure state of amplitudes
+   {1, 5 10^-6} has a population 2.5 10^-11 next to a coherence 5 10^-6, and
+   without that population the matrix has the eigenvalue -2.5 10^-11. *)
+VerificationTest[
+    With[{v = Normalize[{1., 5.*^-6}], z = 10.^-5},
+        With[{q = QuantumState[(1 + 2 z) KroneckerProduct[v, v] - z IdentityMatrix[2]]["Physical"]},
+            {Min[Eigenvalues[Normal @ q["DensityMatrix"]]], Tr[q["DensityMatrix"]] - 1, Norm[Normal[q["DensityMatrix"]] - KroneckerProduct[v, v]]}
+        ]
+    ],
+    {_ ? (# > -10^-15 &), _ ? (Abs[#] < 10^-14 &), _ ? (# < 10^-14 &)},
+    SameTest -> MatchQ,
+    TestID -> "Physical-SmallEntriesKept"
+]
+
+(* The nearest state to a solution of the Lindblad equation is a state to
+   round-off: it is its own nearest state, and its entropy is real. *)
+VerificationTest[
+    With[{
+        a = QuantumOperator[DiagonalMatrix[Sqrt[N @ Range[7]], 1], {8}],
+        psi = Normalize[Table[1.2^n / Sqrt[n!], {n, 0, 7}]]
+    },
+        With[{q = QuantumEvolve[a["Dagger"] @ a, {a} -> {0.2}, QuantumState[psi, {8}], {\[FormalT], 0, 4}][2.]["Physical"]},
+            {Min[Eigenvalues[Normal @ q["DensityMatrix"]]], Im[QuantityMagnitude[q["VonNeumannEntropy"]]], q["Type"], Max[Abs[Normal[q["Physical"]["DensityMatrix"] - q["DensityMatrix"]]]]}
+        ]
+    ],
+    {_ ? (# > -10^-14 &), _ ? (# == 0 &), "Mixed" | "Pure", _ ? (# < 10^-14 &)},
+    SameTest -> MatchQ,
+    TestID -> "Physical-NumericalEvolution"
+]
+
 (* The entanglement monotones read a state accepted within a tolerance on its
    nearest density matrix, so the negativity of the "Physical" state is the
    negativity under that tolerance. *)
