@@ -1543,4 +1543,110 @@ VerificationTest[
 ]
 
 
+(* ========== The option Tolerance ========== *)
+
+(* a coherent state of a damped oscillator, cut at 12 levels, stays coherent: the solution of the Lindblad equation
+   is compared with the exact state. The solver leaves eigenvalues of about -10^-7. *)
+dampedOscillator = With[{a = QuantumOperator[DiagonalMatrix[Sqrt[N @ Range[11]], 1], {12}]},
+    QuantumEvolve[a["Dagger"] @ a, {a} -> {0.2}, QuantumState[Normalize[Table[1.^n / Sqrt[n!], {n, 0, 11}]], {12}], {\[FormalT], 0, 6}]
+];
+dampedOscillatorExact[t_] := QuantumState[Normalize[Table[(Exp[-I t - 0.1 t])^n / Sqrt[n!], {n, 0, 11}]], {12}]
+
+(* with an accuracy given there is no message, and every bounded measure is real, in its range, and near 0 *)
+VerificationTest[
+    Table[
+        QuantumDistance[dampedOscillatorExact[t], dampedOscillator[t], measure, Tolerance -> 10^-5],
+        {measure, {"Fidelity", "Trace", "Bures", "BuresAngle", "HilbertSchmidt"}}, {t, {1., 3., 5.}}
+    ],
+    {{__ ? (0 <= # < 10^-2 &)} ..},
+    {},
+    SameTest -> MatchQ,
+    TestID -> "Tolerance-NumericalEvolution-Silent"
+]
+
+VerificationTest[
+    Table[QuantumSimilarity[dampedOscillatorExact[t], dampedOscillator[t], Tolerance -> 10^-5], {t, {1., 3., 5.}}],
+    {__ ? (1 - 10^-5 < # <= 1 &)},
+    {},
+    SameTest -> MatchQ,
+    TestID -> "Tolerance-Similarity-NumericalEvolution"
+]
+
+(* the input is replaced by its nearest density matrix, the one "Physical" gives *)
+VerificationTest[
+    With[{q = rotatedState[First @ randomFrames[4, 1], {0.6, 0.4 + 2.*^-5, -1.*^-5, -1.*^-5}], r = QuantumState["Register"[2]]},
+        Table[QuantumDistance[q, r, measure, Tolerance -> 10^-4] - QuantumDistance[q["Physical"], r, measure], {measure, {"Fidelity", "Trace", "RelativePurity"}}]
+    ],
+    {__ ? (Abs[#] < 10^-12 &)},
+    {},
+    SameTest -> MatchQ,
+    TestID -> "Tolerance-NearestDensityMatrix"
+]
+
+(* the accuracy is compared with the whole correction: three eigenvalues of -9 10^-7 need 2.7 10^-6. The Failure holds
+   the correction; equal inputs are checked as any others *)
+VerificationTest[
+    With[{q = QuantumState[DiagonalMatrix[{1. + 2.7*^-6, -9.*^-7, -9.*^-7, -9.*^-7}], {2, 2}]},
+        {
+            With[{f = QuantumDistance[q, q, Tolerance -> 10^-6]}, {Head[f], f["Input"], Abs[f["Correction"] - 2.7*^-6] < 10^-15}],
+            FailureQ[QuantumSimilarity[QuantumState["Register"[2]], q, "Trace", Tolerance -> 10^-6]],
+            QuantumDistance[q, q, Tolerance -> 3 10^-6]
+        }
+    ],
+    {{Failure, 1, True}, True, 0.},
+    {QuantumDistance::tolstate, QuantumDistance::tolstate},
+    TestID -> "Tolerance-WholeCorrection"
+]
+
+(* an exact matrix is exact, so no accuracy admits its negative eigenvalue; a matrix of trace 0 is no state at any
+   accuracy *)
+VerificationTest[
+    FailureQ[QuantumDistance[#, qs0, Tolerance -> 1/2]] & /@ {
+        QuantumState[{{1 + 10^-9, 0}, {0, -10^-9}}], QuantumState[{{0., 0.}, {0., 0.}}]
+    },
+    {True, True},
+    {QuantumDistance::tolstate, QuantumDistance::tolstate},
+    TestID -> "Tolerance-Refusals"
+]
+
+(* a state that is physical to round-off is not moved, whatever the accuracy, and an exact result stays exact *)
+VerificationTest[
+    {
+        QuantumDistance[qs0, qsPlus, "Trace", Tolerance -> 10^-3],
+        bits @ QuantumDistance[QuantumState[DiagonalMatrix[{0., 1.}]], QuantumState[DiagonalMatrix[{1 - 1.*^-12, 1.*^-12}]], "RelativeEntropy", Tolerance -> 10^-3] + Log2[1.*^-12]
+    },
+    {1 / Sqrt[2], _ ? (Abs[#] < 10^-10 &)},
+    {},
+    SameTest -> MatchQ,
+    TestID -> "Tolerance-PhysicalInputUnchanged"
+]
+
+(* the relative entropy is not decided when the correction of the second input takes away a population that the
+   first state needs; the correction of the first input decides it as before *)
+VerificationTest[
+    With[{q = QuantumState[DiagonalMatrix[{1. + 1.*^-7, -1.*^-7}]]},
+        {
+            QuantumDistance[qsPlus, q, "RelativeEntropy", Tolerance -> 10^-6],
+            QuantumSimilarity[qsPlus, q, "RelativeEntropy", Tolerance -> 10^-6],
+            bits @ QuantumDistance[q, qsMixed, "RelativeEntropy", Tolerance -> 10^-6]
+        }
+    ],
+    {Indeterminate, Indeterminate, _ ? (Abs[# - 1] < 10^-10 &)},
+    {QuantumDistance::support, QuantumDistance::support},
+    SameTest -> MatchQ,
+    TestID -> "Tolerance-RelativeEntropy-Undecided"
+]
+
+(* a rule that is not an option and an accuracy that is not a nonnegative number are refused, by both functions *)
+VerificationTest[
+    First /@ {
+        QuantumDistance[qs0, qs1, Foo -> 1], QuantumSimilarity[qs0, qs1, "Trace", Foo -> 1],
+        QuantumDistance[qs0, qs1, Tolerance -> -1], QuantumSimilarity[qs0, qs1, Tolerance -> "small"]
+    },
+    {"InvalidArguments", "InvalidArguments", "InvalidTolerance", "InvalidTolerance"},
+    {QuantumDistance::option, QuantumDistance::option, QuantumDistance::tolerance, QuantumDistance::tolerance},
+    TestID -> "Tolerance-InvalidOptions"
+]
+
+
 EndTestSection[]

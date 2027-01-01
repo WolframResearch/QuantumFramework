@@ -3,6 +3,9 @@ Package["Wolfram`QuantumFramework`"]
 PackageExport["QuantumEntangledQ"]
 PackageExport["QuantumEntanglementMonotone"]
 PackageScope["$QuantumEntanglementMonotones"]
+PackageScope["criterionCut"]
+PackageScope["frameRoundoff"]
+PackageScope["unphysicalStateQ"]
 
 
 
@@ -242,7 +245,7 @@ approximateUnphysicalQ[m_, k_] := With[{s = Max[Abs[m]]},
    Quantum 10, 2031 (2026), doi:10.22331/q-2026-03-16-2031.
 
    The matrix is accepted when the nearest density matrix is closer than e to it in operator norm, or within the
-   round-off of its entries (densityMatrixCorrection). No eigenvalue is then below
+   round-off of its entries, the rule QuantumDistance uses too (densityMatrixCorrection). No eigenvalue is then below
    -e, by Weyl's inequality, but that alone is not enough: several eigenvalues just above -e together need a correction
    larger than e. The test is strict, so a correction of exactly e is refused. The anti-Hermitian part counts in the
    norm. The literature has no universal threshold for small negative eigenvalues; the decision is made against a

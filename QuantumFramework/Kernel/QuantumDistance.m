@@ -62,6 +62,16 @@ zeroVectorQ[v_] := With[{t = Conjugate[v] . v},
 QuantumDistance::notphysical =
     "An input is not a positive-semidefinite density matrix; a distance or similarity involving a non-physical state may be meaningless."
 
+QuantumDistance::tolstate =
+    "Input `1` is not a physical state to within Tolerance -> `2`."
+
+QuantumDistance::tolerance = "Tolerance must be Automatic or a nonnegative real number; it is `1`."
+
+QuantumDistance::option = "`1` is not an option; the only option is Tolerance."
+
+QuantumDistance::support =
+    "Input 1 has a population where the density matrix nearest to input 2 has none. Within the accuracy given with Tolerance, the relative entropy can be finite or infinite."
+
 QuantumDistance::notnormalized =
     "Input `1` has trace `2`, not 1 (for a state vector, the trace is its squared norm); it is divided by its trace."
 
@@ -92,8 +102,44 @@ distanceMatrices[qs1_, qs2_] := With[{inputs = MapThread[distanceMatrix, {{qs1, 
     inputs[[All, 1]]
 ]
 
-(* {the matrix the measures read, whether the input is not physical}. The verdict is numericStateNotPSDQ's:
-   zeroVectorQ's for a state vector, and for a mixed state densityReading's of the dense matrix, which also
+(* The two density matrices when the inputs are known to an accuracy e, given with Tolerance -> e, each as
+   {the matrix, whether it was corrected}, or the Failure of the first input that is not a physical state to
+   within e. Tolerance -> e states that the true state is within e of the given matrix in operator norm, as
+   in QuantumEntanglementMonotone. An inexact matrix whose nearest density matrix is no further from it
+   than the round-off of its entries is read as it is, and one whose nearest density matrix is closer than e
+   is replaced by that one (densityMatrixCorrection), so that every measure is computed from a physical
+   state and none leaves its range. The correction can move a measure by more than e: a fidelity
+   near 0, or the Bures distance of two nearly equal states, moves as the square root of it. The accuracy
+   does not apply to a state vector or a symbolic matrix, which are judged as without it, or to an exact
+   matrix, which is refused for any negative eigenvalue that unphysicalStateQ finds. *)
+distanceMatrices[qs1_, qs2_, e_] := With[{first = toleratedMatrix[qs1, 1, e]},
+    If[FailureQ[first], first, With[{second = toleratedMatrix[qs2, 2, e]}, If[FailureQ[second], second, {first, second}]]]
+]
+
+toleratedMatrix[qs_, i_, e_] := With[{input = distanceMatrix[qs, i]},
+    If[ qs["VectorQ"] || MatchQ[Last[input], "Zero" | "Other"] || ! inexactMatricesQ[First[input], First[input]],
+        If[input[[2]] || qs["MatrixQ"] && exactEntriesQ[First[input]] && unphysicalStateQ[qs], toleranceFailure[i, e, <||>], {First[input], False}],
+        With[{m = Normal[First[input]]}, With[{correction = densityMatrixCorrection[m]},
+            Which[
+                Last[correction] <= frameRoundoff[qs] criterionCut[m], {First[input], False},
+                Last[correction] < e, {First[correction], True},
+                True, toleranceFailure[i, e, <|"Correction" -> Last[correction]|>]
+            ]
+        ]]
+    ]
+]
+
+exactEntriesQ[m_] := Precision[m] === Infinity && MatrixQ[m, NumericQ]
+
+toleranceFailure[i_, e_, data_] := distanceFailure["NotPhysical", "tolstate", {i, e}, Join[<|"Input" -> i, "Tolerance" -> e|>, data]]
+
+distanceFailure[tag_, name_, params_, data_ : <||>] := (
+    Message[MessageName[QuantumDistance, name], Sequence @@ params];
+    Failure[tag, Join[<|"MessageTemplate" :> MessageName[QuantumDistance, name], "MessageParameters" -> params|>, data]]
+)
+
+(* {the matrix the measures read, whether the input is not physical, the class of its trace}. The verdict
+   is numericStateNotPSDQ's: zeroVectorQ's for a state vector, and for a mixed state densityReading's of the dense matrix, which also
    gives the trace and its class that decide the division. The measures read the matrix as the state
    stores it, divided by its trace when that is positive; any other is read as given. *)
 distanceMatrix[qs_, i_] := With[{rho = qs["Computational"]["DensityMatrix"]},
@@ -104,8 +150,8 @@ distanceMatrix[qs_, i_] := With[{rho = qs["Computational"]["DensityMatrix"]},
     ]]
 ]
 
-inputMatrix[rho_, i_, {"Positive", t_, notPhysical_}] := {rescaled[rho, Re[t], i], notPhysical}
-inputMatrix[rho_, _, {_, _, notPhysical_}] := {rho, notPhysical}
+inputMatrix[rho_, i_, {"Positive", t_, notPhysical_}] := {rescaled[rho, Re[t], i], notPhysical, "Positive"}
+inputMatrix[rho_, _, {class_, _, notPhysical_}] := {rho, notPhysical, class}
 
 rescaled[rho_, t_, i_] := (
     If[Precision[t] === Infinity || Abs[t - 1] > $distanceTolerance, Message[QuantumDistance::notnormalized, i, t]];
@@ -206,16 +252,35 @@ notPhysicalMatrixQ[m_] := With[{dm = Normal @ N[m]},
 ]
 
 
-QuantumDistance[qs1_ ? QuantumStateQ, qs2_ ? QuantumStateQ] := QuantumDistance[qs1, qs2, "Fidelity"]
 
-QuantumDistance[qs1_ ? QuantumStateQ, qs2_ ? QuantumStateQ, "Bloch"] /; qs1["Dimension"] == qs2["Dimension"] != 2 :=
-    nonQubitBlochFailure[qs1["Dimension"]]
+(* Tolerance -> Automatic computes from the inputs as they are, with the notphysical message for one that is
+   not physical; Tolerance -> e corrects an input within e of a density matrix and refuses any other. *)
+Options[QuantumDistance] = {Tolerance -> Automatic};
 
-QuantumDistance[qs1_ ? QuantumStateQ, qs2_ ? QuantumStateQ, measure : Alternatives @@ $QuantumDistances] /; qs1["Dimension"] == qs2["Dimension"] :=
-    Apply[
-        If[equalMatricesQ[##], equalStateDistance[measure, #1], matrixDistance[measure][##]] &,
-        distanceMatrices[qs1, qs2]
+QuantumDistance[qs1_ ? QuantumStateQ, qs2_ ? QuantumStateQ, opts : OptionsPattern[]] := QuantumDistance[qs1, qs2, "Fidelity", opts]
+
+QuantumDistance[qs1_ ? QuantumStateQ, qs2_ ? QuantumStateQ, measure : Alternatives @@ $QuantumDistances, opts : OptionsPattern[]] /; qs1["Dimension"] == qs2["Dimension"] := Which[
+    FilterRules[{opts}, Except[Options[QuantumDistance]]] =!= {},
+    distanceFailure["InvalidArguments", "option", {First @ Keys @ FilterRules[{opts}, Except[Options[QuantumDistance]]]}],
+    ! MatchQ[OptionValue[Tolerance], Automatic | _ ? (NumericQ[#] && Im[#] == 0 && # >= 0 &)],
+    distanceFailure["InvalidTolerance", "tolerance", {OptionValue[Tolerance]}],
+    measure === "Bloch" && qs1["Dimension"] != 2,
+    nonQubitBlochFailure[qs1["Dimension"]],
+    OptionValue[Tolerance] === Automatic,
+    stateDistance[measure, Sequence @@ distanceMatrices[qs1, qs2]],
+    True,
+    With[{inputs = distanceMatrices[qs1, qs2, OptionValue[Tolerance]]},
+        If[FailureQ[inputs], inputs, decidedDistance[stateDistance[measure, Sequence @@ inputs[[All, 1]]], inputs[[2, 2]]]]
     ]
+]
+
+stateDistance[name_, r_, s_] := If[equalMatricesQ[r, s], equalStateDistance[name, r], matrixDistance[name][r, s]]
+
+(* The relative entropy is infinite when the first state has a population where the second has none. When the
+   second was corrected, it is the correction that left none there, and a state within the accuracy of the
+   input can have a small one, which makes the value finite: neither is decided. *)
+decidedDistance[Quantity[Infinity, _], True] := (Message[QuantumDistance::support]; Indeterminate)
+decidedDistance[d_, _] := d
 
 (* Each measure as a function of the two density matrices. *)
 matrixDistance["Fidelity"] = fidelityDistance;
@@ -562,8 +627,12 @@ nonQubitBlochFailure[d_] := Failure["NonQubitBloch", <|
 |>]
 
 
-QuantumSimilarity[qs1_ ? QuantumStateQ, qs2_ ? QuantumStateQ, measure : Alternatives @@ $QuantumDistances : "Fidelity"] :=
-    With[{d = QuantumDistance[qs1, qs2, measure]}, If[FailureQ[d], d, unitInterval @ similarity[measure, d]]]
+Options[QuantumSimilarity] = Options[QuantumDistance];
+
+QuantumSimilarity[qs1_ ? QuantumStateQ, qs2_ ? QuantumStateQ, measure : Alternatives @@ $QuantumDistances : "Fidelity", opts : OptionsPattern[]] :=
+    With[{d = QuantumDistance[qs1, qs2, measure, opts, Sequence @@ Options[QuantumSimilarity]]},
+        If[FailureQ[d] || d === Indeterminate, d, unitInterval @ similarity[measure, d]]
+    ]
 
 (* Each similarity from its distance d: 1 - d for the measures bounded by 1, 1 - d / Sqrt[2] and
    1 - d / (Pi / 2) for those bounded by Sqrt[2] and Pi / 2, and an exponential decay for the unbounded
