@@ -60,7 +60,7 @@ zeroVectorQ[v_] := With[{t = Conjugate[v] . v},
 ]
 
 QuantumDistance::notphysical =
-    "An input is not a positive-semidefinite density matrix; a distance or similarity involving a non-physical state may be meaningless."
+    "`1` A distance or similarity involving a non-physical state may be meaningless. An approximate state known only to an accuracy e, as from a numerical solution, can be given Tolerance -> e."
 
 QuantumDistance::tolstate =
     "Input `1` is not a physical state to within Tolerance -> `2`."
@@ -96,10 +96,19 @@ $distanceTolerance = 1.*^-8
    {{2 p, 0}, {0, 2 - 2 p}} does, and is otherwise used as given, as is an exact input whose trace has a
    sign the kernel cannot decide. An input whose trace traceClass finds to be 0, negative, or not real, or
    a numeric one that is not Hermitian or has a negative eigenvalue once divided by its trace, is not
-   physical, and one notphysical message covers the call. *)
+   physical, and one notphysical message, naming each such input, covers the call. *)
 distanceMatrices[qs1_, qs2_] := With[{inputs = MapThread[distanceMatrix, {{qs1, qs2}, {1, 2}}]},
-    If[Or @@ inputs[[All, 2]], Message[QuantumDistance::notphysical]];
+    If[ Or @@ inputs[[All, 2]],
+        Message[QuantumDistance::notphysical, Row[MapIndexed[If[#1[[2]], notPhysicalReason[#1, First[#2]], Nothing] &, inputs], " "]]
+    ];
     inputs[[All, 1]]
+]
+
+(* What makes an input {matrix, True, class of its trace} not physical, in a sentence. *)
+notPhysicalReason[{_, _, "Zero" | "Other"}, i_] := StringForm["The trace of input `1` is not positive.", i]
+notPhysicalReason[{m_, _, _}, i_] := If[ hermitianInputQ[m],
+    StringForm["Input `1` is not a positive-semidefinite density matrix: its smallest eigenvalue is `2`.", i, Min[Re @ Eigenvalues[Normal @ N[m]]]],
+    StringForm["Input `1` is not a density matrix: it is not Hermitian.", i]
 ]
 
 (* The two density matrices when the inputs are known to an accuracy e, given with Tolerance -> e, each as
@@ -245,12 +254,10 @@ numericNorm[entries_] := Norm[entries]
    any other is checked in its dense form, since HermitianMatrixQ with a Tolerance reads a SparseArray more
    strictly than the same matrix dense, and fails a round-off entry opposite a structural zero. *)
 notPhysicalMatrixQ[m_] := With[{dm = Normal @ N[m]},
-    MatrixQ[dm, NumericQ] && Or[
-        ! If[ArrayQ[m, 2, ExactNumberQ], HermitianMatrixQ[m], HermitianMatrixQ[dm, Tolerance -> $distanceTolerance]],
-        Min[Re @ Eigenvalues[dm]] < - $distanceTolerance
-    ]
+    MatrixQ[dm, NumericQ] && (! hermitianInputQ[m] || Min[Re @ Eigenvalues[dm]] < - $distanceTolerance)
 ]
 
+hermitianInputQ[m_] := If[ArrayQ[m, 2, ExactNumberQ], HermitianMatrixQ[m], HermitianMatrixQ[Normal @ N[m], Tolerance -> $distanceTolerance]]
 
 
 (* Tolerance -> Automatic computes from the inputs as they are, with the notphysical message for one that is

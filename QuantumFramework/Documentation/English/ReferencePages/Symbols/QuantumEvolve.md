@@ -61,7 +61,7 @@ Deliberate deviations from the .nb, each verified against the live kernel:
 
 - [QuantumEvolve]() gives the solution either numerically or symbolically, depending on the inputs.
 
-- [QuantumEvolve]() accepts all options of [DSolve]() and [NDSolve]().
+- [QuantumEvolve]() accepts all options of [DSolve]() and [NDSolve](). A numerical density matrix has the accuracy of the solver, which controls the error of each step, so the error grows with the time range; the matrix can have eigenvalues a little below 0. Larger values of [AccuracyGoal]() and [PrecisionGoal]() reduce both. <code>*qs*["Physical"]</code> gives the nearest density matrix, and [QuantumDistance](), [QuantumSimilarity](), [QuantumEntanglementMonotone]() and [QuantumEntangledQ]() take the accuracy of a state as the option [Tolerance]().
 
 - The option `"AdditionalEquations"` can be used to add any additional equations to the differential equation, e.g. using [WhenEvent]().
 
@@ -569,6 +569,32 @@ QuantumEvolve[hamiltonian, {t, 0, 1}, "MergeInterpolatingFunctions" -> False, "R
    InterpolatingFunction objects kept inside the sparse array entries -->
 
 ## Possible Issues
+
+A numerical density matrix can have an eigenvalue a little below 0. Solve the Lindblad equation of a damped oscillator from a coherent state, with the default and with larger solver goals:
+
+```wl
+Needs["Wolfram`QuantumFramework`SecondQuantization`"];
+a = AnnihilationOperator[];
+{ρdefault, ρfine} = QuantumEvolve[a["Dagger"] @ a, {a} -> {1/5}, CoherentState[][1], {t, 0, 5}, AccuracyGoal -> #, PrecisionGoal -> #] & /@ {Automatic, 12};
+```
+
+The larger goals bring the smallest eigenvalue closer to 0:
+
+```wl
+Min[Re[Eigenvalues[Normal[#[2]["DensityMatrix"]]]]] & /@ {ρdefault, ρfine}
+```
+
+<!-- => {-2.7*10^-7, -2.3*10^-10} -->
+
+They also bring the solution closer to the exact state, a coherent state of decaying amplitude:
+
+```wl
+QuantumDistance[CoherentState[][Exp[-2. I - 0.2]], #[2], "Trace", Tolerance -> 10^-5] & /@ {ρdefault, ρfine}
+```
+
+<!-- => {7.1*10^-7, 1.2*10^-8} -->
+
+---
 
 If the solver cannot find a solution, the output is the corresponding solver call with its differential equations:
 

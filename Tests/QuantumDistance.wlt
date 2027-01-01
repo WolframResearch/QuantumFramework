@@ -1648,5 +1648,15 @@ VerificationTest[
     TestID -> "Tolerance-InvalidOptions"
 ]
 
+(* the notphysical message names each input that is not physical and its smallest eigenvalue *)
+VerificationTest[
+    With[{data = EvaluationData[QuantumDistance[QuantumState[{{0.5, 0.9}, {0.9, 0.5}}], QuantumState[{{0.5, 0.1}, {0.3, 0.5}}]]]},
+        With[{text = StringReplace[StringJoin[data["MessagesText"]], WhitespaceCharacter .. -> " "]}, StringContainsQ[text, #] & /@ {"Input 1 is not a positive-semidefinite", "-0.4", "Input 2 is not a density matrix: it is not Hermitian"}]
+    ],
+    {True, True, True},
+    {QuantumDistance::notphysical},
+    TestID -> "NotPhysical-NamesInputs"
+]
+
 
 EndTestSection[]
