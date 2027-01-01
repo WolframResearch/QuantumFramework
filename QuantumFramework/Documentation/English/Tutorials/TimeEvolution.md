@@ -14,9 +14,9 @@ Typeset: _SuperDagger -> StandardForm
 
 [QuantumEvolve]() solves the equation of motion of a quantum system. Which equation that is depends on what you hand it: the Schrodinger equation for a closed system, the Lindblad master equation once jump operators are present, the Heisenberg equation when the thing being evolved is an operator, and the Kossakowski equation when the jump operators are correlated.
 
-The call is the same shape in every case - a Hamiltonian, optionally some dissipation, an initial condition, and a time - and the result is always an object that depends on time. Supply a time to it and you get an ordinary state or operator back, which answers every property the framework knows about.
+The call is the same shape in every case - a Hamiltonian, optionally some dissipation, an initial condition, and a time - and the result is always an object that depends on time. Supply a value for the time and you get an ordinary state or operator back, which answers every property the framework knows about.
 
-Two choices control everything else. A bare symbol for the time solves the equation *exactly*, through [DSolve](); a `{t, t0, t1}` interval solves it *numerically*, through [NDSolve](). And an initial condition of [None]() evolves the propagator instead of any particular state, which can then be applied to whatever state you like.
+Two choices control everything else. A bare symbol for the time asks for a *symbolic* solution, which the examples here get from [DSolveValue](); a `{t, t0, t1}` interval asks for a *numerical* one, which they get from [NDSolveValue](). And an initial condition of [None]() evolves the propagator instead of any particular state, which can then be applied to whatever state you like.
 
 ```wl
 << Wolfram`QuantumFramework`
@@ -85,7 +85,7 @@ Plot[psi[t]["ProbabilitiesList"][[2]], {t, 0, 2 Pi},
 
 ## What the Solution Actually Is
 
-A numerically evolved state is not a table of samples and it is not a symbolic expression. Its amplitudes *are* the solver's own [InterpolatingFunction](), held as the state's array and applied to the time parameter:
+A numerically evolved state is not a table of samples and it is not a symbolic expression. By default, the amplitudes of the state above *are* the solver's own [InterpolatingFunction](), held as the state's array and applied to the time parameter:
 
 ```wl
 psi["State"]
@@ -106,7 +106,7 @@ psi["Dimensions"]
 
 ---
 
-Nothing is computed until a time is supplied; `psi[1.]` is what triggers an interpolation. This matters for large systems, where the alternative - one scalar interpolation per amplitude, each carrying its own copy of the solver's time grid - costs a copy of that grid per dimension. Asking for it explicitly with `"Expand" -> True` shows what is being avoided:
+The state keeps that single object, and `psi[1.]` evaluates it once for all the amplitudes. This matters for large systems, where the alternative - one scalar interpolation per amplitude, each carrying its own copy of the solver's time grid - costs a copy of that grid per dimension. Asking for it explicitly with `"Expand" -> True` shows what is being avoided:
 
 ```wl
 expanded = QuantumEvolve[QuantumOperator["PauliX"], QuantumState["0"], {t, 0, 2 Pi}, "Expand" -> True];
@@ -123,7 +123,7 @@ The two forms give the same numbers:
 expanded[1.]["ProbabilitiesList"]
 ```
 
-<!-- => {0.29192656493030605, 0.7080734350696939} -->
+<!-- => {0.2919266077143294, 0.7080733922856707} -->
 
 ## Exact Solutions
 
@@ -199,18 +199,19 @@ rabi = QuantumEvolve[driven, {t, 0, tf}]
 
 ---
 
-The Bloch vector traces the slow Rabi nutation underneath the fast Larmor precession. Over the interval $2\pi/\omega_p$ it makes one full circuit from the north pole and back:
+The Bloch vector traces the slow Rabi nutation underneath the fast Larmor precession. Over the interval $2\pi/\omega_p$ it goes from the north pole close to the south pole and nearly back:
 
 ```wl
 Plot[Evaluate[Re[rabi[t]["BlochVector"]]], {t, 0, tf}, PlotRange -> All,
     PlotLegends -> {Subscript[r, x], Subscript[r, y], Subscript[r, z]}]
 ```
 
-<!-- => the plot: three components, z sweeping from +1 down to -1 and back, x and y small -->
+<!-- => the plot: three components, z sweeping from +1 down to -1 and back, x and y
+   oscillating fast, with an amplitude close to 1 when z passes 0 -->
 
 ---
 
-Halfway through, the spin has been driven to the south pole - a $\pi$ pulse:
+Halfway through, the drive has brought the spin close to the south pole, so the first half is nearly a $\pi$ pulse:
 
 ```wl
 Round[Chop[Re[rabi[tf/2]["BlochVector"]]], 0.0001]
@@ -296,11 +297,11 @@ noisy[3.]["ProbabilitiesList"]
 
 ## Relaxing to a Thermal State
 
-Dephasing drives a qubit to the maximally mixed state because it has no preferred direction. Amplitude damping does have one, and at finite temperature the two directions compete. With a mean occupation $n$ of the bath, decay happens at rate $\gamma(n+1)$ and absorption at rate $\gamma n$:
+The dephasing above makes the two populations equal. On its own, it would leave the $x$ component of the Bloch vector as it is. Amplitude damping drives a qubit toward its lower level, and at finite temperature decay and absorption compete. With a mean occupation $n$ of the bath, decay happens at rate $\gamma(n+1)$ and absorption at rate $\gamma n$. Here $|0\rangle$ is the lower level:
 
 ```wl
 \[CapitalOmega] = 50; \[Gamma] = 1; n = 3;
-H = \[CapitalOmega]/2 QuantumOperator["Z"];
+H = -\[CapitalOmega]/2 QuantumOperator["Z"];
 \[Sigma]m = QuantumOperator[{{0, 1}, {0, 0}}];
 Ls = {\[Sigma]m, SuperDagger[\[Sigma]m]};
 \[Gamma]s = \[Gamma] {n + 1, n};
@@ -355,14 +356,14 @@ Show[QuantumState["UniformMixture"]["BlochPlot"],
 
 ---
 
-The rates can equally be folded into the operators as $\sqrt{\gamma_i} L_i$, in which case the jump operators are given as a plain list and the result is identical:
+Here both rates are nonnegative, so a plain list of the operators $\sqrt{\gamma_i} L_i$ gives the same evolution to numerical precision:
 
 ```wl
 \[Rho]t2 = QuantumEvolve[H, Sqrt[\[Gamma]s] Ls, \[Rho]0, {t, 0, 1}];
-Max[Abs[Normal[\[Rho]t2[1.]["DensityMatrix"]] - Normal[\[Rho]t[1.]["DensityMatrix"]]]]
+Max[Abs[Normal[\[Rho]t2[1.]["DensityMatrix"]] - Normal[\[Rho]t[1.]["DensityMatrix"]]]] < 10^-12
 ```
 
-<!-- => 0. -->
+<!-- => True -->
 
 ## The Liouvillian and the Propagator
 
@@ -403,7 +404,7 @@ Because it is the map and not a trajectory, it can be applied to any state witho
 U[2.][\[Rho]start]["ProbabilitiesList"]
 ```
 
-<!-- => {0.9196283974343614, 0.08037160256563854} -->
+<!-- => {0.9196283966399301, 0.08037160336006993} -->
 
 ---
 
@@ -427,7 +428,7 @@ Simplify[Normal[QuantumEvolve[QuantumOperator["PauliX"], None, t]["Matrix"]]]
 
 ## The Heisenberg Picture
 
-The same superoperator run backwards evolves *observables* instead of states. Taking its adjoint and applying it to an operator - passed through [QuantumState]() as a matrix state, then read back as an operator - gives $A(t)$:
+The adjoint of the same propagator evolves *observables* instead of states. Applying it to an operator - passed through [QuantumState]() as a matrix state, then read back as an operator - gives $A(t)$:
 
 ```wl
 A0 = QuantumOperator["Z"];
@@ -442,7 +443,7 @@ The two pictures are two ways of writing the same number, $\operatorname{Tr}[A_0
 Re[Tr[Normal[A0["Matrix"]] . Normal[U[2.][\[Rho]start]["DensityMatrix"]]]]
 ```
 
-<!-- => 0.8392567948687228 -->
+<!-- => 0.8392567932798601 -->
 
 ---
 
@@ -452,7 +453,7 @@ In the Heisenberg picture the observable moves and the state does not:
 Re[Tr[Normal[At[2.]["Matrix"]] . Normal[\[Rho]start["DensityMatrix"]]]]
 ```
 
-<!-- => 0.839256794868723 -->
+<!-- => 0.8392567932798601 -->
 
 ---
 
@@ -492,7 +493,7 @@ jumpOps = QuantumTensorProduct[QuantumOperator[#], QuantumOperator[#2]] & @@@ {{
 
 ---
 
-The correlation between the two channels is the off-diagonal $\gamma_{12}$; the matrix is positive semidefinite as long as $\gamma \geq \gamma_{12}$:
+The correlation between the two channels is the off-diagonal $\gamma_{12}$; the real symmetric rate matrix is positive semidefinite exactly when $\gamma \geq |\gamma_{12}|$:
 
 ```wl
 \[Gamma]d = 0.5; \[Gamma]12 = 0.45;
@@ -524,7 +525,7 @@ excitations = Table[Re[Tr[Normal[#[t]["DensityMatrix"]] . Normal[totalExcitation
 
 ---
 
-All three start with one excitation and all three decay, but at three different rates. The correlation splits the symmetric and antisymmetric combinations apart: the singlet is subradiant, decaying at $\gamma - \gamma_{12}$, and the triplet is superradiant, decaying at $\gamma + \gamma_{12}$ - here a factor of nineteen between them:
+All three start with one excitation and all three decay. The correlation splits the symmetric and antisymmetric combinations apart: the singlet is subradiant, decaying at first at the rate $\gamma - \gamma_{12}$, and the triplet is superradiant, decaying at first at the rate $\gamma + \gamma_{12}$, here nineteen times larger. The two frequencies differ, which mixes the two states, so their later decay is not exponential:
 
 ```wl
 ListLinePlot[excitations, DataRange -> {0, 5}, PlotRange -> {0, 1.05},
@@ -554,7 +555,7 @@ pulsed = QuantumEvolve[rabiDrive, {t, 0, 2}];
 Plot[pulsed[t]["Probability"][[1]], {t, 0, 2}, PlotRange -> {0, 1}]
 ```
 
-<!-- => the plot: the ground-state population oscillating rapidly within a pulsed envelope -->
+<!-- => the plot: the population of |0> oscillating rapidly within a pulsed envelope -->
 
 ---
 
@@ -588,7 +589,7 @@ Max[Abs[(sol[#]["Probability"][[1]] & /@ First[points]) - 0.5]]
 
 ---
 
-Shading the plot between them marks out the intervals where the qubit is mostly excited:
+Coloring the plot between them changes the color whenever the population of $|0\rangle$ crosses one half:
 
 ```wl
 Plot[sol[t]["Probability"][[1]], {t, 0, 2}, Mesh -> {First[points]},
@@ -599,7 +600,7 @@ Plot[sol[t]["Probability"][[1]], {t, 0, 2}, Mesh -> {First[points]},
 
 ## The Equations Themselves
 
-`"ReturnEquations" -> True` stops short of solving and hands back the system instead, in exactly the form the solver would have been called with - equations, dependent variable, and time specification:
+`"ReturnEquations" -> True` stops short of solving and hands back the system instead: the equations, the dependent variable and the time specification, in the order [NDSolveValue]() takes them:
 
 ```wl
 QuantumEvolve[QuantumOperator["XX"], {t, 0, 1}, "ReturnEquations" -> True]
@@ -623,10 +624,10 @@ MatrixForm[Normal[eqs[[1, 1, 2, 1]]]]
 
 Reaching for this is worthwhile when the system needs to be handed to a solver directly - to couple it to equations of a different kind, to pick a [Method]() by hand, or simply to see what is being integrated.
 
-The triple is in [NDSolveValue]()'s argument order, but two things in it are for the framework's benefit rather than the solver's: the matrices are sparse, which [NDSolveValue]() will not accept as an initial condition, and the dependent variable is a formal symbol. Make both ordinary and it runs:
+The matrix and the initial condition are sparse arrays. Convert them to lists and give the three parts to [NDSolveValue]():
 
 ```wl
-solved = NDSolveValue @@ (eqs /. {sa_SparseArray :> Normal[sa], \[FormalS] -> s})
+solved = NDSolveValue @@ (eqs /. sa_SparseArray :> Normal[sa])
 ```
 
 <!-- => the InterpolatingFunction summary box, Domain {{0., 1.}} and Output dimensions {4} -->
@@ -643,13 +644,13 @@ Chop[solved[1.]]
 
 ## Details
 
-- The time argument is either a symbol, which solves the equation exactly with [DSolve](), or `{t, t0, t1}`, which solves it numerically with [NDSolve](). Options not recognized by [QuantumEvolve]() are passed through to whichever solver runs, so `AccuracyGoal`, `Method`, `MaxSteps` and the rest all work.
-- The initial condition selects the equation. A state gives the Schrodinger or Lindblad equation; an operator gives the Heisenberg equation; [None]() gives the propagator. Omitting it uses the register state $|0\ldots0\rangle$, and omitting the time along with it uses the formal symbol $t$.
-- Jump operators are given either as `{L1, L2, ...} -> {\[Gamma]1, \[Gamma]2, ...}` or as a plain list with the rates folded in as $\sqrt{\gamma_i} L_i$. Correlated channels need the Kossakowski form, which is reached by building `` QuantumOperator["Liouvillian"[H, Ls, \[Beta]]] `` with a rate matrix and evolving `I \[ScriptCapitalL]`.
-- With a Hamiltonian that is already a superoperator, the state argument comes directly after it: `` QuantumEvolve[\[ScriptCapitalL], state, {t, 0, 2}] ``.
-- The evolution parameter is recorded on the returned object, so `state["Parameters"]` names it and `state[t]` supplies it.
-- A numerically evolved state holds the solver's [InterpolatingFunction]() as its amplitudes, so it answers questions about its shape without evaluating anything, and interpolation happens once a time is supplied. `"Expand" -> True` instead stores one scalar interpolation per amplitude, each carrying its own copy of the solver's time grid.
-- `"MergeInterpolatingFunctions"` controls what happens when the Hamiltonian itself contains interpolating functions of time. The default merges them into a single sparse interpolation, which is substantially faster than letting each enter the dynamical equation separately.
+- The time argument is either a symbol, which asks for a symbolic solution, or `{t, t0, t1}`, which asks for a numerical one. The examples here get them from [DSolveValue]() and [NDSolveValue](). The options of the solver, such as `AccuracyGoal`, `Method` and `MaxSteps` for [NDSolveValue](), are passed on to it.
+- The initial condition selects the equation. A state gives the Schrodinger or Lindblad equation; an operator gives the Heisenberg equation; [None]() gives the propagator. If you omit it, [QuantumEvolve]() uses the register state $|0\ldots0\rangle$. If you omit the time, it takes the first parameter declared by the Hamiltonian, or else by the jump operators in order, and `\[FormalT]` if none is declared.
+- Jump operators and their rates are given as `{L1, L2, ...} -> {\[Gamma]1, \[Gamma]2, ...}`, or, if no rate is negative at any time of the evolution, as a plain list of $\sqrt{\gamma_i} L_i$. Correlated channels need the Kossakowski form, which is reached by building `` QuantumOperator["Liouvillian"[H, Ls, \[Beta]]] `` with a rate matrix and evolving `I \[ScriptCapitalL]`.
+- For a Liouvillian superoperator $\mathcal{L}$, the state argument comes directly after it: `` QuantumEvolve[I \[ScriptCapitalL], state, {t, 0, 2}] ``.
+- The evolution parameter is recorded on the returned object, so `state["Parameters"]` names it and, if it is the only parameter, `state[1]` gives the state at time 1. A value given this way goes to the first parameter listed. If there are others, name the time: `state[<|t -> 1|>]`.
+- By default, the state evolved under [PauliX]() above holds the solver's single [InterpolatingFunction]() as its amplitudes, so it answers questions about its shape without evaluating anything, and a time evaluates all the amplitudes at once. `"Expand" -> True` instead stores one scalar interpolation per amplitude, each carrying its own copy of the solver's time grid.
+- `"MergeInterpolatingFunctions"` controls how the equation of a numerical evolution is written when the Hamiltonian or a jump operator contains interpolating functions of time. By default the entries of sparse matrices are computed at each time from the values of these functions. With [False]() the solver is given full matrices that contain the functions, which is slower for systems of many qubits. Above 1024 unknowns both settings use the sparse form.
 
 ## Possible Issues
 
@@ -667,7 +668,7 @@ The numerical and exact routes agree to the solver's tolerance, not to machine p
 
 ---
 
-Defining a time-dependent Hamiltonian as a function of its time argument does not work the way it looks like it should. The operator's matrix is a [SparseArray](), and a pattern variable is not substituted into it, so the symbol in the stored expression is never replaced:
+Defining a time-dependent Hamiltonian as a function of time with `=` does not work the way it looks like it should. The operator is built once, with the symbol `x` in its matrix, and the matrix is a [SparseArray](), into which the argument is not substituted later:
 
 ```wl
 badH[x_] = Sin[x] QuantumOperator["X"];
@@ -678,7 +679,18 @@ Normal[badH[0.3]["Matrix"]]
 
 ---
 
-Write the Hamiltonian as a plain expression in the evolution parameter instead, and let [QuantumEvolve]() handle the substitution:
+With `:=` the operator is built anew for each argument, so the matrix has the right value:
+
+```wl
+goodH[x_] := Sin[x] QuantumOperator["X"];
+Normal[goodH[0.3]["Matrix"]]
+```
+
+<!-- => {{0., 0.29552020666133955}, {0.29552020666133955, 0.}} -->
+
+---
+
+For [QuantumEvolve]() no function is needed. Write the Hamiltonian as an expression in the evolution parameter:
 
 ```wl
 Normal[(Sin[t] QuantumOperator["X"])["Matrix"]]

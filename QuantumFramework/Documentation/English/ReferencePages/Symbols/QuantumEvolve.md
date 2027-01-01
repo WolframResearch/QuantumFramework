@@ -13,55 +13,48 @@ RelatedGuides: [WolframQuantumComputationFramework]
 Faithful md source for Documentation/English/ReferencePages/Symbols/QuantumEvolve.nb,
 re-verified cell by cell against the repo kernel at 10b99e7e (2026-06-11).
 Deliberate deviations from the .nb, each verified against the live kernel:
-  1. The finite-temperature amplitude-damping example defines the jump operators as
-     explicit matrices instead of QuantumOperator /@ {"J-", "J+"}. Named spin
-     operators carry the spin-J basis, in which "J-" lowers the spin projection
-     (toward computational |1>); since the named-J rebasing fix all evolution routes
-     agree on that orientation, but the explicit lowering operator keeps this
-     example in the standard computational-basis convention (decay toward |0>),
-     which is what the surrounding prose describes.
+  1. The T1 and T2 example scales its jump operators so that the difference of the
+     populations decays as Exp[-t/T1] and the coherences as Exp[-t/T2].
   2. The WhenEvent example drops the original trailing // Quiet: the cell runs
      message-free on the current kernel, so there is nothing to suppress.
   3. Prose typos fixed ("is solve", "separatedly", "NDSovle", "loses it balance")
      plus light grammar copyediting of captions (articles, agreement); a few
      captions carry an added one-line physics gloss (the Heisenberg trace
-     identity, the sub/superradiant rates). The MergeInterpolatingFunctions
-     intro note ended with a copy-pasted "can be used to see DEs without
-     solving them" sentence belonging to ReturnEquations, replaced with a
-     sentence describing what it controls.
+     identity, the sub/superradiant rates). The
+     MergeInterpolatingFunctions section describes the two forms of the equations.
   4. Typeset PlotLegends box-strings ("\!\(\*SubscriptBox[\(r\),\(x\)]\)" and the
      FractionBox Bell-state labels) simplified to plain expressions/strings; greek
-     long-name escapes written as Unicode. Structure validated against the canonical
-     NotebookToMarkdown.wl output (same 12 headings, same 61 code cells).
+     long-name escapes written as Unicode. The structure has the same
+     12 headings.
 -->
 
 ## Usage
 
-<code>[QuantumEvolve]()[*op*]</code> represents a symbolic quantum state as the solution of the Schrodinger equation with the symbolic Hamiltonian or Liouvillian *op*, from the initial register state, with the formal symbol $t$ as the time parameter.
+<code>[QuantumEvolve]()[*op*]</code> evolves the register state symbolically under the Hamiltonian *op*, or under a Liouvillian $\mathcal{L}$ given as *op* $=i\mathcal{L}$. The time is the first entry of <code>*op*["Parameters"]</code>, or the formal symbol `\[FormalT]` if that list is empty.
 
-<code>[QuantumEvolve]()[*op*, *qs*, *t*]</code> represents a symbolic quantum state or operator as the solution of the Schrodinger or Heisenberg equation with the symbolic Hamiltonian or Liouvillian *op*, from the initial state or operator *qs*, and time as *t*.
+<code>[QuantumEvolve]()[*op*, *qs*, *t*]</code> evolves the initial state or observable *qs* symbolically from time 0 to *t*.
 
-<code>[QuantumEvolve]()[*op*, *qs*, {*t*, $t_{i}$, $t_{f}$}]</code> represents a numeric quantum state or operator as the solution of the Schrodinger or Heisenberg equation with the numeric Hamiltonian or Liouvillian *op*, from the initial numeric state or operator *qs*, with variable *t* as time in the range $t_{i}$ to $t_{f}$.
+<code>[QuantumEvolve]()[*op*, *qs*, {*t*, $t_{i}$, $t_{f}$}]</code> evolves *qs* numerically from time $t_{i}$ to $t_{f}$.
 
-<code>[QuantumEvolve]()[*op*, [None](), …]</code> represents an evolution operator of the Hamiltonian or Liouvillian *op*.
+<code>[QuantumEvolve]()[*op*, [None](), …]</code> gives the evolution operator.
 
-<code>[QuantumEvolve]()[*op*, {$L_{1}$, $L_{2}$, …}, *qs*, {*t*, $t_{i}$, $t_{f}$}]</code> represents a numeric quantum state or operator as the solution of the Lindblad equation with the Hamiltonian *op* and the Lindblad operators $L_{j}$, from the initial numeric state or operator *qs*, with variable *t* as time in the range $t_{i}$ to $t_{f}$.
+<code>[QuantumEvolve]()[*op*, {$\mathit{L}_{1}$, $\mathit{L}_{2}$, …}, *qs*, {*t*, $t_{i}$, $t_{f}$}]</code> represents a numeric quantum state or operator as the solution of the Lindblad equation with the Hamiltonian *op* and the Lindblad operators $L_{j}$, from the initial numeric state or operator *qs*, with variable *t* as time in the range $t_{i}$ to $t_{f}$.
 
-<code>[QuantumEvolve]()[*op*, {$L_{1}$, $L_{2}$, …} -> {$\gamma_{1}$, $\gamma_{2}$, …}, *qs*, {*t*, $t_{i}$, $t_{f}$}]</code> represents a numeric quantum state or operator as the solution of the Lindblad equation with the Hamiltonian *op* and the Lindblad operators $L_{j}$ with rates $\gamma_{j}$, from the initial numeric state or operator *qs*, with variable *t* as time in the range $t_{i}$ to $t_{f}$.
+<code>[QuantumEvolve]()[*op*, {$\mathit{L}_{1}$, $\mathit{L}_{2}$, …} -> {$\gamma_{1}$, $\gamma_{2}$, …}, *qs*, {*t*, $t_{i}$, $t_{f}$}]</code> represents a numeric quantum state or operator as the solution of the Lindblad equation with the Hamiltonian *op* and the Lindblad operators $L_{j}$ with rates $\gamma_{j}$, from the initial numeric state or operator *qs*, with variable *t* as time in the range $t_{i}$ to $t_{f}$.
 
 ## Details & Options
 
-- [QuantumEvolve]() evolves a quantum state symbolically or numerically. It takes a quantum operator as Hamiltonian or Liouvillian and solves the Schrodinger equation (if a pure quantum state is given), the Liouville-von Neumann equation (if a density matrix is given), or the Lindblad master equation.
+- [QuantumEvolve]() evolves a quantum state symbolically or numerically. It takes a quantum operator as Hamiltonian or Liouvillian. Under a Hamiltonian alone, a state vector obeys the Schrodinger equation and a density matrix the Liouville-von Neumann equation. With Lindblad operators, a state vector too evolves as a density matrix, by the Lindblad master equation. For a Liouvillian superoperator $\mathcal{L}$, as given by `QuantumOperator["Liouvillian"[…]]` for $\mathrm{d}\rho/\mathrm{d}t=\mathcal{L}\rho$, use $i\mathcal{L}$ as *op*.
 
-- The [Lindblad master equation](https://en.wikipedia.org/wiki/Lindbladian) is $\frac{\mathrm{d}\rho}{\mathrm{d}t} = -i[H,\rho] + \sum_i \left( L_i \rho L_i^\dagger - \tfrac{1}{2}\{L_i^\dagger L_i, \rho\} \right)$ with $\rho$ the density operator, $H$ the Hamiltonian, and $L_i$ the Lindblad operators (also called jump operators). With explicit jump rates it reads $\frac{\mathrm{d}\rho}{\mathrm{d}t} = -i[H,\rho] + \sum_i \gamma_i \left( L_i \rho L_i^\dagger - \tfrac{1}{2}\{L_i^\dagger L_i, \rho\} \right)$ with $\gamma_i$ the rates. One can also feed the Lindblad operators as $\sqrt{\gamma_i}\, L_i$.
+- The [Lindblad master equation](https://en.wikipedia.org/wiki/Lindbladian) is $\frac{\mathrm{d}\rho}{\mathrm{d}t} = -i[H,\rho] + \sum_i \left( L_i \rho L_i^\dagger - \tfrac{1}{2}\{L_i^\dagger L_i, \rho\} \right)$ with $\rho$ the density operator, $H$ the Hamiltonian, and $L_i$ the Lindblad operators (also called jump operators). With explicit jump rates it reads $\frac{\mathrm{d}\rho}{\mathrm{d}t} = -i[H,\rho] + \sum_i \gamma_i \left( L_i \rho L_i^\dagger - \tfrac{1}{2}\{L_i^\dagger L_i, \rho\} \right)$ with $\gamma_i$ the rates, which are real. A rate that depends on time can be negative at some times, as in the master equation of a system whose environment has memory. For rates that are not negative, one can also feed the Lindblad operators as $\sqrt{\gamma_i}\, L_i$.
 
-- The Hamiltonian and all Lindblad operators should have the same dimensions.
+- A Lindblad operator can act on some of the qudits of the Hamiltonian, and then acts as the identity on the others. On the qudits they share, the dimensions must be the same.
 
 - The initial state can be a vector (pure state) or a density matrix. The solution is given as a density matrix or a pure state. If an initial operator is given, the Heisenberg equation is solved and a time-evolved operator is returned.
 
 - [QuantumEvolve]() gives the solution either numerically or symbolically, depending on the inputs.
 
-- [QuantumEvolve]() accepts all options of [DSolve]() and [NDSolve](). A numerical density matrix has the accuracy of the solver, which controls the error of each step, so the error grows with the time range; the matrix can have eigenvalues a little below 0. Larger values of [AccuracyGoal]() and [PrecisionGoal]() reduce both. <code>*qs*["Physical"]</code> gives the nearest density matrix, and [QuantumDistance](), [QuantumSimilarity](), [QuantumEntanglementMonotone]() and [QuantumEntangledQ]() take the accuracy of a state as the option [Tolerance]().
+- [QuantumEvolve]() accepts the options of [DSolveValue]() and [NDSolveValue](). A numerical solver controls the error of each step, and these errors can accumulate, so a numerical density matrix can have eigenvalues a little below 0. Larger values of [AccuracyGoal]() and [PrecisionGoal]() usually reduce the errors. For such a density matrix, <code>*qs*["Physical"]</code> gives the nearest one without negative eigenvalues, and [QuantumDistance](), [QuantumSimilarity](), [QuantumEntanglementMonotone]() and [QuantumEntangledQ]() take a bound on its error as the option [Tolerance]().
 
 - The option `"AdditionalEquations"` can be used to add any additional equations to the differential equation, e.g. using [WhenEvent]().
 
@@ -73,13 +66,13 @@ Deliberate deviations from the .nb, each verified against the live kernel:
 
 |   |   |   |
 |:---|:---|:---|
-| `"ReturnEquations"` | [False]() | when [True]() it returns the corresponding differential equations, ready to be wrapped by [DSolve]() or [NDSolve]() |
+| `"ReturnEquations"` | [False]() | when [True](), the equations, the dependent variable and the time specification are returned as a list, for an initial state or [None]() |
 
-- When different interpolating functions of time are included in the input operators, they can enter the dynamical equation in two ways, either separately or merged together; the option `"MergeInterpolatingFunctions"` controls this.
+- For a numerical evolution with interpolating functions of time in the Hamiltonian or the Lindblad operators, the option `"MergeInterpolatingFunctions"` chooses between two ways of writing the same equations. A symbolic evolution ignores it.
 
 |   |   |   |
 |:---|:---|:---|
-| `"MergeInterpolatingFunctions"` | [True]() | when [False]() it includes the interpolating functions separately in [NDSolve]() or [DSolve]() |
+| `"MergeInterpolatingFunctions"` | [True]() | when [True](), the entries of sparse matrices are computed at each time from the values of the functions; when [False](), the solver is given full matrices that contain the functions. A system of more than 1024 unknowns is always solved in the first way |
 
 ## Basic Examples
 
@@ -180,10 +173,8 @@ Include relaxation dynamics with raising and lowering spin angular momentum oper
 
 ```wl
 γ = 1/20;
-r2 = QuantumEvolve[hamiltonian, Sqrt[γ] {QuantumOperator["J+"], QuantumOperator["J-"]}, {t, 0, 2 tf}]
+r2 = QuantumEvolve[hamiltonian, Sqrt[γ] {QuantumOperator["J+"], QuantumOperator["J-"]}, {t, 0, 2 tf}];
 ```
-
-<!-- => QuantumState (mixed, parameter t) -->
 
 Plot the evolution of the Bloch vector components:
 
@@ -196,16 +187,16 @@ Plot[Evaluate[Re[r2[t]["BlochVector"]]], {t, 0, 2 tf}, PlotRange -> All,
 
 ---
 
-$T_1$ and $T_2$ relaxation of a spin:
+Relaxation of a spin with equal populations in the long-time limit, with relaxation times $T_1$ for the populations and $T_2\leq 2T_1$ for the coherences:
 
 ```wl
-Ls = {Sqrt[1/T1] QuantumOperator["J+"], Sqrt[1/T1] QuantumOperator["J-"], Sqrt[1/T2] QuantumOperator["JZ"]};
+Ls = {Sqrt[1/(2 T1)] QuantumOperator["J+"], Sqrt[1/(2 T1)] QuantumOperator["J-"], Sqrt[2/T2 - 1/T1] QuantumOperator["JZ"]};
 ```
 
 Show the density matrix:
 
 ```wl
-$Assumptions = T1 > 0 && T2 > 0 && Ω0 > 0;
+$Assumptions = T1 > 0 && 0 < T2 < 2 T1 && Ω0 > 0;
 ```
 
 ```wl
@@ -213,8 +204,8 @@ FullSimplify /@ Normal[QuantumEvolve[Ω0 QuantumOperator["JZ"], Ls,
      QuantumState[Array[ρ, {2, 2}]], t]["Computational"]["DensityMatrix"]] // MatrixForm
 ```
 
-<!-- => {{(ρ[1,1] + ρ[2,2] + E^(-2 t/T1) (ρ[1,1] - ρ[2,2]))/2, E^(t (-1/T1 - 1/(2 T2) - I Ω0)) ρ[1,2]},
-        {E^(t (-1/T1 - 1/(2 T2) + I Ω0)) ρ[2,1], (ρ[1,1] + ρ[2,2] - E^(-2 t/T1) (ρ[1,1] - ρ[2,2]))/2}} -->
+<!-- => {{(ρ[1,1] + ρ[2,2] + E^(-t/T1) (ρ[1,1] - ρ[2,2]))/2, E^(-t/T2 - I t Ω0) ρ[1,2]},
+        {E^(-t/T2 + I t Ω0) ρ[2,1], (ρ[1,1] + ρ[2,2] - E^(-t/T1) (ρ[1,1] - ρ[2,2]))/2}} -->
 
 ## Generalizations & Extensions
 
@@ -234,12 +225,11 @@ Initial state:
 ρ0 = QuantumState[{Cos[π/8], Exp[I π/4] Sin[π/8]}]
 ```
 
-Set up the Hamiltonian, the jump operators (the lowering operator and its adjoint, defined explicitly), and their corresponding rates:
+Set up the Hamiltonian, the jump operators and their corresponding rates. The state $|1\rangle$ has the lower energy, and `"J-"` takes $|0\rangle$ to $|1\rangle$:
 
 ```wl
 H = Ω/2 QuantumOperator["Z"];
-σm = QuantumOperator[{{0, 1}, {0, 0}}];
-Ls = {σm, σm["Dagger"]};
+Ls = QuantumOperator /@ {"J-", "J+"};
 γs = γ {n + 1, n};
 ```
 
@@ -249,9 +239,8 @@ With *H* a quantum operator as Hamiltonian, $L_i$ the jump operators, and $\gamm
 ρt = QuantumEvolve[H, Ls -> γs, ρ0, {t, 0, 1}]
 ```
 
-<!-- => QuantumState (mixed, parameter t); agrees with a hand-written master-equation
-   integration to 4*10^-6 (solver tolerance), relaxing toward populations
-   {(n+1)/(2n+1), n/(2n+1)} = {4/7, 3/7} -->
+<!-- => QuantumState (mixed, parameter t); relaxing toward populations
+   {n/(2n+1), (n+1)/(2n+1)} = {3/7, 4/7} -->
 
 Plot the evolution:
 
@@ -262,13 +251,13 @@ Show[QuantumState["UniformMixture"]["BlochPlot"],
 
 <!-- => Graphics3D -->
 
-One can also incorporate the rates into the definition of the operators as $\sqrt{\gamma_i}\, L_i$ and call <code>[QuantumEvolve]()[*H*, {$L_{1}$, $L_{2}$, …}, *qs*, {*t*, $t_{i}$, $t_{f}$}]</code>:
+Rates that are not negative can also be incorporated into the definition of the operators as $\sqrt{\gamma_i}\, L_i$. Call <code>[QuantumEvolve]()[*H*, {$\mathit{L}_{1}$, $\mathit{L}_{2}$, …}, *qs*, {*t*, $t_{i}$, $t_{f}$}]</code>:
 
 ```wl
 ρt2 = QuantumEvolve[H, Sqrt[γs] Ls, ρ0, {t, 0, 1}]
 ```
 
-<!-- => QuantumState; identical to ρt -->
+<!-- => QuantumState; its density matrices agree with those of ρt to numerical precision -->
 
 Plot the evolution:
 
@@ -285,16 +274,16 @@ One can also create the Liouvillian superoperator $\mathcal{L}$ of $\mathrm{d}\r
 ℒ = QuantumOperator["Liouvillian"[H, Ls, γs]]
 ```
 
-<!-- => QuantumOperator (16x16 superoperator) -->
+<!-- => QuantumOperator (4x4 matrix, acting on the vectorized density matrix) -->
 
-Evolution superoperator, $\rho_t = e^{\mathcal{L} t} \rho_0$:
+Compute the evolution superoperator and apply it to the initial state, $\rho_t = e^{\mathcal{L} t} \rho_0$:
 
 ```wl
 expℒ = QuantumEvolve[I ℒ, None, {t, 0, 1}];
-ρt3[t_] = expℒ[t][ρ0]
+ρt3[t_] := expℒ[t][ρ0]
 ```
 
-<!-- => QuantumState; agrees with ρt to 3*10^-6 (solver tolerance) -->
+<!-- ρt3 agrees with ρt to 10^-6 -->
 
 Plot the evolution:
 
@@ -308,10 +297,10 @@ Show[QuantumState["UniformMixture"]["BlochPlot"],
 Since the Liouvillian is time independent, one can also exponentiate it directly:
 
 ```wl
-ρt4[t_] = Exp[ℒ t][ρ0]
+ρt4[t_] := Exp[ℒ t][ρ0]
 ```
 
-<!-- => QuantumState; agrees with ρt to 3*10^-6 (solver tolerance) -->
+<!-- ρt4 agrees with ρt to 10^-6 -->
 
 Plot the evolution:
 
@@ -324,9 +313,9 @@ Show[QuantumState["UniformMixture"]["BlochPlot"],
 
 ### Lindblad master equation for the operators (Heisenberg picture)
 
-One can solve the Lindblad master equation for operators, $\partial_t X = i[H,X] + \sum_i \gamma_i \left( L_i X L_i^\dagger - \tfrac{1}{2}\{L_i^\dagger L_i, X\} \right)$, with $X$ the matrix representation of an operator, $L_i$ the jump operators and $\gamma_i$ the corresponding damping rates.
+One can solve the Lindblad master equation for operators. When $H$, $L_i$ and $\gamma_i$ do not depend on time, it is $\partial_t X = i[H,X] + \sum_i \gamma_i \left( L_i^\dagger X L_i - \tfrac{1}{2}\{L_i^\dagger L_i, X\} \right)$, with $X$ the matrix representation of an operator, $L_i$ the jump operators and $\gamma_i$ the corresponding damping rates. In general, the adjoint of the evolution superoperator of the state evolves the operator, as in the following example.
 
-Create a time-dependent random Hamiltonian of three qubits:
+Create a time-dependent random Hamiltonian of a qubit:
 
 ```wl
 H = 3 Sin[t] QuantumOperator["RandomHermitian"];
@@ -357,7 +346,7 @@ Generate the time evolution:
 expℒ = QuantumEvolve[I ℒ, None, {t, 0, 10}];
 ```
 
-Find the final state:
+Apply it to the initial state:
 
 ```wl
 ρf = expℒ@ρ0;
@@ -379,16 +368,25 @@ Show two equivalent ways of calculating the time-dependent average value, $\oper
 
 ```wl
 Plot[{Re[Tr[a0["Matrix"] . ρf["DensityMatrix"]]],
-  Re[Tr[af["Matrix"] . ρ0["DensityMatrix"]]]}, {t, 0, 10}]
+  Re[Tr[af["Matrix"] . ρ0["DensityMatrix"]]]}, {t, 0, 10}, PlotRange -> All]
 ```
 
 <!-- => Graphics; the two curves coincide (verified equal to 10^-10 at sample times) -->
 
 ### Kossakowski equation (Lindblad generalization)
 
-It is also possible to solve a more general form of the Lindblad equation, called the Kossakowski equation: $\partial_t X = i[H,X] + \sum_{ij} \beta_{ij} \left( L_i X L_j^\dagger - \tfrac{1}{2}\{L_j^\dagger L_i, X\} \right)$, where $X$ is the matrix representation of an operator, $L_i$ are the jump operators, and $\beta_{ij}$ is a positive-semidefinite matrix that encodes the rates and correlations of the jump operators. If the matrix is diagonal, the equation reduces to the Lindblad master equation.
+It is also possible to solve a more general form of the Lindblad equation, called the Kossakowski equation: $\partial_t \rho = -i[H,\rho] + \sum_{ij} \beta_{ij} \left( L_i \rho L_j^\dagger - \tfrac{1}{2}\{L_j^\dagger L_i, \rho\} \right)$, where $\rho$ is the density matrix, $L_i$ are the jump operators, and $\beta_{ij}$ is a positive-semidefinite matrix that encodes the rates and correlations of the jump operators. If the matrix is diagonal, the equation reduces to the Lindblad master equation.
 
-Consider the decay of two atoms. First define the Hamiltonian, including only the bare energies with frequencies $\omega_1$ and $\omega_2$:
+Consider the decay of two atoms. Set the frequencies, the decay rate of each atom and the rate that couples the two decays:
+
+```wl
+γ = 0.5;
+γ12 = 0.45;
+ω1 = 0.9;
+ω2 = 0.7;
+```
+
+Define the Hamiltonian, including only the bare energies with frequencies $\omega_1$ and $\omega_2$:
 
 ```wl
 H = QuantumOperator[ω1/2 "ZI" + ω2/2 "IZ"];
@@ -400,19 +398,10 @@ Define the jump operators associated with the decay of each atom:
 jumpOps = QuantumTensorProduct[QuantumOperator[#], QuantumOperator[#2]] & @@@ {{"-", "I"}, {"I", "-"}};
 ```
 
-Create a positive-semidefinite rate matrix; a simple case is a symmetric one (positive semidefinite only for $\gamma \geq \gamma_{12}$):
+Create a positive-semidefinite rate matrix; a simple case is a symmetric one (positive semidefinite for $\gamma \geq |\gamma_{12}|$):
 
 ```wl
 βdisp = {{γ, γ12}, {γ12, γ}};
-```
-
-Set the simulation parameters:
-
-```wl
-γ = 0.5;
-γ12 = 0.45;
-ω1 = 0.9;
-ω2 = 0.7;
 ```
 
 Create the operator that represents the Kossakowski equation:
@@ -445,7 +434,7 @@ Sample the observable at different times:
 excitations = Table[Tr[#[t]["DensityMatrix"] . totalExcitation["Matrix"]], {t, 0, 5, 0.05}] & /@ evolvedStates;
 ```
 
-The correlations between the jump operators affect the decay of different states; the singlet decays at the subradiant rate $\gamma - \gamma_{12}$ and the triplet at the superradiant rate $\gamma + \gamma_{12}$:
+The correlations between the jump operators affect the decay of different states; the singlet decays at first at the subradiant rate $\gamma - \gamma_{12}$ and the triplet at the superradiant rate $\gamma + \gamma_{12}$. The two frequencies differ, which mixes the two states, so their later decay is not exponential:
 
 ```wl
 ListLinePlot[excitations, DataRange -> {0, 5},
@@ -464,16 +453,17 @@ Any additional equations or specifications can be included in the solution, espe
 Define a Hamiltonian with a time-dependent Rabi drive and constant detuning:
 
 ```wl
+Clear[hamiltonian];
 hamiltonian[t_] = 10. Sin[π t] QuantumOperator["X"] - QuantumState["1"]["Operator"];
 ```
 
-Find the time-dependent state, starting from the ground state:
+Find the time-dependent state, starting from the register state $|0\rangle$:
 
 ```wl
 ψ = QuantumEvolve[hamiltonian[t], {t, 0, 2}];
 ```
 
-Plot the probability of the ground state in time:
+Plot the probability of $|0\rangle$ in time:
 
 ```wl
 Plot[ψ[t]["Probability"][[1]], {t, 0, 2}, PlotRange -> {0, 1}]
@@ -481,7 +471,7 @@ Plot[ψ[t]["Probability"][[1]], {t, 0, 2}, PlotRange -> {0, 1}]
 
 <!-- => Graphics -->
 
-Redefine the time evolution, sowing the times at which the state populations cross one half (the dependent variable of the internal differential equation is the formal symbol $s$):
+Redefine the time evolution, sowing the times at which the state populations cross one half (the dependent variable of the internal differential equation is the formal symbol `\[FormalS]`):
 
 ```wl
 {sol, points} = Reap@QuantumEvolve[hamiltonian[t], {t, 0, 5},
@@ -501,17 +491,25 @@ Plot[sol[t]["Probability"][[1]], {t, 0, 2}, Mesh -> points,
 
 ### "ReturnEquations"
 
-`"ReturnEquations"` is [False]() by default. When [True](), the corresponding equations are returned, ready to be fed into, e.g., [NDSolve]():
+`"ReturnEquations"` is [False]() by default. When [True](), the equations are returned together with the dependent variable and the time specification:
 
 ```wl
-QuantumEvolve[QuantumOperator["XX"], {t, 0, 1}, "ReturnEquations" -> True]
+eqs = QuantumEvolve[QuantumOperator["XX"], {t, 0, 1}, "ReturnEquations" -> True]
 ```
 
 <!-- => {{Derivative[1][FormalS][t] == SparseArray[...] . FormalS[t], FormalS[0] == SparseArray[...]}, FormalS, {t, 0, 1}} -->
 
+Convert the sparse arrays to lists and solve the equations with [NDSolveValue]():
+
+```wl
+NDSolveValue @@ (eqs /. a_SparseArray :> Normal[a])
+```
+
+<!-- => InterpolatingFunction -->
+
 ### "MergeInterpolatingFunctions"
 
-When interpolating functions of time appear in the Hamiltonian, they can enter the dynamical equation either separately or merged together into one sparse interpolation.
+When interpolating functions of time appear in the Hamiltonian, this option chooses between two ways of writing the same equations.
 
 Set the time grid and the other variables of the Hamiltonian:
 
@@ -529,21 +527,11 @@ Create the Hamiltonian operator:
 hamiltonian = Sum[Ω/2 QuantumOperator["X", {j}] - Δ/2 QuantumOperator["I" - "Z", {j}], {j, 10}];
 ```
 
-Evolve the quantum state with merged interpolating functions:
+Evolve the quantum state:
 
 ```wl
-ψ1 = QuantumEvolve[hamiltonian, {t, 0, 1}]; // AbsoluteTiming
+ψ1 = QuantumEvolve[hamiltonian, {t, 0, 1}];
 ```
-
-<!-- => {1.7, Null} (machine dependent) -->
-
-Evolve it again with the interpolating functions kept separate; this is roughly an order of magnitude slower, while the two solutions agree to machine precision:
-
-```wl
-ψ2 = QuantumEvolve[hamiltonian, {t, 0, 1}, "MergeInterpolatingFunctions" -> False]; // AbsoluteTiming
-```
-
-<!-- => {19., Null} (machine dependent); ψ1 and ψ2 agree to 2*10^-15 -->
 
 Plot the probability of observing the register state:
 
@@ -553,13 +541,15 @@ Plot[ψ1[t]["ProbabilitiesList"][[1]], {t, 0, 1}, PlotLabel -> "Population of re
 
 <!-- => Graphics -->
 
-Show the corresponding dynamical equations:
+By default, the right side of the equation is a single function of two arguments: the list of the interpolating functions and the quantum state. At each time it computes the entries of the sparse Hamiltonian matrix from the values of the interpolating functions and multiplies the state by that matrix:
 
 ```wl
 QuantumEvolve[hamiltonian, {t, 0, 1}, "ReturnEquations" -> True]
 ```
 
-<!-- => equations of the form FormalS'[t] == "SparseInterpolationFunction"[t] . FormalS[t] -->
+<!-- => equations of the form FormalS'[t] == SparseLinearFunction[{f1[t], f2[t]}, FormalS[t]] -->
+
+With [False](), the interpolating functions stay in the entries of a single matrix:
 
 ```wl
 QuantumEvolve[hamiltonian, {t, 0, 1}, "MergeInterpolatingFunctions" -> False, "ReturnEquations" -> True]
@@ -570,10 +560,15 @@ QuantumEvolve[hamiltonian, {t, 0, 1}, "MergeInterpolatingFunctions" -> False, "R
 
 ## Possible Issues
 
-A numerical density matrix can have an eigenvalue a little below 0. Solve the Lindblad equation of a damped oscillator from a coherent state, with the default and with larger solver goals:
+A numerical density matrix can have an eigenvalue a little below 0. Load the functions for harmonic oscillators:
 
 ```wl
-Needs["Wolfram`QuantumFramework`SecondQuantization`"];
+Needs["Wolfram`QuantumFramework`SecondQuantization`"]
+```
+
+Solve the Lindblad equation of a damped oscillator from a coherent state, with the default and with larger solver goals:
+
+```wl
 a = AnnihilationOperator[];
 {ρdefault, ρfine} = QuantumEvolve[a["Dagger"] @ a, {a} -> {1/5}, CoherentState[][1], {t, 0, 5}, AccuracyGoal -> #, PrecisionGoal -> #] & /@ {Automatic, 12};
 ```
@@ -584,9 +579,9 @@ The larger goals bring the smallest eigenvalue closer to 0:
 Min[Re[Eigenvalues[Normal[#[2]["DensityMatrix"]]]]] & /@ {ρdefault, ρfine}
 ```
 
-<!-- => {-2.7*10^-7, -2.3*10^-10} -->
+<!-- => {-2.7*10^-7, -2.2*10^-10} -->
 
-They also bring the solution closer to the exact state, a coherent state of decaying amplitude:
+They also bring the solution closer to the coherent state with the exact amplitude, which rotates and decays:
 
 ```wl
 QuantumDistance[CoherentState[][Exp[-2. I - 0.2]], #[2], "Trace", Tolerance -> 10^-5] & /@ {ρdefault, ρfine}
@@ -596,12 +591,12 @@ QuantumDistance[CoherentState[][Exp[-2. I - 0.2]], #[2], "Trace", Tolerance -> 1
 
 ---
 
-If the solver cannot find a solution, the output is the corresponding solver call with its differential equations:
+If [DSolveValue]() cannot find a symbolic solution, a message is issued and the unevaluated call is returned:
 
 ```wl
+Clear[ω, γ];
 QuantumEvolve[1/2 Subscript[ω, 0] QuantumOperator["Z"] + γ Cos[Subscript[ω, p] t] QuantumOperator["X"], t]
 ```
 
 <!-- => QuantumEvolve::error message, then the unevaluated
-   DSolveValue[{FormalS'[t] == -I SparseArray[...] . FormalS[t], FormalS[0] == SparseArray[...]},
-               FormalS[t] ∈ Vectors[2, Complexes], t] -->
+   DSolveValue[...] with the differential equation and the initial condition -->

@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       154,          7]
-NotebookDataLength[     53354,       1494]
-NotebookOptionsPosition[     42454,       1260]
-NotebookOutlinePosition[     43615,       1294]
-CellTagsIndexPosition[     43535,       1289]
+NotebookDataLength[     69611,       1952]
+NotebookOptionsPosition[     55717,       1662]
+NotebookOutlinePosition[     56879,       1696]
+CellTagsIndexPosition[     56799,       1691]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -21,10 +21,10 @@ Notebook[{
 
 Cell[CellGroupData[{
 Cell["QuantumSimilarity", "ObjectName",
- CellID->1224892054,ExpressionUUID->"22a1a762-10e3-861e-525e-3f4ca097ed64"],
+ CellID->1224892054,ExpressionUUID->"6d4b35a1-5eba-e261-3545-ed30b96cf6d0"],
 
 Cell[TextData[{
- Cell["   ", "ModInfo",ExpressionUUID->"4da796ef-9f57-a4bf-7b5c-0fc91ae30e85"],
+ Cell["   ", "ModInfo",ExpressionUUID->"35b09861-2830-44c3-2166-ea2cc5ad00e8"],
  Cell[BoxData[
   RowBox[{
    TemplateBox[{
@@ -43,18 +43,13 @@ Cell[TextData[{
      StyleBox["2", "TR"]], ",", 
     StyleBox["t", "TI"]}], "]"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1b39f900-6440-cee7-4ac6-f16a0dfa94cd"],
+  "6aa34e1c-8bd0-3ee0-6217-faf3bf036b71"],
  "\[LineSeparator]",
  "returns the similarity between two quantum discrete states using measure ",
  StyleBox["t", "TI"],
- ", a number in [0,1] for numeric state vectors and positive semidefinite \
-matrices (single-qubit states for ",
- Cell[BoxData["\"\<Bloch\>\""], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "75d93363-5da6-51a4-23e6-ab4d5453238e"],
- ")."
+ "."
 }], "Usage",
- CellID->329621944,ExpressionUUID->"25a568a6-87a2-527f-535a-810032572145"],
+ CellID->38413307,ExpressionUUID->"463c6386-2b69-8d0c-1a8e-0db8954265a0"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -67,14 +62,30 @@ Cell[TextData[{
     "PackageLink",
     BaseStyle->"InlineFormula"], "[", "\[Ellipsis]", "]"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "00d7f70d-8d0e-ae34-30ec-ef5724b8f51e"],
- " returns the similarity between two input states, a number in [0,1] when \
-both are numeric and each is a state vector or a positive semidefinite \
-matrix; ",
+  "08d0737f-2a48-82f5-66f1-f72f788347ab"],
+ " returns the similarity between two input states of the same dimension, a \
+number in [0,1] when both are numeric and physical, and a ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Failure"]], "paclet:ref/Failure"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "0ebe674e-8808-3928-54ad-5d276f25552b"],
+ " object for ",
  Cell[BoxData["\"\<Bloch\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2f3e8453-9762-68ea-56c5-1e1d22173a30"],
- " is defined for single qubits only. In ",
+  "6bb0ff29-7a4c-f121-6abc-747823fdc722"],
+ " beyond a single qubit or for an input that fails the check set by ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Tolerance"]], "paclet:ref/Tolerance"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "57ac0905-17cb-d594-7b26-21f4df370fa9"],
+ ". In ",
  Cell[BoxData[
   RowBox[{
    TemplateBox[{
@@ -93,85 +104,80 @@ matrix; ",
      StyleBox["2", "TR"]], ",", 
     StyleBox["t", "TI"]}], "]"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5902d484-617f-9570-0f31-cdee100bfc5a"],
+  "043c6a49-2c40-6804-2a31-24712ddfa8b2"],
  " the following similarity measures ",
  StyleBox["t", "TI"],
  " are supported:"
 }], "Notes",
- CellID->515379898,ExpressionUUID->"56e0e12c-de7d-6135-7e9f-f889db08301f"],
+ CellID->1798147401,ExpressionUUID->"5cbaa588-6144-da35-66b9-e0fd0c5c367c"],
 
 Cell[BoxData[GridBox[{
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "5708d032-2150-04f2-7d37-ca7c50e56ed8"], Cell["", "TableText",
-     FontWeight->Bold,ExpressionUUID->"3b7807e8-9504-b25a-6907-9eb21cb600a0"],
-     Cell["", "TableText",
-     FontWeight->Bold,ExpressionUUID->"166f8969-5e31-e8e5-3e14-21335bc5bacf"]},
-   {Cell["      ", "ModInfo",ExpressionUUID->
-     "234f1fb7-07c6-bba9-5174-96f1b27009f3"], Cell[TextData[Cell[
+     "042d8526-542b-2564-4f69-b4838dee78e9"], Cell[TextData[Cell[
     BoxData["\"\<Fidelity\>\""], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "6ee45b93-a0df-d1f6-169c-52dcd16ba3dc"]], "TableText",ExpressionUUID->
-     "0a3edd72-e0d3-62fb-3bc5-d53f916630c1"], Cell[
+     "47cb90dd-6142-a18e-5e92-ac3b622d625c"]], "TableText",ExpressionUUID->
+     "37b592a8-6a8e-790b-3396-990789286d60"], Cell[
     "Similarity based on the fidelity between two states", "TableText",
-     ExpressionUUID->"6ec9a758-58be-624c-16f6-3f02594b3096"]},
+     ExpressionUUID->"30cf53e1-f393-d878-6f80-784a7d41cbc1"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "23253b8d-1c99-a6bf-52da-b2d7952d0c85"], Cell[TextData[Cell[
+     "56995dc1-470e-9e77-7d85-62f13fbca634"], Cell[TextData[Cell[
     BoxData["\"\<Trace\>\""], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "6e84829b-9667-6594-16bb-1bc523124ffe"]], "TableText",ExpressionUUID->
-     "569e173f-6b36-b240-7ea5-8f790ec000aa"], Cell[
+     "5c22c29d-aac8-8f8c-56e4-b5748eb3a543"]], "TableText",ExpressionUUID->
+     "20991ed6-8dbb-80cb-25cb-af92b3f67f1d"], Cell[
     "Similarity based on the trace distance between two states", "TableText",
-     ExpressionUUID->"15a3e88e-0b57-fa6e-4350-01e8aee3c8b4"]},
+     ExpressionUUID->"7e17f7fb-ccf4-77a7-4831-e238c364207b"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "779c57de-bb93-d239-1da4-4e983e27a103"], Cell[TextData[Cell[
+     "263e1f2c-fb2c-f982-5d72-d96c97d1322e"], Cell[TextData[Cell[
     BoxData["\"\<Bures\>\""], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "2867ea9b-6e8d-517b-581c-03c50b382041"]], "TableText",ExpressionUUID->
-     "76dfbc62-92ac-7b6e-1ee4-364c275949b4"], Cell[
+     "46252257-b0f5-c4ed-644c-249c331dd400"]], "TableText",ExpressionUUID->
+     "60836150-e167-22fe-3618-eb959ed55545"], Cell[
     "Similarity based on the Bures distance between two states", "TableText",
-     ExpressionUUID->"0df4b6a5-173c-e15a-3b8b-2f0fa2ceb3a0"]},
+     ExpressionUUID->"7c805f55-2ffd-dd4a-5708-fdd11c577972"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "4d620fc7-5cf2-d9d8-7b11-a6a15484ab22"], Cell[TextData[Cell[
+     "41f7b98d-6461-d82c-0bba-b84963e3b46d"], Cell[TextData[Cell[
     BoxData["\"\<BuresAngle\>\""], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "741b091d-feb2-1a39-1c38-a146fb476903"]], "TableText",ExpressionUUID->
-     "3bf5a20e-c541-e06e-698a-446becf5b2b4"], Cell[
+     "11ab515c-f195-1c0f-4426-e281f13e40fe"]], "TableText",ExpressionUUID->
+     "7b4cb57b-ba00-092b-6d68-96013a28a784"], Cell[
     "Similarity based on the Bures angle between two states", "TableText",
-     ExpressionUUID->"07964fa7-8d1e-ff14-2dae-660124a8c27e"]},
+     ExpressionUUID->"0864dc68-9a9a-2eb9-47fb-ce670b935f74"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "3e367b18-9aa8-58f9-67ce-73421f5d2ac3"], Cell[TextData[Cell[
+     "1ec206f2-09f1-1d01-204f-7beb3545c53b"], Cell[TextData[Cell[
     BoxData["\"\<HilbertSchmidt\>\""], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "1dbaaaf7-1388-e538-4b59-43b1a622cc02"]], "TableText",ExpressionUUID->
-     "77d99fdb-a351-2d53-1de6-1684d6e477b9"], Cell[
+     "58581d72-c99f-7674-7eed-ce22c2282488"]], "TableText",ExpressionUUID->
+     "11bc2bfc-81bf-a42e-2bcd-22d87248303b"], Cell[
     "Similarity based on the Hilbert-Schmidt distance", "TableText",
-     ExpressionUUID->"04646437-faee-7dfc-2c1c-7e70fe9b47c6"]},
+     ExpressionUUID->"10cf7f15-0834-2ba0-715f-1ced26ab7dfb"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "1cbde497-e826-5557-4442-fdd089d33fbd"], Cell[TextData[Cell[
+     "53628cd7-bbb3-b200-2d7b-8e69c7073564"], Cell[TextData[Cell[
     BoxData["\"\<Bloch\>\""], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "6ecb37d0-fbcc-3e82-16c8-ae9dfe7e84e8"]], "TableText",ExpressionUUID->
-     "4c358d3e-86d3-ec5f-75ca-25783367b6a5"], Cell["\<\
+     "598336ec-1f33-0025-7495-d36520478711"]], "TableText",ExpressionUUID->
+     "7d4daab5-75de-aba9-5649-cf094f07972b"], Cell["\<\
 Similarity based on the Euclidean distance between two Bloch vectors (single \
 qubit only)\
-\>", "TableText",ExpressionUUID->"1f908cf3-3c70-d55a-45af-25bdb50abfa0"]},
+\>", "TableText",ExpressionUUID->"05551317-1ef8-9ce7-0bcc-2ecc68283667"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "5dac66ba-272d-3627-0b54-7fe452d99d0d"], Cell[TextData[Cell[
+     "5d10e1fe-8299-2300-54dd-839647c9731e"], Cell[TextData[Cell[
     BoxData["\"\<RelativeEntropy\>\""], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "110914de-bbdd-83a1-4736-8d983e69d18b"]], "TableText",ExpressionUUID->
-     "76d004f9-29e5-6665-1eef-9da34f904d4f"], Cell["\<\
+     "166f0566-c1f1-f7e4-092f-82ed71a5f353"]], "TableText",ExpressionUUID->
+     "1a87c268-a8ce-79bd-25b5-580db22edbfa"], Cell["\<\
 Similarity based on the relative von Neumann entropy between two states\
-\>", "TableText",ExpressionUUID->"2c76c797-c249-79ca-540d-ded0f7fc4b10"]},
+\>", "TableText",ExpressionUUID->"0620a49f-088c-026a-2941-f2f410851c0c"]},
    {Cell["      ", "ModInfo",ExpressionUUID->
-     "35077f55-9291-6519-633d-771f27244c63"], Cell[TextData[Cell[
+     "4c38b132-407a-59aa-59e6-21cdb0afac2e"], Cell[TextData[Cell[
     BoxData["\"\<RelativePurity\>\""], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "4ebf3687-f906-130d-7644-afe0f8b37e57"]], "TableText",ExpressionUUID->
-     "65de4a87-3471-cd9f-13e6-63e1bd0597e5"], Cell[TextData[Cell[BoxData[
+     "5e16f1cd-19cd-b1dd-20e3-8b41202209da"]], "TableText",ExpressionUUID->
+     "3084a9a7-c082-9f50-4d75-b9ad7786be95"], Cell[TextData[Cell[BoxData[
      RowBox[{
-      StyleBox["T", "TI"], 
-      StyleBox["r", "TI"], 
+      StyleBox["Tr",
+       FontSlant->"Plain"], 
       StyleBox["[",
        SpanMaxSize->1], 
       RowBox[{
@@ -182,10 +188,10 @@ Similarity based on the relative von Neumann entropy between two states\
       StyleBox["]",
        SpanMaxSize->1]}]], "InlineFormula",
      FontSize->0.9 Inherited,ExpressionUUID->
-     "7bedd9bd-1d84-ddaa-2992-d0e79436a7f0"]], "TableText",ExpressionUUID->
-     "4c37f35a-e1a6-07fe-75cc-eb0790536dc4"]}
+     "7c9c6d77-e524-3b90-2e52-7435927c9581"]], "TableText",ExpressionUUID->
+     "075fa20c-87f4-981d-535c-8cc0430d3fc7"]}
   }]], "2ColumnTableMod",
- CellID->604760901,ExpressionUUID->"02f88238-86c8-66df-3287-2462337d4c25"],
+ CellID->844681989,ExpressionUUID->"01478ae7-1e13-89cb-2f92-758a6b192698"],
 
 Cell[TextData[{
  "If no measure ",
@@ -193,10 +199,10 @@ Cell[TextData[{
  " is given, ",
  Cell[BoxData["\"\<Fidelity\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "034d641c-5834-e412-3173-7e4659c6cf78"],
+  "4416b512-4887-b304-37ee-63a1ef6ae158"],
  " is used."
 }], "Notes",
- CellID->1476799103,ExpressionUUID->"52ce4f6a-032d-a48b-02f6-6734b6d90ed1"],
+ CellID->2073722686,ExpressionUUID->"602bec11-d739-7372-293e-79500ca8092e"],
 
 Cell[TextData[{
  "Each similarity is constructed from the corresponding ",
@@ -208,26 +214,26 @@ Cell[TextData[{
     "Wolfram/QuantumFramework Package Symbol"},
    "PackageLink",
    BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
-  "5bfe104a-50de-a555-0985-8a1461680fbf"],
+  "2612c84a-0155-f77b-4002-84d84b7fafaa"],
  " measure ",
  StyleBox["d", "TI"],
  " by the rules below, so that identical states give similarity ",
  Cell[BoxData["1"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "134534fb-1061-d656-417a-ada5a115bcbc"],
+  "4a364f71-f913-e67b-3ca8-4db33e4a448d"],
  " and states with orthogonal supports give similarity ",
  Cell[BoxData["0"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2cd98fd2-34e7-e188-54e6-269cbc93b3d2"],
+  "592aa7c2-bd88-a161-09e3-6f65f656eb71"],
  ", with two exceptions: the ",
  Cell[BoxData["\"\<RelativePurity\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6e1c99a5-dcef-9c28-1623-100ed49be772"],
+  "0f193539-a824-d95b-75e6-64eea0a73392"],
  " similarity of a mixed state with itself is its purity ",
  Cell[BoxData[
   RowBox[{
-   StyleBox["T", "TI"], 
-   StyleBox["r", "TI"], 
+   StyleBox["Tr",
+    FontSlant->"Plain"], 
    StyleBox["[",
     SpanMaxSize->1], 
    SuperscriptBox[
@@ -235,77 +241,77 @@ Cell[TextData[{
    StyleBox["]",
     SpanMaxSize->1]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "608e87cc-8fce-afdf-10b5-1e962a78f525"],
+  "4f1a0760-88d8-53f0-0ca5-7f933cf971d3"],
  ", less than ",
  Cell[BoxData["1"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2aa912c6-4938-1bb7-5a56-8ba068cd699d"],
+  "49b4a1fc-b1dc-05a6-677c-fdfebaa8dfe2"],
  ", and the ",
  Cell[BoxData["\"\<HilbertSchmidt\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "66b4bee0-d247-b105-0e4b-37cde7f3006f"],
+  "616f94af-e2aa-f291-6179-349920126942"],
  " similarity of two states with orthogonal supports is ",
  Cell[BoxData[
-  RowBox[{"1", "-", 
-   SqrtBox[
-    RowBox[{
-     StyleBox["(",
-      SpanMaxSize->1], 
+  FormBox[
+   RowBox[{"1", "-", 
+    SqrtBox[
      RowBox[{
-      StyleBox["T", "TI"], 
-      StyleBox["r", "TI"], 
-      StyleBox["[",
-       SpanMaxSize->1], 
-      SubsuperscriptBox[
-       StyleBox["\[Rho]", "TI"], "1", "2"], 
-      StyleBox["]",
-       SpanMaxSize->1], "+", 
-      StyleBox["T", "TI"], 
-      StyleBox["r", "TI"], 
-      StyleBox["[",
-       SpanMaxSize->1], 
-      SubsuperscriptBox[
-       StyleBox["\[Rho]", "TI"], "2", "2"], 
-      StyleBox["]",
-       SpanMaxSize->1]}], 
-     StyleBox[")",
-      SpanMaxSize->1], "/", "2"}]]}]], "InlineFormula",
+      StyleBox[
+       RowBox[{"(", 
+        RowBox[{
+         StyleBox["Tr",
+          FontSlant->"Plain"], 
+         StyleBox["[",
+          SpanMaxSize->1], 
+         SubsuperscriptBox[
+          StyleBox["\[Rho]", "TI"], "1", "2"], 
+         StyleBox["]",
+          SpanMaxSize->1], "+", 
+         StyleBox["Tr",
+          FontSlant->"Plain"], 
+         StyleBox["[",
+          SpanMaxSize->1], 
+         SubsuperscriptBox[
+          StyleBox["\[Rho]", "TI"], "2", "2"], 
+         StyleBox["]",
+          SpanMaxSize->1]}], ")"}],
+       SpanMaxSize->1], "/", "2"}]]}], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "337c2d89-644e-5b5e-6103-c4d30dfb29a4"],
+  "51e72314-6dd6-cfe6-18de-96aeab6a43a9"],
  ", above ",
  Cell[BoxData["0"], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5f7c2741-1c81-ec9b-0503-bf2b9535b6e1"],
+  "502f453a-dc39-6e6f-37d6-08f0987a583f"],
  " unless both states are pure. For ",
  Cell[BoxData["\"\<Fidelity\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "644cc522-c7c4-9b18-0c73-dc8ff276e662"],
+  "323cb63d-6ef8-3e89-3933-6861221f87ac"],
  ", ",
  Cell[BoxData["\"\<Trace\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2de8c8f9-eaf3-8e90-5b97-e1a28e87d4fa"],
+  "440c7fc0-cd6d-ce8c-55a5-35094f574156"],
  ", ",
  Cell[BoxData["\"\<Bloch\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6801f052-da94-0b6f-183e-ea1fdf2159b5"],
+  "45af5c39-d746-32a0-6888-bd5d3249d1e1"],
  ", and ",
  Cell[BoxData["\"\<RelativePurity\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "0daf8e98-7628-e40b-3b54-27c203c2cf51"],
+  "4cd55275-352d-b42b-2807-1513b7b12c47"],
  ", the similarity is ",
  Cell[BoxData[
   RowBox[{"1", "-", 
    StyleBox["d", "TI"]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7b6211f5-475c-1194-2911-88bf72e963fe"],
+  "67f17767-a12d-36cb-1f52-d2c8b4afd427"],
  ". For ",
  Cell[BoxData["\"\<Bures\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7c8f7bdf-2493-8d8a-24b5-72994d27d7d0"],
+  "4fbe7708-eab8-ce16-6e2f-ae6d332b3838"],
  " and ",
  Cell[BoxData["\"\<HilbertSchmidt\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "14e8dcaf-74c9-37ba-3c97-d5097d7d9d80"],
+  "71104ab2-abaa-aacc-34c0-edbeec463974"],
  " (whose distance ranges in ",
  Cell[BoxData[
   RowBox[{
@@ -316,7 +322,7 @@ Cell[TextData[{
    StyleBox["]",
     SpanMaxSize->1]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5d5cbd3a-e88d-ee42-0b63-35678939b4a8"],
+  "50636079-68fb-9748-30fd-cccbfafa3cc3"],
  "), the similarity is ",
  Cell[BoxData[
   RowBox[{"1", "-", 
@@ -324,11 +330,11 @@ Cell[TextData[{
     StyleBox["d", "TI"], 
     SqrtBox["2"]]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "3b7fe4cc-5889-7f4e-6904-fd96593c4594"],
+  "29403e3c-2495-a7bb-1a79-ec4178705cab"],
  ". For ",
  Cell[BoxData["\"\<BuresAngle\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6cb5c01f-62f5-68e0-144a-da5916803aca"],
+  "7f3576f9-71c3-85f7-516e-436c53bf0d50"],
  " (whose distance ranges in ",
  Cell[BoxData[
   RowBox[{
@@ -339,7 +345,7 @@ Cell[TextData[{
    StyleBox["]",
     SpanMaxSize->1]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "55f417ec-7166-d78d-038b-8eb60010bdd7"],
+  "5ce0c850-4146-4e30-7aa7-5f10cbda20a0"],
  "), the similarity is ",
  Cell[BoxData[
   RowBox[{"1", "-", 
@@ -347,19 +353,21 @@ Cell[TextData[{
     StyleBox["d", "TI"], 
     FractionBox["\[Pi]", "2"]]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "4b6e5dad-9702-0c1f-7916-54f722b75765"],
- ". The ",
+  "170c367e-0186-4080-053f-8d2a2228f011"],
+ ". For ",
  Cell[BoxData["\"\<RelativeEntropy\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "1d359769-845f-cd94-44ca-0f332deb97fe"],
- " case is unbounded and uses an exponential decay: similarity is ",
+  "17ba67d1-5fc5-da1c-367a-848b49b3eebc"],
+ ", which has no upper bound, the similarity is ",
  Cell[BoxData[
   SuperscriptBox["2", 
    RowBox[{"-", 
     StyleBox["d", "TI"]}]]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "2055bfee-d4b5-7aa2-506a-36cbdd404888"],
- ". See ",
+  "421c5cb9-2fe1-10c9-4576-0f1651bbc0b6"],
+ " with ",
+ StyleBox["d", "TI"],
+ " in bits, and 0 when the relative entropy is infinite. See ",
  Cell[BoxData[
   TemplateBox[{
     Cell[
@@ -368,114 +376,360 @@ Cell[TextData[{
     "Wolfram/QuantumFramework Package Symbol"},
    "PackageLink",
    BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
-  "64c30c0d-1857-1b13-0cf0-a65799e26679"],
+  "0ec887f1-8bc1-2035-466f-6cc9ad0d78b5"],
  " for the underlying distance formulas."
 }], "Notes",
- CellID->448336599,ExpressionUUID->"46632a09-cc5f-b0ef-6e10-cc52e5eb0235"],
+ CellID->1370450921,ExpressionUUID->"12ac60b9-2693-1844-7902-9458a423ecb6"],
 
 Cell[TextData[{
  "The similarities are defined for density matrices, which are Hermitian and \
-positive semidefinite with unit trace. An input whose trace is a positive \
-number other than 1, such as a state vector whose squared norm is not 1, is \
-divided by its trace first, so the range [0,1] holds for any numeric state \
-vector and positive semidefinite matrix. An exact positive trace other than 1 \
-issues a ",
+positive semidefinite with unit trace. A matrix with a positive trace other \
+than 1 is divided by its trace, a state vector with a positive norm other \
+than 1 is divided by its norm, and a ",
  Cell[BoxData[
   RowBox[{"QuantumDistance", "::", "notnormalized"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6ea251ed-865f-e03c-1652-48b733ebb306"],
- " message; a machine-precision trace is divided in any case, and issues the \
-message when it is more than ",
+  "65ed1f94-be77-8198-68ae-b23dc06bc9c7"],
+ " message is issued. For an approximate trace, the message is issued only \
+when the trace (for a vector, the squared norm) differs from 1 by more than \
+",
  Cell[BoxData[
   SuperscriptBox["10", 
    RowBox[{"-", "8"}]]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "25a0bfbe-b1d4-2428-535f-36fbc0668f72"],
- " from 1. A symbolic input is rescaled only when its trace evaluates to a \
-number, and is otherwise used as given; ",
+  "766382b8-c8c0-c739-4efc-ab62c7207699"],
+ "."
+}], "Notes",
+ CellID->1728409084,ExpressionUUID->"2f033ec3-9a32-909c-7083-40bd441fab38"],
+
+Cell[TextData[{
+ "By default, a ",
  Cell[BoxData[
-  RowBox[{
-   StyleBox["qs", "TI"], "[", "\"\<Normalized\>\"", "]"}]], "InlineFormula",
+  RowBox[{"QuantumDistance", "::", "notphysical"}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "04786d0e-016a-d127-2c07-8568b01ca00d"],
- " gives the state it stands for. An input whose trace is 0, negative, or not \
-real, or a numeric input that, once divided by its trace, is not Hermitian \
-(tested exactly when its entries, once divided, are exact rational or complex \
-rational numbers, and otherwise by ",
- Cell[BoxData[
-  TemplateBox[{
-    Cell[
-     TextData["HermitianMatrixQ"]], "paclet:ref/HermitianMatrixQ"},
-   "RefLink",
-   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
-  "2d15b43a-cd49-5244-5b2a-2e67e4fc20ae"],
- " with a tolerance of ",
- Cell[BoxData[
-  SuperscriptBox["10", 
-   RowBox[{"-", "8"}]]], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "2d1ff276-b82a-c3ca-5b24-f43039dc9110"],
- ") or has a machine-precision eigenvalue below ",
+  "4c2e91a3-1004-1d59-32b8-0e95b9cbf3c2"],
+ " message is issued for an input whose trace is 0, negative or not real, and \
+for a numeric matrix that, once divided by its trace, is not Hermitian or has \
+an eigenvalue below ",
  Cell[BoxData[
   RowBox[{"-", 
    SuperscriptBox["10", 
     RowBox[{"-", "8"}]]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "14fd1512-f616-8834-3c82-8d5f83a0db1e"],
- ", issues a ",
- Cell[BoxData[
-  RowBox[{"QuantumDistance", "::", "notphysical"}]], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "66c67103-72a1-9427-0efe-696d0755ff0d"],
- " message. The entries of an exact input multiplied by an irrational number, \
-as ",
- Cell[BoxData[
-  RowBox[{
-   StyleBox["\[Rho]", "TI"], "/", 
-   SqrtBox["2"]}]], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "48c794f4-84f6-2bfc-78fc-0dbe2c8379c6"],
- " for a matrix ",
- Cell[BoxData[
-  StyleBox["\[Rho]", "TI"]], "InlineFormula",
-  FontSize->0.9 Inherited,ExpressionUUID->
-  "58ee7ecb-1370-1005-0896-7795a605636f"],
- " of rational entries, need not be rational once divided by the trace, and \
-such an input is then tested with the tolerance. A machine-precision trace \
-counts as 0 when its absolute value is at most ",
+  "413685d9-cca4-06f3-4f3d-d07f8d6f13d0"],
+ ". The similarity is then computed without correcting the matrix, and may be \
+meaningless. Matrices of rational numbers, real or complex, are tested \
+exactly for being Hermitian, and other numeric matrices to within ",
  Cell[BoxData[
   SuperscriptBox["10", 
    RowBox[{"-", "8"}]]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "11d04a92-cbef-a8a5-47e0-63dfed9bfa8f"],
- " times the Frobenius norm of the numeric entries of the matrix, as positive \
-when its real part exceeds, and its imaginary part is at most, ",
+  "3c4bc79e-9a49-fd7c-615d-0438c5ff52c7"],
+ "."
+}], "Notes",
+ CellID->2129122227,ExpressionUUID->"7172b8f9-1645-2a83-65bb-3e5a2ff869bc"],
+
+Cell[TextData[{
+ "An approximate trace ",
+ StyleBox["z", "TI"],
+ " counts as 0 if ",
+ Cell[BoxData[
+  RowBox[{GridBox[{
+     {
+      StyleBox["z", "TI"]}
+    },
+    GridBoxDividers->{"Columns" -> {True, True}, "Rows" -> {}},
+    GridBoxSpacings->{"Columns" -> {{0.15}}}], "\[LessEqual]", 
+   StyleBox["\[Delta]", "TI"]}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "2c04ef03-8d8d-7f96-54d7-8e253b60fb66"],
+ ", where ",
+ Cell[BoxData[
+  StyleBox["\[Delta]", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "62a820d1-5e34-b13b-3a5d-e506777c57f2"],
+ " is ",
  Cell[BoxData[
   SuperscriptBox["10", 
    RowBox[{"-", "8"}]]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7d9821c9-0e61-bc6d-2ba7-b893ab1506b7"],
- " times the larger of that norm and the absolute value of the trace, and \
-otherwise as negative or not real. A machine-precision state vector whose \
-squared norm underflows to 0 counts as the zero vector. An exact trace whose \
-sign cannot be decided, numerically or, for an algebraic trace, with ",
+  "32eb19c8-7f54-8555-1b3c-d2d57a5045e1"],
+ " times the larger of ",
+ Cell[BoxData[GridBox[{
+    {
+     StyleBox["z", "TI"]}
+   },
+   GridBoxDividers->{"Columns" -> {True, True}, "Rows" -> {}},
+   GridBoxSpacings->{"Columns" -> {{0.15}}}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "7237ffa2-e5c6-34f2-5768-e88253bbb929"],
+ " and the Frobenius norm of the matrix, with symbolic entries replaced by 0. \
+It counts as positive if its real part is above ",
+ Cell[BoxData[
+  StyleBox["\[Delta]", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "68f1c271-bb45-23e6-4bc4-30cadad953d2"],
+ " and its imaginary part is at most ",
+ Cell[BoxData[
+  StyleBox["\[Delta]", "TI"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "609a486f-563c-a7d4-0bbb-6ff914b5d74b"],
+ " in size, and the matrix is then divided by the real part. The same holds \
+when ",
  Cell[BoxData[
   TemplateBox[{
     Cell[
-     TextData["RootReduce"]], "paclet:ref/RootReduce"},
+     TextData["Tolerance"]], "paclet:ref/Tolerance"},
    "RefLink",
    BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
-  "3181a460-bc62-f1ee-67be-3e4a3514c334"],
- ", is used as given, and a matrix with a symbolic entry is checked only \
-through its trace."
+  "384bc1c8-7cd3-e104-73ac-be13856d296d"],
+ " is given as a number."
 }], "Notes",
- CellID->970785311,ExpressionUUID->"3937e1d4-04c3-e55a-68cc-f89ead77cfa0"],
+ CellID->1477033945,ExpressionUUID->"5d09eda0-2225-eefc-0523-4e6e47ecc51e"],
+
+Cell[TextData[{
+ "For a matrix with symbolic entries, only the test of the trace is applied. \
+A symbolic trace is left as it is; ",
+ Cell[BoxData[
+  RowBox[{
+   StyleBox["qs", "TI"], "[", "\"\<Normalized\>\"", "]"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "6e5f148d-142a-1c87-2fed-83741d372738"],
+ " gives the normalized state."
+}], "Notes",
+ CellID->164913118,ExpressionUUID->"1996ec9a-a45d-c0b1-6f7d-ecf577ffd9ba"],
+
+Cell[TextData[{
+ "The option ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Tolerance"]], "paclet:ref/Tolerance"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "02d9412e-128c-3f57-4f36-b6ff82a4b653"],
+ " gives an error bound for the approximate matrices among the inputs:"
+}], "Notes",
+ CellID->1937154924,ExpressionUUID->"1d52046e-aa08-2c10-7b01-8207607f295b"],
+
+Cell[BoxData[GridBox[{
+   {Cell["      ", "ModInfo",ExpressionUUID->
+     "2d3eff4d-962c-39a7-142e-0f1e904a97d4"], Cell[TextData[Cell[BoxData[
+     TemplateBox[{
+       Cell[
+        TextData["Tolerance"]], "paclet:ref/Tolerance"},
+      "RefLink",
+      BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+     "302e0d1a-396c-30f4-361b-c7db92962f49"]], "TableText",ExpressionUUID->
+     "265b0132-b686-cd53-5801-8270aac48673"], Cell[TextData[Cell[BoxData[
+     TemplateBox[{
+       Cell[
+        TextData["Automatic"]], "paclet:ref/Automatic"},
+      "RefLink",
+      BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+     "1afd75b6-4bbe-cb70-6815-da1f95e05293"]], "TableText",ExpressionUUID->
+     "0b09dcd0-48b4-367d-664b-064881127a66"], Cell["\<\
+the largest error of an approximate density matrix, in operator norm\
+\>", "TableText",ExpressionUUID->"6e10a14e-4bb8-dcb2-75f0-a01d1784629a"]}
+  }]], "3ColumnTableMod",
+ CellID->945325434,ExpressionUUID->"7a51875e-82a1-1afd-128f-db4ed6748038"],
+
+Cell[TextData[{
+ "With the default setting ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Automatic"]], "paclet:ref/Automatic"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "302f1efe-f38b-6119-34d5-493184a6e994"],
+ ", no matrix is corrected. With ",
+ Cell[BoxData[
+  RowBox[{
+   ButtonBox["Tolerance",
+    BaseStyle->"Link"], " ", "->", " ", 
+   StyleBox["e", "TI"]}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "6fd3e988-9251-7ef5-2f3f-3a8a99569e09"],
+ ", where ",
+ StyleBox["e", "TI"],
+ " is a nonnegative number, each approximate matrix is divided by its trace \
+and replaced by the nearest density matrix (in Hilbert-Schmidt norm) if the \
+two differ by less than ",
+ StyleBox["e", "TI"],
+ " in operator norm. Otherwise, or if the trace is 0, negative or not real, a \
+",
+ Cell[BoxData[
+  RowBox[{"QuantumDistance", "::", "tolstate"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "13c50911-dabf-e503-284f-642dd8d759d9"],
+ " message is issued and a ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Failure"]], "paclet:ref/Failure"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "49803dd5-17c8-783c-147e-e36c46dd18f7"],
+ " object is returned. A matrix that is physical to within round-off is used \
+as it is."
+}], "Notes",
+ CellID->208522248,ExpressionUUID->"01f0bd29-2a33-e33a-4ff3-c6974cca5bee"],
+
+Cell[TextData[{
+ "For approximate inputs, a ",
+ Cell[BoxData["\"\<RelativePurity\>\""], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "4d9ad4df-f045-62e1-1ecd-ade4fa0c2546"],
+ " overlap below ",
+ Cell[BoxData[
+  SuperscriptBox["10", 
+   RowBox[{"-", "10"}]]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "142b6be3-68eb-8ce5-2f57-4989d160047d"],
+ " counts as 0, and a weight of the order of round-off does not make the \
+relative entropy infinite. ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Tolerance"]], "paclet:ref/Tolerance"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "35a4e461-5c60-d855-0a5b-709cdddec45e"],
+ " does not change this."
+}], "Notes",
+ CellID->320640136,ExpressionUUID->"476da040-ccec-38f3-0339-347eb14ea7f0"],
+
+Cell[TextData[{
+ "State vectors, exact matrices and symbolic matrices are never corrected. \
+With ",
+ Cell[BoxData[
+  RowBox[{
+   ButtonBox["Tolerance",
+    BaseStyle->"Link"], " ", "->", " ", 
+   StyleBox["e", "TI"]}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "23815da9-7b4b-7462-2dab-b8a707c45bcd"],
+ ", a ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Failure"]], "paclet:ref/Failure"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "1c35610a-bc62-6ef0-7695-79841c27df56"],
+ " object is returned if one of them is found not to be physical."
+}], "Notes",
+ CellID->560324074,ExpressionUUID->"16fc5fc2-664a-bb55-29b0-59cf839b1c51"],
+
+Cell[TextData[{
+ "A suitable ",
+ StyleBox["e", "TI"],
+ " for a numerical solution can be estimated by comparing it with a more \
+accurate one. The ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["AccuracyGoal"]], "paclet:ref/AccuracyGoal"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "1362d513-07b5-d236-3f26-cfb374b2d250"],
+ " and ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["PrecisionGoal"]], "paclet:ref/PrecisionGoal"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "67c70cb6-1b45-aa62-544f-1ed746e749a2"],
+ " of ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QuantumEvolve"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QuantumEvolve", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "14895ca5-73c6-2626-55c6-571f64c33380"],
+ " control the error of each step, and do not bound the error of the state."
+}], "Notes",
+ CellID->1158499561,ExpressionUUID->"04a83674-c538-d948-292c-8e5813da26bb"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QuantumEntanglementMonotone"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QuantumEntanglementMonotone", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "44389583-018c-c855-4a66-8cb65abd80d0"],
+ " and ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["QuantumEntangledQ"]], 
+    "paclet:Wolfram/QuantumFramework/ref/QuantumEntangledQ", 
+    "Wolfram/QuantumFramework Package Symbol"},
+   "PackageLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "1052be48-b6ab-5c0f-5c42-c3f271ff7413"],
+ " apply the same rule to an approximate Hermitian matrix with unit trace \
+when their option ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Tolerance"]], "paclet:ref/Tolerance"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "7e67c588-a37b-b49d-2635-8b9e7a17ce0c"],
+ " is a number."
+}], "Notes",
+ CellID->1791376566,ExpressionUUID->"1f800fe0-b0ec-3442-3238-1401708852ae"],
+
+Cell[TextData[{
+ "With a numerical ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Tolerance"]], "paclet:ref/Tolerance"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "5629b47f-3231-2bdc-24c2-cc0340fe4d53"],
+ ", ",
+ Cell[BoxData["\"\<RelativeEntropy\>\""], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "4d8c64f7-b1f9-2f8e-540c-53e535e02115"],
+ " gives ",
+ Cell[BoxData[
+  TemplateBox[{
+    Cell[
+     TextData["Indeterminate"]], "paclet:ref/Indeterminate"},
+   "RefLink",
+   BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
+  "4994a442-5c78-28c3-76e9-1593c8132489"],
+ " and a ",
+ Cell[BoxData[
+  RowBox[{"QuantumDistance", "::", "support"}]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "3faebca9-451b-6822-02eb-51eda09a1c4d"],
+ " message when the second matrix was corrected and the relative entropy \
+computed from the corrected matrix is infinite, because a change of the \
+second matrix by less than ",
+ StyleBox["e", "TI"],
+ " can make the similarity nonzero."
+}], "Notes",
+ CellID->1730940878,ExpressionUUID->"2f14137f-52ff-5831-0c6f-67e0f67b2a9a"],
 
 Cell[TextData[{
  "The ",
  Cell[BoxData["\"\<Bloch\>\""], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6b45e796-37a7-eecc-197a-fed04253b416"],
+  "657fb2a2-3607-381b-44fe-507c732e18ab"],
  " similarity is defined for a single qubit; for any other dimension it \
 returns a ",
  Cell[BoxData[
@@ -485,10 +739,10 @@ returns a ",
    "RefLink",
    BaseStyle->"InlineFormula"]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "5e187950-8ca2-2ab2-0638-711a25577898"],
+  "42f9a457-30d2-1f71-7175-093d7607898f"],
  " object."
 }], "Notes",
- CellID->1377816002,ExpressionUUID->"250a2d7c-9b81-05b0-5309-c5261e346f9a"]
+ CellID->234207732,ExpressionUUID->"2bb98c94-79e9-3c5f-6984-4b4711b50907"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -504,9 +758,9 @@ Cell[TextData[{
        "Insert links to any related reference (function) pages.", 
         "MoreInfoText"], BaseStyle -> "IFrameBox"]], "MoreInfoTextOuter"]},
    "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
-  "15a9104d-5625-6af3-4356-8a1763d038d9"]
+  "3f0db80d-c2f4-7e1c-2e24-57b828f32ed7"]
 }], "SeeAlsoSection",
- CellID->1559318232,ExpressionUUID->"58c17d8b-1b7e-6f79-08ff-74d59e0b3243"],
+ CellID->1559318232,ExpressionUUID->"75d64d34-151b-17b6-022a-57d617d2a7fe"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -517,7 +771,7 @@ Cell[TextData[{
     "Wolfram/QuantumFramework Package Symbol"},
    "PackageLink",
    BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
-  "43821c38-6720-b4f9-71b1-966212da1ec3"],
+  "55628adf-9976-862f-060b-93bddbc4e975"],
  " \[FilledVerySmallSquare] ",
  Cell[BoxData[
   TemplateBox[{
@@ -527,9 +781,9 @@ Cell[TextData[{
     "Wolfram/QuantumFramework Package Symbol"},
    "PackageLink",
    BaseStyle->"InlineFormula"]], "InlineFormula",ExpressionUUID->
-  "341c54d9-3079-6bba-5c24-4d83410c3980"]
+  "39f2cad1-2d28-be8b-738e-2331e08b221d"]
 }], "SeeAlso",
- CellID->1048964699,ExpressionUUID->"1dbf9c2b-d84a-d79b-4b44-1674d9fcbde1"]
+ CellID->639866715,ExpressionUUID->"29e15c43-7f2a-65e6-784c-1973ea0e2d66"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -544,30 +798,31 @@ Cell[TextData[{
        Cell["Insert links to related tech notes.", "MoreInfoText"], BaseStyle -> 
        "IFrameBox"]], "MoreInfoTextOuter"]},
    "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
-  "0f449897-1a0e-51e7-357b-11d19fbb23cd"]
+  "008a9969-fafa-548f-4950-d7bbcb815086"]
 }], "TechNotesSection",
- CellID->792424486,ExpressionUUID->"6d5a63ab-93b9-14f3-1b7a-7af5264c7ed9"],
+ CellID->792424486,ExpressionUUID->"2e45858b-f417-109f-5c66-e640756095cd"],
 
 Cell[TextData[ButtonBox["Wolfram Quantum Framework Tutorial",
  BaseStyle->"Link",
  ButtonData->
   "paclet:Wolfram/QuantumFramework/tutorial/Tutorial"]], "Tutorials",
- CellID->286949902,ExpressionUUID->"5077c06e-c394-b43c-000c-da4bf6261f06"]
+ CellID->125422419,ExpressionUUID->"61cf67e9-78a0-794f-441c-132dcfb78a2c"]
 }, Open  ]],
 
 Cell[CellGroupData[{
 
 Cell["Related Guides", "MoreAboutSection",
- CellID->38303248,ExpressionUUID->"07359582-e823-44a1-2eca-0cef89d62e8b"],
+ CellID->38303248,ExpressionUUID->"66091024-4d8c-c18f-237e-cb7454dc813c"],
 
 Cell[TextData[Cell[BoxData[
- ButtonBox["WolframQuantumComputationFramework",
+ ButtonBox[
+  RowBox[{"Wolfram", " ", "Quantum", " ", "Computation", " ", "Framework"}],
   BaseStyle->"Link",
   ButtonData->
    "paclet:Wolfram/QuantumFramework/guide/WolframQuantumComputationFramework"]\
-], "InlineFormula",ExpressionUUID->"7c239bd0-3ff5-3b18-25d0-129ab9818662"]], \
+], "InlineFormula",ExpressionUUID->"7ca52c19-d065-a7a6-3922-a9cb95cda10a"]], \
 "MoreAbout",
- CellID->754467827,ExpressionUUID->"68c76573-72ce-0c1a-18fd-7d3d077b5760"]
+ CellID->993269025,ExpressionUUID->"21baade4-7c78-a882-1381-9bda6a5b3838"]
 }, Open  ]],
 
 Cell[TextData[{
@@ -581,9 +836,9 @@ Cell[TextData[{
        "Insert links to any related page, including web pages.", 
         "MoreInfoText"], BaseStyle -> "IFrameBox"]], "MoreInfoTextOuter"]},
    "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
-  "6184d2f2-049e-728e-17bb-cbbcad2b40d4"]
+  "59d23b1d-9357-84e4-6f3f-56218ae201f7"]
 }], "RelatedLinksSection",
- CellID->47113304,ExpressionUUID->"4fd967ef-5008-0b29-75e7-7ec961bd5673"],
+ CellID->47113304,ExpressionUUID->"1ff3fc88-ec7d-8662-5c52-03d93b9e019e"],
 
 Cell[CellGroupData[{
 
@@ -599,14 +854,14 @@ Cell[TextData[{
 Needs[\[Ellipsis]].", "MoreInfoText"], BaseStyle -> "IFrameBox"]], 
      "MoreInfoTextOuter"]},
    "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
-  "19bb1c5e-57ab-6e36-4f58-9618625e351c"]
+  "49a718a6-82e8-5bf7-6e42-7ce8bd5bca7f"]
 }], "ExamplesInitializationSection",
- CellID->1718580883,ExpressionUUID->"5c8dcc56-7aa9-964a-04b2-e6107f5dfc90"],
+ CellID->1718580883,ExpressionUUID->"1bae7bf8-264d-d9f8-26ee-0bbcb7d823e5"],
 
 Cell[BoxData[
  RowBox[{"Needs", "[", "\"\<Wolfram`QuantumFramework`\>\"", 
   "]"}]], "ExampleInitialization",
- CellID->1969679695,ExpressionUUID->"30baa1c8-66ad-75e0-6059-389213585fca"]
+ CellID->1969679695,ExpressionUUID->"7684963b-5340-9feb-012b-640977cc8ad3"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -623,12 +878,12 @@ Cell[BoxData[
       ButtonData:>"ExtendedExamples"]}
    }],
   $Line = 0; Null]], "PrimaryExamplesSection",
- CellID->880084151,ExpressionUUID->"52535901-cb26-8b9c-0261-516aeed0d9e6"],
+ CellID->880084151,ExpressionUUID->"33b72da4-c507-7a86-2980-70ecbf7c55b7"],
 
 Cell["\<\
 Find the similarity between two pure states in terms of fidelity:\
 \>", "ExampleText",
- CellID->542889645,ExpressionUUID->"323a4b1c-b138-a791-63da-6359c0b20dfb"],
+ CellID->1440440268,ExpressionUUID->"69b23402-99c5-da95-5dc1-37e48235bcda"],
 
 Cell[CellGroupData[{
 
@@ -638,11 +893,11 @@ Cell[BoxData[
    RowBox[{"QuantumState", "[", "\"\<0\>\"", "]"}], ",", " ", 
    RowBox[{"QuantumState", "[", "\"\<1\>\"", "]"}]}], "]"}]], "Input",
  CellLabel->"In[1]:= ",
- CellID->2054848121,ExpressionUUID->"7421cf44-a1ac-4319-1dde-e721d0592e63"],
+ CellID->1885745508,ExpressionUUID->"2e0a56f0-3ce5-65a0-07f2-8d84062efd12"],
 
 Cell[BoxData["0"], "Output",
  CellLabel->"Out[1]= ",
- CellID->207869695,ExpressionUUID->"511b3347-8d7d-ab60-0738-ab212409f64a"]
+ CellID->906972661,ExpressionUUID->"1a954723-5789-a39a-7b2f-de9e2c615325"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -650,14 +905,14 @@ Cell[CellGroupData[{
 Cell[BoxData[
  InterpretationBox[Cell[
   "\t", "ExampleDelimiter",ExpressionUUID->
-   "36c19c85-764d-0b01-5efe-15ef03f8566b"],
+   "3b598168-22ce-7f7c-32c3-14becd5ee445"],
   $Line = 0; Null]], "ExampleDelimiter",
- CellID->984535207,ExpressionUUID->"6815cd54-0cd7-196f-182a-e51ea5626bb5"],
+ CellID->1014704891,ExpressionUUID->"38e161a1-c5ad-4ae6-663b-cc7b00b52f58"],
 
 Cell["\<\
 Find the similarity between two mixed states in terms of fidelity:\
 \>", "ExampleText",
- CellID->2091929370,ExpressionUUID->"519775d4-d545-25f2-07ad-6c91dcf18fd8"],
+ CellID->1643162295,ExpressionUUID->"44f7e541-86a6-f789-34d7-8ff415a67e7c"],
 
 Cell[CellGroupData[{
 
@@ -683,7 +938,7 @@ Cell[BoxData[
        RowBox[{"0", ",", " ", 
         RowBox[{"1", "/", "2"}]}], "}"}]}], "}"}], "]"}]}], "]"}]], "Input",
  CellLabel->"In[1]:= ",
- CellID->387915273,ExpressionUUID->"5900aac7-5263-773e-0f3f-43a167165a04"],
+ CellID->466287952,ExpressionUUID->"3b7fe7d0-8566-2a10-690f-2fdd6ef274fc"],
 
 Cell[BoxData[
  RowBox[{
@@ -694,7 +949,7 @@ Cell[BoxData[
    RowBox[{"2", " ", 
     SqrtBox["2"]}]]}]], "Output",
  CellLabel->"Out[1]= ",
- CellID->1893905797,ExpressionUUID->"06ecfdb3-2197-c9b0-2e93-f4fd50239b9a"]
+ CellID->1219130955,ExpressionUUID->"70d71981-ee63-897f-19d2-9af1566c8ec9"]
 }, Open  ]]
 }, Open  ]],
 
@@ -703,13 +958,13 @@ Cell[CellGroupData[{
 Cell[BoxData[
  InterpretationBox[Cell[
   "\t", "ExampleDelimiter",ExpressionUUID->
-   "12d95fcb-3316-2212-42e7-569546a37178"],
+   "2ad158dc-db46-8d0e-4fce-3be85f8bb3ea"],
   $Line = 0; Null]], "ExampleDelimiter",
- CellID->941593343,ExpressionUUID->"733995c2-f5bf-78ee-22c6-0caffc4a4a34"],
+ CellID->1231767977,ExpressionUUID->"15c55c24-a64e-8660-65f6-a656c0807634"],
 
 Cell["Find the similarity between a pure state and a mixed state:", \
 "ExampleText",
- CellID->744640522,ExpressionUUID->"4f8ab258-7e7f-0723-7589-34027b0a6a09"],
+ CellID->1022834448,ExpressionUUID->"7cd805e3-13f3-f806-25bc-179555cf9a36"],
 
 Cell[CellGroupData[{
 
@@ -729,12 +984,12 @@ Cell[BoxData[
     RowBox[{"{", 
      RowBox[{"1", ",", " ", "0"}], "}"}], "]"}]}], "]"}]], "Input",
  CellLabel->"In[1]:= ",
- CellID->868761571,ExpressionUUID->"6b12ee74-9953-131d-1921-003e18e67e67"],
+ CellID->2079083723,ExpressionUUID->"64dc62d1-bcfe-30de-1c69-e48f850b9eff"],
 
 Cell[BoxData[
  FractionBox["1", "2"]], "Output",
  CellLabel->"Out[1]= ",
- CellID->1909103171,ExpressionUUID->"65262d3c-fccc-1dc6-0cdd-c579f579672c"]
+ CellID->1647647956,ExpressionUUID->"5b557d11-8ee5-a080-7484-4d5ac4fbb4bd"]
 }, Open  ]]
 }, Open  ]],
 
@@ -743,14 +998,14 @@ Cell[CellGroupData[{
 Cell[BoxData[
  InterpretationBox[Cell[
   "\t", "ExampleDelimiter",ExpressionUUID->
-   "5e157ee2-48da-d240-062b-77cc696ca0aa"],
+   "554879f6-fe09-4335-6c8a-5257c390f718"],
   $Line = 0; Null]], "ExampleDelimiter",
- CellID->1404491917,ExpressionUUID->"78287f93-0f12-7c52-2828-76ddaaa746b8"],
+ CellID->1828162164,ExpressionUUID->"4154fbf8-6e15-3e70-1d8e-6613456e3988"],
 
 Cell["\<\
 Find the similarity between two quantum states using the trace measure:\
 \>", "ExampleText",
- CellID->870753147,ExpressionUUID->"08285353-0e0e-39f8-3828-4b1dabb88bc2"],
+ CellID->1181742516,ExpressionUUID->"0d5d5e05-a30a-c65a-33d6-54f945523deb"],
 
 Cell[CellGroupData[{
 
@@ -771,7 +1026,7 @@ Cell[BoxData[
    RowBox[{"QuantumState", "[", "\"\<+\>\"", "]"}], ",", 
    " ", "\"\<Trace\>\""}], "]"}]], "Input",
  CellLabel->"In[1]:= ",
- CellID->1526710417,ExpressionUUID->"1daed7d3-93e8-7698-4b55-ce9d259d5ce2"],
+ CellID->124542358,ExpressionUUID->"0794453b-b1fb-9ba3-30ac-c625b0b4a180"],
 
 Cell[BoxData[
  RowBox[{"1", "-", 
@@ -779,7 +1034,7 @@ Cell[BoxData[
    RowBox[{"2", " ", 
     SqrtBox["2"]}]]}]], "Output",
  CellLabel->"Out[1]= ",
- CellID->1791848701,ExpressionUUID->"187adc3d-3961-76c2-4819-d667b8145c28"]
+ CellID->1497418339,ExpressionUUID->"5edb409d-091c-dccf-06c9-5e0ff7b90352"]
 }, Open  ]]
 }, Open  ]]
 }, Open  ]],
@@ -796,22 +1051,22 @@ Cell[TextData[{
        Cell["Extended examples in standardized sections.", "MoreInfoText"], 
        BaseStyle -> "IFrameBox"]], "MoreInfoTextOuter"]},
    "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
-  "641c78eb-7f03-7846-0c24-71b57ab64aac"]
+  "5d81c886-4353-b7e5-7d20-d6c92a69ae2f"]
 }], "ExtendedExamplesSection",
  CellTags->"ExtendedExamples",
- CellID->533848431,ExpressionUUID->"5bfcc75d-c21d-6fb0-0983-df06f7a8359a"],
+ CellID->533848431,ExpressionUUID->"6da49da4-598d-4d4e-054c-f2afa3f7eab8"],
 
 Cell[CellGroupData[{
 
 Cell[BoxData[
  InterpretationBox[Cell[
   "Scope", "ExampleSection",ExpressionUUID->
-   "112ae6ec-4b5c-6ad2-4729-ffb66ee93838"],
+   "7846e2d4-f64f-3163-1d41-b45454f03838"],
   $Line = 0; Null]], "ExampleSection",
- CellID->1293636265,ExpressionUUID->"6121b9de-dddd-aca8-10de-309bd469f6f2"],
+ CellID->1293636265,ExpressionUUID->"5cdb73ba-a715-3779-2df3-a30830466d71"],
 
 Cell["Find the similarity between multiqubit states:", "ExampleText",
- CellID->1245349523,ExpressionUUID->"30209679-023a-ee91-61df-0823b7ccb4fb"],
+ CellID->1019135521,ExpressionUUID->"253567ba-d8cf-b3b2-3aa6-8832699698c1"],
 
 Cell[CellGroupData[{
 
@@ -822,11 +1077,11 @@ Cell[BoxData[
    RowBox[{"QuantumState", "[", "\"\<W\>\"", "]"}], ",", 
    " ", "\"\<HilbertSchmidt\>\""}], "]"}]], "Input",
  CellLabel->"In[1]:= ",
- CellID->535795172,ExpressionUUID->"29bc1606-c22d-409d-5f43-8863f7d812e7"],
+ CellID->778033887,ExpressionUUID->"18aec436-eceb-9b3f-2c9a-7568db74ab83"],
 
 Cell[BoxData["0"], "Output",
  CellLabel->"Out[1]= ",
- CellID->940399158,ExpressionUUID->"7bf1e1bf-5b3e-c64b-298e-f8f95ec8ac91"]
+ CellID->584888712,ExpressionUUID->"7b042fb9-7d38-a187-3a73-94a93fdf349d"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -834,12 +1089,12 @@ Cell[CellGroupData[{
 Cell[BoxData[
  InterpretationBox[Cell[
   "\t", "ExampleDelimiter",ExpressionUUID->
-   "3119d855-3ffd-7401-6726-d21fb9885f6b"],
+   "1184f576-568e-add5-7960-afc2b8bcbea4"],
   $Line = 0; Null]], "ExampleDelimiter",
- CellID->1509449464,ExpressionUUID->"62a6d1b5-4e36-fa69-125d-c8ff6bc0c8b3"],
+ CellID->2137773191,ExpressionUUID->"6b56e2bb-b1cc-c1d6-1293-0f879e0646c4"],
 
 Cell["Find the similarity between qudit states:", "ExampleText",
- CellID->1747847992,ExpressionUUID->"7c41cdc9-5ab3-1ef5-247e-e4935f4664df"],
+ CellID->309654430,ExpressionUUID->"592a630a-2485-663b-2b64-d08771940efe"],
 
 Cell[CellGroupData[{
 
@@ -861,13 +1116,13 @@ Cell[BoxData[
         RowBox[{"2", "/", "3"}], "]"}]}], "}"}], ",", " ", "3"}], "]"}]}], 
   "]"}]], "Input",
  CellLabel->"In[1]:= ",
- CellID->1390000817,ExpressionUUID->"51fce014-dca1-0630-0783-fa51d5546d1a"],
+ CellID->705999891,ExpressionUUID->"1681f44d-2c3f-de71-50c1-e89afd18e4a3"],
 
 Cell[BoxData[
  FractionBox["1", 
   SqrtBox["3"]]], "Output",
  CellLabel->"Out[1]= ",
- CellID->515933870,ExpressionUUID->"657c1c65-980e-511d-1303-964f19bb2067"]
+ CellID->1529790625,ExpressionUUID->"162ff05a-6489-545f-60f1-2d9726bda5ed"]
 }, Open  ]]
 }, Open  ]]
 }, Open  ]],
@@ -875,32 +1130,143 @@ Cell[BoxData[
 Cell[BoxData[
  InterpretationBox[Cell[
   "Generalizations & Extensions", "ExampleSection",ExpressionUUID->
-   "0f15dbd5-5f35-596c-352a-d29f5ac02bb6"],
+   "2f1dc953-04ad-6949-7306-adbd850d2c28"],
   $Line = 0; Null]], "ExampleSection",
- CellID->1020263627,ExpressionUUID->"7e9b7e66-629a-1114-26b9-7040172f607e"],
+ CellID->1020263627,ExpressionUUID->"2262515e-f02d-be5e-1eb6-5f400f1cb9bd"],
+
+Cell[CellGroupData[{
 
 Cell[BoxData[
  InterpretationBox[Cell[
   "Options", "ExampleSection",ExpressionUUID->
-   "585a51e6-774f-2dd2-087a-48c002fa7738"],
+   "4d93277f-dd22-edbf-0447-d6ada2cb208a"],
   $Line = 0; Null]], "ExampleSection",
- CellID->2061341341,ExpressionUUID->"1d7c0b5b-c40c-ea6a-4b03-a304edbeb8b0"],
+ CellID->2061341341,ExpressionUUID->"6b4c7237-2d15-9d6c-34e0-e46c0a7c669f"],
+
+Cell[CellGroupData[{
+
+Cell["Tolerance", "ExampleSubsection",
+ CellID->268050113,ExpressionUUID->"7daa4556-751a-ba77-1163-3680b38a4a74"],
+
+Cell["Load the functions for harmonic oscillators:", "ExampleText",
+ CellID->767405241,ExpressionUUID->"057b95be-e81e-1eb3-3148-0f16ca0b667a"],
+
+Cell[BoxData[
+ RowBox[{"Needs", "[", "\"\<Wolfram`QuantumFramework`SecondQuantization`\>\"",
+   "]"}]], "Input",
+ CellLabel->"In[1]:= ",
+ CellID->767959542,ExpressionUUID->"48058b58-86ff-f9ab-3178-cc1d9d70d799"],
+
+Cell[TextData[{
+ "A coherent state of a damped oscillator stays coherent, here with the \
+amplitude ",
+ Cell[BoxData[
+  SuperscriptBox[
+   StyleBox["e", "TI"], 
+   RowBox[{"-", 
+    StyleBox["i", "TI"], 
+    StyleBox["t", "TI"], "-", 
+    StyleBox["t", "TI"], "/", "10"}]]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "3dca1517-27e5-ef8c-1a0b-7c6c19cd47df"],
+ ". Solve the Lindblad equation numerically in a finite number of levels, and \
+define the coherent state with that amplitude:"
+}], "ExampleText",
+ CellID->726045390,ExpressionUUID->"25444a9d-2d86-1b53-683b-1ce7d419c6e0"],
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"a", " ", "=", " ", 
+   RowBox[{"AnnihilationOperator", "[", "]"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"\[Rho]t", " ", "=", " ", 
+   RowBox[{"QuantumEvolve", "[", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"a", "[", "\"\<Dagger\>\"", "]"}], " ", "@", " ", "a"}], ",", 
+     " ", 
+     RowBox[{
+      RowBox[{"{", "a", "}"}], " ", "->", " ", 
+      RowBox[{"{", 
+       RowBox[{"1", "/", "5"}], "}"}]}], ",", " ", "\n", "   ", 
+     RowBox[{
+      RowBox[{"CoherentState", "[", "]"}], "[", "1", "]"}], ",", " ", 
+     RowBox[{"{", 
+      RowBox[{"t", ",", " ", "0", ",", " ", "5"}], "}"}]}], "]"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"\[Psi]", "[", "t_", "]"}], " ", ":=", " ", 
+  RowBox[{
+   RowBox[{"CoherentState", "[", "]"}], "[", 
+   RowBox[{"Exp", "[", 
+    RowBox[{
+     RowBox[{
+      RowBox[{"-", "I"}], " ", "t"}], " ", "-", " ", 
+     RowBox[{"0.1", " ", "t"}]}], "]"}], "]"}]}]}], "Input",
+ CellLabel->"In[2]:= ",
+ CellID->1619355208,ExpressionUUID->"74c84243-311d-793c-13e1-342369e1383f"],
+
+Cell[TextData[{
+ "The solver leaves the density matrix with an eigenvalue a little below 0. \
+The error of this solution is about ",
+ Cell[BoxData[
+  SuperscriptBox["10", 
+   RowBox[{"-", "6"}]]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "0ff1467d-ce24-4306-229f-202ded5efbf2"],
+ ", so ",
+ Cell[BoxData[
+  SuperscriptBox["10", 
+   RowBox[{"-", "5"}]]], "InlineFormula",
+  FontSize->0.9 Inherited,ExpressionUUID->
+  "1180dcd9-4e91-4d56-39c6-3c4f471015fc"],
+ " is a safe bound. With that bound given, the similarity is computed from \
+the nearest density matrix, without a message:"
+}], "ExampleText",
+ CellID->1258147121,ExpressionUUID->"7d84189b-da87-835f-0be3-583e064a0b9b"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{
+   RowBox[{"QuantumSimilarity", "[", 
+    RowBox[{
+     RowBox[{"\[Psi]", "[", "#", "]"}], ",", " ", 
+     RowBox[{"\[Rho]t", "[", "#", "]"}], ",", " ", 
+     RowBox[{"Tolerance", " ", "->", " ", 
+      RowBox[{"10", "^", 
+       RowBox[{"-", "5"}]}]}]}], "]"}], " ", "&"}], " ", "/@", " ", 
+  RowBox[{"Range", "[", "5", "]"}]}]], "Input",
+ CellLabel->"In[3]:= ",
+ CellID->1047278791,ExpressionUUID->"5b174d95-327e-c344-7587-60e6352769c1"],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{
+  "0.9999999187444627`", ",", "0.9999998486533649`", ",", 
+   "0.9999998065007022`", ",", "0.9999998166992247`", ",", 
+   "0.9999998362872964`"}], "}"}]], "Output",
+ CellLabel->"Out[3]= ",
+ CellID->637492271,ExpressionUUID->"6d0ec827-43cf-f2ef-78b9-3a443cbdfdf8"]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]],
 
 Cell[BoxData[
  InterpretationBox[Cell[
   "Applications", "ExampleSection",ExpressionUUID->
-   "370294fd-9e49-2d35-5d31-0da71bfc741f"],
+   "6d8ac7bd-faff-723f-3a78-1d299205173d"],
   $Line = 0; Null]], "ExampleSection",
- CellID->258228157,ExpressionUUID->"2845529c-454d-b13b-587b-4bc66cf90001"],
+ CellID->258228157,ExpressionUUID->"639560ae-eaa0-5e08-0af9-485277356060"],
 
 Cell[CellGroupData[{
 
 Cell[BoxData[
  InterpretationBox[Cell[
   "Properties & Relations", "ExampleSection",ExpressionUUID->
-   "7519012f-e657-215b-2326-988893e273a1"],
+   "53753557-9dad-942d-0663-5866754ee3bd"],
   $Line = 0; Null]], "ExampleSection",
- CellID->2123667759,ExpressionUUID->"594776df-9e75-d16a-0f7d-6f991b01a3b0"],
+ CellID->2123667759,ExpressionUUID->"6bc0a8d7-1583-37f0-01db-f87d0ef821e0"],
 
 Cell[TextData[{
  "The maximally mixed state and ",
@@ -908,28 +1274,27 @@ Cell[TextData[{
   TemplateBox[{"+"},
    "Ket"]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6405505f-4b92-3bd6-0c3b-4a196e24893c"],
+  "12655c9a-f9fd-87ea-797f-e1376069dc72"],
  " have the same populations in the computational basis, ",
  Cell[BoxData[
   RowBox[{
    RowBox[{"{", "1", "/", "2"}], ",", 
    RowBox[{"1", "/", "2", "}"}]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "6878c7f8-419e-9db5-1807-dea27028e79f"],
+  "3c6ed46d-2e5b-345b-4536-9d1766033091"],
  ", but different fidelity similarities to ",
  Cell[BoxData[
-  RowBox[{
-   StyleBox["diag",
-    FontSlant->"Plain"], 
-   StyleBox["(",
-    SpanMaxSize->1], 
-   RowBox[{
-    RowBox[{"1", "/", "4"}], ",", 
-    RowBox[{"3", "/", "4"}]}], 
-   StyleBox[")",
-    SpanMaxSize->1]}]], "InlineFormula",
+  FormBox[
+   StyleBox[
+    RowBox[{
+     StyleBox["diag",
+      FontSlant->"Plain"], "(", 
+     RowBox[{
+      RowBox[{"1", "/", "4"}], ",", 
+      RowBox[{"3", "/", "4"}]}], ")"}],
+    SpanMaxSize->1], TraditionalForm]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "48a3d607-c312-9dd3-7850-c860f6a4e739"],
+  "268bef87-edf5-f26f-7a1c-96125e1fa582"],
  ". The maximally mixed state commutes with it, so its similarity is the \
 overlap ",
  Cell[BoxData[
@@ -946,30 +1311,30 @@ overlap ",
       StyleBox["q", "TI"], 
       StyleBox["i", "TI"]]}]]}]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "539491e8-328f-8d7b-01ab-08b2473bd441"],
+  "310d3b24-9453-eaf6-5b83-71c4a6abe0b8"],
  " of the populations ",
  Cell[BoxData[
   SubscriptBox[
    StyleBox["p", "TI"], 
    StyleBox["i", "TI"]]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "7fcf59b5-a5ca-2155-25f5-50fecc7f73bf"],
+  "008107b7-740c-9f15-7e10-dca55e5a1cc9"],
  " and ",
  Cell[BoxData[
   SubscriptBox[
    StyleBox["q", "TI"], 
    StyleBox["i", "TI"]]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "023f49e2-a747-9723-33c5-60cfd2f3fa09"],
- " of the two states; ",
+  "5618099f-8ad4-f9f7-1e23-40636bd4809d"],
+ " of the two states; the density matrix of ",
  Cell[BoxData[
   TemplateBox[{"+"},
    "Ket"]], "InlineFormula",
   FontSize->0.9 Inherited,ExpressionUUID->
-  "21aa1c49-e16c-f406-57a9-9612901edf6c"],
- " does not commute with it, and its similarity is smaller:"
+  "2969cfed-bd09-6ddf-6e4a-b1cedefe2951"],
+ " does not, and its similarity is smaller:"
 }], "ExampleText",
- CellID->1555662820,ExpressionUUID->"289b85cd-827f-9a9c-58b8-1c97370be8e6"],
+ CellID->438421512,ExpressionUUID->"04420d68-7afb-202e-654d-5d953c16485a"],
 
 Cell[CellGroupData[{
 
@@ -1001,7 +1366,7 @@ Cell[BoxData[
          RowBox[{"1", "/", "2"}]}], "}"}]}], "}"}], "]"}], ",", " ", 
     RowBox[{"QuantumState", "[", "\"\<+\>\"", "]"}]}], "}"}]}]], "Input",
  CellLabel->"In[1]:= ",
- CellID->1852680185,ExpressionUUID->"12f3dbee-abc4-6375-4280-d2cbce714e5f"],
+ CellID->1222207036,ExpressionUUID->"176642e1-5d43-5a58-3430-9c01995151be"],
 
 Cell[BoxData[
  RowBox[{"{", 
@@ -1016,7 +1381,7 @@ Cell[BoxData[
    FractionBox["1", 
     SqrtBox["2"]]}], "}"}]], "Output",
  CellLabel->"Out[1]= ",
- CellID->494381976,ExpressionUUID->"7ed5da6f-a344-b859-26ea-dc48d6f60aa3"]
+ CellID->1502557250,ExpressionUUID->"60d8e320-9244-8549-548a-c27c7deea9eb"]
 }, Open  ]]
 }, Open  ]],
 
@@ -1025,16 +1390,16 @@ Cell[CellGroupData[{
 Cell[BoxData[
  InterpretationBox[Cell[
   "Possible Issues", "ExampleSection",ExpressionUUID->
-   "2cfa2c34-ef50-7d46-5499-c6718ae547ac"],
+   "252c11bb-1734-31cf-0d3c-09619754f1fe"],
   $Line = 0; Null]], "ExampleSection",
- CellID->1305812373,ExpressionUUID->"362a4e41-4988-041f-5e2a-602b683d6f65"],
+ CellID->1305812373,ExpressionUUID->"3438e129-4cef-f8ac-2950-033e5045a04f"],
 
 Cell["\<\
 These two Hermitian matrices have unit trace but each has a negative \
 eigenvalue, so neither is a density matrix; the similarity falls outside \
 [0,1], and a message is issued:\
 \>", "ExampleText",
- CellID->1635850333,ExpressionUUID->"01ed6b92-5a5f-fa78-3792-82dc5febc942"],
+ CellID->1872846089,ExpressionUUID->"661b01fc-a01c-9112-2ce9-a5813ac2e19e"],
 
 Cell[CellGroupData[{
 
@@ -1061,7 +1426,7 @@ Cell[BoxData[
         RowBox[{"1", "/", "2"}]}], "}"}]}], "}"}], "]"}], ",", 
    " ", "\"\<Trace\>\""}], "]"}]], "Input",
  CellLabel->"In[1]:= ",
- CellID->185668621,ExpressionUUID->"107fa29c-d013-1000-4004-3bd9e1a6636a"],
+ CellID->1215203386,ExpressionUUID->"243debfd-d49a-f73d-1c50-bdcbd5fea316"],
 
 Cell[BoxData[
  RowBox[{
@@ -1070,23 +1435,42 @@ Cell[BoxData[
   RowBox[{":", " "}], 
   RowBox[{
    RowBox[{
-    RowBox[{
-    "An", " ", "input", " ", "is", " ", "not", " ", "a", " ", "positive"}], "-", 
-    RowBox[{"semidefinite", " ", "density", " ", "matrix"}]}], ";", " ", 
+   "Input", " ", "1", " ", "is", " ", "not", " ", "a", " ", "positive"}], "-", 
+   RowBox[{"semidefinite", " ", "density", " ", 
+    RowBox[{"matrix", ":", " ", 
+     RowBox[{
+      RowBox[{"its", " ", "smallest", " ", "eigenvalue", " ", "is"}], " ", "-", 
+      RowBox[{
+       RowBox[{"0.531", ".", " ", "Input"}], " ", "2", " ", "is", " ", "not", 
+       " ", "a", " ", "positive"}], "-", 
+      RowBox[{"semidefinite", " ", "density", " ", "matrix"}]}], ":", " ", 
+     RowBox[{
+      RowBox[{"its", " ", "smallest", " ", "eigenvalue", " ", "is"}], " ", "-", 
+      RowBox[{"1.5", "."}]}]}]}]}], 
+  RowBox[{" ", 
    RowBox[{
     RowBox[{
-    "a", " ", "distance", " ", "or", " ", "similarity", " ", "involving", " ",
-      "a", " ", "non"}], "-", 
-    RowBox[{"physical", " ", "state", " ", "may", " ", "be", " ", 
-     RowBox[{"meaningless", "."}]}]}]}]}]], "Message", "MSG",
- CellID->2064602208,ExpressionUUID->"6798df62-4cc7-e4e1-0da7-d74c6573cecb"],
+     RowBox[{
+     "A", " ", "distance", " ", "or", " ", "similarity", " ", "involving", " ",
+       "a", " ", "non"}], "-", 
+     RowBox[{"physical", " ", "state", " ", "may", " ", "be", " ", 
+      RowBox[{"meaningless", ".", " ", "An"}], " ", "approximate", " ", 
+      "state", " ", "known", " ", "only", " ", "to", " ", "an", " ", 
+      "accuracy", " ", "e"}]}], ",", " ", 
+    RowBox[{"as", " ", "from", " ", "a", " ", "numerical", " ", "solution"}], 
+    ",", " ", 
+    RowBox[{
+     RowBox[{"can", " ", "be", " ", "given", " ", "Tolerance"}], " ", "->", 
+     " ", 
+     RowBox[{"e", "."}]}]}]}]}]], "Message", "MSG",
+ CellID->682158918,ExpressionUUID->"6b1e4129-2654-ff51-281c-ce56b2b44535"],
 
 Cell[BoxData[
  RowBox[{"1", "-", 
   FractionBox[
    SqrtBox["17"], "4"]}]], "Output",
  CellLabel->"Out[1]= ",
- CellID->489176174,ExpressionUUID->"49f5450b-e8d1-97dd-7f8b-5d548965fd27"]
+ CellID->1849681854,ExpressionUUID->"524555ae-c802-2bab-17e6-c9dafdfbf0c5"]
 }, Open  ]],
 
 Cell[CellGroupData[{
@@ -1094,15 +1478,15 @@ Cell[CellGroupData[{
 Cell[BoxData[
  InterpretationBox[Cell[
   "\t", "ExampleDelimiter",ExpressionUUID->
-   "2570a8a5-7a6f-59e7-530f-410f7f1a2bcd"],
+   "546528c8-d709-dda5-5113-6209e8a7a3b9"],
   $Line = 0; Null]], "ExampleDelimiter",
- CellID->1666799344,ExpressionUUID->"0b990c23-b656-01a6-39a6-a58cc3e3538c"],
+ CellID->308994375,ExpressionUUID->"5f5dc93a-3b89-8b85-2ec7-f3ead9609050"],
 
 Cell["\<\
 The identity matrix has trace 2, so it is divided by its trace and read as \
 the maximally mixed state, and a message is issued:\
 \>", "ExampleText",
- CellID->458357744,ExpressionUUID->"52243646-2fbd-210e-03db-a8204a487054"],
+ CellID->1352252598,ExpressionUUID->"0c8b25dd-dac4-6798-1977-601a8d81c852"],
 
 Cell[CellGroupData[{
 
@@ -1127,7 +1511,7 @@ Cell[BoxData[
        RowBox[{"0", ",", " ", "1"}], "}"}]}], "}"}], "]"}]}], "]"}]], "Input",\
 
  CellLabel->"In[1]:= ",
- CellID->955097437,ExpressionUUID->"1acd7f4d-3da3-7753-4af3-7717b4565db9"],
+ CellID->1398118594,ExpressionUUID->"2d1d02d0-fd90-c6c4-1e23-9d8c993be093"],
 
 Cell[BoxData[
  RowBox[{
@@ -1148,7 +1532,7 @@ Cell[BoxData[
         "norm"}]}], ")"}]}], ";", " ", 
     RowBox[{"it", " ", "is", " ", "divided", " ", "by", " ", "its", " ", 
      RowBox[{"trace", "."}]}]}]}]}]], "Message", "MSG",
- CellID->1103938900,ExpressionUUID->"062d91f0-6326-41c0-2fd2-08ba16d3132a"],
+ CellID->2108547323,ExpressionUUID->"1c8b6ccd-6d35-bc8e-360d-bffbc55035e4"],
 
 Cell[BoxData[
  RowBox[{
@@ -1159,7 +1543,7 @@ Cell[BoxData[
    RowBox[{"2", " ", 
     SqrtBox["2"]}]]}]], "Output",
  CellLabel->"Out[1]= ",
- CellID->1172977491,ExpressionUUID->"1ac7f74a-ce09-be58-4afc-ef17ebbd04a2"]
+ CellID->654317749,ExpressionUUID->"1cc5d5fe-daa1-44cd-180d-a74dd22fc85e"]
 }, Open  ]]
 }, Open  ]]
 }, Open  ]],
@@ -1167,36 +1551,36 @@ Cell[BoxData[
 Cell[BoxData[
  InterpretationBox[Cell[
   "Interactive Examples", "ExampleSection",ExpressionUUID->
-   "6f6ad260-8ee1-565a-1569-d44a2a943ca0"],
+   "01813612-e95f-ec31-5aed-943eec8f1a23"],
   $Line = 0; Null]], "ExampleSection",
- CellID->1653164318,ExpressionUUID->"612fd791-c81e-86f2-10d4-cedae9a8ecd8"],
+ CellID->1653164318,ExpressionUUID->"350960f0-0412-b2b6-5348-c2f9876a1225"],
 
 Cell[BoxData[
  InterpretationBox[Cell[
   "Neat Examples", "ExampleSection",ExpressionUUID->
-   "26dca2d1-2715-746d-4ee3-3b9b52a05eb7"],
+   "34135665-3563-a73c-3019-4d0b3874f09f"],
   $Line = 0; Null]], "ExampleSection",
- CellID->589267740,ExpressionUUID->"296a77cd-8fa3-dd44-5f6a-6e972a57a7ae"]
+ CellID->589267740,ExpressionUUID->"3c9d90f0-4d92-6f78-61ab-ee3b74f7e6da"]
 }, Open  ]],
 
 Cell[CellGroupData[{
 
 Cell["Metadata", "MetadataSection",
- CellID->311882160,ExpressionUUID->"6b853673-18d0-d9fa-19ba-a83d996aabc0"],
+ CellID->311882160,ExpressionUUID->"63597f46-d7fb-21ba-135f-81b1ff6c5c8a"],
 
 Cell[TextData[{
  "New in: ",
  Cell["XX", "HistoryData",
-  CellTags->"New",ExpressionUUID->"25b5b884-ef74-61b3-534a-31e18a013399"],
+  CellTags->"New",ExpressionUUID->"634f358c-947b-f2bf-539b-8668e95c67f2"],
  " | Modified in: ",
  Cell[" ", "HistoryData",
-  CellTags->"Modified",ExpressionUUID->"574a2197-51ef-7938-7d49-b8d1679a4802"],
+  CellTags->"Modified",ExpressionUUID->"02022ee5-ded7-b107-1ea3-2e9ff2bb7204"],
  " | Obsolete in: ",
  Cell[" ", "HistoryData",
   CellTags->"Obsolete",ExpressionUUID->
-  "6e85e9ed-427b-8528-16ba-00b7770fec72"]
+  "4f6e2037-ac6d-6ae6-79e5-7bc1bb895ebd"]
 }], "History",
- CellID->341476719,ExpressionUUID->"73b76025-96bb-3fff-214d-798f234f85c5"],
+ CellID->341476719,ExpressionUUID->"5ebb8fe8-00c6-c12a-603d-ca2f8cbcb543"],
 
 Cell[CellGroupData[{
 
@@ -1211,50 +1595,68 @@ Cell[TextData[{
        "Metadata such as page URI, context, and type of documentation page.", 
         "MoreInfoText"], BaseStyle -> "IFrameBox"]], "MoreInfoTextOuter"]},
    "MoreInfoOpenerButtonTemplate"]],ExpressionUUID->
-  "31f4c073-8ff6-126f-678b-da3d298360b5"]
+  "19f00f60-745c-592c-2e93-3831e9bb34f7"]
 }], "CategorizationSection",
- CellID->1755438392,ExpressionUUID->"72ff7667-e560-b2c0-2285-68408c1a002a"],
+ CellID->1755438392,ExpressionUUID->"28eaa47d-6e68-975b-3048-86a975e28f0d"],
 
 Cell["Symbol", "Categorization",
  CellLabel->"Entity Type",
- CellID->686433507,ExpressionUUID->"7c9be80e-0554-61c1-24b8-0268ace1332b"],
+ CellID->686433507,ExpressionUUID->"3a56ee2a-5732-bd53-0496-e88775cd6eac"],
 
 Cell["Wolfram/QuantumFramework", "Categorization",
  CellLabel->"Paclet Name",
- CellID->605800465,ExpressionUUID->"106b7ad8-6378-599b-4069-7382160d2be1"],
+ CellID->605800465,ExpressionUUID->"75f2c7eb-c400-c9c8-254c-1f990ab26b89"],
 
 Cell["Wolfram`QuantumFramework`", "Categorization",
  CellLabel->"Context",
- CellID->468444828,ExpressionUUID->"7e6f7c7a-fa8f-2da1-2615-7627ff3a778b"],
+ CellID->468444828,ExpressionUUID->"7c5260f9-4bf4-48fb-26ff-eeb2d7706f9d"],
 
 Cell["Wolfram/QuantumFramework/ref/QuantumSimilarity", "Categorization",
  CellLabel->"URI",
- CellID->1030425846,ExpressionUUID->"304452a4-201b-d64c-607c-4b0e51afbc96"]
+ CellID->1141877058,ExpressionUUID->"518d00c9-a009-47c9-1646-3f9163636b95"]
 }, Closed]],
 
+Cell[CellGroupData[{
+
 Cell["Keywords", "KeywordsSection",
- CellID->477174294,ExpressionUUID->"6beff1f8-c64a-83a6-1994-e8a5f3fcd18c"],
+ CellID->477174294,ExpressionUUID->"2f487097-51d4-5cbb-5b99-0f957d7c13c1"],
+
+Cell["quantum similarity", "Keywords",
+ CellID->270011406,ExpressionUUID->"75f1ff15-bfa3-6e4c-3b7d-9f7b27b378fa"],
+
+Cell["fidelity", "Keywords",
+ CellID->1195878507,ExpressionUUID->"1758d342-9662-37ee-2b98-3f5c5313663a"],
+
+Cell["state comparison", "Keywords",
+ CellID->126088457,ExpressionUUID->"22ffd434-118a-af1a-4acb-69b4f38fa947"],
+
+Cell["similarity measure", "Keywords",
+ CellID->293963970,ExpressionUUID->"15f80b96-7ed7-8643-65d3-a42a3b4ab316"],
+
+Cell["complement of distance", "Keywords",
+ CellID->1401974738,ExpressionUUID->"437e6475-3e3e-a866-5d64-0b126ba79604"]
+}, Closed]],
 
 Cell[CellGroupData[{
 
 Cell["Syntax Templates", "TemplatesSection",
- CellID->1872225408,ExpressionUUID->"4b5b9263-9199-4e16-7978-144d202c157c"],
+ CellID->1872225408,ExpressionUUID->"39a9f652-79b4-ba93-5948-04ccb7905204"],
 
 Cell[BoxData[""], "Template",
  CellLabel->"Additional Function Template",
- CellID->1562036412,ExpressionUUID->"475d7054-346c-a3cc-6d63-6a1ebd1ef116"],
+ CellID->1562036412,ExpressionUUID->"1f48d68b-527c-64d8-00cf-172e36605814"],
 
 Cell[BoxData[""], "Template",
  CellLabel->"Arguments Pattern",
- CellID->158391909,ExpressionUUID->"2ef71510-aa09-eca9-568c-8d5dcfbdb6f3"],
+ CellID->158391909,ExpressionUUID->"51ad84e8-c192-e61b-2e8a-8920fc408ca3"],
 
 Cell[BoxData[""], "Template",
  CellLabel->"Local Variables",
- CellID->1360575930,ExpressionUUID->"3343f580-98d5-e31c-6170-ecea1961ce66"],
+ CellID->1360575930,ExpressionUUID->"2f577d8e-9969-8d1d-4959-51e3b361ad02"],
 
 Cell[BoxData[""], "Template",
  CellLabel->"Color Equal Signs",
- CellID->793782254,ExpressionUUID->"20a7420b-376a-b23f-505d-6455421c0105"]
+ CellID->793782254,ExpressionUUID->"3d07e210-61d0-aa2d-2ace-e14bc26c4381"]
 }, Closed]]
 }, Open  ]]
 },
@@ -1273,7 +1675,7 @@ CellContext->CellGroup,
 FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (July 2, 2026)",
 StyleDefinitions->FrontEnd`FileName[{"Wolfram"}, "FunctionPageStylesExt.nb", 
   CharacterEncoding -> "UTF-8"],
-ExpressionUUID->"6af863a9-1098-c609-1a98-7af3a112ad53"
+ExpressionUUID->"496a0896-4910-8cf0-2894-7c64cfff9ac9"
 ]
 (* End of Notebook Content *)
 
@@ -1281,218 +1683,274 @@ ExpressionUUID->"6af863a9-1098-c609-1a98-7af3a112ad53"
 (*CellTagsOutline
 CellTagsIndex->{
  "ExtendedExamples"->{
-  Cell[27649, 788, 487, 13, 70, "ExtendedExamplesSection",ExpressionUUID->"055bc2ad-6b92-a3be-3378-dbf70e24f184",
+  Cell[35755, 1043, 487, 13, 70, "ExtendedExamplesSection",ExpressionUUID->"1f7bfbbc-6bf5-9234-13ec-8004e4d3bdcc",
    CellTags->"ExtendedExamples",
    CellID->533848431]}
  }
 *)
 (*CellTagsIndex
 CellTagsIndex->{
- {"ExtendedExamples", 43341, 1282}
+ {"ExtendedExamples", 56604, 1684}
  }
 *)
 (*NotebookFileOutline
 Notebook[{
 Cell[CellGroupData[{
-Cell[576, 22, 115, 1, 70, "ObjectName",ExpressionUUID->"2b0fb60e-2211-365f-5934-286857a59ca5",
+Cell[576, 22, 115, 1, 70, "ObjectName",ExpressionUUID->"4ddf2f94-bdc0-b503-75d0-42df4cc31a36",
  CellID->1224892054],
-Cell[694, 25, 1129, 31, 70, "Usage",ExpressionUUID->"201a2509-bdd9-2fa1-5039-bd53346c758b",
- CellID->329621944],
-Cell[1826, 58, 1483, 42, 70, "Notes",ExpressionUUID->"7085d256-6adc-aa08-20ba-d4100f6ef952",
- CellID->515379898],
-Cell[3312, 102, 4648, 85, 70, "2ColumnTableMod",ExpressionUUID->"5f932952-49a5-d34f-05a0-c11c6851a195",
- CellID->604760901],
-Cell[7963, 189, 312, 9, 70, "Notes",ExpressionUUID->"160f17c4-d31a-fe19-3e34-8ea1e6acc563",
- CellID->1476799103],
-Cell[8278, 200, 5731, 173, 70, "Notes",ExpressionUUID->"10beb8bd-bdb6-ee93-4045-31e73440b4f9",
- CellID->448336599],
-Cell[14012, 375, 4129, 96, 70, "Notes",ExpressionUUID->"3fdc991b-fead-14b0-65e3-1144fb587e9a",
- CellID->970785311],
-Cell[18144, 473, 588, 17, 70, "Notes",ExpressionUUID->"3657d2c5-05c0-ac85-5e6c-cbafac7af6ef",
- CellID->1377816002]
+Cell[694, 25, 879, 26, 70, "Usage",ExpressionUUID->"4e081f22-97ce-6f06-13c7-60d06891485a",
+ CellID->38413307],
+Cell[1576, 53, 1976, 58, 70, "Notes",ExpressionUUID->"0284121f-1f42-be10-5514-0deef4817ef3",
+ CellID->1798147401],
+Cell[3555, 113, 4342, 80, 70, "2ColumnTableMod",ExpressionUUID->"7ee7c61f-7bfc-c570-78e5-877c66016723",
+ CellID->844681989],
+Cell[7900, 195, 312, 9, 70, "Notes",ExpressionUUID->"141e9c46-8205-73db-7cd7-ef5d449ba8a8",
+ CellID->2073722686],
+Cell[8215, 206, 5847, 175, 70, "Notes",ExpressionUUID->"4c51f242-6454-8036-04df-f3c0b9087725",
+ CellID->1370450921],
+Cell[14065, 383, 880, 19, 70, "Notes",ExpressionUUID->"70ba62d3-2be1-25e0-5b15-f6fb466822b9",
+ CellID->1728409084],
+Cell[14948, 404, 1058, 25, 70, "Notes",ExpressionUUID->"26047790-6a10-b024-4f98-c93deca91194",
+ CellID->2129122227],
+Cell[16009, 431, 1952, 56, 70, "Notes",ExpressionUUID->"656dbe62-248b-1243-4d50-46ff6ddd14f7",
+ CellID->1477033945],
+Cell[17964, 489, 441, 10, 70, "Notes",ExpressionUUID->"61367e13-ad99-4610-0b2e-daee97f24e75",
+ CellID->164913118],
+Cell[18408, 501, 410, 11, 70, "Notes",ExpressionUUID->"4ff378d7-ebe8-6834-65ea-b4a3521b448b",
+ CellID->1937154924],
+Cell[18821, 514, 1019, 20, 70, "3ColumnTableMod",ExpressionUUID->"3aa409f8-afdd-03f6-43ca-40ca02b1d367",
+ CellID->945325434],
+Cell[19843, 536, 1462, 41, 70, "Notes",ExpressionUUID->"4f96e29f-be41-62ec-62ba-894ec4dbaeae",
+ CellID->208522248],
+Cell[21308, 579, 815, 22, 70, "Notes",ExpressionUUID->"01cde54c-ff7b-b7a4-3986-d56bc7088464",
+ CellID->320640136],
+Cell[22126, 603, 728, 21, 70, "Notes",ExpressionUUID->"12963c46-8dd7-d009-5ad0-950f7d83d7bf",
+ CellID->560324074],
+Cell[22857, 626, 1092, 32, 70, "Notes",ExpressionUUID->"0d6ca0c2-e870-8b29-54bb-6ab5d4d67817",
+ CellID->1158499561],
+Cell[23952, 660, 1098, 31, 70, "Notes",ExpressionUUID->"5de37e8e-5b1a-4a28-2413-8901d2664888",
+ CellID->1791376566],
+Cell[25053, 693, 1151, 32, 70, "Notes",ExpressionUUID->"2cb7979e-0888-9d54-5095-4dab1459da2c",
+ CellID->1730940878],
+Cell[26207, 727, 587, 17, 70, "Notes",ExpressionUUID->"5f1d34c2-b251-a750-5ef8-862d95de6ed8",
+ CellID->234207732]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[18769, 495, 459, 13, 70, "SeeAlsoSection",ExpressionUUID->"0642d375-09f3-9942-2e71-cb3faf87eba8",
+Cell[26831, 749, 459, 13, 70, "SeeAlsoSection",ExpressionUUID->"5fcca72b-df26-8664-528c-6d6bf9e331c6",
  CellID->1559318232],
-Cell[19231, 510, 754, 21, 70, "SeeAlso",ExpressionUUID->"0651775d-2bad-791b-2e6f-6f074e584861",
- CellID->1048964699]
+Cell[27293, 764, 753, 21, 70, "SeeAlso",ExpressionUUID->"0c56d238-b0cc-2596-3f5a-519a1fe990c9",
+ CellID->639866715]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[20022, 536, 435, 12, 70, "TechNotesSection",ExpressionUUID->"63b9e3d6-2298-231e-1146-fa9057128e64",
+Cell[28083, 790, 435, 12, 70, "TechNotesSection",ExpressionUUID->"06c826ec-96e7-6112-21f5-7e6f4f671de4",
  CellID->792424486],
-Cell[20460, 550, 240, 4, 70, "Tutorials",ExpressionUUID->"67c13665-f813-2f11-0dfe-a84ef9a6727b",
- CellID->286949902]
+Cell[28521, 804, 240, 4, 70, "Tutorials",ExpressionUUID->"21fb9b61-c0dc-bc9e-2987-0efe1f5153d1",
+ CellID->125422419]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[20737, 559, 116, 1, 70, "MoreAboutSection",ExpressionUUID->"4c440104-ea8a-4285-747b-99618f3f10ef",
+Cell[28798, 813, 116, 1, 70, "MoreAboutSection",ExpressionUUID->"3222a5a0-f44b-82b2-4f71-3048b20e6207",
  CellID->38303248],
-Cell[20856, 562, 359, 7, 70, "MoreAbout",ExpressionUUID->"66c9a615-af45-c085-0ef6-385ecaf192ef",
- CellID->754467827]
+Cell[28917, 816, 399, 8, 70, "MoreAbout",ExpressionUUID->"3de05b27-fe84-b21d-2c28-e1832fa873d4",
+ CellID->993269025]
 }, Open  ]],
-Cell[21230, 572, 471, 13, 70, "RelatedLinksSection",ExpressionUUID->"0513e607-0f4c-1e20-3320-f861aaf9650a",
+Cell[29331, 827, 471, 13, 70, "RelatedLinksSection",ExpressionUUID->"2f685399-ce3a-5099-7459-2e49e1835e0c",
  CellID->47113304],
 Cell[CellGroupData[{
-Cell[21726, 589, 531, 14, 70, "ExamplesInitializationSection",ExpressionUUID->"0371ff35-cd30-cda2-310e-f77ee4ca9788",
+Cell[29827, 844, 531, 14, 70, "ExamplesInitializationSection",ExpressionUUID->"7f52524d-2521-b420-3c6e-13f3f3d22636",
  CellID->1718580883],
-Cell[22260, 605, 185, 3, 70, "ExampleInitialization",ExpressionUUID->"6833ae6a-6ac5-a2c8-19c0-40340f71f012",
+Cell[30361, 860, 185, 3, 70, "ExampleInitialization",ExpressionUUID->"3e3f236f-f0eb-6066-59cd-9b1e86fbfc3e",
  CellID->1969679695]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[22482, 613, 442, 12, 70, "PrimaryExamplesSection",ExpressionUUID->"5f7f2999-1aee-25a5-0504-c0c39e988f8f",
+Cell[30583, 868, 442, 12, 70, "PrimaryExamplesSection",ExpressionUUID->"5eaf81e2-cbea-bf9f-5223-c4be38c50738",
  CellID->880084151],
-Cell[22927, 627, 171, 3, 70, "ExampleText",ExpressionUUID->"128c7526-c883-085d-42b4-6c83e9365aa7",
- CellID->542889645],
+Cell[31028, 882, 172, 3, 70, "ExampleText",ExpressionUUID->"0b8e9e1f-d9f2-a8bf-51db-0c193db45825",
+ CellID->1440440268],
 Cell[CellGroupData[{
-Cell[23123, 634, 294, 6, 70, "Input",ExpressionUUID->"3279c00f-c9e2-8758-6206-da68ef94eda2",
- CellID->2054848121],
-Cell[23420, 642, 127, 2, 70, "Output",ExpressionUUID->"50b12ff8-e606-85f7-004e-c6a593b0efdd",
- CellID->207869695]
+Cell[31225, 889, 294, 6, 70, "Input",ExpressionUUID->"2a372683-304d-edf6-6fd9-951bcbf84a45",
+ CellID->1885745508],
+Cell[31522, 897, 127, 2, 70, "Output",ExpressionUUID->"3a70221c-142f-b720-025a-5b9981e65bf4",
+ CellID->906972661]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[23584, 649, 242, 5, 70, "ExampleDelimiter",ExpressionUUID->"640f47a5-4648-c62d-0c35-5e0f73e2ad77",
- CellID->984535207],
-Cell[23829, 656, 173, 3, 70, "ExampleText",ExpressionUUID->"63a48922-0fac-666c-115b-208caa594cb6",
- CellID->2091929370],
+Cell[31686, 904, 243, 5, 70, "ExampleDelimiter",ExpressionUUID->"222c30f1-4d93-dee6-7e1d-ccdeb0c37821",
+ CellID->1014704891],
+Cell[31932, 911, 173, 3, 70, "ExampleText",ExpressionUUID->"2eb6e1fe-5693-f6ab-5936-9bd806b33585",
+ CellID->1643162295],
 Cell[CellGroupData[{
-Cell[24027, 663, 756, 22, 70, "Input",ExpressionUUID->"387a9e0d-0234-0e73-6819-1057b7c15559",
- CellID->387915273],
-Cell[24786, 687, 266, 9, 70, "Output",ExpressionUUID->"3f64ca0d-9927-5f44-651b-ec5718d225ae",
- CellID->1893905797]
+Cell[32130, 918, 756, 22, 70, "Input",ExpressionUUID->"5d7a007e-11ba-e2cb-5c39-a2a85b5bd14c",
+ CellID->466287952],
+Cell[32889, 942, 266, 9, 70, "Output",ExpressionUUID->"7c4e45e8-1279-8b68-50b0-e1d2d6dae397",
+ CellID->1219130955]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[25101, 702, 242, 5, 70, "ExampleDelimiter",ExpressionUUID->"399d1ff3-4632-be92-6fa2-96bd73c404f8",
- CellID->941593343],
-Cell[25346, 709, 159, 2, 70, "ExampleText",ExpressionUUID->"1170384d-2f38-2c50-470f-b2174acd76ba",
- CellID->744640522],
+Cell[33204, 957, 243, 5, 70, "ExampleDelimiter",ExpressionUUID->"30de7724-b0ac-db78-7d13-9c1ca5d18161",
+ CellID->1231767977],
+Cell[33450, 964, 160, 2, 70, "ExampleText",ExpressionUUID->"5d882081-235b-2a01-2e3b-47438ecaf04d",
+ CellID->1022834448],
 Cell[CellGroupData[{
-Cell[25530, 715, 578, 16, 70, "Input",ExpressionUUID->"6ce33075-6d34-44a7-1490-aa3f04c12e8d",
- CellID->868761571],
-Cell[26111, 733, 148, 3, 70, "Output",ExpressionUUID->"54e2b6d5-0ba4-5b19-7c91-2f9fae512663",
- CellID->1909103171]
+Cell[33635, 970, 579, 16, 70, "Input",ExpressionUUID->"5faea229-48e0-111f-13ac-a10d9145d365",
+ CellID->2079083723],
+Cell[34217, 988, 148, 3, 70, "Output",ExpressionUUID->"7b86632a-1640-86d3-434d-49d05d48194e",
+ CellID->1647647956]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[26308, 742, 243, 5, 70, "ExampleDelimiter",ExpressionUUID->"6334ac9c-43f1-85c0-12cb-45c67585ef2a",
- CellID->1404491917],
-Cell[26554, 749, 177, 3, 70, "ExampleText",ExpressionUUID->"74397683-04f4-1d4d-1dc7-6fedac816797",
- CellID->870753147],
+Cell[34414, 997, 243, 5, 70, "ExampleDelimiter",ExpressionUUID->"7c7074dd-5d61-8c17-6fed-d12594acb36e",
+ CellID->1828162164],
+Cell[34660, 1004, 178, 3, 70, "ExampleText",ExpressionUUID->"3b5795ac-d5cf-9ffd-64d4-64377acb33b9",
+ CellID->1181742516],
 Cell[CellGroupData[{
-Cell[26756, 756, 620, 17, 70, "Input",ExpressionUUID->"735e49d5-32a1-4a48-2166-609f47541892",
- CellID->1526710417],
-Cell[27379, 775, 209, 6, 70, "Output",ExpressionUUID->"335d55a2-cf9b-493d-6163-4c0fea2e1807",
- CellID->1791848701]
+Cell[34863, 1011, 619, 17, 70, "Input",ExpressionUUID->"18028e1a-2b02-a89a-19e9-5da4b1ca5f59",
+ CellID->124542358],
+Cell[35485, 1030, 209, 6, 70, "Output",ExpressionUUID->"26393077-f7d7-77ce-53ec-5ebb70de74e0",
+ CellID->1497418339]
 }, Open  ]]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[27649, 788, 487, 13, 70, "ExtendedExamplesSection",ExpressionUUID->"3bfbbd45-edb8-1b0b-6998-352e844d6651",
+Cell[35755, 1043, 487, 13, 70, "ExtendedExamplesSection",ExpressionUUID->"76a912d9-e30f-972a-3b2c-a51336de7b32",
  CellTags->"ExtendedExamples",
  CellID->533848431],
 Cell[CellGroupData[{
-Cell[28161, 805, 242, 5, 70, "ExampleSection",ExpressionUUID->"045023ab-c37d-b770-2c6f-baf4f6091a5a",
+Cell[36267, 1060, 242, 5, 70, "ExampleSection",ExpressionUUID->"47a9312a-7fcc-0617-1c05-ef50258cbcd0",
  CellID->1293636265],
-Cell[28406, 812, 145, 1, 70, "ExampleText",ExpressionUUID->"73e8aeff-5b91-f8f4-2197-47b95e25cade",
- CellID->1245349523],
+Cell[36512, 1067, 145, 1, 70, "ExampleText",ExpressionUUID->"2555cb1d-545a-edb0-238f-8c0a328c6232",
+ CellID->1019135521],
 Cell[CellGroupData[{
-Cell[28576, 817, 346, 7, 70, "Input",ExpressionUUID->"33e490f1-5bc8-e939-619b-09bb5e62b803",
- CellID->535795172],
-Cell[28925, 826, 127, 2, 70, "Output",ExpressionUUID->"794a4309-908b-2549-2f4a-5b53213f8f93",
- CellID->940399158]
+Cell[36682, 1072, 346, 7, 70, "Input",ExpressionUUID->"4bf4858f-d61a-f980-2ec4-87abbccfa316",
+ CellID->778033887],
+Cell[37031, 1081, 127, 2, 70, "Output",ExpressionUUID->"7c2b53c0-c869-89b3-65ba-160e53c360a7",
+ CellID->584888712]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[29089, 833, 243, 5, 70, "ExampleDelimiter",ExpressionUUID->"167ebcf0-2b32-2a61-3e05-35ba4ec7794b",
- CellID->1509449464],
-Cell[29335, 840, 140, 1, 70, "ExampleText",ExpressionUUID->"15eb24b6-b946-3a65-43e8-bdf038f0894f",
- CellID->1747847992],
+Cell[37195, 1088, 243, 5, 70, "ExampleDelimiter",ExpressionUUID->"5eb09038-1e1f-6e24-0cc9-aea4b8922cd1",
+ CellID->2137773191],
+Cell[37441, 1095, 139, 1, 70, "ExampleText",ExpressionUUID->"04fdccd1-2803-2b4b-406d-74296819635f",
+ CellID->309654430],
 Cell[CellGroupData[{
-Cell[29500, 845, 633, 18, 70, "Input",ExpressionUUID->"27d2a24c-1e84-19ee-4de1-44169b316b34",
- CellID->1390000817],
-Cell[30136, 865, 159, 4, 70, "Output",ExpressionUUID->"285985c7-a1c8-13eb-5866-1ca0d07d6131",
- CellID->515933870]
+Cell[37605, 1100, 632, 18, 70, "Input",ExpressionUUID->"7db5b423-1d92-0805-23f1-9017ea285c56",
+ CellID->705999891],
+Cell[38240, 1120, 160, 4, 70, "Output",ExpressionUUID->"126431b7-cd87-e0e1-429b-ea3fd687c6d5",
+ CellID->1529790625]
 }, Open  ]]
 }, Open  ]]
 }, Open  ]],
-Cell[30334, 874, 265, 5, 70, "ExampleSection",ExpressionUUID->"57868ed1-450c-c474-7dbd-279b6cbeaf5e",
+Cell[38439, 1129, 265, 5, 70, "ExampleSection",ExpressionUUID->"4885014a-f7c7-269f-7b97-e48526774601",
  CellID->1020263627],
-Cell[30602, 881, 244, 5, 70, "ExampleSection",ExpressionUUID->"0c5e608e-35dc-f74f-3466-79e8bc6edd95",
+Cell[CellGroupData[{
+Cell[38729, 1138, 244, 5, 70, "ExampleSection",ExpressionUUID->"2eb227c3-670d-b794-25e7-c36e3645f716",
  CellID->2061341341],
-Cell[30849, 888, 248, 5, 70, "ExampleSection",ExpressionUUID->"1a1e4090-3303-05ed-4a26-59da46b66f37",
+Cell[CellGroupData[{
+Cell[38998, 1147, 113, 1, 70, "ExampleSubsection",ExpressionUUID->"7e46eb6a-0159-b5e0-5ed9-a633ce2acd0b",
+ CellID->268050113],
+Cell[39114, 1150, 142, 1, 70, "ExampleText",ExpressionUUID->"3590c876-fd83-3554-1133-46d577a83e45",
+ CellID->767405241],
+Cell[39259, 1153, 211, 4, 70, "Input",ExpressionUUID->"2d42a09f-9211-65b3-6782-eb6a4432aa13",
+ CellID->767959542],
+Cell[39473, 1159, 599, 15, 70, "ExampleText",ExpressionUUID->"20c808a6-321e-6db8-38dd-3ae41ec48e78",
+ CellID->726045390],
+Cell[40075, 1176, 1036, 29, 70, "Input",ExpressionUUID->"62653187-3565-ebc9-6c16-06974f8b4e4b",
+ CellID->1619355208],
+Cell[41114, 1207, 696, 17, 70, "ExampleText",ExpressionUUID->"748fb0eb-2d69-2e9f-11e1-e30c9f521e9b",
+ CellID->1258147121],
+Cell[CellGroupData[{
+Cell[41835, 1228, 474, 12, 70, "Input",ExpressionUUID->"3f92c6ab-f457-86e2-70e3-e6d52f75a814",
+ CellID->1047278791],
+Cell[42312, 1242, 303, 7, 70, "Output",ExpressionUUID->"13a5e134-c28f-0496-779d-ba8f616e0ff9",
+ CellID->637492271]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]],
+Cell[42654, 1254, 248, 5, 70, "ExampleSection",ExpressionUUID->"1fabeb2d-f223-6406-659f-aaf85651b4c8",
  CellID->258228157],
 Cell[CellGroupData[{
-Cell[31122, 897, 259, 5, 70, "ExampleSection",ExpressionUUID->"10256af3-3972-af7a-41da-83bdb804f240",
+Cell[42927, 1263, 259, 5, 70, "ExampleSection",ExpressionUUID->"71d17dc0-d3a1-dfdb-4f98-d1403bc30c88",
  CellID->2123667759],
-Cell[31384, 904, 2065, 67, 70, "ExampleText",ExpressionUUID->"457602f1-d86e-ac86-730d-9bbad918f6ec",
- CellID->1555662820],
+Cell[43189, 1270, 2077, 66, 70, "ExampleText",ExpressionUUID->"5ceea9b7-e6ff-460f-75ec-2a7b6f565875",
+ CellID->438421512],
 Cell[CellGroupData[{
-Cell[33474, 975, 950, 28, 70, "Input",ExpressionUUID->"499f95c1-a958-6c18-7fa4-0caac8ed3762",
- CellID->1852680185],
-Cell[34427, 1005, 360, 13, 70, "Output",ExpressionUUID->"0f1e874b-6d22-b8ab-3525-1f1504d40af1",
- CellID->494381976]
+Cell[45291, 1340, 950, 28, 70, "Input",ExpressionUUID->"51e7c5dc-5c2e-8d09-3f81-125bf0bc2b30",
+ CellID->1222207036],
+Cell[46244, 1370, 361, 13, 70, "Output",ExpressionUUID->"5644f1d1-2941-91bc-11d4-0175b788f57e",
+ CellID->1502557250]
 }, Open  ]]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[34836, 1024, 252, 5, 70, "ExampleSection",ExpressionUUID->"0c02104f-9807-e6c4-3431-8a2919b3cc2e",
+Cell[46654, 1389, 252, 5, 70, "ExampleSection",ExpressionUUID->"3d864aaa-abe0-6f7a-66a8-e7cd36167072",
  CellID->1305812373],
-Cell[35091, 1031, 284, 5, 70, "ExampleText",ExpressionUUID->"6f909018-5ea1-6a32-15af-0a425b543918",
- CellID->1635850333],
+Cell[46909, 1396, 284, 5, 70, "ExampleText",ExpressionUUID->"652f8140-6c08-57c6-2fca-4cb6f55980ca",
+ CellID->1872846089],
 Cell[CellGroupData[{
-Cell[35400, 1040, 787, 23, 70, "Input",ExpressionUUID->"2f4595f3-090a-1216-557a-0cbda8bf617c",
- CellID->185668621],
-Cell[36190, 1065, 660, 16, 70, "Message",ExpressionUUID->"06385f5e-e9d4-4e6c-2fd8-571b886114b6",
- CellID->2064602208],
-Cell[36853, 1083, 184, 5, 70, "Output",ExpressionUUID->"25d2fb85-296f-82e5-53e1-f2ef481bd0cf",
- CellID->489176174]
+Cell[47218, 1405, 788, 23, 70, "Input",ExpressionUUID->"0c78a486-4656-764b-0304-af61bc8c0285",
+ CellID->1215203386],
+Cell[48009, 1430, 1495, 35, 70, "Message",ExpressionUUID->"05966a34-ab43-68bd-14ab-cfad1add60bc",
+ CellID->682158918],
+Cell[49507, 1467, 185, 5, 70, "Output",ExpressionUUID->"792195d8-021f-ad00-5ac9-872cf3094503",
+ CellID->1849681854]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[37074, 1093, 243, 5, 70, "ExampleDelimiter",ExpressionUUID->"3b9a140e-d97a-4136-69b9-8e6bd80f101c",
- CellID->1666799344],
-Cell[37320, 1100, 234, 4, 70, "ExampleText",ExpressionUUID->"4f9438da-b80f-a114-75ab-b18439bbf07e",
- CellID->458357744],
+Cell[49729, 1477, 242, 5, 70, "ExampleDelimiter",ExpressionUUID->"669b8daf-8687-ac42-2a1c-e90b385c41f9",
+ CellID->308994375],
+Cell[49974, 1484, 235, 4, 70, "ExampleText",ExpressionUUID->"1301aa98-0246-7dc9-59ba-6c241a43d10e",
+ CellID->1352252598],
 Cell[CellGroupData[{
-Cell[37579, 1108, 700, 21, 70, "Input",ExpressionUUID->"7281c19b-2602-dcd4-22be-d8c553b4a63e",
- CellID->955097437],
-Cell[38282, 1131, 736, 19, 70, "Message",ExpressionUUID->"3c8746fc-db76-c487-64bd-5fb9de00aeed",
- CellID->1103938900],
-Cell[39021, 1152, 266, 9, 70, "Output",ExpressionUUID->"11f0f87a-e6f0-91cd-478f-f227928ae317",
- CellID->1172977491]
+Cell[50234, 1492, 701, 21, 70, "Input",ExpressionUUID->"008297f7-7991-4003-52f3-2204f8084595",
+ CellID->1398118594],
+Cell[50938, 1515, 736, 19, 70, "Message",ExpressionUUID->"4a71c0ad-ae8f-a4ef-59dd-a14074723c69",
+ CellID->2108547323],
+Cell[51677, 1536, 265, 9, 70, "Output",ExpressionUUID->"28ef6821-141a-2c1e-79f8-ff9d0bac24b3",
+ CellID->654317749]
 }, Open  ]]
 }, Open  ]]
 }, Open  ]],
-Cell[39326, 1166, 257, 5, 70, "ExampleSection",ExpressionUUID->"473164ce-b547-c1f4-6ecf-7da83cf393de",
+Cell[51981, 1550, 257, 5, 70, "ExampleSection",ExpressionUUID->"099e7280-59de-6f85-2052-d1392ad1357e",
  CellID->1653164318],
-Cell[39586, 1173, 249, 5, 70, "ExampleSection",ExpressionUUID->"12c4fc3b-e00c-2bba-42fb-f66491b97980",
+Cell[52241, 1557, 249, 5, 70, "ExampleSection",ExpressionUUID->"6b8eb580-7f46-8e74-2ddd-4bd0924bfaad",
  CellID->589267740]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[39872, 1183, 110, 1, 70, "MetadataSection",ExpressionUUID->"1d7e6892-18cd-6f45-4b05-81dc997835af",
+Cell[52527, 1567, 110, 1, 70, "MetadataSection",ExpressionUUID->"2da00aaf-9c0b-b501-0d63-7a9733859b72",
  CellID->311882160],
-Cell[39985, 1186, 476, 12, 70, "History",ExpressionUUID->"325c8f47-cd85-89da-6263-2720e431db20",
+Cell[52640, 1570, 476, 12, 70, "History",ExpressionUUID->"6c6beb28-90ae-24c2-005b-fb9f73d873f3",
  CellID->341476719],
 Cell[CellGroupData[{
-Cell[40486, 1202, 485, 13, 70, "CategorizationSection",ExpressionUUID->"43fcea2e-12ab-c026-7183-0388a75f930c",
+Cell[53141, 1586, 485, 13, 70, "CategorizationSection",ExpressionUUID->"213d13e7-241e-911d-1120-a220411c2928",
  CellID->1755438392],
-Cell[40974, 1217, 134, 2, 70, "Categorization",ExpressionUUID->"5b416c07-c3d3-bf4f-097e-8660f6670595",
+Cell[53629, 1601, 134, 2, 70, "Categorization",ExpressionUUID->"70cd826d-334f-ae28-4024-b838c8b5c026",
  CellID->686433507],
-Cell[41111, 1221, 152, 2, 70, "Categorization",ExpressionUUID->"5add4728-e92e-eff1-0ae3-5f7588d8b5db",
+Cell[53766, 1605, 152, 2, 70, "Categorization",ExpressionUUID->"1a157b74-8e18-dd8f-5f99-593ecdae5849",
  CellID->605800465],
-Cell[41266, 1225, 149, 2, 70, "Categorization",ExpressionUUID->"621761a3-d300-b412-122d-780ce6ba1f78",
+Cell[53921, 1609, 149, 2, 70, "Categorization",ExpressionUUID->"18c042de-f675-9b06-2df7-8a403499253d",
  CellID->468444828],
-Cell[41418, 1229, 167, 2, 70, "Categorization",ExpressionUUID->"5b08d465-1dcc-fb87-0937-ce4f947ec9ed",
- CellID->1030425846]
+Cell[54073, 1613, 167, 2, 70, "Categorization",ExpressionUUID->"474d3373-0f51-5d08-01a6-2c95536def43",
+ CellID->1141877058]
 }, Closed]],
-Cell[41600, 1234, 110, 1, 70, "KeywordsSection",ExpressionUUID->"7d3ffb2e-09a8-fc78-24c4-f288a842c742",
- CellID->477174294],
 Cell[CellGroupData[{
-Cell[41735, 1239, 120, 1, 70, "TemplatesSection",ExpressionUUID->"4139b36b-52b1-2977-70c6-2b356744785d",
+Cell[54277, 1620, 110, 1, 70, "KeywordsSection",ExpressionUUID->"5289520b-ddc1-33ab-5c5f-d26d707e1f49",
+ CellID->477174294],
+Cell[54390, 1623, 113, 1, 70, "Keywords",ExpressionUUID->"4b2b348b-032d-b21f-1595-c5bd8be46209",
+ CellID->270011406],
+Cell[54506, 1626, 104, 1, 70, "Keywords",ExpressionUUID->"08c73bbf-f662-8e75-7f2e-5bb142ca5d21",
+ CellID->1195878507],
+Cell[54613, 1629, 111, 1, 70, "Keywords",ExpressionUUID->"77336237-6661-cea2-49ee-348213c002e1",
+ CellID->126088457],
+Cell[54727, 1632, 113, 1, 70, "Keywords",ExpressionUUID->"1a6488ed-54f7-cf83-429b-6ac50fa4a7ac",
+ CellID->293963970],
+Cell[54843, 1635, 118, 1, 70, "Keywords",ExpressionUUID->"1698a84a-d57b-e173-299a-6dd961613ecd",
+ CellID->1401974738]
+}, Closed]],
+Cell[CellGroupData[{
+Cell[54998, 1641, 120, 1, 70, "TemplatesSection",ExpressionUUID->"138b241f-7c7f-81a4-5ad6-9b56547431c3",
  CellID->1872225408],
-Cell[41858, 1242, 149, 2, 70, "Template",ExpressionUUID->"494d6e39-7750-b6eb-7f72-806302ea1c31",
+Cell[55121, 1644, 149, 2, 70, "Template",ExpressionUUID->"3a4f04b1-1bc4-7245-303d-111c7c740d84",
  CellID->1562036412],
-Cell[42010, 1246, 137, 2, 70, "Template",ExpressionUUID->"39b01e29-d171-5c92-6f4f-9072e00426f8",
+Cell[55273, 1648, 137, 2, 70, "Template",ExpressionUUID->"76c947ac-c05f-3c9d-65cc-f8164e3eb2ed",
  CellID->158391909],
-Cell[42150, 1250, 136, 2, 70, "Template",ExpressionUUID->"4f6d713e-2461-11c8-7513-69784d146312",
+Cell[55413, 1652, 136, 2, 70, "Template",ExpressionUUID->"3a23a68b-2b18-9df6-3db0-39b4c00322cd",
  CellID->1360575930],
-Cell[42289, 1254, 137, 2, 70, "Template",ExpressionUUID->"14ad582f-66ff-93eb-3c53-5189128be131",
+Cell[55552, 1656, 137, 2, 70, "Template",ExpressionUUID->"6eb20c24-705c-9fdf-4938-440597f142ac",
  CellID->793782254]
 }, Closed]]
 }, Open  ]]

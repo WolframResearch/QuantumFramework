@@ -14,7 +14,7 @@ RelatedGuides: [WolframQuantumComputationFramework]
 Source of QuantumDistance.nb, built with MarkdownToNotebook. Every example state outside
 Possible Issues and Options is a density matrix (positive semidefinite, unit trace) or a
 normalized state vector, and none issues a message; the examples under Options compare a
-numerical solution with the exact state, and those under Possible Issues show the
+numerical solution with a coherent state, and those under Possible Issues show the
 QuantumDistance::notphysical and QuantumDistance::notnormalized messages and the Failure
 that "Bloch" returns for a qutrit. The first four Basic Examples, the first two Scope
 examples, and the first two Possible Issues examples use the same inputs as the
@@ -27,7 +27,7 @@ QuantumSimilarity page, so a change to them belongs on both pages.
 
 ## Details & Options
 
-- <code>[QuantumDistance]()[…]</code> returns the distance between two input states, a number for numeric input, a quantity in bits for `"RelativeEntropy"`, and a <code>[Failure]()</code> object for `"Bloch"` beyond a single qubit or for an input that is not a physical state to within the given [Tolerance](). In <code>[QuantumDistance]()[$qs_{1}$,$qs_{2}$,*t*]</code> the following distance measures *t* are supported:
+- <code>[QuantumDistance]()[…]</code> returns the distance between two input states of the same dimension, a number for numeric input, a quantity in bits for `"RelativeEntropy"`, and a <code>[Failure]()</code> object for `"Bloch"` beyond a single qubit or for an input that fails the check set by [Tolerance](). In <code>[QuantumDistance]()[$qs_{1}$,$qs_{2}$,*t*]</code> the following distance measures *t* are supported:
 
 |   |   |
 |---|---|
@@ -38,23 +38,39 @@ QuantumSimilarity page, so a change to them belongs on both pages.
 | `"HilbertSchmidt"` | Hilbert-Schmidt distance |
 | `"Bloch"` | Half the Euclidean distance between two Bloch vectors (single qubit only) |
 | `"RelativeEntropy"` | Relative von Neumann entropy between two states |
-| `"RelativePurity"` | $1-Tr[\rho_{1}.\rho_{2}]$ |
+| `"RelativePurity"` | $1-\operatorname{Tr}[\rho_{1}.\rho_{2}]$ |
 
 - If no measure *t* is given, `"Fidelity"` is used.
 
-- The distance based on fidelity is calculated as $1-Tr[\sqrt{\rho_{1}^{1/2}.\rho_{2}.\rho_{1}^{1/2}}]$ with $\rho_{1,2}$ the corresponding density matrices and $Tr[\sqrt{\rho_{1}^{1/2}.\rho_{2}.\rho_{1}^{1/2}}]$ the fidelity. The trace distance is $\frac{1}{2}Tr[\sqrt{(\rho_{1}-\rho_{2})^{2}}]$. The Bures distance is $\sqrt{2\, (1\, -\, \mathit{fidelity})}$, and Bures angle is <code>[ArcCos]()[*fidelity*]</code>. The Hilbert-Schmidt distance is the [Hilbert-Schmidt norm](https://mathworld.wolfram.com/Hilbert-SchmidtNorm.html) of the difference between density matrices $\sqrt{Tr[(\rho_{1}-\rho_{2})^{2}]}$. The Bloch distance is half the [EuclideanDistance]() between two Bloch vectors. And the relative entropy is <code>[Tr]()[$\rho _{1}$.[MatrixLog]()[$\rho _{1}$]-$\rho _{1}$.[MatrixLog]()[$\rho _{2}$]]/[Log]()[2]</code>, returned as a quantity in bits.
+- The distance based on fidelity is calculated as $1-\operatorname{Tr}[\sqrt{\rho_{1}^{1/2}.\rho_{2}.\rho_{1}^{1/2}}]$ with $\rho_{1,2}$ the corresponding density matrices and $\operatorname{Tr}[\sqrt{\rho_{1}^{1/2}.\rho_{2}.\rho_{1}^{1/2}}]$ the fidelity. The trace distance is $\frac{1}{2}\operatorname{Tr}[\sqrt{(\rho_{1}-\rho_{2})^{2}}]$. The Bures distance is $\sqrt{2\, (1\, -\, \mathit{fidelity})}$, and Bures angle is <code>[ArcCos]()[*fidelity*]</code>. The Hilbert-Schmidt distance is the [Hilbert-Schmidt norm](https://mathworld.wolfram.com/Hilbert-SchmidtNorm.html) of the difference between density matrices $\sqrt{\operatorname{Tr}[(\rho_{1}-\rho_{2})^{2}]}$. The Bloch distance is half the [EuclideanDistance]() between two Bloch vectors.
 
-- The measures are defined for density matrices, which are Hermitian and positive semidefinite with unit trace. An input whose trace is a positive number other than 1, such as a state vector whose squared norm is not 1, is divided by its trace first. An exact positive trace other than 1 issues a `QuantumDistance::notnormalized` message; a machine-precision trace is divided in any case, and issues the message when it is more than $10^{-8}$ from 1. A symbolic input is rescaled only when its trace evaluates to a number, and is otherwise used as given; <code>*qs*["Normalized"]</code> gives the state it stands for. An input whose trace is 0, negative, or not real, or a numeric input that, once divided by its trace, is not Hermitian (tested exactly when its entries, once divided, are exact rational or complex rational numbers, and otherwise by [HermitianMatrixQ]() with a tolerance of $10^{-8}$) or has a machine-precision eigenvalue below $-10^{-8}$, issues a `QuantumDistance::notphysical` message, and the distance is computed from it as it is. The entries of an exact input multiplied by an irrational number, as $\rho/\sqrt{2}$ for a matrix $\rho$ of rational entries, need not be rational once divided by the trace, and such an input is then tested with the tolerance. A machine-precision trace counts as 0 when its absolute value is at most $10^{-8}$ times the Frobenius norm of the numeric entries of the matrix, as positive when its real part exceeds, and its imaginary part is at most, $10^{-8}$ times the larger of that norm and the absolute value of the trace, and otherwise as negative or not real. A machine-precision state vector whose squared norm underflows to 0 counts as the zero vector. An exact trace whose sign cannot be decided, numerically or, for an algebraic trace, with [RootReduce](), is used as given, and a matrix with a symbolic entry is checked only through its trace.
+- The relative entropy is $\operatorname{Tr}[\rho_{1}.(\log_{2}\rho_{1}-\log_{2}\rho_{2})]$, returned as a quantity in bits. An eigenvalue 0 of $\rho_{1}$ contributes nothing. The relative entropy is infinite when $\rho_{1}$ has weight outside the span of the eigenvectors of $\rho_{2}$ with nonzero eigenvalues.
 
-- The option [Tolerance]() states how accurately the inputs are known:
+- The distances are defined for density matrices, which are Hermitian and positive semidefinite with unit trace. A matrix with a positive trace other than 1 is divided by its trace, a state vector with a positive norm other than 1 is divided by its norm, and a `QuantumDistance::notnormalized` message is issued. For an approximate trace, the message is issued only when the trace (for a vector, the squared norm) differs from 1 by more than $10^{-8}$.
+
+- By default, a `QuantumDistance::notphysical` message is issued for an input whose trace is 0, negative or not real, and for a numeric matrix that, once divided by its trace, is not Hermitian or has an eigenvalue below $-10^{-8}$. The distance is then computed without correcting the matrix, and may be meaningless. Matrices of rational numbers, real or complex, are tested exactly for being Hermitian, and other numeric matrices to within $10^{-8}$.
+
+- An approximate trace *z* counts as 0 if $|z|\leq\delta$, where $\delta$ is $10^{-8}$ times the larger of $|z|$ and the Frobenius norm of the matrix, with symbolic entries replaced by 0. It counts as positive if its real part is above $\delta$ and its imaginary part is at most $\delta$ in size, and the matrix is then divided by the real part. The same holds when [Tolerance]() is given as a number.
+
+- For a matrix with symbolic entries, only the test of the trace is applied. A symbolic trace is left as it is; <code>*qs*["Normalized"]</code> gives the normalized state.
+
+- The option [Tolerance]() gives an error bound for the approximate matrices among the inputs:
 
 |   |   |   |
 |:---|:---|:---|
-| [Tolerance]() | [Automatic]() | the accuracy of an approximate density matrix |
+| [Tolerance]() | [Automatic]() | the largest error of an approximate density matrix, in operator norm |
 
-- With <code>[Tolerance]() -> *e*</code>, each approximate density matrix is taken to be within *e* of the true state in operator norm, as a numerical solution or a reconstruction from measured data is. A matrix that is not positive semidefinite is replaced by the nearest density matrix, the one its `"Physical"` property gives, when that changes it by less than *e* in operator norm; otherwise a <code>[Failure]()</code> object is returned. A density matrix that is physical to round-off is used as it is, and the option does not apply to state vectors or to exact and symbolic matrices. [QuantumEntanglementMonotone]() and [QuantumEntangledQ]() accept a state by the same rule.
+- With the default setting [Automatic](), no matrix is corrected. With <code>[Tolerance]() -> *e*</code>, where *e* is a nonnegative number, each approximate matrix is divided by its trace and replaced by the nearest density matrix (in Hilbert-Schmidt norm) if the two differ by less than *e* in operator norm. Otherwise, or if the trace is 0, negative or not real, a `QuantumDistance::tolstate` message is issued and a <code>[Failure]()</code> object is returned. A matrix that is physical to within round-off is used as it is.
 
-- With [Tolerance]() given, `"RelativeEntropy"` returns [Indeterminate]() when the first state has a population where the density matrix nearest to the second has none: within the accuracy *e*, the relative entropy can be infinite or not.
+- For approximate inputs, a `"RelativePurity"` overlap below $10^{-10}$ counts as 0, and a weight of the order of round-off does not make the relative entropy infinite. [Tolerance]() does not change this.
+
+- State vectors, exact matrices and symbolic matrices are never corrected. With <code>[Tolerance]() -> *e*</code>, a <code>[Failure]()</code> object is returned if one of them is found not to be physical.
+
+- A suitable *e* for a numerical solution can be estimated by comparing it with a more accurate one. The [AccuracyGoal]() and [PrecisionGoal]() of [QuantumEvolve]() control the error of each step, and do not bound the error of the state.
+
+- [QuantumEntanglementMonotone]() and [QuantumEntangledQ]() apply the same rule to an approximate Hermitian matrix with unit trace when their option [Tolerance]() is a number.
+
+- With a numerical [Tolerance](), `"RelativeEntropy"` gives [Indeterminate]() and a `QuantumDistance::support` message when the second matrix was corrected and the relative entropy computed from the corrected matrix is infinite, because a change of the second matrix by less than *e* can make it finite.
 
 - The `"Bloch"` distance is defined for a single qubit, whose Bloch vectors give the trace distance; for any other dimension it returns a <code>[Failure]()</code> object.
 
@@ -99,7 +115,7 @@ QuantumDistance[QuantumState[{{1/4, 1/4}, {1/4, 3/4}}],
 
 ---
 
-Find the distance between a pure and mixed state in terms of the Bures angle:
+Find the distance between a pure state and a mixed state in terms of the Bures angle:
 
 ```wl
 QuantumDistance[QuantumState[{{1/3, 0}, {0, 2/3}}], 
@@ -143,31 +159,36 @@ FullSimplify[#, {\[Theta], \[Phi]} \[Element] Reals] &[
 
 ### Tolerance
 
-A coherent state of a damped oscillator stays coherent. Solve its Lindblad equation numerically, and define the exact state:
+Load the functions for harmonic oscillators:
 
 ```wl
-Needs["Wolfram`QuantumFramework`SecondQuantization`"];
+Needs["Wolfram`QuantumFramework`SecondQuantization`"]
+```
+
+A coherent state of a damped oscillator stays coherent, here with the amplitude $e^{-it-t/10}$. Solve the Lindblad equation numerically in a finite number of levels, and define the coherent state with that amplitude:
+
+```wl
 a = AnnihilationOperator[];
 \[Rho]t = QuantumEvolve[a["Dagger"] @ a, {a} -> {1/5}, 
    CoherentState[][1], {t, 0, 5}];
 \[Psi][t_] := CoherentState[][Exp[-I t - 0.1 t]]
 ```
 
-The solver leaves the density matrix with an eigenvalue a little below 0, so comparing it with the exact state issues a message:
+The solver leaves the density matrix with an eigenvalue a little below 0, so comparing it with the coherent state issues a message:
 
 ```wl
 QuantumDistance[\[Psi][2], \[Rho]t[2], "Bures"]
 ```
 <!-- => QuantumDistance::notphysical message, then about 0.0004 -->
 
-With the accuracy of the solution given, the distance is computed from the nearest density matrix, without a message:
+The error of this solution is about $10^{-6}$, so $10^{-5}$ is a safe bound. With that bound given, the distance is computed from the nearest density matrix, without a message:
 
 ```wl
 QuantumDistance[\[Psi][2], \[Rho]t[2], "Bures", Tolerance -> 10^-5]
 ```
 <!-- => about 0.0006 -->
 
-A state that is not physical to within the given accuracy is refused; the failure holds the correction it needs:
+With a bound smaller than the correction, a message is issued and the result is a failure, which gives the size of the correction:
 
 ```wl
 QuantumDistance[\[Psi][2], \[Rho]t[2], "Bures", Tolerance -> 10^-9]
@@ -176,9 +197,7 @@ QuantumDistance[\[Psi][2], \[Rho]t[2], "Bures", Tolerance -> 10^-9]
 
 ## Applications
 
-Change of the trace distance under quantum channels
-
-Initial maximum distance for orthogonal states:
+Two orthogonal states have trace distance 1, the largest possible:
 
 ```wl
 QuantumDistance[QuantumState["+"], QuantumState["-"], "Trace"]
@@ -193,7 +212,7 @@ Apply the "AmplitudeDamping" channel to both states:
     QuantumState["-"]};
 ```
 
-Compute the trace distance as function of the channel parameter:
+Compute the trace distance as a function of the channel parameter:
 
 ```wl
 Simplify[QuantumDistance[qs1, qs2, "Trace"], 0 < \[Gamma] < 1]
@@ -212,7 +231,7 @@ QuantumDistance[QuantumState["RandomMixed"],
 
 ---
 
-Relative entropy is asymmetric, reversing the order of the quantum states changes the value:
+Relative entropy is not symmetric: in general, reversing the order of the states changes the value:
 
 ```wl
 QuantumDistance[##, "RelativeEntropy"] & @@@ 
