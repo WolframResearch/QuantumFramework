@@ -600,8 +600,6 @@ partialTransposeNegativeQ[bp_, c_] := With[{pt = partialTransposeMatrix[Normal @
 
 roundoffNegativeQ[negativity_, c_, scale_] := Replace[roundoffSign[negativity / scale, c], {1 -> True, 0 | -1 -> False, _ -> Indeterminate}]
 
-hermitianPart[m_] := (m + ConjugateTranspose[m]) / 2
-
 partialTransposeMatrix[m_, {dA_, dB_}] := ArrayReshape[Transpose[ArrayReshape[m, {dA, dB, dA, dB}], {1, 4, 3, 2}], {dA dB, dA dB}]
 
 (* A positive partial transpose proves separability where the test is exact: on 2 x 2 and 2 x 3 (Horodecki,

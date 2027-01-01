@@ -445,16 +445,6 @@ hermitianSupport[m_] := With[{e = hermitianEigensystem[m], p = workingPrecision[
     ]
 ]
 
-(* The eigensystem of the Hermitian part of m. A SparseArray of machine numbers with both real and
-   complex entries gives an unpacked list, on which forming the Hermitian part is many times slower than
-   on a packed one, so the list is packed as complex first; only machine numbers are packed, since packing
-   would round arbitrary-precision entries to machine numbers. *)
-hermitianEigensystem[m_] /; Precision[m] === MachinePrecision :=
-    Eigensystem[hermitianPart[With[{n = Normal[m]}, If[Developer`PackedArrayQ[n], n, Developer`ToPackedArray[n, Complex]]]]]
-hermitianEigensystem[m_] := With[{qt = SchurDecomposition[hermitianPart[Normal[m]]]}, {Diagonal[qt[[2]]], Transpose[qt[[1]]]}]
-
-hermitianPart[m_] := (m + ConjugateTranspose[m]) / 2
-
 (* Below machine precision, as for the fidelity, the trace distance is computed from the machine numbers of
    the input and given the accuracy its bound d^(3/2) 10^-a, plus the round-off of the machine computation,
    supports. *)
@@ -487,33 +477,74 @@ traceDistance[r_, s_] := Re @ Total[SingularValueList[r - s]] / 2
 roundoffZero[d_Real] /; - $distanceTolerance < d < 0 := 0.
 roundoffZero[d_] := d
 
-(* Umegaki relative entropy, S(s||t) = Tr[s log s] - Tr[s log t], where the
-   cross term is taken as Sum_j <t_j|s|t_j> log q_j over the eigenbasis of t
-   alone - a density matrix is routinely singular and 0 log 0 = 0 is what
-   decides the answer there. A zero eigenvalue of s drops out of the entropy,
-   which keeps a pure s against a full-rank t finite; a zero q_j carrying weight
-   sends its term to -Infinity, so a violated support condition
-   supp(s) subset of supp(t) surfaces as Quantity[Infinity, "Bits"], which
-   QuantumSimilarity carries through as 2^-Infinity == 0. Chop supplies the
-   tolerance an inexact spectrum needs and leaves exact input untouched. The
-   sum only telescopes to Tr[s log t] on an orthonormal eigenbasis, which
-   Eigensystem does not supply inside a degenerate eigenspace, hence
-   "Orthogonalize". *)
-relativeEntropy[s_, t_] := With[{positive = ! TrueQ[Re[#] <= 0] &},
+(* Umegaki relative entropy, S(r||s) = Tr[r log r] - Tr[r log s] in bits, where the cross term is taken as
+   Sum_j <v_j|r|v_j> log y_j over the eigenbasis of s alone - a density matrix is routinely singular and
+   0 log 0 = 0 is what decides the answer there. A zero eigenvalue of r drops out of the entropy, which
+   keeps a pure r against a full-rank s finite; a population of r where s has none makes the value
+   Quantity[Infinity, "Bits"], which QuantumSimilarity carries through as 2^-Infinity == 0. *)
+relativeEntropy[r_, s_] := Quantity[relativeEntropyBits[r, s], "Bits"]
+
+(* Two inexact matrices with no negative eigenvalue beyond round-off: every population above the round-off of
+   its matrix counts, however small, since a population y of s contributes as Log[y]. *)
+relativeEntropyBits[r_, s_] /; inexactMatricesQ[r, s] && ! lowPrecisionMatricesQ[r, s] := With[{p = workingPrecision[{r, s}]},
+    With[{a = populations[N[r, p]], b = populations[N[s, p]]},
+        If[a === $Failed || b === $Failed, choppedRelativeEntropy[r, s], populationRelativeEntropy[a, b]]
+    ]
+]
+relativeEntropyBits[r_, s_] := choppedRelativeEntropy[r, s]
+
+(* {populations, orthonormal eigenvectors as rows, round-off of the populations} of an inexact matrix, or
+   $Failed when an eigenvalue is negative beyond the round-off: the matrix is then not known to its
+   round-off, and its small eigenvalues are not populations. Round-off moves an eigenvalue by about
+   d $MachineEpsilon times the largest, and the error of the entries by about d 10^-a, a their accuracy; an
+   eigenvalue within four times that is 0. The diagonal entries of a diagonal matrix are its populations as
+   stored, and each positive one is kept. *)
+populations[m_] := With[{es = If[diagonalQ[m], {Normal[Diagonal[m]], IdentityMatrix[Length[m]]}, hermitianEigensystem[m]]},
+    With[{x = Re[First[es]]}, With[{eta = Length[m] If[Precision[m] === MachinePrecision, $MachineEpsilon Max[Abs[x]], 10 ^ -Floor[Accuracy[m]]]},
+        If[ Min[x] < - 4 eta,
+            $Failed,
+            With[{cut = If[diagonalQ[m], 0, 4 eta]}, {If[TrueQ[# > cut], #, 0] & /@ x, Last[es], eta}]
+        ]
+    ]]
+]
+
+(* With c_ij = Sqrt[x_i] <u_i|v_j>, the population of r on the eigenvector v_j of s is w_j = Sum_i |c_ij|^2.
+   The eigenvector v_j of a small y_j is known only to an angle of about eta / y_j, so a part of up to
+   (eta / y_j)^2 w_j of its population appears where s has none. The support of r leaves that of s when the
+   population there exceeds this part in some direction of r: when c . (P0 - diag((eta / y_j)^2)) . c^dagger,
+   P0 the projector on the zero eigenvalues of s, has an eigenvalue above the round-off of r. Comparing only
+   the totals would let the allowance of one direction hide a population in another. *)
+populationRelativeEntropy[{x_, u_, etaR_}, {y_, v_, etaS_}] := With[{
+    c = Normal[Sqrt[x] (Conjugate[u] . Transpose[v])],
+    null = Thread[y == 0],
+    allowance = If[TrueQ[# > 0], (etaS / #) ^ 2, 0] & /@ y
+},
+    With[{w = Total[Abs[c] ^ 2]},
+        If[ Total[Pick[w, null]] > 4 etaR && Max[Re @ Eigenvalues[hermitianPart[c . ((Boole[null] - allowance) ConjugateTranspose[c])]]] > 4 etaR,
+            Infinity,
+            roundoffZero[(populationLog[x, x] - populationLog[w, y]) / Log[2]]
+        ]
+    ]
+]
+
+populationLog[w_, y_] := Total[MapThread[If[TrueQ[#2 > 0], #1 Log[#2], 0] &, {w, y}]]
+
+(* Every other pair: exact and symbolic matrices, where Chop changes nothing; a matrix with a negative
+   eigenvalue, whose eigenvalues below the 10^-10 of Chop are taken as 0; and matrices below machine
+   precision. The sum only telescopes to Tr[r log s] on an orthonormal eigenbasis, which Eigensystem does
+   not supply inside a degenerate eigenspace, hence "Orthogonalize". *)
+choppedRelativeEntropy[r_, s_] := With[{positive = ! TrueQ[Re[#] <= 0] &},
     Apply[
         Function[{vals, vecs},
-            Quantity[
-                Chop[(
-                    With[{p = Select[Chop @ eigenvalues[Normal @ s], positive]}, Total[p Log[p]]] -
-                    Total @ MapThread[If[positive[#2], #2 Log[#1], 0] &, Chop @ {
-                        If[positive[#], #, 0] & /@ vals,
-                        Conjugate[#] . s . # & /@ vecs
-                    }]
-                ) / Log[2]],
-                "Bits"
-            ]
+            Chop[(
+                With[{p = Select[Chop @ eigenvalues[Normal @ r], positive]}, Total[p Log[p]]] -
+                Total @ MapThread[If[positive[#2], #2 Log[#1], 0] &, Chop @ {
+                    If[positive[#], #, 0] & /@ vals,
+                    Conjugate[#] . r . # & /@ vecs
+                }]
+            ) / Log[2]]
         ],
-        eigensystem[Normal @ t, "Normalize" -> True, "Orthogonalize" -> True]
+        eigensystem[Normal @ s, "Normalize" -> True, "Orthogonalize" -> True]
     ]
 ]
 

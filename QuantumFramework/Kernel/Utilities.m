@@ -24,6 +24,8 @@ PackageScope["powerPrimeFactors"]
 PackageScope["normalizeMatrix"]
 PackageScope["nearestDensityMatrix"]
 PackageScope["simplexProjection"]
+PackageScope["hermitianEigensystem"]
+PackageScope["hermitianPart"]
 PackageScope["tensorToVector"]
 PackageScope["toTensor"]
 PackageScope["tensorDimensions"]
@@ -172,6 +174,16 @@ simplexProjection[mu_] := With[{s = Sort[mu, Greater]},
         Ramp[mu - (Total[s[[;; k]]] - 1) / k]
     ]
 ]
+
+(* The eigensystem of the Hermitian part of m. A SparseArray of machine numbers with both real and
+   complex entries gives an unpacked list, on which forming the Hermitian part is many times slower than
+   on a packed one, so the list is packed as complex first; only machine numbers are packed, since packing
+   would round arbitrary-precision entries to machine numbers. *)
+hermitianEigensystem[m_] /; Precision[m] === MachinePrecision :=
+    Eigensystem[hermitianPart[With[{n = Normal[m]}, If[Developer`PackedArrayQ[n], n, Developer`ToPackedArray[n, Complex]]]]]
+hermitianEigensystem[m_] := With[{qt = SchurDecomposition[hermitianPart[Normal[m]]]}, {Diagonal[qt[[2]]], Transpose[qt[[1]]]}]
+
+hermitianPart[m_] := (m + ConjugateTranspose[m]) / 2
 
 
 kroneckerProduct[ts___] := Fold[If[ArrayQ[#1] && ArrayQ[#2], KroneckerProduct[##], Times[##]] &, {ts}]

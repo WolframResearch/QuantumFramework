@@ -1481,4 +1481,66 @@ VerificationTest[
 ]
 
 
+(* ========== Relative entropy of inexact states ========== *)
+
+bits[d_] := QuantityMagnitude[d]
+rotatedState[u_, p_] := QuantumState[With[{m = ConjugateTranspose[u] . DiagonalMatrix[p] . u}, (m + ConjugateTranspose[m]) / 2], {Length[p]}]
+randomFrames[n_, k_] := BlockRandom[Table[Orthogonalize[RandomComplex[{-1 - I, 1 + I}, {n, n}]], {k}], RandomSeeding -> 20261231]
+
+(* S(|1><1| || diag(1 - w, w)) = -Log2[w] for every population w, in machine and 30-digit numbers, and its
+   similarity is w; a population of the first state where the second has none makes it infinite *)
+VerificationTest[
+    {
+        Table[bits[QuantumDistance[QuantumState[DiagonalMatrix[{0., 1.}]], QuantumState[DiagonalMatrix[{1 - w, w}]], "RelativeEntropy"]] + Log2[w], {w, {1.*^-11, 1.*^-12, 1.*^-20}}],
+        bits[QuantumDistance[QuantumState[N[DiagonalMatrix[{0, 1}], 30]], QuantumState[N[DiagonalMatrix[{1 - 10^-12, 10^-12}], 30]], "RelativeEntropy"]] - 12 Log2[10],
+        QuantumSimilarity[QuantumState[DiagonalMatrix[{0., 1.}]], QuantumState[DiagonalMatrix[{1 - 1.*^-12, 1.*^-12}]], "RelativeEntropy"] / 1.*^-12 - 1,
+        bits[QuantumDistance[QuantumState[DiagonalMatrix[{1 - 1.*^-12, 1.*^-12}]], QuantumState[DiagonalMatrix[{1., 0.}]], "RelativeEntropy"]]
+    },
+    {{__ ? (Abs[#] < 10^-10 &)}, _ ? (Abs[#] < 10^-20 &), _ ? (Abs[#] < 10^-10 &), Infinity},
+    {},
+    SameTest -> MatchQ,
+    TestID -> "RelativeEntropy-SmallPopulations"
+]
+
+(* two states with the same eigenvectors, in random frames: the value is Sum_i p_i Log2[p_i / q_i], whatever the
+   smallest q_i; the zero eigenvalues of both, and the eigenvector of the smallest q_i, hold round-off *)
+VerificationTest[
+    Table[
+        With[{true = p . Log2[p / q]},
+            Max[Abs[bits[QuantumDistance[rotatedState[#, PadRight[p, 6]], rotatedState[#, PadRight[q, 6]], "RelativeEntropy"]] / true - 1] & /@ randomFrames[6, 20]]
+        ],
+        {p, {{0.7, 0.3}}}, {q, {{0.5, 0.5}, {1 - 1.*^-6, 1.*^-6}, {1 - 1.*^-11, 1.*^-11}, {1 - 1.*^-13, 1.*^-13}}}
+    ],
+    {{__ ? (# < 10^-2 &)}},
+    {},
+    SameTest -> MatchQ,
+    TestID -> "RelativeEntropy-SharedSupport-RandomFrames"
+]
+
+(* a population w of the first state outside the support of the second gives infinity in every frame *)
+VerificationTest[
+    Union @ Flatten @ Table[
+        bits[QuantumDistance[rotatedState[u, {1 - w, 0, 0, w, 0, 0}], rotatedState[u, {0.5, 0.5, 0, 0, 0, 0}], "RelativeEntropy"]],
+        {w, {0.5, 1.*^-3, 1.*^-8, 1.*^-12}}, {u, randomFrames[6, 10]}
+    ],
+    {Infinity},
+    {},
+    TestID -> "RelativeEntropy-SupportViolated-RandomFrames"
+]
+
+(* an eigenvalue of -10^-10, below round-off but above the notphysical tolerance, marks a matrix that is not known to
+   its round-off: the population 10^-13 of the first state on its eigenvector does not make the value infinite *)
+VerificationTest[
+    bits @ QuantumDistance[
+        rotatedState[First @ randomFrames[3, 1], {1 - 1.*^-13, 1.*^-13, 0.}],
+        rotatedState[First @ randomFrames[3, 1], {1 + 1.*^-10, -1.*^-10, 0.}],
+        "RelativeEntropy"
+    ],
+    _ ? (Abs[#] < 10^-8 &),
+    {},
+    SameTest -> MatchQ,
+    TestID -> "RelativeEntropy-SlightlyNegativeEigenvalue-Finite"
+]
+
+
 EndTestSection[]
