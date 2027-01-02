@@ -133,7 +133,7 @@ QuantumEvolve[
     matrix, jumps, rates,
     parameter, parameterSpec,
     numericQ, solution,
-    rhs, init, events = {},
+    rhs, init, exponentials, events = {},
     equations, additional, return, param,
     phaseSpaceQ = False,
     mergeQ = TrueQ[OptionValue["MergeInterpolatingFunctions"]]
@@ -175,25 +175,24 @@ QuantumEvolve[
         ],
         <|"Text" -> "Preparing Lindblad jumps"|>
     ];
-    (* A numeric solve reads its restart times off the time dependence as written, before TrigToExp *)
     If[ numericQ,
-        {matrix, jumps, rates} = rangeConditions[{matrix, jumps, rates}, parameter, Rest[parameterSpec]];
+        {matrix, jumps, rates} = rangeConditions[{matrix, jumps, rates}, parameter, Rest[parameterSpec]]
+    ];
+    (* Exponentials help DSolve with some examples, and cancel what cancels in products as Exp[-a t] Cosh[b t] *)
+    exponentials = Progress`EvaluateWithProgress[
+        If[numericQ, numericTrigToExp, Map[TrigToExp]] @ {matrix, jumps, rates},
+        <|"Text" -> "Preparing equations"|>
+    ];
+    (* A numeric solve reads the discontinuities off the time dependence as written, and the profiles of pulses off its
+       exponentials, where a product as Exp[-x^2] Cosh[a x] is a sum of pulses *)
+    If[ numericQ,
         events = restartEvents[
-            {matrix, jumps, rates}, parameter, Rest[parameterSpec],
+            {matrix, jumps, rates}, exponentials, parameter, Rest[parameterSpec],
             Min[Replace[OptionValue[MaxStepSize], Except[_ ? NumericQ] -> Infinity], OptionValue[MaxStepFraction] Abs[Subtract @@ Rest[parameterSpec]]],
             OptionValue[WorkingPrecision]
         ]
     ];
-    (* TrigToExp helps with some examples *)
-    matrix = Progress`EvaluateWithProgress[
-        TrigToExp[matrix],
-        <|"Text" -> "Preparing Hamiltonian"|>
-    ];
-    jumps = Progress`EvaluateWithProgress[
-        TrigToExp[jumps],
-        <|"Text" -> "Preparing Lindblad jumps"|>
-    ];
-    rates = TrigToExp[rates];
+    {matrix, jumps, rates} = exponentials;
     If[ jumps =!= {},
         If[ phaseSpaceQ || state === None,
             matrix += Total[jumps],
@@ -367,8 +366,53 @@ rangeConditions[arrays_, t_, {t0_, t1_}] := With[{
 },
     If[ rules === {},
         arrays,
-        ReplaceAll[arrays /. sa_SparseArray ? SparseArrayQ :> ArrayReplaceAll[sa, rules], rules]
+        replaceEntries[arrays, rules]
     ]
+]
+
+(* ReplaceAll that also reaches the values of a SparseArray *)
+replaceEntries[arrays_, rules_] := ReplaceAll[arrays /. sa_SparseArray ? SparseArrayQ :> ArrayReplaceAll[sa, rules], rules]
+
+(* TrigToExp for a numeric solve, which keeps the hyperbolic functions that machine numbers cannot hold in exponentials. Differences as
+   1 - Tanh[x]^2 lose all digits there, so Tanh and Coth stay, except with the argument of a Sinh or a Cosh in the arrays, which can
+   cancel them. An approximate offset becomes a factor, as Exp[-810.] of Sech[1000 t - 810.], which can be no machine number. Such a
+   Sech or Csch stays, except where the arrays hold a factor as large or as small, which can cancel it. *)
+numericTrigToExp[arrays_] := With[{values = arrayValues[arrays]},
+    If[ FreeQ[values, Tanh | Coth | (Sech | Csch)[_ ? hugeOffsetQ]],
+        TrigToExp /@ arrays,
+        With[{arguments = hyperbolicArguments[values], offsets = ! FreeQ[values, (Sech | Csch)[_ ? hugeOffsetQ]] && FreeQ[values, _ ? hugeFactorQ]},
+            replaceEntries[arrays, entry : Except[_List | _SparseArray | _ ? NumberQ] :> keepHyperbolic[entry, arguments, offsets]]
+        ]
+    ]
+]
+
+keepHyperbolic[g_, ___] /; FreeQ[g, $hyperbolic] := TrigToExp[g]
+
+keepHyperbolic[g_, arguments_, offsets_] := Activate[
+    TrigToExp[g /. (f : Tanh | Coth | Sech | Csch)[x_] /; If[MatchQ[f, Tanh | Coth], FreeQ[arguments, x, {1}], offsets && hugeOffsetQ[x]] :>
+        Inactive[f][If[FreeQ[x, $hyperbolic | E], x, keepHyperbolic[x, arguments, offsets]]]],
+    $hyperbolic
+]
+
+$hyperbolic = Sinh | Cosh | Tanh | Coth | Sech | Csch
+
+hugeOffsetQ[x_, numberQ_ : InexactNumberQ] := MatchQ[x, _Plus] && MemberQ[x, offset_ ? numberQ /; Abs[Re[offset]] > Log[$MaxMachineNumber]]
+
+(* A number beyond the machine numbers, or an exponential, a Sinh or a Cosh with such a factor. An exact number is read at 20 digits,
+   since one that is a hidden zero cannot be compared with 0. *)
+hugeFactorQ[x_ ? NumericQ] := With[{size = Abs[SetPrecision[x, 20]]}, size != 0 && Abs[Log[size]] > Log[$MaxMachineNumber]]
+
+hugeFactorQ[Power[E, x_] | (Sinh | Cosh)[x_]] := hugeOffsetQ[x, NumericQ]
+
+hugeFactorQ[_] := False
+
+(* The arguments of Sinh and Cosh, with either sign, also of those written as sums of real exponentials with opposite exponents, once
+   products as Exp[x] (1 - Exp[-2 x]) are expanded *)
+hyperbolicArguments[values_] := With[{
+    arguments = Cases[values, (Sinh | Cosh)[x_] :> x, {0, Infinity}],
+    exponents = Cases[Expand[values, Power[E, _]], sum_Plus :> Cases[sum, _. Power[E, x_] /; FreeQ[x, _Complex] :> x], {0, Infinity}]
+},
+    Union[arguments, - arguments, Sequence @@ (Intersection[#, - #] & /@ exponents)]
 ]
 
 (* The formulas in the time that the values are made of, none of them a sum, a product or a power. The discontinuities of a value are
@@ -466,12 +510,24 @@ edgeTimes[g_, t_, {lower_, upper_}] := With[{seconds = 5},
     ]
 ]
 
-(* Times across an exponential profile, which TrigToExp makes of Gaussian, sech and tanh pulses,
-   read off the real parts of the coefficients of its exponent, so that a phase or a detuning
-   does not move them. For a Gaussian, its centre and two and four standard deviations either
-   side, so that no step within four standard deviations of the centre is longer than two; for an
-   exponential, the times where its magnitude is E^0, E^+-2 and E^+-4. *)
-profileTimes[g_, t_] := Catenate @ Cases[TrigToExp[g], Power[E, q_] /; PolynomialQ[q, t] :> exponentTimes[Re @ CoefficientList[q, t]], {0, Infinity}]
+(* Times across an exponential profile, as a Gaussian, sech or tanh pulse, read off the real parts
+   of the coefficients of its exponent, so that a phase or a detuning does not move them. For a
+   Gaussian, its centre and two and four standard deviations either side, so that no step within
+   four standard deviations of the centre is longer than two; for an exponential, the times where
+   its magnitude is E^0, E^+-2 and E^+-4. *)
+profileTimes[g_, t_] := Catenate[
+    exponentTimes[Re @ CoefficientList[#, t]] & /@ Select[DeleteDuplicates[profileExponents[g]], PolynomialQ[#, t] &]
+]
+
+(* An argument with an approximate number as a direct summand, or with a numeric logarithm. Its offset can leave the exponent:
+   Cosh[x - 2.] in exponentials has the factors Exp[2.] and Exp[-2.], and Exp[x - 12 Log[10]] is 10^-12 Exp[x]. *)
+factoredOffsetQ[x_] := MatchQ[x, _Plus] && MemberQ[x, _ ? InexactNumberQ] || ! FreeQ[x, _Log ? NumericQ]
+
+(* The exponents in g. A hyperbolic function of x is made of Exp[x] and Exp[-x]. *)
+profileExponents[g_] := Join[
+    Cases[g, Power[E, x_] :> x, {0, Infinity}],
+    Cases[g, $hyperbolic[x_] :> Splice[{x, - x}], {0, Infinity}]
+]
 
 exponentTimes[{_, b_, a_}] /; TrueQ[a < 0] := - b / (2 a) + {-4, -2, 0, 2, 4} / Sqrt[- 2 a]
 
@@ -486,14 +542,22 @@ exponentTimes[_] := {}
    sign twice within a step, and when a window is short against its distance from the time origin
    it carries the solution past an edge on the wrong side of it. A restart halfway between each
    pair of consecutive discontinuities keeps a grid point inside every window. The profile times
-   of exponentials are restarts too, except on a discontinuity, which is crossed already. *)
-restartEvents[arrays_, t_, {t0_, t1_}, maxStep_, precision_] := With[{
+   of exponentials are restarts too, except on a discontinuity, which is crossed already. So are those
+   of the hyperbolic functions as written whose offset is no longer in the exponentials, except where
+   the exponentials have a time already. *)
+restartEvents[arrays_, exponentials_, t_, {t0_, t1_}, maxStep_, precision_] := With[{
     lower = Min[t0, t1],
     upper = Max[t0, t1],
     tolerance = 10 ^ -9 Abs[t1 - t0],
-    values = DeleteDuplicates @ Select[arrayValues[arrays], ! FreeQ[#, t] &]
+    values = DeleteDuplicates @ Select[arrayValues[arrays], ! FreeQ[#, t] &],
+    (* a machine number in an event would lower a higher working precision *)
+    number = N[SetPrecision[#, Infinity], precision] &
 },
-    With[{formulas = timeFormulas[values, t]},
+    With[{
+        formulas = timeFormulas[values, t],
+        profiles = If[values === {}, {}, number @ profileTimes[DeleteDuplicates[arrayValues[exponentials]], t]],
+        shifted = number @ profileTimes[Cases[values, $hyperbolic[_ ? factoredOffsetQ], {0, Infinity}], t]
+    },
         Scan[opaqueMessage[#, {lower, upper}, maxStep] &, opaqueParts[values, t]];
         With[{edges = Union @ N[Catenate[edgeTimes[#, t, {lower, upper}] & /@ formulas], precision]},
             Join[
@@ -501,7 +565,8 @@ restartEvents[arrays_, t_, {t0_, t1_}, maxStep_, precision_] := With[{
                 WhenEvent[t == #, "RestartIntegration"] & /@ First /@ Split[
                     Sort @ Join[
                         Mean /@ Partition[edges, 2, 1],
-                        Select[N[profileTimes[values, t], precision], lower < # < upper && Min[Abs[# - edges]] > tolerance &]
+                        Select[profiles, lower < # < upper && Min[Abs[# - edges]] > tolerance &],
+                        Select[shifted, lower < # < upper && Min[Abs[# - edges], Abs[# - profiles]] > tolerance &]
                     ],
                     Abs[#2 - #1] < tolerance &
                 ]

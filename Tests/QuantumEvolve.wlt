@@ -1509,3 +1509,516 @@ VerificationTest[
     {True, True, True},
     TestID -> "Evolve-returned-equations-with-a-parameter"
 ]
+
+BeginTestSection["QuantumEvolve - Steep hyperbolic pulses"]
+
+(* On [0, 1] the pulse k (1 - Tanh[k (t - 1/2)]^2) has the area 2 Tanh[k/2], which is 2 to within 10^-8 for k >= 20, so the
+   state after a steep pulse does not depend on the slope k. At k = 1000 the squares of the exponentials that Tanh is made
+   of are no longer machine numbers at the ends of the range. *)
+$tanhPulse[k_] := k (1 - Tanh[k (\[FormalT] - 1 / 2)] ^ 2)
+$lowering = QuantumOperator[{{0, 1}, {0, 0}}]
+$populationAfter[args__] := Normal[QuantumEvolve[args, {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["DensityMatrix"]][[2, 2]]
+
+(* Decay at the rate g(t) leaves the excited population Exp[-area of g] *)
+VerificationTest[
+    Table[
+        Abs[$populationAfter[0 QuantumOperator["Z"], {$lowering} -> {0.7 $tanhPulse[k]}, QuantumState["1"]] - Exp[-1.4]] < 10 ^ -7,
+        {k, {20, 200, 1000, 5000}}
+    ],
+    {True, True, True, True},
+    TestID -> "Evolve-decay-during-a-steep-tanh-pulse"
+]
+
+(* Emission and absorption at the rates a g(t) and b g(t) bring the excited population from 0 to
+   b/(a + b) (1 - Exp[-(a + b) area of g]) *)
+VerificationTest[
+    With[{a = 0.5, b = 0.3},
+        Abs[
+            $populationAfter[0 QuantumOperator["Z"], {$lowering, $lowering["Dagger"]} -> {a $tanhPulse[1000], b $tanhPulse[1000]}, QuantumState["0"]] -
+                b / (a + b) (1 - Exp[- 2 (a + b)])
+        ] < 10 ^ -7
+    ],
+    True,
+    TestID -> "Evolve-thermal-bath-switched-on-by-a-steep-tanh-pulse"
+]
+
+(* H = g(t) X/2 commutes with itself at all times: the Bloch vector turns by the area of g *)
+VerificationTest[
+    Abs[$populationAfter[0.6 $tanhPulse[1000] / 2 QuantumOperator["X"], QuantumState["0"]] - Sin[0.6] ^ 2] < 10 ^ -7,
+    True,
+    TestID -> "Evolve-rotation-by-a-steep-tanh-pulse"
+]
+
+(* The channel of the same decay, solved without a state, as a map of density matrices: it damps the excited population
+   by Exp[-area] and the coherence by Exp[-area/2], and keeps the trace *)
+VerificationTest[
+    With[{channel = QuantumEvolve[0 QuantumOperator["Z"], {$lowering} -> {0.7 $tanhPulse[1000]}, None, {\[FormalT], 0, 1},
+            AccuracyGoal -> 10, PrecisionGoal -> 10][1.]},
+        Max[Abs[
+            Normal[channel[QuantumState[{{0.4, 0.3 I}, {-0.3 I, 0.6}}]]["DensityMatrix"]] -
+                {{1 - 0.6 Exp[-1.4], 0.3 I Exp[-0.7]}, {-0.3 I Exp[-0.7], 0.6 Exp[-1.4]}}
+        ]] < 10 ^ -7
+    ],
+    True,
+    TestID -> "Evolve-channel-of-a-steep-tanh-pulse"
+]
+
+(* For a Sech drive whose detuning follows a Tanh, H = k/2 (d Tanh[x] Z + w Sech[x] X) with x = k (t - 1/2), the transition
+   probability from x = -Infinity to Infinity is 1 - Cos[Pi/2 Sqrt[w^2 - d^2]]^2 Sech[Pi d/2]^2. The slopes here are
+   steep enough for the range [0, 1] to reach this limit. *)
+VerificationTest[
+    With[{d = 0.5, w = 1.3},
+        Table[
+            Abs[
+                $populationAfter[
+                    k / 2 (d Tanh[k (\[FormalT] - 1 / 2)] QuantumOperator["Z"] + w Sech[k (\[FormalT] - 1 / 2)] QuantumOperator["X"]),
+                    QuantumState["0"]
+                ] - (1 - Cos[Pi / 2 Sqrt[w ^ 2 - d ^ 2]] ^ 2 Sech[Pi d / 2] ^ 2)
+            ] < 10 ^ -6,
+            {k, {50, 200, 1000}}
+        ]
+    ],
+    {True, True, True},
+    TestID -> "Evolve-sech-drive-with-tanh-detuning"
+]
+
+(* The rate Exp[-a t] Cosh[b t] is (Exp[-(a - b) t] + Exp[-(a + b) t])/2. For a = 1000 and b = 999 it has a fast term
+   Exp[-1999 t]/2 and a slow term Exp[-t]/2, also where Cosh[999 t] alone is beyond the machine numbers. *)
+VerificationTest[
+    With[{a = 1000, b = 999}, With[{area = N[(1 - Exp[-(a - b)]) / (2 (a - b)) + (1 - Exp[-(a + b)]) / (2 (a + b)), 20]},
+        Abs[$populationAfter[0 QuantumOperator["Z"], {$lowering} -> {Exp[-a \[FormalT]] Cosh[b \[FormalT]]}, QuantumState["1"]] - Exp[-area]] < 10 ^ -7
+    ]],
+    True,
+    TestID -> "Evolve-damped-hyperbolic-rate"
+]
+
+(* With x = 1000 Tanh[2 t], the rate Sech[x] (Exp[x] + Exp[-x])/2 is 1 *)
+VerificationTest[
+    With[{x = 1000 Tanh[2 \[FormalT]]},
+        Abs[
+            $populationAfter[0 QuantumOperator["Z"], {$lowering} -> {Sech[x] (Exp[x] + Exp[- x]) / 2}, QuantumState["1"]] - Exp[-1]
+        ] < 10 ^ -7
+    ],
+    True,
+    TestID -> "Evolve-constant-rate-written-with-a-hyperbolic-function-of-tanh"
+]
+
+(* The population difference of a qubit in equilibrium, m[u] = (Exp[u] - Exp[-u])/(Exp[u] + Exp[-u]), is Tanh[u], so that
+   Coth[u] m[u]^2, Tanh[u]/m[u]^2 and Coth[u] m[u] are Tanh[u], Coth[u] and 1. For positive a and b the integrals over [0, 1]
+   of Tanh[a + b t] and Coth[a + b t] are Log[Cosh[a + b]/Cosh[a]]/b and Log[Sinh[a + b]/Sinh[a]]/b. *)
+VerificationTest[
+    With[{m = (Exp[#] - Exp[-#]) / (Exp[#] + Exp[-#]) &, u = 1 + 500 \[FormalT]},
+        MapThread[
+            Abs[$populationAfter[0 QuantumOperator["Z"], {$lowering} -> {#1}, QuantumState["1"]] - Exp[- N[#2, 20]]] < 10 ^ -7 &,
+            {
+                {Coth[u] m[u] ^ 2, Tanh[u] / m[u] ^ 2, Coth[\[FormalT]] m[\[FormalT]]},
+                {Log[Cosh[501] / Cosh[1]] / 500, Log[Sinh[501] / Sinh[1]] / 500, 1}
+            }
+        ]
+    ],
+    {True, True, True},
+    TestID -> "Evolve-thermal-factor-times-tanh-or-coth"
+]
+
+(* A rate proportional to the square of the population difference Tanh[u], while u sweeps with the slope k: the integral of
+   Tanh[c + k t]^2 over [0, 1] is 1 - (Tanh[c + k] - Tanh[c])/k. The offset c is exact, a machine number or a logarithm. *)
+VerificationTest[
+    With[{k = 1000},
+        Map[
+            c |-> Abs[
+                $populationAfter[0 QuantumOperator["Z"], {$lowering} -> {Tanh[c + k \[FormalT]] ^ 2}, QuantumState["1"]] -
+                    Exp[-1 + N[Tanh[c + k] - Tanh[c]] / k]
+            ] < 10 ^ -7,
+            {- k / 2, 1, 1., - Log[2]}
+        ]
+    ],
+    {True, True, True, True},
+    TestID -> "Evolve-square-of-a-swept-population-difference"
+]
+
+(* One pulse written in three ways: 1 - Tanh[x]^2, (1 - Tanh[x]) (1 + Tanh[x]) and Sech[x]^2 *)
+VerificationTest[
+    With[{k = 1000}, With[{x = k (\[FormalT] - 1 / 2)},
+        Map[
+            Abs[$populationAfter[0 QuantumOperator["Z"], {$lowering} -> {0.7 k #}, QuantumState["1"]] - Exp[-1.4]] < 10 ^ -7 &,
+            {1 - Tanh[x] ^ 2, (1 - Tanh[x]) (1 + Tanh[x]), Sech[x] ^ 2}
+        ]
+    ]],
+    {True, True, True},
+    TestID -> "Evolve-one-steep-pulse-written-in-three-ways"
+]
+
+(* A steep pulse in the rate beside a slow drive Cosh[t] in the Hamiltonian. H = Cosh[t] Z and the decay do not mix the
+   populations and the coherence: the excited population falls by Exp[-area], and the coherence by Exp[-area/2] with the
+   phase 2 Sinh[1]. *)
+VerificationTest[
+    With[{rho = Normal[
+            QuantumEvolve[Cosh[\[FormalT]] QuantumOperator["Z"], {$lowering} -> {0.7 $tanhPulse[1000]}, QuantumState["+"],
+                {\[FormalT], 0, 1}, AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["DensityMatrix"]
+        ]},
+        Abs[{rho[[2, 2]] - Exp[-1.4] / 2, rho[[1, 2]] - Exp[-0.7 - 2 I Sinh[1]] / 2}] // Map[# < 10 ^ -7 &]
+    ],
+    {True, True},
+    TestID -> "Evolve-steep-tanh-pulse-beside-a-cosh-drive"
+]
+
+(* The rate Coth[t] has a pole at t = 0, where the jump amplitude vanishes as Tanh[t], Sinh[t]/(1 + 2 Cosh[t]) or twice the
+   latter written in exponentials. Each product with the square of the amplitude is regular there. *)
+VerificationTest[
+    Map[
+        amplitude |-> Abs[
+            $populationAfter[0 QuantumOperator["Z"], {amplitude $lowering} -> {Coth[\[FormalT]]}, QuantumState["1"]] -
+                Exp[- NIntegrate[Coth[\[FormalT]] amplitude ^ 2, {\[FormalT], 0, 1}]]
+        ] < 10 ^ -7,
+        {
+            Tanh[\[FormalT]], Sinh[\[FormalT]] / (1 + 2 Cosh[\[FormalT]]),
+            (Exp[\[FormalT]] - Exp[- \[FormalT]]) / (1 + Exp[\[FormalT]] + Exp[- \[FormalT]])
+        }
+    ],
+    {True, True, True},
+    TestID -> "Evolve-rate-with-a-pole-where-the-jump-vanishes"
+]
+
+(* Two fast drives whose product is slow: Cos[w t] Cos[(w + 1) t] + Sin[w t] Sin[(w + 1) t] is Cos[t], so the Bloch vector
+   turns by 2 Sin[1] about X, and the solver needs no step as short as a period of w *)
+VerificationTest[
+    With[{w = 10 ^ 11},
+        Abs[
+            $populationAfter[
+                (Cos[w \[FormalT]] Cos[(w + 1) \[FormalT]] + Sin[w \[FormalT]] Sin[(w + 1) \[FormalT]]) QuantumOperator["X"],
+                QuantumState["0"]
+            ] - Sin[Sin[1]] ^ 2
+        ] < 10 ^ -9
+    ],
+    True,
+    TestID -> "Evolve-slow-beat-of-two-fast-drives"
+]
+
+(* Adaptive steps can miss a pulse in x = 1000 t - c without a restart near its centre. On [0, 1] the rates 1000 (1 - Tanh[x]^2)
+   and 1000 Sech[x]^2 have the area 2 to test precision for these offsets, and 1000/((1 + Exp[x]) (1 + Exp[-x])), which is
+   1000 f (1 - f) for the Fermi function f of x and equals 250 Sech[x/2]^2, has the area 1. *)
+VerificationTest[
+    Table[
+        With[{x = 1000 \[FormalT] - c},
+            MapThread[
+                Abs[$populationAfter[0 QuantumOperator["Z"], {$lowering} -> {1000 #1}, QuantumState["1"]] - Exp[- #2]] < 10 ^ -7 &,
+                {{1 - Tanh[x] ^ 2, Sech[x] ^ 2, 1 / ((1 + Exp[x]) (1 + Exp[- x])), Sech[x / 2] ^ 2 / 4}, {2., 2., 1., 1.}}
+            ]
+        ],
+        {c, {120.5, 370., 810.25}}
+    ],
+    ConstantArray[True, {3, 4}],
+    TestID -> "Evolve-decay-during-a-short-pulse-with-an-approximate-offset"
+]
+
+(* Short pulses whose argument x is more than an integer multiple of the time and a number: shifted by 12 Log[10], with the
+   slope that gives Sech[x]^2 a full width at half maximum of 1/1000, and quadratic in the time. A rate a Sech[x]^2, with
+   a the slope of x, has the area 2, and the last rate has the area of Sech[y^2] over all y. *)
+VerificationTest[
+    With[{k = 1000, b = 2 Log[1 + Sqrt[2]]},
+        MapThread[
+            Abs[$populationAfter[0 QuantumOperator["Z"], {$lowering} -> {#1}, QuantumState["1"]] - Exp[- #2]] < 10 ^ -7 &,
+            {
+                {
+                    k Sech[k (\[FormalT] - 0.37) - 12 Log[10]] ^ 2,
+                    k b Sech[b (k \[FormalT] - 370.)] ^ 2,
+                    k Sech[(k (\[FormalT] - 0.37)) ^ 2]
+                },
+                {2, 2, NIntegrate[Sech[y ^ 2], {y, -10, 10}]}
+            }
+        ]
+    ],
+    {True, True, True},
+    TestID -> "Evolve-decay-during-a-short-sech-pulse-of-given-width-or-shift"
+]
+
+(* Approximate offsets inside a product, inside another function and with an imaginary part. For real b
+   and 0 < a < Pi/2, the integrals over the real line of Abs[Sec[a + I x]]^2 and Sech[x]^2 Cos[b + Tanh[x]]^2 are 4 a/Sin[2 a]
+   and 1 + Cos[2 b] Sin[2]/2. Abs[Cos[u + I v]]^2 is (Cosh[2 v] + Cos[2 u])/2. *)
+VerificationTest[
+    MapThread[
+        Abs[$populationAfter[0 QuantumOperator["Z"], {$lowering} -> {#1}, QuantumState["1"]] - Exp[- #2]] < 10 ^ -7 &,
+        {
+            {
+                500 Abs[Sec[0.5 + I (500 \[FormalT] - 185.)]] ^ 2,
+                With[{x = 1000 \[FormalT] - 810.25}, 1000 Sech[x] ^ 2 Cos[0.3 + Tanh[x]] ^ 2],
+                Abs[Cos[0.2 + 0.1 I + 4 \[FormalT]]] ^ 2
+            },
+            {2 / Sin[1.], 1 + Cos[0.6] Sin[2] / 2, Cosh[0.2] / 2 + (Sin[8.4] - Sin[0.4]) / 16}
+        }
+    ],
+    {True, True, True},
+    TestID -> "Evolve-approximate-offsets-inside-a-rate"
+]
+
+(* Two Gaussian pulses centred at x = a and x = -a, written as one product: Exp[-(x^2 + a^2)/2] Cosh[a x] is
+   (Exp[-(x - a)^2/2] + Exp[-(x + a)^2/2])/2, with the area Sqrt[2 Pi] over all x. In the last three cases
+   the centres are 3.2 10^-9, 1.5 10^-9 and 8 10^-9 of the range apart. *)
+VerificationTest[
+    MapThread[
+        {k, a, c} |-> With[{x = k (\[FormalT] - c)},
+            Abs[
+                $populationAfter[0 QuantumOperator["Z"], {$lowering} -> {k Exp[- (x ^ 2 + a ^ 2) / 2] Cosh[a x]}, QuantumState["1"]] -
+                    Exp[- Sqrt[2 Pi]]
+            ] < 10 ^ -7
+        ],
+        {{1000, 10 ^ 10, 2 10 ^ 10, 25 10 ^ 8}, {25, 16, 15, 10}, {1 / 2, 1 / 1000, 1 / 1000, 1 / 2}}
+    ],
+    {True, True, True, True},
+    TestID -> "Evolve-two-gaussian-pulses-written-as-one-product"
+]
+
+(* A Gaussian pulse k Exp[-x^2/2] with x = k (t - 1/2), of a standard deviation near 4 10^-10 of the range, has the area Sqrt[2 Pi] *)
+VerificationTest[
+    With[{k = 23 10 ^ 8},
+        Abs[
+            $populationAfter[0 QuantumOperator["Z"], {$lowering} -> {k Exp[- k ^ 2 (\[FormalT] - 1 / 2) ^ 2 / 2]}, QuantumState["1"]] -
+                Exp[- Sqrt[2 Pi]]
+        ] < 10 ^ -7
+    ],
+    True,
+    TestID -> "Evolve-gaussian-pulse-narrower-than-the-distance-of-restart-times"
+]
+
+(* For these offsets, H = 250 Sech[1000 t - c] X has the integrated coefficient Pi/4 to test precision, which takes |0> to the
+   excited population Sin[Pi/4]^2 *)
+VerificationTest[
+    Map[
+        c |-> Abs[
+            $populationAfter[250 Sech[1000 \[FormalT] - c] QuantumOperator["X"], QuantumState["0"]] - Sin[Pi / 4] ^ 2
+        ] < 10 ^ -7,
+        {300.5, 370., 650.25}
+    ],
+    {True, True, True},
+    TestID -> "Evolve-rotation-by-a-short-sech-pulse-with-an-approximate-offset"
+]
+
+(* The rate Cos[v t] Cos[w t] + Sin[v t] Sin[w t] is Cos[(v - w) t]. As machine numbers, v = a and v = a + 1 with a = 2^52 + 1 differ
+   in the last digit only. A decay at this rate has the area Sin[v - w]/(v - w), and Z at any rate leaves the populations.
+   With w = a, the decay is at v = a + 1 beside Z at v = a, and the other way round. With w = a + 1/2, it is at the exact
+   v = a beside Z at both machine numbers. *)
+VerificationTest[
+    With[{
+        a = 2 ^ 52 + 1, z = QuantumOperator["Z"],
+        rate = {v, w} |-> Cos[v \[FormalT]] Cos[w \[FormalT]] + Sin[v \[FormalT]] Sin[w \[FormalT]]
+    },
+        Table[
+            Abs[
+                $populationAfter[0 z, order[First[case]] -> order[case[[2]]], QuantumState["1"]] - Exp[- Last[case]]
+            ] < 10 ^ -7,
+            {case, {
+                {{z, $lowering}, {rate[N[a], a], rate[N[a + 1], a]}, Sin[1]},
+                {{$lowering, z}, {rate[N[a], a], rate[N[a + 1], a]}, 1},
+                {{$lowering, z, z}, {rate[a, a + 1 / 2], rate[N[a], a + 1 / 2], rate[N[a + 1], a + 1 / 2]}, 2 Sin[1 / 2]}
+            }},
+            {order, {Identity, Reverse}}
+        ]
+    ],
+    {{True, True}, {True, True}, {True, True}},
+    TestID -> "Evolve-rates-whose-frequencies-differ-in-the-last-digit"
+]
+
+(* The Gaussian centred at 0.37 uses power 2 for decay and power 2. for Z dephasing, alongside two cosine rates for Z dephasing
+   whose frequencies differ only in the last digit. The decay has the area Sqrt[2 Pi]. *)
+VerificationTest[
+    With[{z = QuantumOperator["Z"], frequencies = 1. + {2 ^ -52, 2 ^ -51}, pulse = power |-> 1000 Exp[- (1000 \[FormalT] - 370) ^ power / 2]},
+        Abs[
+            $populationAfter[
+                0 z, {$lowering, z, z, z} -> Join[{pulse[2], pulse[2.]}, Cos[frequencies \[FormalT]]],
+                QuantumState["1"]
+            ] - Exp[- Sqrt[2 Pi]]
+        ] < 10 ^ -7
+    ],
+    True,
+    TestID -> "Evolve-pulse-beside-its-copy-with-an-approximate-power"
+]
+
+(* Hyperbolic functions in the argument of another. Sech[x] (Exp[x] + Exp[-x])/2 is 1, so that the second and the third rate are
+   Tanh[1]. The last rate peaks at 1000 Tanh[1] at t = 0.37 and uses an approximate offset. *)
+VerificationTest[
+    With[{
+        unit = Sech[#] (Exp[#] + Exp[- #]) / 2 &,
+        survival = $populationAfter[0 QuantumOperator["Z"], {$lowering} -> {#}, QuantumState["1"]] &
+    },
+        MapThread[
+            Abs[survival[#1] - Exp[- #2]] < 10 ^ -7 &,
+            {
+                {Cosh[Sinh[3 \[FormalT]] / 10], Tanh[unit[1000 \[FormalT]]], Tanh[unit[1000 Tanh[2 \[FormalT]]]], 1000 Tanh[Sech[1000 \[FormalT] - 370.] ^ 2]},
+                {
+                    NIntegrate[Cosh[Sinh[3 \[FormalT]] / 10], {\[FormalT], 0, 1}], Tanh[1], Tanh[1],
+                    NIntegrate[Tanh[Sech[x] ^ 2], {x, -20, 0, 20}]
+                }
+            }
+        ]
+    ],
+    {True, True, True, True},
+    TestID -> "Evolve-hyperbolic-functions-inside-one-another"
+]
+
+(* Each factor of these rates is beyond the range of machine numbers at some time of the run, and their product is not. The
+   areas are integrals in 30 digits, where no factor overflows. *)
+VerificationTest[
+    With[{
+        survival = $populationAfter[0 QuantumOperator["Z"], {$lowering} -> {#}, QuantumState["1"]] &,
+        area = NIntegrate[#, {\[FormalT], 0, 1 / 1000, 1 / 100, 1}, WorkingPrecision -> 30, MaxRecursion -> 30] &
+    },
+        Abs[survival[#] - Exp[- area[Rationalize[#]]]] < 10 ^ -7 & /@ {
+            Cosh[999 \[FormalT]] Sech[1000 \[FormalT]],
+            Cosh[1000 \[FormalT]] Sech[1000 \[FormalT] + 1.],
+            Sinh[1000 \[FormalT]] Csch[1000 \[FormalT] + 1.],
+            Exp[-2 (1. + 1000 \[FormalT])] Cosh[1. + 1000 \[FormalT]] ^ 2
+        }
+    ],
+    {True, True, True, True},
+    TestID -> "Evolve-products-of-fast-hyperbolic-functions"
+]
+
+(* The pulse k Sech[(k (t - 1/2))^2], of the width 10^-7, has the area of Sech[u^2] over all u. Its argument is a small
+   difference of large terms once it is multiplied out. *)
+VerificationTest[
+    With[{k = 10 ^ 7, area = NIntegrate[Sech[u ^ 2], {u, -12, 0, 12}, WorkingPrecision -> 30]},
+        Abs[
+            QuantumEvolve[
+                0 QuantumOperator["Z"], {$lowering} -> {k Sech[(k (\[FormalT] - 1 / 2)) ^ 2]}, QuantumState["1"], {\[FormalT], 0, 1}
+            ][1.]["DensityMatrix"][[2, 2]] - Exp[- area]
+        ] < 10 ^ -6
+    ],
+    True,
+    TestID -> "Evolve-decay-during-a-pulse-as-the-sech-of-a-square"
+]
+
+(* Four rates and the rate Tanh[t] of Z, which does not move the population: the same kind of product beside interpolated data, which
+   are 1 + t, in a sum, and over a constant that is no machine number, and an exponential beside a power whose terms, once
+   multiplied out, would cancel *)
+VerificationTest[
+    With[{
+        survival = $populationAfter[0 QuantumOperator["Z"], {$lowering, QuantumOperator["Z"]} -> {#, Tanh[\[FormalT]]}, QuantumState["1"]] &,
+        area = NIntegrate[#, {\[FormalT], 0, 1 / 1000, 1 / 2, 999 / 1000, 1}, WorkingPrecision -> 30, MaxRecursion -> 30] &,
+        line = ListInterpolation[{1., 2.}, {{0., 1.}}, InterpolationOrder -> 1][\[FormalT]]
+    },
+        MapThread[
+            Abs[survival[#1] - Exp[- area[#2]]] < 10 ^ -7 &,
+            Transpose[{
+                {line Cosh[999 \[FormalT]] Sech[1000 \[FormalT]], (1 + \[FormalT]) Cosh[999 \[FormalT]] Sech[1000 \[FormalT]]},
+                {
+                    1 + Exp[-2 (1. + 1000 \[FormalT])] Cosh[1. + 1000 \[FormalT]] ^ 2,
+                    1 + Exp[-2 (1 + 1000 \[FormalT])] Cosh[1 + 1000 \[FormalT]] ^ 2
+                },
+                {1000 Cosh[1000 \[FormalT]] / Cosh[1000], 1000 Cosh[1000 \[FormalT]] / Cosh[1000]},
+                {
+                    Exp[- \[FormalT]] (4 (Exp[- \[FormalT]] - Exp[-2 \[FormalT]])) ^ 20,
+                    Exp[- \[FormalT]] (4 (Exp[- \[FormalT]] - Exp[-2 \[FormalT]])) ^ 20
+                }
+            }]
+        ]
+    ],
+    {True, True, True, True},
+    TestID -> "Evolve-fast-hyperbolic-functions-beside-other-factors"
+]
+
+(* Interpolated data beside a hyperbolic function. First two rates whose data differ in the last digit: the data minus 2^52 are 1 and
+   2, so that the lowering operator has the rate Sech[t]^2, of the area Tanh[1], and Z, which does not move the population, twice
+   that rate. Then the data 1 + t alone as the rate, and Tanh[t] as the rate of Z. *)
+VerificationTest[
+    With[{
+        survival = $populationAfter[0 QuantumOperator["Z"], {$lowering, QuantumOperator["Z"]} -> #, QuantumState["1"]] &,
+        line = ListInterpolation[{##}, {{0., 1.}}, InterpolationOrder -> 1][\[FormalT]] &
+    },
+        {
+            Abs[survival[(line[#, #] - 2 ^ 52) (1 - Tanh[\[FormalT]] ^ 2) & /@ N[2 ^ 52 + {1, 2}]] - Exp[- Tanh[1]]] < 10 ^ -7,
+            Abs[survival[{line[1., 2.], Tanh[\[FormalT]]}] - Exp[-3 / 2]] < 10 ^ -7
+        }
+    ],
+    {True, True},
+    TestID -> "Evolve-interpolated-rates-beside-a-hyperbolic-function"
+]
+
+(* A product whose factors have offsets beyond the exponents of machine numbers, which cancel to Exp[-1], and a pulse as a Tanh of a
+   square, whose argument is a small difference of large terms once it is multiplied out *)
+VerificationTest[
+    With[{k = 10 ^ 7, survival = $populationAfter[0 QuantumOperator["Z"], {$lowering} -> {#}, QuantumState["1"]] &},
+        MapThread[
+            Abs[survival[#1] - Exp[- #2]] < 10 ^ -7 &,
+            {
+                {Cosh[810. + \[FormalT]] Sech[811. + \[FormalT]], k (1 - Tanh[(k (\[FormalT] - 1 / 2)) ^ 2])},
+                {Exp[-1], NIntegrate[1 - Tanh[u ^ 2], {u, -8, 0, 8}, WorkingPrecision -> 30]}
+            }
+        ]
+    ],
+    {True, True},
+    TestID -> "Evolve-large-offsets-that-cancel-and-the-tanh-of-a-square"
+]
+
+(* The zero of the jump at t = 0 cancels the pole of its rate Coth[t]. The first jump is 2 Sinh[t], written as a product, and its rate
+   2 Sinh[2 t] has the area 2 Sinh[1]^2. The second is Tanh[t], and its rate Tanh[t] has the area Log[Cosh[1]]. *)
+VerificationTest[
+    MapThread[
+        Abs[$populationAfter[0 QuantumOperator["Z"], {#1 $lowering} -> {Coth[\[FormalT]]}, QuantumState["1"]] - Exp[- #2]] < 10 ^ -7 &,
+        {
+            {Exp[\[FormalT]] (1 - Exp[-2 \[FormalT]]), Tanh[\[FormalT]]},
+            {2 Sinh[1] ^ 2, Log[Cosh[1]]}
+        }
+    ],
+    {True, True},
+    TestID -> "Evolve-rate-coth-with-the-jump-as-a-product-or-tanh"
+]
+
+(* A large factor of one function cancelled elsewhere: by a number, where the area is that of 1000 Exp[-800 t] up to Exp[-1600], and by the
+   square of the jump, where the rate of the decay is 1 *)
+VerificationTest[
+    MapThread[
+        Abs[$populationAfter[0 QuantumOperator["Z"], {#1 $lowering} -> {#2}, QuantumState["1"]] - Exp[- #3]] < 10 ^ -7 &,
+        {
+            {1, Cosh[810. + \[FormalT]], Sech[810. + \[FormalT]]},
+            {1000 Cosh[800.] Sech[800 \[FormalT] + 800.], Sech[810. + \[FormalT]] ^ 2, Cosh[810. + \[FormalT]] ^ 2},
+            {5 / 4, 1, 1}
+        }
+    ],
+    {True, True, True},
+    TestID -> "Evolve-large-factor-cancelled-by-a-number-or-by-the-jump"
+]
+
+(* A sech pulse with Rabi angle Pi/2, detuned by 5 through the phase of its drive, by the formula of Rosen and Zener:
+   Sin[Pi/4]^2 Sech[Pi 5/2000]^2 *)
+VerificationTest[
+    Abs[
+        $populationAfter[
+            250 Sech[1000 \[FormalT] - 810.25] QuantumOperator[{{0, Exp[5 I \[FormalT]]}, {Exp[-5 I \[FormalT]], 0}}],
+            QuantumState["0"]
+        ] - Sech[Pi / 400] ^ 2 / 2
+    ] < 10 ^ -7,
+    True,
+    TestID -> "Evolve-short-sech-pulse-with-a-phase"
+]
+
+(* The restart at the centre of a pulse keeps a working precision above that of its offset *)
+VerificationTest[
+    Precision[
+        QuantumEvolve[
+            2 Sech[2 \[FormalT] - 1.5] QuantumOperator["X"], QuantumState["0"], {\[FormalT], 0, 1},
+            WorkingPrecision -> 30, AccuracyGoal -> 12, PrecisionGoal -> 12
+        ][1]["DensityMatrix"]
+    ] > 25,
+    True,
+    TestID -> "Evolve-approximate-offset-at-a-higher-working-precision"
+]
+
+(* A ring of five sites with unit hopping, written by its exact momentum modes: some entries are zeros that are not written as 0. Multiplied
+   by Tanh[1000 t], with the integral F = Log[Cosh[1000]]/1000 = 1 - Log[2]/1000, or by a sech pulse with the integral F = Pi, it takes the first site to the
+   amplitudes Sum[Exp[2 Pi I k (a - 1)/5 - 2 I F Cos[2 Pi k/5]], {k, 0, 4}]/5, without a message. *)
+VerificationTest[
+    With[{ring = Table[Sum[2 Cos[2 Pi k / 5] Exp[2 Pi I k (a - b) / 5], {k, 0, 4}] / 5, {a, 5}, {b, 5}]},
+        MapThread[
+            Max @ Abs[
+                Normal[QuantumEvolve[QuantumOperator[#1 ring, {5}], QuantumState[{1, 0, 0, 0, 0}, 5], {\[FormalT], 0, 1},
+                    AccuracyGoal -> 10, PrecisionGoal -> 10][1.]["StateVector"]] -
+                Table[Sum[Exp[2. Pi I k (a - 1) / 5 - 2 I #2 Cos[2 Pi k / 5]], {k, 0, 4}] / 5, {a, 5}]
+            ] < 10 ^ -7 &,
+            {{Tanh[1000 \[FormalT]], 1000 Sech[1000 \[FormalT] - 810.25]}, {1 - Log[2] / 1000, Pi}}
+        ]
+    ],
+    {True, True},
+    TestID -> "Evolve-ring-by-its-exact-momentum-modes-under-steep-switching"
+]
+
+EndTestSection[]
